@@ -2175,7 +2175,7 @@ function renderLookup() {
     if (q.get("gu") && GU_SLUG[q.get("gu")] && !LOOK.gu) { LOOK.gu = q.get("gu"); LOOK.dong = q.get("dong") || ""; }
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div class="big">1F</div><div><h1>내 건물 시세 비교</h1>
-    <p>구와 동을 고르면 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 보여 줍니다. 국토교통부 신고 자료 기준이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
+    <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
   <section><div class="filters" id="lk-form"></div><div id="lk-out"></div></section>
   ${ctaBlock()}`;
   drawLookup();
@@ -2216,7 +2216,7 @@ function drawLookup() {
     <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead>
     <tbody>${list.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
     <div class="side-box" style="margin-top:20px">
-      <h3>내 건물 정보는 여기서 무료로 확인하세요</h3>
+      <h3>공식 서류는 여기서 무료로 떼 보세요</h3>
       <p>공시지가: <a href="https://www.realtyprice.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">부동산 공시가격 알리미 ↗</a> · 건축물대장: <a href="https://www.gov.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">정부24 ↗</a></p>
       <p style="margin-top:12px"><a class="btn" id="lk-sell" href="${sellHref()}">이 건물 매도 상담 받기</a></p>
     </div>`;
@@ -2280,7 +2280,7 @@ function parcelHtml() {
     const plat = (main[0] && main[0].plat) || (L.area || 0);
     land = `<div class="zone"><div class="zone-top"><b>개별공시지가 ${cur.year}년</b><span>${esc(L.source || "서울시")}</span></div>
       <div class="zone-val"><small>3.3㎡당</small><strong>${fmt(perPy, 0)}<em>만 원</em></strong> <small>㎡당 ${fmt(cur.price, 0)}원</small></div>
-      ${plat ? `<div class="zone-sub"><span>대지 ${py(plat)}평 × 공시지가 = 약 ${fmt(cur.price * plat / 1e8, 1)}억 원</span></div>` : ""}
+      ${plat ? `<div class="zone-sub"><span>대장상 대지 ${py(plat)}평 × 공시지가 = 약 ${fmt(cur.price * plat / 1e8, 1)}억 원</span></div>` : ""}
       ${old ? `<div class="zone-sub"><span>${old.year}년 대비 ${cur.price >= old.price ? "+" : ""}${fmt((cur.price / old.price - 1) * 100, 1)}%</span><span>${old.year}년 3.3㎡당 ${fmt(old.price * PYEONG / 10000, 0)}만 원</span></div>` : ""}
       ${med ? `<div class="zone-sub"><span>${esc(base === dd ? q.dong : q.gu)} 최근 실거래 토지 3.3㎡당 중위 ${fmt(med, 0)}만 원 = 공시지가의 <b>${fmt(med / perPy, 2)}배</b></span></div>` : ""}</div>`;
     if (lp.length > 1) {
