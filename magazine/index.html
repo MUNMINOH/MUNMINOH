@@ -2317,10 +2317,11 @@ function rentBlock() {
   const top = R.areas.filter(a => a.level === 1 && a[t]);
   const list = R.areas.filter(a => a.level === 2 && a[t] && (a[t].vac != null || a[t].rent != null) && !/기타$/.test(a.name));
   const key = RENT_TAB.sort;
-  list.sort((a, b) => ((b[t][key] ?? -1e9) - (a[t][key] ?? -1e9)));
+  const val = a => key === "f1" ? (a.f1 || {}).vac : a[t][key];
+  list.sort((a, b) => ((val(b) ?? -1e9) - (val(a) ?? -1e9)));
   const S = seoul[t] || {}, F1 = (seoul.f1 || {}).vac;
   const kpi = (label, val, sub) => `<div class="zone"><div class="zone-top"><b>${label}</b></div><div class="zone-val"><strong>${val}</strong></div>${sub ? `<div class="zone-sub"><span>${sub}</span></div>` : ""}</div>`;
-  const rentTxt = v => v == null ? "-" : `${fmt(v, 1)}<small> ${esc(rentUnit(R))}</small>`;
+  const rentTxt = v => v == null ? "-" : fmt(v, 1);
   const head = (k, label) => `<th class="r"><button type="button" class="th-sort${key === k ? " on" : ""}" data-rent-sort="${k}">${label}${key === k ? " ↓" : ""}</button></th>`;
   return `
   <div class="col-tabs">${RENT_TYPES.map(([k, n]) => `<button type="button" class="pill${t === k ? " on" : ""}" data-rent-tab="${k}" aria-pressed="${t === k}">${n}</button>`).join("")}</div>
@@ -2330,11 +2331,11 @@ function rentBlock() {
     ${kpi("임대가격지수 변동", signed(S.idxQ), `전분기 대비 · 1년 전 대비 ${signed(S.idxY)}`)}
   </div>
   ${top.length ? `<p class="foot-note">권역 공실률: ${top.map(a => `${esc(a.name)} ${a[t].vac != null ? fmt(a[t].vac, 1) + "%" : "-"}`).join(" · ")}</p>` : ""}
-  <div class="table-scroll"><table class="deals"><thead><tr><th>상권</th><th>권역</th>${head("vac", "공실률")}${head("rent", "임대료")}${head("idxQ", "임대가격지수 전분기")}${head("idxY", "1년 전 대비")}</tr></thead>
+  <div class="table-scroll"><table class="deals"><thead><tr><th>상권</th><th>권역</th>${head("vac", "공실률")}${head("rent", `임대료 (${esc(rentUnit(R))})`)}${t !== "office" ? head("f1", "1층 공실률") : ""}${head("idxQ", "임대가격지수 전분기")}${head("idxY", "1년 전 대비")}</tr></thead>
   <tbody>${list.map(a => { const x = a[t]; return `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.path.split(">")[1] || "")}</td>
     <td class="r ${x.vac >= 15 ? "hl" : ""}">${x.vac != null ? fmt(x.vac, 1) + "%" : "-"}</td><td class="r">${rentTxt(x.rent)}</td>
-    <td class="r">${signed(x.idxQ)}</td><td class="r">${signed(x.idxY)}</td></tr>`; }).join("")}</tbody></table></div>
-  <p class="foot-note">출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값이고, 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
+    ${t !== "office" ? `<td class="r">${a.f1 && a.f1.vac != null ? fmt(a.f1.vac, 1) + "%" : "-"}</td>` : ""}<td class="r">${signed(x.idxQ)}</td><td class="r">${signed(x.idxY)}</td></tr>`; }).join("")}</tbody></table></div>
+  <p class="foot-note">출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
 }
 document.addEventListener("click", e => {
   const tab = e.target.closest("[data-rent-tab]"), srt = e.target.closest("[data-rent-sort]");
