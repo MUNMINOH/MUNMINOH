@@ -525,6 +525,40 @@ def fetch_blog(known_images: dict | None = None) -> list:
     return out
 
 
+def _image_bytes(url: str) -> int:
+    """이미지를 받아 크기(바이트)를 잰다. 이미지가 아니거나 실패하면 0."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://m.blog.naver.com/"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if not (r.headers.get("Content-Type") or "").startswith("image/"):
+                return 0
+            return len(r.read(3_000_000))
+    except Exception:
+        return 0
+
+
+def _bigger_image(x: dict) -> None:
+    """RSS가 주는 대표 이미지는 작은 썸네일(type=s3)이라 크게 보면 흐리다.
+    글 페이지의 og:image와 큰 크기 주소 후보를 실제로 받아 보고 가장 큰 것을 쓴다. 원래 주소는 thumb에 남긴다."""
+    orig = x.get("thumb") or x.get("image") or ""
+    cands = []
+    og = _blog_og_image(x["link"])
+    if og:
+        cands.append(og)
+    if orig and re.search(r"type=\w+", orig):
+        cands += [re.sub(r"type=\w+", t, orig) for t in ("type=w966", "type=w800", "type=w2")]
+    best, size = orig, _image_bytes(orig) if orig else 0
+    for u in cands:
+        n = _image_bytes(u)
+        if n > size * 1.2:
+            best, size = u, n
+    if orig:
+        x["thumb"] = orig
+    x["image"] = best
+    x["imgChecked"] = True
+    log(f"  칼럼 이미지 {size // 1024}KB {'(큰 이미지)' if best != orig else '(원본 유지)'} | {x['title'][:24]}")
+
+
 def fetch_columns(prev: list) -> list:
     """블로그 RSS는 최근 글 몇 편만 주므로, 지난 데이터와 합쳐 글이 계속 쌓이게 한다."""
     prev = [x for x in (prev or []) if x.get("type") == "blog" and x.get("link") and x.get("title")]
@@ -533,8 +567,14 @@ def fetch_columns(prev: list) -> list:
     for x in fetch_blog(known):
         if x["title"]:
             old = by.get(x["link"], {})
+            if old.get("imgChecked"):
+                x = {k: v for k, v in x.items() if k != "image"}   # 이미 찾아 둔 큰 이미지를 RSS 썸네일로 덮지 않는다
             by[x["link"]] = {**old, **{k: v for k, v in x.items() if v or k not in old}}
     out = sorted(by.values(), key=lambda x: x.get("date") or "", reverse=True)[:300]
+    n = 0
+    for x in out:   # 아직 큰 이미지를 찾아보지 않은 글만 (한 번에 20편까지)
+        if not x.get("imgChecked") and n < 20 and elapsed() < BUDGET_TOTAL:
+            _bigger_image(x); n += 1
     for x in out:
         m = re.search(r"/(\d+)$", x["link"])
         x["id"] = m.group(1) if m else ""

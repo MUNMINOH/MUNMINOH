@@ -224,7 +224,7 @@ def area_block(c, rows, idx):
 
 def column_page(c, cols, rows, idx):
     others = [x for x in cols if x.get("id") and x["id"] != c["id"]][:6]
-    return (f'<article class="col-detail"><p><a href="/column/">빌딩러너 칼럼</a>{" · " + e(c.get("tag")) if c.get("tag") else ""}</p>'
+    return (f'<article class="col-detail"><p><a href="/column/">빌딩러너 칼럼</a>{" · " + e(c.get("tag", "").strip("[] ")) if c.get("tag") else ""}</p>'
             f'<h1>{e(c["title"])}</h1><p>빌딩러너 · {e((c.get("date") or "")[:10])}</p>'
             + (f'<img src="{e(c["image"])}" alt="{e(c["title"])}" referrerpolicy="no-referrer">' if c.get("image") else "")
             + (f'<p>{e(c.get("summary"))}…</p>' if c.get("summary") else "")
