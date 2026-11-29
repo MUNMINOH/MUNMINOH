@@ -94,8 +94,30 @@ function titleOf(it) {
   };
 }
 
-async function landPrices(env, p) {
-  return null; // 서울 열린데이터광장 형식 확인 후 채운다
+// 서울 열린데이터광장 IndividuallyPostedLandPriceService
+//   /KEY/json/서비스/시작/끝/SIGUNGU_NM/BJDONG_NM/BONBEON/BUBEON/PILGI_CD/YEAR  (YEAR 필수, PILGI_CD 1 토지·2 임야)
+async function landYear(key, p, year) {
+  const seg = [p.gu, p.dong, p.bun, p.ji, p.san ? "2" : "1", String(year)].map(encodeURIComponent).join("/");
+  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/IndividuallyPostedLandPriceService/1/5/${seg}/`);
+  const j = JSON.parse(await res.text());
+  const body = j.IndividuallyPostedLandPriceService || {};
+  const code = (body.RESULT || j.RESULT || {}).CODE || "";
+  if (code === "INFO-200") return null;
+  if (code && code !== "INFO-000") throw new Error(code);
+  const row = asList(body.row)[0];
+  return row && num(row.JIGA) ? { year: +row.YEAR || year, month: String(row.BASE_MON || ""), price: num(row.JIGA) } : null;
+}
+async function landPrices(key, p) {
+  const now = new Date(Date.now() + 9 * 3600e3), y = now.getUTCFullYear();
+  const years = Array.from({ length: 11 }, (_, i) => y - i);
+  const got = await Promise.allSettled(years.map(yr => landYear(key, p, yr)));
+  const prices = got.filter(g => g.status === "fulfilled" && g.value).map(g => g.value).sort((a, b) => b.year - a.year);
+  if (!prices.length) {
+    const err = got.find(g => g.status === "rejected");
+    if (err) throw err.reason;
+    return { source: "서울시", prices: [] };
+  }
+  return { source: "서울시", prices };
 }
 
 async function parcel(env, url) {
@@ -116,7 +138,8 @@ async function parcel(env, url) {
         use: (it.etcPurps || it.mainPurpsCdNm || "").trim(), area: num(it.area), main: it.mainAtchGbCdNm || "" }));
     }).catch(e => out.errors.push(String(e.message || e))));
   } else out.errors.push("building: not_configured");
-  if (env.SEOUL_KEY) jobs.push(landPrices(env, p).then(r => { out.land = r; }).catch(e => out.errors.push("land: " + String(e.message || e))));
+  const seoulKey = env.SEOUL_KEY || (url.searchParams.get("t") === "sample" ? "sample" : "");   // sample: 운영자 점검용(최대 5건)
+  if (seoulKey) jobs.push(landPrices(seoulKey, p).then(r => { out.land = r; }).catch(e => out.errors.push("land: " + String(e.message || e))));
   else out.errors.push("land: not_configured");
   await Promise.all(jobs);
   return { status: 200, body: out };
