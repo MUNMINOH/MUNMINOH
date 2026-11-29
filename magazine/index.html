@@ -2247,12 +2247,17 @@ function renderReport() {
   <section>${secHead("", "리츠·운용사 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
 }
 
-const NEWS_TAB = { t: "all" };
+const NEWS_TAB = { t: "all", shown: 30 };
 function renderNews() {
   const tabs = TOPICS.map(([k, n]) => `<button type="button" class="pill${NEWS_TAB.t === k ? " on" : ""}" data-topic="${k}" aria-pressed="${NEWS_TAB.t === k}">${n}<small>${k === "all" ? news().length : newsOf(k).length}</small></button>`).join("");
+  const list = NEWS_TAB.t === "all" ? news() : newsOf(NEWS_TAB.t);
+  const more = list.length - NEWS_TAB.shown;
   view.innerHTML = `${pageHead(CATS.news)}
-  <section><div class="col-tabs">${tabs}</div><div id="news-out">${newsRows(NEWS_TAB.t === "all" ? news() : newsOf(NEWS_TAB.t))}</div></section>`;
-  view.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => { NEWS_TAB.t = b.dataset.topic; renderNews(); }));
+  <section><div class="col-tabs">${tabs}</div><div id="news-out">${newsRows(list.slice(0, NEWS_TAB.shown))}</div>
+    ${more > 0 ? `<p style="margin-top:16px"><button type="button" class="btn ghost" id="news-more">더 보기 (${more}건 더)</button></p>` : ""}</section>`;
+  view.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => { NEWS_TAB.t = b.dataset.topic; NEWS_TAB.shown = 30; renderNews(); }));
+  const m = document.getElementById("news-more");
+  if (m) m.addEventListener("click", () => { const y = scrollY; NEWS_TAB.shown += 30; renderNews(); scrollTo(0, y); });
 }
 
 function renderGu(gu) {
