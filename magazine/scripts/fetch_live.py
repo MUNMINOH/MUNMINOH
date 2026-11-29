@@ -201,7 +201,10 @@ def _fetch_month(key: str, ymd: str):
         try:
             root = ET.fromstring(get(url))
             code_el = root.find(".//resultCode")
-            if code_el is not None and code_el.text not in ("00", "000"):
+            if root.tag == "OpenAPI_ServiceResponse" or root.findtext(".//errMsg") or code_el is None:
+                # 공공데이터포털 게이트웨이 오류(HTTP_ERROR 등). '거래 0건'으로 보면 쌓아 둔 달이 지워지므로 실패로 센다
+                raise RuntimeError(f"API 오류 응답: {root.findtext('.//errMsg') or root.findtext('.//returnAuthMsg') or root.tag}")
+            if code_el.text not in ("00", "000"):
                 raise RuntimeError(root.findtext(".//resultMsg"))
             for it in root.iter("item"):
                 item = {c.tag: (c.text or "") for c in it}
@@ -223,7 +226,7 @@ def _fetch_month(key: str, ymd: str):
             log(f"실거래 {gu} {ymd} 실패: {e}")
         time.sleep(0.12)
     log(f"실거래 {ymd}: 건물 단위 {len(rows)}건 (실패 구 {errors}곳)")
-    return rows if errors < 5 else None
+    return rows if errors == 0 or (errors < 5 and rows) else None
 
 
 def _months_back(today: dt.date, n: int) -> list:
@@ -256,20 +259,30 @@ def _mark_seen(rows: list, old: list | None, today: dt.date) -> list:
     return rows
 
 
-def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
+def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "") -> dict | None:
     """최근 12개월치를 월별로 쌓는다. 매번 이번 달·지난달은 새로 받고(신고 기한 30일),
     비어 있는 예전 달은 한 번에 2개월씩 채운다 (API 호출량 제한 때문)."""
     want = _months_back(today, 12)
     months = {m: v for m, v in (cache or {}).items() if m in want}
     refresh = want[:2]
-    missing = [m for m in want[2:] if m not in months][:2]
+    missing = [m for m in want[2:] if not months.get(m)][:2]   # 없거나 비어 있는 달
+    refreshed = 0
     for m in refresh + missing:
         if m in missing and elapsed() > BUDGET_DEALS:
             log(f"실거래 {m}: 시간 제한으로 다음 실행에 채움")
             continue
         rows = _fetch_month(key, m)
         if rows is not None:
-            months[m] = _mark_seen(rows, months.get(m), today)
+            old = months.get(m)
+            if old and len(rows) < len(old) * 0.5:
+                # 응답이 갑자기 절반 아래로 줄면 API 이상으로 보고 지난 자료를 지킨다 (해제 거래로 줄어드는 건 몇 건 수준)
+                log(f"실거래 {m}: 이번 {len(rows)}건 < 지난번 {len(old)}건 → 응답 이상으로 보고 지난 자료 유지")
+                continue
+            # 비어 있던 달을 한꺼번에 다시 채우는 경우(자료 복구)는 '새로 공개'로 표시하지 않는다
+            restoring = old is not None and not old and len(rows) > 40
+            months[m] = _mark_seen(rows, None if restoring else old, today)
+            if m in refresh:
+                refreshed += 1
     if not months:
         return None
     rows = [r for m in sorted(months, reverse=True) for r in months[m]]
@@ -288,6 +301,8 @@ def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
         "months": refresh, "count": len(recent), "totalAmount": sum(x["amount"] for x in recent),
         "top": recent[:12], "byGu": by_gu, "byUse": by_use,
         "history": {"months": sorted(months), "rows": rows},
+        # 이번 달·지난달을 모두 새로 받았으면 지금 시각, 아니면 마지막으로 성공한 시각을 유지
+        "lastOk": dt.datetime.now(KST).isoformat(timespec="minutes") if refreshed == len(refresh) else last_ok,
     }, months
 
 
@@ -315,7 +330,8 @@ SAOK = re.compile(r"사옥.*(매각|매입|인수|매물|이전|임차|입찰|�
 # 빌딩 오너에게 필요 없는 기사: 해외 기업 자동 번역 기사, 코인, 지방 의회·민원
 EXCLUDE_SOURCES = {"Investing.com 한국어", "Investing.com", "Simply Wall St", "데이터투자", "토큰포스트", "코인리더스",
                    "Mezha.net", "블록미디어", "코인데스크코리아"}
-EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정사무감사|도지사|주민들? 반대|비트코인|BTC|가상자산")
+EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정사무감사|도지사|주민들? 반대|비트코인|BTC|가상자산"
+                           r"|흉기|살인|폭행|체포|검거|성추행|성폭행|마약|숨진 채|사망 사고")   # 사건·사고 기사
 # 데이터센터는 부동산 관점(부지·매각·개발 등)일 때만
 DC_RE = r"(부지 (확보|매입|매각)|매각|매입|인수|착공|준공|건립|부동산|펀드|리츠|임차)"
 DATACENTER = re.compile(r"데이터센터.*" + DC_RE + r"|" + DC_RE + r".*데이터센터")
@@ -525,6 +541,40 @@ def fetch_blog(known_images: dict | None = None) -> list:
     return out
 
 
+def _image_bytes(url: str) -> int:
+    """이미지를 받아 크기(바이트)를 잰다. 이미지가 아니거나 실패하면 0."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://m.blog.naver.com/"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if not (r.headers.get("Content-Type") or "").startswith("image/"):
+                return 0
+            return len(r.read(3_000_000))
+    except Exception:
+        return 0
+
+
+def _bigger_image(x: dict) -> None:
+    """RSS가 주는 대표 이미지는 작은 썸네일(type=s3)이라 크게 보면 흐리다.
+    글 페이지의 og:image와 큰 크기 주소 후보를 실제로 받아 보고 가장 큰 것을 쓴다. 원래 주소는 thumb에 남긴다."""
+    orig = x.get("thumb") or x.get("image") or ""
+    cands = []
+    og = _blog_og_image(x["link"])
+    if og:
+        cands.append(og)
+    if orig and re.search(r"type=\w+", orig):
+        cands += [re.sub(r"type=\w+", t, orig) for t in ("type=w966", "type=w800", "type=w2")]
+    best, size = orig, _image_bytes(orig) if orig else 0
+    for u in cands:
+        n = _image_bytes(u)
+        if n > size * 1.2:
+            best, size = u, n
+    if orig:
+        x["thumb"] = orig
+    x["image"] = best
+    x["imgChecked"] = True
+    log(f"  칼럼 이미지 {size // 1024}KB {'(큰 이미지)' if best != orig else '(원본 유지)'} | {x['title'][:24]}")
+
+
 def fetch_columns(prev: list) -> list:
     """블로그 RSS는 최근 글 몇 편만 주므로, 지난 데이터와 합쳐 글이 계속 쌓이게 한다."""
     prev = [x for x in (prev or []) if x.get("type") == "blog" and x.get("link") and x.get("title")]
@@ -533,8 +583,14 @@ def fetch_columns(prev: list) -> list:
     for x in fetch_blog(known):
         if x["title"]:
             old = by.get(x["link"], {})
+            if old.get("imgChecked"):
+                x = {k: v for k, v in x.items() if k != "image"}   # 이미 찾아 둔 큰 이미지를 RSS 썸네일로 덮지 않는다
             by[x["link"]] = {**old, **{k: v for k, v in x.items() if v or k not in old}}
     out = sorted(by.values(), key=lambda x: x.get("date") or "", reverse=True)[:300]
+    n = 0
+    for x in out:   # 아직 큰 이미지를 찾아보지 않은 글만 (한 번에 20편까지)
+        if not x.get("imgChecked") and n < 20 and elapsed() < BUDGET_TOTAL:
+            _bigger_image(x); n += 1
     for x in out:
         m = re.search(r"/(\d+)$", x["link"])
         x["id"] = m.group(1) if m else ""
@@ -575,7 +631,20 @@ def main() -> int:
         cache.setdefault(r["date"][:4] + r["date"][5:7], []).append({k: v for k, v in r.items() if k != "perPyeong"})
     for m in hist.get("months", []):
         cache.setdefault(m, [])
-    res = fetch_deals(key, now.date(), cache) if key else None
+    backup_path = OUT.parent / "deals_backup.json"
+    prev_deals = prev.get("deals") or {}
+    last_ok = prev_deals.get("lastOk") or ""
+    if backup_path.exists():
+        try:
+            bk = json.loads(backup_path.read_text(encoding="utf-8"))
+            for m, rs in bk.get("months", {}).items():
+                if not cache.get(m) and rs:
+                    cache[m] = rs
+                    last_ok = last_ok or bk.get("asOf", "")
+                    log(f"실거래 {m}: 비어 있어 사본({bk.get('asOf')})에서 {len(rs)}건 복구")
+        except Exception as e:
+            log(f"실거래 사본 읽기 실패: {e}")
+    res = fetch_deals(key, now.date(), cache, last_ok) if key else None
     deals = res[0] if res else prev.get("deals")  # 이번에 실패하면 지난번 값을 유지
     if deals:
         data["deals"] = deals

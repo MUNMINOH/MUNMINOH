@@ -513,7 +513,19 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .col-detail h1 { margin: 0; font-family: var(--f-head); font-weight: 800; font-size: var(--t-3xl); line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .col-crumb, .col-meta { margin: 0; color: var(--muted); font-size: var(--t-sm); }
 .col-crumb a { color: var(--accent); }
-.col-hero { width: 100%; aspect-ratio: 16 / 9; }
+.col-hero { width: 100%; aspect-ratio: 16 / 9; max-height: 420px; }
+.col-rows { list-style: none; margin: 0; padding: 0; }
+.col-rows a { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.col-rows li:last-child a { border-bottom: 1px solid var(--line); }
+.col-rows .col-row-img { position: relative; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; }
+.col-rows span { display: grid; gap: 4px; min-width: 0; }
+.col-rows b { font-weight: 700; line-height: 1.45; }
+.col-rows small { color: var(--muted); font-size: var(--t-xs); }
+.col-rows a:hover b { color: var(--accent); }
+@media (max-width: 520px) { .col-rows a { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; } }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.col-tag { font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; line-height: 18px; }
+.col-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .col-hero img { width: 100%; height: 100%; object-fit: cover; }
 .kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -544,6 +556,7 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .check3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 @media (max-width: 1000px) { .hero-map, .check3 { grid-template-columns: minmax(0, 1fr); } }
 .rent-link { margin: 0; }
+.deal-notice { margin: 0 0 8px; padding: 10px 12px; border-left: 3px solid var(--up); background: color-mix(in srgb, var(--up) 8%, var(--surface)); font-size: var(--t-xs); line-height: 1.6; color: var(--ink-2); }
 .rent-link a { color: var(--accent); font-weight: 600; }
 @media (max-width: 520px) { .gp-facts li { padding: 8px; } .gp-facts b { font-size: var(--t-sm); } .gu-panel { padding: 16px; } .gp-main strong { font-size: 2rem; } }
 /* 서울 시세 지도 */
@@ -1656,15 +1669,32 @@ function columnItems() {
 }
 const colPath = c => c.id ? `/column/${c.id}/` : c.link;
 const colExt = c => c.id ? "" : ` target="_blank" rel="noopener noreferrer"`;
+// 큰 이미지가 안 열리면 원래 썸네일로, 그것도 안 되면 그림 자리를 비운다
+const IMG_FALLBACK = "if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb}else{this.closest('.thumb').classList.add('noimg');this.remove()}";
+const colTag = c => (c.tag || "").replace(/^\[|\]$/g, "").trim();
+function colImg(c, cls = "", alt = "") {
+  if (!c.image) return "";
+  const fb = c.thumb && c.thumb !== c.image ? ` data-fb="${esc(c.thumb)}"` : "";
+  return `<div class="art thumb ${cls}"><img src="${esc(c.image)}"${fb} alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="${IMG_FALLBACK}"></div>`;
+}
+// 홈처럼 좁은 칸: 왼쪽 작은 사진 + 오른쪽 제목
+function columnRows(n) {
+  const items = columnItems().slice(0, n);
+  if (!items.length) return columnsEmpty();
+  return `<ul class="col-rows">${items.map(c => `<li><a href="${esc(colPath(c))}"${colExt(c)}>
+      ${c.image ? colImg(c, "col-row-img") : `<div class="art thumb col-row-img noimg"></div>`}
+      <span><b class="clamp3">${esc(c.title)}</b><small>${colTag(c) ? esc(colTag(c)) + " · " : ""}${newsDate(c.date).split(" ")[0]}</small></span></a></li>`).join("")}</ul>
+    <p class="foot-note">빌딩러너 네이버 블로그 글 · 사진과 원문은 블로그에 있습니다.</p>`;
+}
 function columnCard(c) {
   return `<article class="card col-card">
     <a class="col-media" href="${esc(colPath(c))}"${colExt(c)} tabindex="-1" aria-hidden="true">
-      ${c.image ? `<div class="art thumb"><img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.thumb').classList.add('noimg');this.remove()"></div>` : artBox("section", hashSeed(c.title))}
+      ${c.image ? colImg(c) : artBox("section", hashSeed(c.title))}
     </a>
-    <div class="meta"><span class="tag"><span class="f">${CATS.column.f}</span>칼럼</span><span>빌딩러너 블로그</span><span class="num">${newsDate(c.date).split(" ")[0]}</span></div>
-    <h3><a href="${esc(colPath(c))}"${colExt(c)}>${esc(c.title)}</a></h3>
-    ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
-    <div class="col-links"><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">글 읽기 ↗</a></div>
+    <div class="meta">${colTag(c) ? `<span class="col-tag">${esc(colTag(c))}</span>` : ""}<span class="num">${newsDate(c.date).split(" ")[0]}</span></div>
+    <h3 class="clamp3"><a href="${esc(colPath(c))}"${colExt(c)}>${esc(c.title)}</a></h3>
+    ${c.summary ? `<p class="clamp3">${esc(c.summary)}</p>` : ""}
+    <div class="col-links"><a href="${esc(colPath(c))}"${colExt(c)}>요약과 지역 데이터</a><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">블로그에서 읽기 ↗</a></div>
   </article>`;
 }
 function columnsEmpty() {
@@ -1737,10 +1767,10 @@ function renderColumnDetail(id) {
   const others = all.filter(x => x.id && x.id !== id).slice(0, 3);
   view.innerHTML = `
   <article class="col-detail">
-    <p class="col-crumb"><a href="/column/">빌딩러너 칼럼</a>${c.tag ? ` · ${esc(c.tag)}` : ""}</p>
+    <p class="col-crumb"><a href="/column/">빌딩러너 칼럼</a>${colTag(c) ? ` · ${esc(colTag(c))}` : ""}</p>
     <h1>${esc(c.title)}</h1>
     <p class="col-meta">빌딩러너 · ${newsDate(c.date).split(" ")[0]}</p>
-    ${c.image ? `<div class="art thumb col-hero"><img src="${esc(c.image)}" alt="${esc(c.title)}" referrerpolicy="no-referrer" onerror="this.closest('.thumb').remove()"></div>` : ""}
+    ${colImg(c, "col-hero", c.title)}
     ${c.summary ? `<p class="col-lead">${esc(c.summary)}…</p>` : ""}
     <a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">네이버 블로그에서 전체 글 읽기 ↗</a>
   </article>
@@ -2025,6 +2055,16 @@ function lookupTeaser() {
   </div>`;
 }
 
+/* 실거래 수집이 하루 넘게 멈췄으면 알린다 (공공데이터포털 응답 오류 등) */
+function dealsNotice() {
+  const t = LIVE && LIVE.deals && LIVE.deals.lastOk;
+  if (!t) return "";
+  const last = new Date(t);
+  if (isNaN(last) || Date.now() - last.getTime() < 36 * 3600e3) return "";
+  const k = new Date(last.getTime() + 9 * 3600e3);
+  return `<p class="deal-notice">국토교통부 실거래는 ${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일 신고분까지 반영돼 있습니다. 공공데이터포털 응답 오류로 그 뒤 신고분은 복구되는 대로 자동으로 채워집니다.</p>`;
+}
+
 /* 홈 첫 화면: 지도에서 구를 고르면 그 구의 숫자 */
 const HOME = { gu: "" };
 try { HOME.gu = localStorage.getItem("cadence-gu") || ""; } catch (e) {}
@@ -2034,7 +2074,7 @@ function guPanel(gu) {
   const g = gu ? rows.filter(r => r.gu === gu) : rows;
   const st = statsOf(g), chg = gu ? halfChange(g) : null, kk = g.filter(r => r.amount < 500000).length;
   const recent = g.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-  return `<div class="gu-panel">
+  return `<div class="gu-panel">${dealsNotice()}
     <div class="gp-head"><b>${gu ? esc(gu) : "서울 전체"}</b><span>${gu ? "최근 12개월 실거래" : "지도에서 우리 구를 눌러 보세요"}</span></div>
     <div class="gp-main"><small>토지 3.3㎡당 중위값</small><strong>${fmt(st.land, 0)}<em>만 원</em></strong>${gu ? chgChip(chg) : ""}</div>
     <p class="gp-range">가운데 50% 거래는 3.3㎡당 ${rangeLine(g, landPy)}</p>
@@ -2098,7 +2138,7 @@ function renderHome() {
   </section>
 
   <section class="two" aria-label="칼럼과 뉴스">
-    <div>${secHead("6F", "빌딩러너 칼럼", link("/column/", "칼럼 전체"))}${columnGrid(2)}</div>
+    <div>${secHead("6F", "빌딩러너 칼럼", link("/column/", "칼럼 전체"))}${columnRows(4)}</div>
     <div>${secHead("5F", "최신 뉴스", link("/news/", "뉴스 전체"))}${newsRows(all.slice(0, 7))}</div>
   </section>
 
@@ -2182,6 +2222,7 @@ function renderPrice() {
 
 function renderDeals() {
   view.innerHTML = `${pageHead(CATS.deal)}
+  ${dealsNotice() ? `<section>${dealsNotice()}</section>` : ""}
   <section>${secHead("", "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
   <section>${secHead("", "최근 두 달 큰 거래", link("/deal-sheet/", "이번 주 딜 시트"))}<div id="live-deals">${dealsBlock()}</div></section>
   <section>${secHead("", "어디서, 어떤 건물이 거래됐나")}${dealCharts()}</section>
