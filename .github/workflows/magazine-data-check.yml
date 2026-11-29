@@ -20,5 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 실거래 API 응답 점검
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python magazine/scripts/diag_deals.py
       - name: 수집 스크립트 실행
         run: python magazine/scripts/fetch_live.py
