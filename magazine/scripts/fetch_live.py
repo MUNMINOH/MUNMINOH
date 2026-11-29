@@ -10,6 +10,8 @@
   ECOS_API_KEY    한국은행 ECOS 인증키. 없으면 공개 샘플키(sample)로 최근 값만 받습니다.
   DATA_GO_KR_KEY  공공데이터포털 서비스키 (국토교통부 상업업무용 부동산 매매 신고 자료).
                   없으면 서울 빌딩 실거래 수집을 건너뜁니다.
+  REB_KEY         한국부동산원 R-ONE Open API 인증키 (상업용부동산 임대동향조사: 상권별 공실률·임대료·임대가격지수).
+                  없으면 지난 값을 유지합니다.
 """
 from __future__ import annotations
 
@@ -622,6 +624,158 @@ def fetch_columns(prev: list) -> list:
 
 
 # ---------------------------------------------------------------- 실행
+# ---------------------------------------------------------------- 한국부동산원 R-ONE: 상업용부동산 임대동향조사
+REB_BASE = "https://www.reb.or.kr/r-one/openapi/"
+REB_TYPES = {"mid": "중대형 상가", "small": "소규모 상가", "office": "오피스", "f1": "일반 상가(1층)"}
+
+
+def _reb(key: str, op: str, **params) -> tuple[dict, list]:
+    q = {"KEY": key, "Type": "json", "pIndex": "1", "pSize": "1000", **params}
+    url = REB_BASE + op + "?" + urllib.parse.urlencode(q)
+    last = None
+    for attempt in range(4):
+        try:
+            j = json.loads(get(url, timeout=40))
+            blk = j.get(op.replace(".do", "")) or []
+            head, rows = {}, []
+            for part in blk:
+                for h in part.get("head", []):
+                    head.update(h)
+                rows = part.get("row", rows)
+            code = (head.get("RESULT") or j.get("RESULT") or {}).get("CODE", "")
+            if code and code not in ("INFO-000", "INFO-200"):
+                raise RuntimeError(f"{op} {code}")
+            return head, rows
+        except Exception as e:  # R-ONE은 가끔 연결을 끊는다
+            last = e
+            time.sleep(3 * (attempt + 1))
+    raise last  # type: ignore[misc]
+
+
+def _reb_tables(key: str) -> list:
+    out, page = [], 1
+    while page < 10:
+        h, rows = _reb(key, "SttsApiTbl.do", pIndex=str(page))
+        out += rows
+        if len(out) >= int(h.get("list_total_count") or 0) or not rows:
+            break
+        page += 1
+    return out
+
+
+def _pick_table(tbls: list, kind: str, typ: str, series: bool = False) -> dict | None:
+    """'임대동향 지역별 {kind}(...)_{typ}' 중 가장 최근 기준(예: 2026년3분기~) 표. series=True면 (시계열) 표."""
+    best, rank = None, (-1, -1)
+    for t in tbls:
+        nm = t.get("STATBL_NM", "")
+        m = re.fullmatch(rf"임대동향 지역별 {kind}\((.+?)\)_{re.escape(typ)}", nm)
+        if not m:
+            continue
+        label = m.group(1)
+        if series:
+            if label == "시계열":
+                return t
+            continue
+        y = re.match(r"(\d{4})년(?:(\d)분기)?", label)
+        r = (int(y.group(1)), int(y.group(2) or 0)) if y else (0, 0)
+        if r > rank:
+            best, rank = t, r
+    return best
+
+
+def _reb_rows(key: str, sid: str, period: str = "") -> list:
+    """서울 행만. period를 주면 그 분기만 요청한다(무시되면 전체를 받아 거른다)."""
+    out, page = [], 1
+    extra = {"WRTTIME_IDTFR_ID": period} if period else {}
+    while page < 30:
+        h, rows = _reb(key, "SttsApiTblData.do", STATBL_ID=sid, DTACYCLE_CD="QY", pIndex=str(page), **extra)
+        out += [r for r in rows if str(r.get("CLS_FULLNM", "")).startswith("서울") and (not period or r.get("WRTTIME_IDTFR_ID") == period)]
+        total = int(h.get("list_total_count") or 0)
+        if page * 1000 >= total or not rows:
+            break
+        page += 1
+    return out
+
+
+def fetch_rent(key: str, prev: dict | None) -> dict | None:
+    now = dt.datetime.now(KST)
+    if prev and prev.get("fetchedAt"):
+        try:
+            if now - dt.datetime.fromisoformat(prev["fetchedAt"]) < dt.timedelta(hours=20):
+                log(f"임대동향: 하루 안에 받은 값 사용 ({prev.get('label')})")
+                return prev
+        except ValueError:
+            pass
+    tbls = _reb_tables(key)
+    log(f"임대동향: 통계표 {len(tbls)}개")
+    vac = {k: _pick_table(tbls, "공실률", t) for k, t in REB_TYPES.items()}
+    rent = {k: _pick_table(tbls, "임대료", t) for k, t in REB_TYPES.items() if k != "f1"}
+    idx = {k: _pick_table(tbls, "임대가격지수", t, series=True) for k, t in REB_TYPES.items() if k != "f1"}
+    for name, group in (("공실률", vac), ("임대료", rent), ("임대가격지수", idx)):
+        log("  " + name + ": " + ", ".join(f"{k}={(t or {}).get('STATBL_NM', '없음')}" for k, t in group.items()))
+    if not vac.get("mid"):
+        return None
+
+    areas: dict = {}
+    units: dict = {}
+    period = ""
+
+    def put(kind: str, typ: str, rows: list, field: str) -> None:
+        for r in rows:
+            path = r["CLS_FULLNM"].replace("서울>도심지역>도심지역", "서울>도심지역")
+            a = areas.setdefault(path, {"path": path, "name": r.get("CLS_NM", ""), "level": path.count(">")})
+            a.setdefault(typ, {})[field] = r.get("DTA_VAL")
+            units[f"{kind}"] = r.get("UI_NM") or units.get(kind, "")
+
+    for typ, t in vac.items():
+        if not t:
+            continue
+        rows = _reb_rows(key, t["STATBL_ID"])
+        ps = sorted({r["WRTTIME_IDTFR_ID"] for r in rows})
+        if not ps:
+            continue
+        period = max(period, ps[-1])
+        put("vac", typ, [r for r in rows if r["WRTTIME_IDTFR_ID"] == ps[-1]], "vac")
+    for typ, t in rent.items():
+        if t:
+            rows = _reb_rows(key, t["STATBL_ID"])
+            ps = sorted({r["WRTTIME_IDTFR_ID"] for r in rows})
+            if ps:
+                put("rent", typ, [r for r in rows if r["WRTTIME_IDTFR_ID"] == ps[-1]], "rent")
+    if not period:
+        return None
+    y, q = int(period[:4]), int(period[4:])
+    back = lambda n: f"{y + (q - 1 - n) // 4}{(q - 1 - n) % 4 + 1:02d}"
+    for typ, t in idx.items():
+        if not t:
+            continue
+        cur = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], period)}
+        q1 = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], back(1))}
+        q4 = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], back(4))}
+        for path, v in cur.items():
+            p = path.replace("서울>도심지역>도심지역", "서울>도심지역")
+            if p not in areas or not v:
+                continue
+            d = areas[p].setdefault(typ, {})
+            if q1.get(path):
+                d["idxQ"] = round((v / q1[path] - 1) * 100, 2)
+            if q4.get(path):
+                d["idxY"] = round((v / q4[path] - 1) * 100, 2)
+    out = {
+        "period": period, "label": f"{y}년 {q}분기", "fetchedAt": now.isoformat(timespec="minutes"),
+        "source": "한국부동산원 상업용부동산 임대동향조사", "units": units,
+        "areas": sorted(areas.values(), key=lambda a: (a["level"], a["path"])),
+    }
+    for k in ("vac", "rent"):
+        for a in out["areas"]:
+            for typ in REB_TYPES:
+                if typ in a and isinstance(a[typ].get(k), (int, float)):
+                    a[typ][k] = round(a[typ][k], 2)
+    n = sum(1 for a in out["areas"] if a["level"] == 2)
+    log(f"임대동향 {out['label']}: 서울 상권 {n}곳, 단위 {units}")
+    return out
+
+
 def main() -> int:
     now = dt.datetime.now(KST)
     prev = {}
@@ -673,6 +827,16 @@ def main() -> int:
         data["deals"] = deals
         h = deals.get("history", {})
         log(f"실거래 누적: {len(h.get('months', []))}개월, {len(h.get('rows', []))}건")
+
+    reb_key = (os.environ.get("REB_KEY") or "").strip()
+    rent = None
+    if reb_key:
+        try:
+            rent = fetch_rent(reb_key, prev.get("rent"))
+        except Exception as e:
+            log(f"임대동향 실패, 지난 값 유지: {e}")
+    if rent or prev.get("rent"):
+        data["rent"] = rent or prev.get("rent")
 
     data["news"] = fetch_news(now, prev.get("news", []))
     by = {}
