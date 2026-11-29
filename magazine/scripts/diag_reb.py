@@ -45,25 +45,29 @@ h, tbls = rows(call("SttsApiTbl.do"), "SttsApiTbl")
 print("통계표 수:", h.get("list_total_count"), "result", h.get("RESULT"))
 if tbls:
     print("열:", sorted(tbls[0].keys()))
-pat = re.compile(r"공실|임대가격|임대료|임대|상가|오피스|투자수익|소득수익|권리금")
-hits = [t for t in tbls if pat.search(json.dumps(t, ensure_ascii=False))]
-print("상업용 관련 통계표", len(hits))
-for t in hits[:80]:
-    print("  ", t.get("STATBL_ID"), "|", t.get("STATBL_NM"), "|", t.get("DTACYCLE_CD") or t.get("DTACYCLE_NM"), "|", t.get("TOP_ELE_NM") or "", t.get("LAST_WRTTIME") or "")
+pat = re.compile(r"임대동향.*(공실률|임대료|임대가격지수)|공실률")
+hits = [t for t in tbls if pat.search(t.get("STATBL_NM", ""))]
+print("임대동향 공실률·임대료·임대가격지수 표", len(hits))
+for t in hits:
+    print("  ", t.get("STATBL_ID"), "|", t.get("STATBL_NM"), "|", t.get("DTACYCLE_CD"), "|", t.get("DATA_START_YY"), "~", t.get("DATA_END_YY"))
 
-# 공실률·임대가격지수 표 몇 개의 세부 항목과 최근 값
-pick = [t for t in hits if re.search(r"공실률|임대가격지수|임대료", t.get("STATBL_NM", ""))][:6]
-for t in pick:
-    sid = t.get("STATBL_ID")
-    _, items = rows(call("SttsApiTblItm.do", STATBL_ID=sid), "SttsApiTblItm")
-    names = [i.get("ITM_FULLNM") or i.get("ITM_NM") or i.get("CLS_FULLNM") or i.get("CLS_NM") for i in items]
-    seoul = [n for n in names if n and "서울" in n]
-    print(f"\n[{sid}] {t.get('STATBL_NM')} 항목 {len(items)}개, 서울 포함 {len(seoul)}개")
-    if items:
-        print("  항목 열:", sorted(items[0].keys()))
-    print("  서울 예:", seoul[:40])
-    _, data = rows(call("SttsApiTblData.do", STATBL_ID=sid, DTACYCLE_CD=t.get("DTACYCLE_CD") or "QY", pSize="200"), "SttsApiTblData")
-    if data:
-        print("  값 열:", sorted(data[0].keys()))
-        for d in data[-6:]:
-            print("   ", {k: d.get(k) for k in ("WRTTIME_IDTFR_ID", "WRTTIME_DESC", "CLS_FULLNM", "CLS_NM", "ITM_NM", "DTA_VAL", "UI_NM")})
+def latest(sid, cyc):
+    h, _ = rows(call("SttsApiTblData.do", STATBL_ID=sid, DTACYCLE_CD=cyc, pSize="1"), "SttsApiTblData")
+    n = int(h.get("list_total_count") or 0)
+    if not n:
+        return n, []
+    last = max(1, (n - 1) // 1000 + 1)
+    _, data = rows(call("SttsApiTblData.do", STATBL_ID=sid, DTACYCLE_CD=cyc, pIndex=str(last), pSize="1000"), "SttsApiTblData")
+    return n, data
+
+for t in hits:
+    nm = t.get("STATBL_NM", "")
+    if not re.search(r"중대형|소규모|오피스|통합", nm) or not re.search(r"공실률|임대료|임대가격지수", nm):
+        continue
+    sid, cyc = t.get("STATBL_ID"), (t.get("DTACYCLE_CD") or "QY").split(",")[-1]
+    n, data = latest(sid, cyc)
+    ws = sorted({d.get("WRTTIME_IDTFR_ID") for d in data})
+    seoul = [d for d in data if str(d.get("CLS_FULLNM", "")).startswith("서울") and d.get("WRTTIME_IDTFR_ID") == (ws[-1] if ws else None)]
+    print(f"\n[{sid}] {nm} 총 {n}행, 마지막 페이지 기간 {ws[-3:]}, 서울 최신 {len(seoul)}개")
+    for d in seoul[:8]:
+        print("   ", d.get("WRTTIME_DESC"), d.get("CLS_FULLNM"), d.get("ITM_NM"), d.get("DTA_VAL"), d.get("UI_NM"))
