@@ -26,6 +26,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: magazine-pages
@@ -61,6 +62,28 @@ jobs:
         run: |
           echo "::warning::지표 수집이 끝나지 않아 공개된 마지막 데이터로 배포합니다"
           curl -sf --max-time 30 https://cadence.bldgrunner.com/data/live.json -o magazine/data/live.json || true
+
+      # 국토교통부 실거래 수집이 3일 넘게 멈추면 이슈로 알린다 (공공데이터포털 장애·키 만료 등)
+      - name: 실거래 수집 중단 알림
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          days=$(python3 -c "import json,datetime as d; t=json.load(open('magazine/data/live.json')).get('deals',{}).get('lastOk',''); print((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(t)).days if t else 0)")
+          echo "실거래 마지막 정상 수집 후 ${days}일"
+          title="[CADENCE] 국토교통부 실거래 수집이 멈췄습니다"
+          open=$(gh issue list -R "$REPO" --state open --search "$title in:title" --json number --jq 'length')
+          if [ "$days" -lt 3 ]; then
+            if [ "$open" != "0" ]; then gh issue list -R "$REPO" --state open --search "$title in:title" --json number --jq '.[].number' | xargs -r -I{} gh issue close {} -R "$REPO" -c "실거래 수집이 다시 정상입니다. 자동으로 닫습니다."; fi
+            exit 0
+          fi
+          if [ "$open" != "0" ]; then echo "이미 알림 이슈가 열려 있음"; exit 0; fi
+          gh issue create -R "$REPO" --title "$title" --body "@MUNMINOH 공공데이터포털의 국토교통부 상업업무용 부동산 매매 API에서 ${days}일째 자료를 받지 못하고 있습니다.
+
+          - 사이트는 마지막으로 받은 자료로 계속 보이고, 홈·실거래·리포트에 '○월 ○일 신고분까지 반영' 안내가 나갑니다.
+          - API가 정상이 되면 빠진 신고분을 자동으로 다시 받고, 이 이슈도 자동으로 닫힙니다.
+          - 오래 계속되면 data.go.kr 마이페이지에서 '국토교통부_상업업무용 부동산 매매 신고 자료' 활용 상태(승인·기간)를 확인하거나 공공데이터포털에 문의해 주세요."
 
       - name: 지난 URL 목록 (새 페이지 알림용)
         run: curl -sf --max-time 20 https://cadence.bldgrunner.com/indexnow-urls.txt -o /tmp/old-urls.txt || touch /tmp/old-urls.txt

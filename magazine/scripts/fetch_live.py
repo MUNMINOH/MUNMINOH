@@ -320,20 +320,26 @@ NEWS_FEEDS = [
     ("경향신문", "https://www.khan.co.kr/rss/rssdata/economy_news.xml", None),
     ("한겨레", "https://www.hani.co.kr/rss/economy/", None),
 ]
-NEWS_QUERIES = ["오피스 빌딩 매각", "꼬마빌딩 매매", "물류센터 매각", "상업용 부동산", "리츠 오피스", "오피스 공실률",
-                "빌딩 리모델링", "호텔 매각", "상업용 부동산 PF", "데이터센터 부지 매입", "지식산업센터 공실"]
+# 건물주·예비 건물주 관심사 위주 (중소형 빌딩·상가·임대 시장)
+NEWS_QUERIES = ["꼬마빌딩 매매", "중소형 빌딩 거래", "빌딩 매매 실거래", "상가 공실률", "상가 임대료", "건물주 임대료",
+                "오피스 빌딩 매각", "서울 오피스 공실률", "상업용 부동산", "빌딩 리모델링", "상가 임대차보호법"]
 
 # 상업용 부동산이 분명한 단어
-CRE = re.compile(r"빌딩|오피스(?!텔)|상가|상업용|물류센터|물류 센터|리츠|REIT|꼬마빌딩|지식산업센터|호텔 매각|호텔 인수|리테일 부동산|쇼핑몰|업무시설|근린생활|프라임 오피스|CBD|GBD|YBD")
+CRE = re.compile(r"빌딩|(?<!박스)오피스(?!텔)|상가|상업용|물류센터|물류 센터|리츠|REIT|꼬마빌딩|지식산업센터|호텔 매각|호텔 인수|리테일 부동산|쇼핑몰|업무시설|근린생활|프라임 오피스|CBD|GBD|YBD")
 # 사옥은 거래·이전 기사일 때만 (기업 홍보성 '사옥' 기사 제외)
 SAOK = re.compile(r"사옥.*(매각|매입|인수|매물|이전|임차|입찰|팔|사들)|(매각|매입|인수|매물|이전|임차|입찰|팔|사들).*사옥")
 # 빌딩 오너에게 필요 없는 기사: 해외 기업 자동 번역 기사, 코인, 지방 의회·민원
 EXCLUDE_SOURCES = {"Investing.com 한국어", "Investing.com", "Simply Wall St", "데이터투자", "토큰포스트", "코인리더스",
-                   "Mezha.net", "블록미디어", "코인데스크코리아"}
+                   "Mezha.net", "블록미디어", "코인데스크코리아", "Vietnam.vn", "더구루"}
 EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정사무감사|도지사|주민들? 반대|비트코인|BTC|가상자산"
-                           r"|흉기|살인|폭행|체포|검거|성추행|성폭행|마약|숨진 채|사망 사고")   # 사건·사고 기사
+                           r"|흉기|살인|폭행|체포|검거|성추행|성폭행|마약|숨진 채|사망 사고"      # 사건·사고
+                           r"|박스오피스|농구|야구|축구|콘서트|드라마|가전|콘퍼런스|컨퍼런스|세미나|목표가|연임|인사 발령"  # 연예·스포츠·행사·주가·인사
+                           r"|킹타이드|관광객")
+# 해외 소식: 국내 지명·국내라는 말이 없으면 뺀다 (서울 건물주 중심)
+FOREIGN = re.compile(r"호주|선양|베트남|중국|도쿄|일본|日|뉴욕|런던|싱가포르|홍콩|미국 |美 |유럽|독일|프랑스|와이오밍")
+DOMESTIC = re.compile(r"서울|국내|한국|강남|여의도|성수|종로|명동|을지로|판교|부산|인천|경기|수도권")
 # 데이터센터는 부동산 관점(부지·매각·개발 등)일 때만
-DC_RE = r"(부지 (확보|매입|매각)|매각|매입|인수|착공|준공|건립|부동산|펀드|리츠|임차)"
+DC_RE = r"(부지 (확보|매입|매각)|매각|매입|인수|펀드|리츠|임차)"   # 착공·준공 같은 지방 건설 소식은 뺀다
 DATACENTER = re.compile(r"데이터센터.*" + DC_RE + r"|" + DC_RE + r".*데이터센터")
 # 주택 기사 (상업용 단어가 없으면 뺀다)
 HOUSING = re.compile(r"세입자|전세|월세|아파트|집값|주택|청약|신혼부부|빌라|분양|무주택|내집|내 집")
@@ -341,6 +347,8 @@ HOUSING = re.compile(r"세입자|전세|월세|아파트|집값|주택|청약|�
 
 def is_cre(title: str) -> bool:
     if EXCLUDE_TITLE.search(title):
+        return False
+    if FOREIGN.search(title) and not DOMESTIC.search(title):
         return False
     if CRE.search(title) or SAOK.search(title) or DATACENTER.search(title):
         return not (HOUSING.search(title) and not re.search(r"빌딩|오피스(?!텔)|상가|물류센터|리츠|지식산업센터|상업용", title))
@@ -452,7 +460,7 @@ def fetch_news(now: dt.datetime, prev: list) -> list:
         if x.get("source") in EXCLUDE_SOURCES or EXCLUDE_TITLE.search(x["title"]) \
                 or not (is_cre(x["title"]) or "상업용 부동산" in (x.get("source") or "")):
             continue  # 지난 데이터에 남아 있던 것도 지금 기준으로 다시 거른다
-        g = (_bigrams(x["title"]), _figures(x["title"]))
+        g = (_bigrams(x["title"]), _figures(x["title"]), _keys(x["title"]))
         dup = next((i for i, h in enumerate(grams) if _similar(g, h)), None)
         if dup is not None:
             # 같은 사건을 여러 언론사가 쓴 기사는 하나만 남긴다.
@@ -479,12 +487,27 @@ def _figures(title: str) -> set:
     return set(re.findall(r"(\d+(?:\.\d+)?)\s*%", title))
 
 
+GENERIC = {"서울", "오피스", "빌딩", "상가", "공실률", "매각", "매입", "추진", "인수", "리츠", "부동산", "상업용", "시장",
+           "투자", "거래", "임대료", "사옥", "편입", "자산", "확대", "역대", "최고", "만에", "이전", "신사옥", "단독", "종합",
+           "공실", "임대", "매물", "개발", "건물", "빌딩을", "오피스빌딩", "국내", "올해", "내년", "분기", "기록",
+           "꼬마빌딩", "물류센터", "데이터센터", "매각자문", "호텔", "개관", "착공", "조성", "규모", "목표", "프리미엄",
+           "역세권", "코리아", "AI", "최고가", "완료", "선정", "우선협상", "입지", "임차인", "가치"}
+
+
+def _keys(title: str) -> set:
+    """고유한 단어(회사·장소 이름 등). 조사가 붙어도 같게 보도록 앞 3글자로 비교."""
+    words = re.findall(r"[가-힣A-Za-z][가-힣A-Za-z0-9]+", re.sub(r"\[[^\]]*\]", " ", title))
+    return {w[:3] for w in words if len(w) >= 2 and w not in GENERIC and w[:3] not in {g[:3] for g in GENERIC}}
+
+
 def _similar(x: tuple, y: tuple) -> bool:
-    (a, fa), (b, fb) = x, y
+    (a, fa, ka), (b, fb, kb) = x, y
     if not a or not b:
         return False
     if fa and fb and not (fa & fb):
         return False  # 둘 다 %가 있는데 숫자가 다르면 다른 기사
+    if len(ka & kb) >= 2 and len(a & b) / min(len(a), len(b)) >= 0.3:
+        return True   # 같은 회사·장소 이름이 2개 이상 겹치고 글자도 꽤 비슷하면 같은 사건
     inter = len(a & b)
     # 제목 글자쌍이 짧은 쪽 기준 60% 이상 겹치면 같은 기사로 본다
     return inter / min(len(a), len(b)) >= 0.6
