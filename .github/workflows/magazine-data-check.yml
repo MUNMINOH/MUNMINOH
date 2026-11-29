@@ -28,5 +28,10 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python magazine/scripts/diag_parcel.py
+      - name: 부동산원 R-ONE API 점검
+        env:
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python magazine/scripts/diag_reb.py
       - name: 수집 스크립트 실행
+        timeout-minutes: 6
         run: python magazine/scripts/fetch_live.py
