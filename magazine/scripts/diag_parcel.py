@@ -56,16 +56,18 @@ if KEY:
             print("[nsdi]", st, re.sub(r"\s+", " ", body[:400]))
         except Exception as e:  # noqa: BLE001
             print("[nsdi] 실패", type(e).__name__, getattr(e, "code", ""))
-# 서울 열린데이터광장: 개별공시지가 데이터셋 안내 페이지에서 서비스명·요청인자 확인
-for path in ("dataList/OA-1180/S/1/datasetView.do", "dataList/openApiView.do?infId=OA-1180&srvType=A",
-             "dataList/openApiView.do?infId=OA-1180&srvType=S"):
+# 서울 열린데이터광장: 개별공시지가 서비스 명세와 sample 응답
+try:
+    st, html = get("https://data.seoul.go.kr/dataList/openApiView.do?infId=OA-1180&srvType=A")
+    text = re.sub(r"<[^>]+>", " | ", html)
+    text = re.sub(r"(\s*\|\s*)+", " | ", re.sub(r"[ \t\r]+", " ", text))
+    i = text.find("요청인자")
+    print("[seoul spec]", text[i:i + 2600])
+except Exception as e:  # noqa: BLE001
+    print("[seoul spec] 실패", type(e).__name__, e)
+for tail in ("1/3/종로구/", "1/3/강남구/역삼동/", "1/3/강남구/역삼동/737/", "1/3/강남구/역삼동/0737/0000/", "1/3/2026/강남구/역삼동/"):
     try:
-        st, html = get("https://data.seoul.go.kr/" + path)
-        print(f"[seoul {path}] HTTP {st}, {len(html)} bytes")
-        for pat in (r"8088[^\s\"'<]{0,120}", r"[A-Za-z]*[Ll]and[A-Za-z]*Price[A-Za-z]*", r"srvNm[^\n]{0,120}", r"openApiView[^\s\"'<]{0,120}",
-                    r"SERVICE[^\n]{0,160}", r"(?:요청인자|출력값|서비스명)[^\n]{0,200}"):
-            hits = sorted(set(m.group(0)[:200] for m in re.finditer(pat, html)))[:12]
-            if hits:
-                print("  ", pat, "->", hits)
+        st, body = get("http://openapi.seoul.go.kr:8088/sample/json/IndividuallyPostedLandPriceService/" + urllib.parse.quote(tail))
+        print(f"[seoul sample {tail}] {st}:", re.sub(r"\s+", " ", body[:900]))
     except Exception as e:  # noqa: BLE001
-        print(f"[seoul {path}] 실패: {type(e).__name__} {e}")
+        print(f"[seoul sample {tail}] 실패", type(e).__name__, e)
