@@ -28,7 +28,7 @@ INDEXNOW_KEY = "c572e823172e060b976bb235ecc05f45"
 # 검색엔진 소유 확인 코드 (구글 서치 콘솔 / 네이버 서치어드바이저에서 받은 content 값)
 # 코드를 받으면 "" 안에 넣고 배포하면 모든 페이지 <head>에 들어갑니다. 비어 있으면 자리 표시 주석만 남습니다.
 SITE_VERIFICATION = {
-    "naver-site-verification": "",    # 네이버 서치어드바이저 > 사이트 등록 > HTML 태그의 content 값
+    "naver-site-verification": "8cc9e56efb395448b200fe8914a022becd68a4bc",    # 네이버 서치어드바이저 > 사이트 등록 > HTML 태그의 content 값
     "google-site-verification": "URgxR7qAe_j4gAnep2lBzUl9LofM4-Ti9gYc9xXIIqA",   # 구글 서치 콘솔 > URL 접두어 > HTML 태그의 content 값
 }
 # Google Analytics 4 측정 ID (예: "G-ABC123XYZ9"). 비어 있으면 분석 코드를 넣지 않습니다.
