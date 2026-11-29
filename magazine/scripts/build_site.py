@@ -15,6 +15,7 @@ import html
 import json
 import re
 import shutil
+import urllib.parse
 import statistics
 from pathlib import Path
 
@@ -740,6 +741,156 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
     return head(name, desc)
 
 
+# ---------------------------------------------------------------- 상권 페이지 (/area/<상권>/) — 한국부동산원 임대동향 + 주변 실거래
+# 상권 → 실거래를 볼 구·동. 한국부동산원은 상권 경계를 공개하지 않으므로 상권 위치를 기준으로 CADENCE가 정한 범위입니다.
+AREA_GEO = {
+    "강남대로": ("강남구", ["역삼동"], "서초구", ["서초동"]), "교대역": ("서초구", ["서초동"]), "남부터미널": ("서초구", ["서초동"]),
+    "논현역": ("강남구", ["논현동"]), "도산대로": ("강남구", ["신사동", "논현동"]), "방배역/내방역": ("서초구", ["방배동"]),
+    "서래마을": ("서초구", ["반포동"]), "신사역": ("강남구", ["신사동"]), "압구정": ("강남구", ["압구정동", "신사동"]),
+    "양재말죽거리": ("서초구", ["양재동"]), "양재역": ("서초구", ["양재동"]), "청담": ("강남구", ["청담동"]),
+    "테헤란로": ("강남구", ["역삼동", "삼성동", "대치동"]), "학동/강남구청역": ("강남구", ["논현동", "삼성동"]),
+    "논현/도산대로": ("강남구", ["논현동", "신사동"]),
+    "가락시장": ("송파구", ["가락동"]), "건대입구": ("광진구", ["화양동", "자양동"]), "경희대": ("동대문구", ["회기동"]),
+    "구로디지털단지역": ("구로구", ["구로동"]), "구의역": ("광진구", ["구의동"]), "군자": ("광진구", ["군자동", "중곡동"]),
+    "까치산역": ("강서구", ["화곡동"]), "낙성대": ("관악구", ["봉천동"]), "노량진": ("동작구", ["노량진동"]),
+    "독산/시흥": ("금천구", ["독산동", "시흥동"]), "뚝섬": ("성동구", ["성수동"]), "목동": ("양천구", ["목동"]),
+    "미아사거리": ("강북구", ["미아동"]), "불광역": ("은평구", ["불광동"]), "사당": ("동작구", ["사당동"]),
+    "상계역": ("노원구", ["상계동"]), "상봉역": ("중랑구", ["상봉동"]), "서울대입구역": ("관악구", ["봉천동"]),
+    "성신여대": ("성북구", ["동선동", "돈암동"]), "수유": ("강북구", ["수유동"]), "숙명여대": ("용산구", ["청파동", "갈월동"]),
+    "신림역": ("관악구", ["신림동"]), "쌍문역": ("도봉구", ["쌍문동"]), "약수역": ("중구", ["신당동"]),
+    "연신내": ("은평구", ["갈현동", "대조동"]), "오류동역": ("구로구", ["오류동"]), "왕십리": ("성동구", ["행당동", "하왕십리동"]),
+    "용산역": ("용산구", ["한강로"]), "이태원": ("용산구", ["이태원동", "한남동"]), "잠실/송파": ("송파구", ["잠실동", "신천동", "송파동"]),
+    "잠실새내역": ("송파구", ["잠실동"]), "장안동": ("동대문구", ["장안동"]), "천호": ("강동구", ["천호동"]),
+    "청량리": ("동대문구", ["청량리동", "전농동"]), "혜화동": ("종로구", ["명륜", "동숭동", "혜화동"]), "화곡": ("강서구", ["화곡동"]),
+    "광화문": ("종로구", ["세종로", "신문로", "당주동", "내수동"]), "남대문": ("중구", ["남대문로", "남창동", "봉래동"]),
+    "동대문": ("중구", ["을지로6가", "을지로7가", "광희동"]), "명동": ("중구", ["명동", "충무로1가", "남산동"]),
+    "방산시장": ("중구", ["주교동", "방산동", "을지로5가"]), "북촌": ("종로구", ["가회동", "삼청동", "계동", "원서동"]),
+    "서촌": ("종로구", ["통인동", "체부동", "누하동", "필운동", "효자동"]), "시청": ("중구", ["태평로", "무교동", "다동", "서소문동"]),
+    "을지로": ("중구", ["을지로", "수표동", "저동", "초동"]), "종로": ("종로구", ["종로", "관철동", "관수동", "인사동"]),
+    "충무로": ("중구", ["충무로", "필동", "예장동"]), "시청/서울역": ("중구", ["태평로", "남대문로5가", "봉래동"]),
+    "공덕역": ("마포구", ["공덕동", "아현동", "도화동"]), "당산역": ("영등포구", ["당산동"]), "동교/연남": ("마포구", ["동교동", "연남동"]),
+    "망원역": ("마포구", ["망원동"]), "신촌/이대": ("서대문구", ["창천동", "대현동"]), "영등포역": ("영등포구", ["영등포동"]),
+    "홍대/합정": ("마포구", ["서교동", "합정동"]), "여의도": ("영등포구", ["여의도동"]), "성수": ("성동구", ["성수동"]),
+    "발산/염창": ("강서구", ["내발산동", "외발산동", "염창동"]), "영등포/당산": ("영등포구", ["영등포동", "당산동"]),
+}
+AREA_OFFICE_ALIAS = {"교대": "교대역"}
+AREA_SKIP = {"기타", "강남기타", "도심기타"}
+RENT_TYPE_NAMES = (("mid", "중대형 상가"), ("small", "소규모 상가"), ("office", "오피스"))
+
+
+def area_slug(name):
+    return name.replace("/", "-")
+
+
+def area_list(data):
+    """상권 이름별로 상가·오피스 자료를 합친다."""
+    R = data.get("rent") or {}
+    by = {}
+    for a in R.get("areas", []):
+        if a.get("level") != 2 or a["name"] in AREA_SKIP:
+            continue
+        name = AREA_OFFICE_ALIAS.get(a["name"], a["name"]) if "office" in a else a["name"]
+        x = by.setdefault(name, {"name": name, "groups": []})
+        x["groups"].append(a["path"].split(">")[1])
+        for k in ("mid", "small", "office", "f1"):
+            if k in a:
+                x[k] = a[k]
+    return R, sorted(by.values(), key=lambda x: x["name"])
+
+
+def area_rows(name, rows):
+    """상권 주변 실거래: 정해 둔 동 → 없으면 구."""
+    geo = AREA_GEO.get(name)
+    if not geo:
+        return [], ""
+    pairs = list(zip(geo[0::2], geo[1::2]))
+    rs = [r for r in rows if any(r["gu"] == g and any(r["dong"].startswith(d) for d in ds) for g, ds in pairs)]
+    label = " · ".join(f"{g} {', '.join(ds)}" for g, ds in pairs)
+    if len(rs) >= 3:
+        return rs, label
+    gus = [g for g, _ in pairs]
+    return [r for r in rows if r["gu"] in gus], " · ".join(gus) + " 전체 (상권 주변 동의 거래가 적어 구 전체)"
+
+
+def fnum(v, d=1):
+    return "-" if v is None else f"{v:,.{d}f}"
+
+
+def fsign(v):
+    return "-" if v is None else f"{v:+.2f}%"
+
+
+def area_page(x, all_areas, R, rows):
+    name, label = x["name"], R.get("label", "")
+    seoul = next((a for a in R.get("areas", []) if a.get("path") == "서울"), {})
+    unit = (R.get("units") or {}).get("rent", "천원/㎡")
+    to_py = (lambda v: v * 3.3058 / 10) if "천원" in unit else (lambda v: None)
+    cards = []
+    for k, tn in RENT_TYPE_NAMES:
+        d = x.get(k)
+        if not d:
+            continue
+        S = seoul.get(k) or {}
+        peers = sorted((a[k]["vac"] for a in all_areas if a.get(k) and a[k].get("vac") is not None), reverse=True)
+        rank = (peers.index(d["vac"]) + 1) if d.get("vac") is not None and d["vac"] in peers else None
+        hist = [v for _, v in d.get("hist", [])]
+        cards.append(
+            f'<div class="panel"><h3>{e(tn)}</h3><div class="kpis four">'
+            + kpi_area("공실률", fnum(d.get("vac")), "%", f"서울 평균 {fnum(S.get('vac'))}%" + (f" · 서울 {len(peers)}곳 중 {rank}번째로 높음" if rank else ""))
+            + kpi_area("임대료 (월)", fnum(d.get("rent")), unit, (f"3.3㎡당 약 {to_py(d['rent']):,.1f}만 원 · " if d.get("rent") and to_py(d["rent"]) else "") + f"서울 평균 {fnum(S.get('rent'))}")
+            + kpi_area("임대가격지수 전분기 대비", fsign(d.get("idxQ")), "", f"서울 {fsign(S.get('idxQ'))}")
+            + kpi_area("1년 전 대비", fsign(d.get("idxY")), "", f"서울 {fsign(S.get('idxY'))}")
+            + '</div>'
+            + (f'<div class="area-spark"><span>임대가격지수 최근 {len(hist)}분기</span>{spark_svg(hist)}</div>' if len(hist) >= 3 else "")
+            + '</div>')
+    f1 = (x.get("f1") or {}).get("vac")
+    f1_line = (f'<p>일반 상가 <b>1층 공실률 {fnum(f1)}%</b> (서울 평균 {fnum((seoul.get("f1") or {}).get("vac"))}%).</p>' if f1 is not None else "")
+    rs, geo_label = area_rows(name, rows)
+    deal_html = ""
+    if rs:
+        lands = [land_py(r) for r in rs]
+        deal_html = (f'<section><div class="sec-head"><h2>{e(name)} 주변 빌딩 실거래</h2></div>'
+                     f'<p>범위: {e(geo_label)} · 최근 12개월 {len(rs)}건 · 토지 3.3㎡당 중위 <b>{med(lands):,.0f}만 원</b> · 중위 거래금액 {eok(med([r["amount"] for r in rs]))}억 원</p>'
+                     f'{deals_table(rs, 15)}<p class="foot-note">실거래 범위는 한국부동산원 상권 경계가 공개되지 않아 상권 위치를 기준으로 CADENCE가 정한 구·동입니다. '
+                     '출처: 국토교통부 상업업무용 부동산 매매 신고 자료.</p></section>')
+    group = x["groups"][0] if x["groups"] else ""
+    sibs = [a for a in all_areas if a["name"] != name and group in a["groups"]]
+    sib_html = " · ".join(f'<a href="/area/{e(area_slug(a["name"]))}/">{e(a["name"])}</a>' for a in sibs)
+    summary = []
+    for k, tn in RENT_TYPE_NAMES:
+        d = x.get(k)
+        if d and d.get("vac") is not None:
+            summary.append(f"{tn} 공실률 {fnum(d['vac'])}%" + (f", 임대료 ㎡당 월 {fnum(d.get('rent'))}{unit.replace('/㎡', '')}" if d.get("rent") else ""))
+    return (f'<section class="cat-head"><div class="big">1F</div><div><p class="crumb"><a href="/price/#rent">서울 상권별 공실률·임대료</a> › {e(name)}</p>'
+            f'<h1>{e(name)} 상권 공실률·임대료 ({e(label)})</h1>'
+            f'<p>한국부동산원 상업용부동산 임대동향조사 {e(label)} 기준 서울 {e(name)} 상권: {e(" · ".join(summary))}. 주변 빌딩 실거래와 함께 봅니다.</p></div></section>'
+            f'<section>{"".join(cards)}{f1_line}'
+            f'<p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(label)}, R-ONE). 공실률·임대료는 표본 건물 조사값이며 개별 건물과 다릅니다. '
+            '임대가격지수 변동률은 같은 시계열 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. '
+            '분기 자료가 새로 나오면 자동으로 바뀝니다.</p></section>'
+            + deal_html
+            + (f'<section><div class="sec-head"><h2>같은 권역 다른 상권</h2></div><p>{sib_html}</p></section>' if sib_html else "")
+            + f'<section><p><a href="/price/#rent">서울 상권 전체 비교 →</a> · <a href="/area/">상권 목록 →</a> · <a href="/lookup/">내 건물 공시지가·건축물대장 조회 →</a></p>{SUBSCRIBE}</section>')
+
+
+def kpi_area(label, value, unit, sub):
+    return (f'<div class="kpi"><span class="kpi-l">{e(label)}</span><strong>{value}<em>{e(unit)}</em></strong>'
+            f'<span class="kpi-s">{e(sub)}</span><span class="kpi-src">한국부동산원</span></div>')
+
+
+def area_index_page(areas, R):
+    rows = "".join(
+        f'<tr><td><a href="/area/{e(area_slug(x["name"]))}/"><b>{e(x["name"])}</b></a></td><td>{e(", ".join(x["groups"]))}</td>'
+        f'<td class="r">{fnum((x.get("mid") or {}).get("vac"))}</td><td class="r">{fnum((x.get("small") or {}).get("vac"))}</td>'
+        f'<td class="r">{fnum((x.get("office") or {}).get("vac"))}</td><td class="r">{fnum((x.get("f1") or {}).get("vac"))}</td></tr>' for x in areas)
+    return (f'<section class="cat-head"><div class="big">1F</div><div><h1>서울 상권별 공실률·임대료 ({e(R.get("label", ""))})</h1>'
+            f'<p>한국부동산원 상업용부동산 임대동향조사로 본 서울 {len(areas)}개 상권의 공실률·임대료·임대가격지수. 상권을 누르면 주변 빌딩 실거래와 함께 볼 수 있습니다.</p></div></section>'
+            f'<section><div class="table-scroll"><table class="gustats"><thead><tr><th>상권</th><th>권역</th><th class="r">중대형 상가 공실률 (%)</th>'
+            f'<th class="r">소규모 상가 (%)</th><th class="r">오피스 (%)</th><th class="r">1층 (%)</th></tr></thead><tbody>{rows}</tbody></table></div>'
+            f'<p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(R.get("label", ""))}, R-ONE). 표본 건물 조사값이며 개별 건물과 다릅니다.</p>'
+            f'<p><a href="/price/#rent">상권 비교 표 (정렬) →</a></p></section>')
+
+
 # ---------------------------------------------------------------- 공유 미리보기 이미지 (og:image)
 OG_FONTS = [   # 굵은 순서대로. GitHub Actions에서는 fonts-nanum을 설치해 쓴다
     "/usr/share/fonts/truetype/nanum/NanumGothicExtraBold.ttf", "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
@@ -969,6 +1120,25 @@ def build() -> None:
         target = OUT / "seoul" / gslug / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page("gu", path, gu, title, desc, gu=gu), encoding="utf-8")
+    R, areas = area_list(data)
+    for x in areas:
+        path = f"/area/{area_slug(x['name'])}/"
+        vac = [(tn, (x.get(k) or {}).get("vac")) for k, tn in RENT_TYPE_NAMES if (x.get(k) or {}).get("vac") is not None]
+        title = f"{x['name']} 상권 공실률·임대료 ({R.get('label', '')}) | CADENCE"
+        desc = (f"서울 {x['name']} 상권 " + ", ".join(f"{tn} 공실률 {v:.1f}%" for tn, v in vac)
+                + f". 한국부동산원 임대동향조사 {R.get('label', '')} 임대료·임대가격지수 추이와 주변 빌딩 실거래를 함께 봅니다.")
+        out = template[:a] + seo_head("area", path, title, desc, data) + template[b:]
+        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", area_page(x, areas, R, rows), 1)
+        target = OUT / "area" / area_slug(x["name"]) / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(out, encoding="utf-8")
+    if areas:
+        title = f"서울 상권별 공실률·임대료 ({R.get('label', '')}) | CADENCE"
+        desc = f"한국부동산원 임대동향조사 {R.get('label', '')} 기준 서울 {len(areas)}개 상권의 중대형·소규모 상가·오피스 공실률, 1층 공실률, 임대료."
+        out = template[:a] + seo_head("area", "/area/", title, desc, data) + template[b:]
+        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", area_index_page(areas, R), 1)
+        (OUT / "area").mkdir(parents=True, exist_ok=True)
+        (OUT / "area" / "index.html").write_text(out, encoding="utf-8")
     cols = [c for c in data.get("columns", []) if c.get("type") == "blog" and c.get("id")]
     idx = area_index(rows)
     for c in cols:
@@ -1047,6 +1217,9 @@ def build() -> None:
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
                    for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
     urls += "".join(f"<url><loc>{SITE}/seoul/{v}/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for v in GU_SLUG.values())
+    if areas:
+        urls += f"<url><loc>{SITE}/area/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>"
+        urls += "".join(f"<url><loc>{SITE}/area/{urllib.parse.quote(area_slug(x['name']))}/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>" for x in areas)
     urls += "".join(f"<url><loc>{SITE}/deal-sheet/{w}/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>" for w in weeks)
     urls += "".join(f"<url><loc>{SITE}/report/{month_slug(m)}/</loc><lastmod>{lastmod}</lastmod><changefreq>{'monthly' if month_settled(m, today) else 'daily'}</changefreq></url>" for m in report_months)
     urls += "".join(f"<url><loc>{SITE}/column/{c['id']}/</loc><lastmod>{(c.get('date') or lastmod)[:10]}</lastmod><changefreq>weekly</changefreq></url>" for c in cols)
@@ -1054,11 +1227,13 @@ def build() -> None:
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
                                                      + [f"{SITE}/seoul/{v}/" for v in GU_SLUG.values()]
+                                                     + ([f"{SITE}/area/"] if areas else [])
+                                                     + [f"{SITE}/area/{urllib.parse.quote(area_slug(x['name']))}/" for x in areas]
                                                      + [f"{SITE}/column/{c['id']}/" for c in cols]
                                                      + [f"{SITE}/report/{month_slug(m)}/" for m in report_months]
                                                      + [f"{SITE}/deal-sheet/{w}/" for w in weeks]), encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
-    print(f"빌드 완료: {OUT} (페이지 {len(ROUTES)}개 + 구별 {len(GU_SLUG)}개 + 칼럼 {len(cols)}개 + 월간 리포트 {len(report_months)}개 + 404, sitemap.xml, robots.txt)")
+    print(f"빌드 완료: {OUT} (페이지 {len(ROUTES)}개 + 구별 {len(GU_SLUG)}개 + 상권 {len(areas)}개 + 칼럼 {len(cols)}개 + 월간 리포트 {len(report_months)}개 + 404, sitemap.xml, robots.txt)")
 
 
 if __name__ == "__main__":

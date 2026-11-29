@@ -699,7 +699,7 @@ def _reb_rows(key: str, sid: str, period: str = "") -> list:
 
 def fetch_rent(key: str, prev: dict | None) -> dict | None:
     now = dt.datetime.now(KST)
-    if prev and prev.get("fetchedAt"):
+    if prev and prev.get("fetchedAt") and prev.get("v") == 2:
         try:
             if now - dt.datetime.fromisoformat(prev["fetchedAt"]) < dt.timedelta(hours=20):
                 log(f"임대동향: 하루 안에 받은 값 사용 ({prev.get('label')})")
@@ -746,23 +746,27 @@ def fetch_rent(key: str, prev: dict | None) -> dict | None:
         return None
     y, q = int(period[:4]), int(period[4:])
     back = lambda n: f"{y + (q - 1 - n) // 4}{(q - 1 - n) % 4 + 1:02d}"
+    keep = [back(n) for n in range(11, -1, -1)]   # 최근 12분기
     for typ, t in idx.items():
         if not t:
             continue
-        cur = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], period)}
-        q1 = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], back(1))}
-        q4 = {r["CLS_FULLNM"]: r.get("DTA_VAL") for r in _reb_rows(key, t["STATBL_ID"], back(4))}
-        for path, v in cur.items():
-            p = path.replace("서울>도심지역>도심지역", "서울>도심지역")
-            if p not in areas or not v:
+        series: dict = {}
+        for r in _reb_rows(key, t["STATBL_ID"]):
+            if r.get("WRTTIME_IDTFR_ID") in keep and isinstance(r.get("DTA_VAL"), (int, float)):
+                p = r["CLS_FULLNM"].replace("서울>도심지역>도심지역", "서울>도심지역")
+                series.setdefault(p, {})[r["WRTTIME_IDTFR_ID"]] = r["DTA_VAL"]
+        for p, ser in series.items():
+            if p not in areas or period not in ser:
                 continue
             d = areas[p].setdefault(typ, {})
-            if q1.get(path):
-                d["idxQ"] = round((v / q1[path] - 1) * 100, 2)
-            if q4.get(path):
-                d["idxY"] = round((v / q4[path] - 1) * 100, 2)
+            v = ser[period]
+            if ser.get(back(1)):
+                d["idxQ"] = round((v / ser[back(1)] - 1) * 100, 2)
+            if ser.get(back(4)):
+                d["idxY"] = round((v / ser[back(4)] - 1) * 100, 2)
+            d["hist"] = [[k, round(ser[k], 2)] for k in keep if k in ser]
     out = {
-        "period": period, "label": f"{y}년 {q}분기", "fetchedAt": now.isoformat(timespec="minutes"),
+        "v": 2, "period": period, "label": f"{y}년 {q}분기", "fetchedAt": now.isoformat(timespec="minutes"),
         "source": "한국부동산원 상업용부동산 임대동향조사", "units": units,
         "areas": sorted(areas.values(), key=lambda a: (a["level"], a["path"])),
     }

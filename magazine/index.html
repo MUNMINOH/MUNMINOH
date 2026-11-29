@@ -363,6 +363,11 @@ footer .wrap { padding-block: 52px 40px; display: grid; gap: 32px; }
 .empty { padding: 48px 0; color: var(--muted); }
 .parcel-box { margin: 0 0 28px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .parcel-box .sec-head { margin-top: 0; }
+.parcel-act { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn.small { padding: 6px 12px; font-size: var(--t-xs); }
+.similar { margin-top: 20px; }
+.similar h3 small { font-weight: 400; color: var(--muted); font-size: var(--t-xs); margin-left: 6px; }
+
 .parcel-floors { margin-top: 14px; }
 .parcel-floors summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .parcel-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 10px; }
@@ -671,6 +676,8 @@ table.month-sum th, table.month-sum td { padding: 11px 10px; }
 .disclaimer { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: var(--t-xs); line-height: 1.65; }
 .filters.one { grid-template-columns: minmax(0, 320px); margin-bottom: 14px; }
 table.seg { min-width: 0; }
+.area-spark { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: var(--t-xs); }
+.area-spark .spark { width: 240px; height: 48px; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
 
@@ -2175,7 +2182,10 @@ function rangeLine(rs, f) {
 function renderLookup() {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.get("gu") && GU_SLUG[q.get("gu")] && !LOOK.gu) { LOOK.gu = q.get("gu"); LOOK.dong = q.get("dong") || ""; }
+    if (q.get("gu") && GU_SLUG[q.get("gu")] && !LOOK.gu) {
+      LOOK.gu = q.get("gu"); LOOK.dong = q.get("dong") || ""; LOOK.jibun = (q.get("jibun") || "").slice(0, 20);
+      if (LOOK.dong && parseJibun(LOOK.jibun)) LOOK.auto = true;
+    }
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div class="big">1F</div><div><h1>내 건물 시세 비교</h1>
     <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
@@ -2192,7 +2202,8 @@ function drawLookup() {
   rows.filter(r => r.gu === LOOK.gu).forEach(r => cnt[r.dong] = (cnt[r.dong] || 0) + 1);
   const legal = (BDONG && BDONG[LOOK.gu]) ? Object.keys(BDONG[LOOK.gu].dong) : [];
   const dongs = [...new Set([...Object.keys(cnt), ...legal])].sort();
-  if (LOOK.dong && !dongs.includes(LOOK.dong)) LOOK.dong = "";
+  if (LOOK.dong && BDONG && !dongs.includes(LOOK.dong)) LOOK.dong = "";
+  if (LOOK.dong && !dongs.includes(LOOK.dong)) dongs.push(LOOK.dong);
   if (!BDONG) loadBdong();
   form.innerHTML = `
     <div class="field"><label for="lk-gu">구</label><select id="lk-gu"><option value="">구 선택</option>${Object.keys(GU_SLUG).map(g => `<option${g === LOOK.gu ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></div>
@@ -2204,6 +2215,7 @@ function drawLookup() {
   form.querySelector("#lk-jibun").addEventListener("input", e => { LOOK.jibun = e.target.value.trim(); const a = document.getElementById("lk-sell"); if (a) a.href = sellHref(); });
   form.querySelector("#lk-jibun").addEventListener("keydown", e => { if (e.key === "Enter") fetchParcel(); });
   form.querySelector("#lk-go").addEventListener("click", fetchParcel);
+  if (LOOK.auto) { LOOK.auto = false; setTimeout(fetchParcel, 0); }
   if (!LOOK.gu) { out.innerHTML = `<p class="empty">구를 고르면 비교 자료가 나옵니다. 동과 지번까지 넣으면 그 필지의 건축물대장·공시지가도 함께 보여 드립니다.</p>`; return; }
   const g = rows.filter(r => r.gu === LOOK.gu), d = LOOK.dong ? g.filter(r => r.dong === LOOK.dong) : [];
   const card = (title, rs) => { const st = statsOf(rs); return `<div class="zone"><div class="zone-top"><b>${esc(title)}</b><span>${st.n}건</span></div>
@@ -2246,7 +2258,10 @@ function fetchParcel() {
   fetch(`${PARCEL_ENDPOINT}?${key}`).then(r => r.json()).then(d => {
     PARCEL.loading = false;
     if (!d || !d.ok) PARCEL.error = "조회하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
-    else PARCEL.data = d;
+    else {
+      PARCEL.data = d;
+      try { history.replaceState(null, "", `/lookup/?${new URLSearchParams({ gu: LOOK.gu, dong: LOOK.dong, jibun: LOOK.jibun })}`); } catch (e) {}
+    }
     drawParcel();
   }).catch(() => { PARCEL.loading = false; PARCEL.error = "조회 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."; drawParcel(); });
 }
@@ -2292,10 +2307,42 @@ function parcelHtml() {
         <div class="parcel-bars">${pts.map(x => `<div title="${x.year}년 ${fmt(x.price, 0)}원/㎡"><i style="height:${Math.max(4, x.price / mx * 100)}%"></i><small>${String(x.year).slice(2)}</small></div>`).join("")}</div></div>`;
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
-  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></div>
-    <div class="zones fit">${land}${bldg}</div>${floorTbl}
+  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>
+    <div class="zones fit">${land}${bldg}</div>${floorTbl}${similarHtml(q, main[0])}
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
 }
+/* 지번 조회한 건물과 비슷한 건물(준공 ±10년, 연면적 0.5~2배)의 실거래 */
+function similarHtml(q, t) {
+  const rows = histRows();
+  if (!rows.length || !t) return "";
+  const year = +String(t.approved || "").slice(0, 4), tot = t.tot || 0;
+  if (!(year > 1900) && !tot) return "";
+  const ok = r => {
+    const y = parseInt(r.built, 10);
+    if (year > 1900 && !(y > 1900 && Math.abs(y - year) <= 10)) return false;
+    if (tot && !(r.buildingArea && r.buildingArea >= tot * 0.5 && r.buildingArea <= tot * 2)) return false;
+    return true;
+  };
+  let pool = rows.filter(r => r.gu === q.gu && r.dong === q.dong && ok(r)), scope = `${q.gu} ${q.dong}`;
+  if (pool.length < 3) { pool = rows.filter(r => r.gu === q.gu && ok(r)); scope = `${q.gu} 전체`; }
+  const cond = [year > 1900 ? `준공 ${year - 10}~${year + 10}년` : "", tot ? `연면적 ${fmt(tot * 0.5 / PYEONG, 0)}~${fmt(tot * 2 / PYEONG, 0)}평` : ""].filter(Boolean).join(" · ");
+  if (!pool.length) return `<div class="similar"><h3>비슷한 건물 실거래</h3><p class="foot-note">${esc(q.gu)}에서 최근 12개월 동안 조건(${esc(cond)})에 맞는 거래가 없습니다.</p></div>`;
+  const score = r => Math.abs(Math.log((r.buildingArea || tot || 1) / (tot || r.buildingArea || 1))) + (year > 1900 ? Math.abs(parseInt(r.built, 10) - year) / 20 : 0);
+  const list = pool.slice().sort((a, b) => score(a) - score(b)).slice(0, 8);
+  const st = statsOf(pool);
+  return `<div class="similar"><h3>비슷한 건물 실거래 <small>${esc(scope)} · ${esc(cond)} · ${pool.length}건</small></h3>
+    <p>토지 3.3㎡당 중위 <b>${st.land ? fmt(st.land, 0) + "만 원" : "-"}</b> · 연면적 3.3㎡당 중위 <b>${st.gfa ? fmt(st.gfa, 0) + "만 원" : "-"}</b> · 중위 거래금액 ${eok(st.amt)}억 원</p>
+    <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">준공</th><th class="r">연면적 (평)</th><th class="r">대지 (평)</th><th class="r">거래금액 (억 원)</th><th class="r">연면적 3.3㎡당 (만 원)</th></tr></thead>
+    <tbody>${list.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b></td><td>${esc(useLabel(r.use))}</td><td class="r">${esc(r.built || "-")}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${gfaPy(r) ? fmt(gfaPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
+    <p class="foot-note">이 건물의 건축물대장(준공 ${year > 1900 ? year + "년" : "-"}, 연면적 ${tot ? fmt(tot / PYEONG, 1) + "평" : "-"})과 조건이 비슷한 최근 12개월 실거래입니다. 위치·상태·임대 현황이 달라 이 건물의 가격이 아닙니다. 출처: 국토교통부 실거래 신고 자료.</p></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#lk-share");
+  if (!b) return;
+  const url = location.href, done = () => { b.textContent = "복사했습니다"; setTimeout(() => { b.textContent = "이 결과 링크 복사"; }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt("링크를 복사하세요", url));
+  else prompt("링크를 복사하세요", url);
+});
 function sellHref() {
   const addr = ["서울", LOOK.gu, LOOK.dong, LOOK.jibun].filter(Boolean).join(" ");
   return `/sell/?addr=${encodeURIComponent(addr)}`;
@@ -2332,10 +2379,10 @@ function rentBlock() {
   </div>
   ${top.length ? `<p class="foot-note">권역 공실률: ${top.map(a => `${esc(a.name)} ${a[t].vac != null ? fmt(a[t].vac, 1) + "%" : "-"}`).join(" · ")}</p>` : ""}
   <div class="table-scroll"><table class="deals"><thead><tr><th>상권</th><th>권역</th>${head("vac", "공실률")}${head("rent", `임대료 (${esc(rentUnit(R))})`)}${t !== "office" ? head("f1", "1층 공실률") : ""}${head("idxQ", "임대가격지수 전분기")}${head("idxY", "1년 전 대비")}</tr></thead>
-  <tbody>${list.map(a => { const x = a[t]; return `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.path.split(">")[1] || "")}</td>
+  <tbody>${list.map(a => { const x = a[t]; const nm = t === "office" && a.name === "교대" ? "교대역" : a.name; return `<tr><td><a href="/area/${encodeURIComponent(nm.replace(/\//g, "-"))}/"><b>${esc(a.name)}</b></a></td><td>${esc(a.path.split(">")[1] || "")}</td>
     <td class="r ${x.vac >= 15 ? "hl" : ""}">${x.vac != null ? fmt(x.vac, 1) + "%" : "-"}</td><td class="r">${rentTxt(x.rent)}</td>
     ${t !== "office" ? `<td class="r">${a.f1 && a.f1.vac != null ? fmt(a.f1.vac, 1) + "%" : "-"}</td>` : ""}<td class="r">${signed(x.idxQ)}</td><td class="r">${signed(x.idxY)}</td></tr>`; }).join("")}</tbody></table></div>
-  <p class="foot-note">출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
+  <p class="foot-note">상권 이름을 누르면 그 상권의 지수 추이와 주변 빌딩 실거래를 볼 수 있습니다 (<a href="/area/">상권 목록</a>). 출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
 }
 document.addEventListener("click", e => {
   const tab = e.target.closest("[data-rent-tab]"), srt = e.target.closest("[data-rent-sort]");
@@ -2463,6 +2510,7 @@ function route(keep) {
   else if (h === "deal") { renderDeals(); active = h; }
   else if (h === "report" && /^\d{4}-\d{2}$/.test(seg2)) { active = h; }   // 월간 리포트: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "deal-sheet") { active = "deal"; }
+  else if (h === "area") { active = "price"; }   // 상권 페이지: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "insight") { active = h; }
   else if (h === "about") { active = null; }   // 소개: 빌드 때 만든 본문을 그대로 둔다   // 빌딩러너 인덱스: 빌드 때 계산한 본문을 그대로 둔다   // 주간 딜 시트: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "lookup") { renderLookup(); active = "price"; }
