@@ -38,7 +38,11 @@ SOCIAL = [
     "https://www.youtube.com/@building_runner_official",
     "https://www.threads.net/@building_runner",
     "https://cafe.daangn.com/geonmulju-doego",
+    "https://pf.kakao.com/_cdKeX",
 ]
+KAKAO = "https://pf.kakao.com/_cdKeX"
+SUBSCRIBE = (f'<p class="foot-note">새 리포트 소식 받기: <a href="{KAKAO}/friend" target="_blank" rel="noopener noreferrer">카카오톡 채널 추가 ↗</a> · '
+             '<a href="/feed.xml">RSS</a></p>')
 
 ROUTES = [
     # slug, 경로, 이름, 페이지 제목, 설명
@@ -325,7 +329,7 @@ def monthly_page(m, months, rows, today):
             f'<th class="r">거래금액 합계 (억 원)</th><th class="r">토지 3.3㎡당 중위 (만 원)</th></tr></thead><tbody>{gu_rows}</tbody></table></div></section>'
             f'<section>{sec("금액 상위 거래")}<div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>위치</th><th>용도</th>'
             f'<th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead><tbody>{top_rows}</tbody></table></div>{note}</section>'
-            f'<section>{sec("다른 달 리포트")}<p>{nav}</p><p><a href="/deal/">서울 빌딩 실거래 검색 →</a></p></section>')
+            f'<section>{sec("다른 달 리포트")}<p>{nav}</p><p><a href="/deal/">서울 빌딩 실거래 검색 →</a></p>{SUBSCRIBE}</section>')
 
 
 # ---------------------------------------------------------------- 주간 딜 시트 (/deal-sheet/)
@@ -387,7 +391,7 @@ def deal_sheet(title, period, rs, weeks, current=None):
             f'<p>{e(period)} 국토교통부 실거래 자료의 서울 빌딩 매매 거래입니다.</p></div></section>'
             + main
             + (f'<section>{sec("지난 딜 시트")}<p>{nav}</p></section>' if weeks else "")
-            + '<section><p><a href="/deal/">서울 빌딩 실거래 검색 →</a> · <a href="/report/">월간 거래 리포트 →</a></p></section>')
+            + f'<section><p><a href="/deal/">서울 빌딩 실거래 검색 →</a> · <a href="/report/">월간 거래 리포트 →</a></p>{SUBSCRIBE}</section>')
 
 
 def rss_feed(items, built):
@@ -543,7 +547,7 @@ def insight_page(ins):
               '<p class="foot-note">최근 12개월 거래 5건 이상인 동 · 토지 3.3㎡당 단위 만 원 · 큰 거래 한두 건에 순위가 바뀔 수 있습니다</p></section>'
             + f'<section>{sec("05", "금리와 거래량")}<div class="table-scroll"><table class="gustats"><thead><tr><th>월</th><th class="r">{e(ins["rateName"] or "대출 금리")} (신규)</th><th class="r">서울 빌딩 거래 건수</th></tr></thead><tbody>{rrows}</tbody></table></div>'
               '<p class="foot-note">금리: 한국은행 경제통계시스템(ECOS), 월별 신규 취급액 기준 · 거래: 국토교통부 실거래 (최근 두 달 잠정)</p>'
-              f'<p><a href="/report/">월간 거래 리포트 →</a> · <a href="/lookup/">내 건물 시세 비교 →</a></p></section>')
+              f'<p><a href="/report/">월간 거래 리포트 →</a> · <a href="/lookup/">내 건물 시세 비교 →</a></p>{SUBSCRIBE}</section>')
 
 
 # ---------------------------------------------------------------- 소개 (/about/)
@@ -625,7 +629,8 @@ def about_page():
         '<p><a href="https://blog.naver.com/morrison119" target="_blank" rel="noopener noreferrer">네이버 블로그 ↗</a> · '
         '<a href="https://www.youtube.com/@building_runner_official" target="_blank" rel="noopener noreferrer">유튜브 ↗</a> · '
         '<a href="https://www.threads.net/@building_runner" target="_blank" rel="noopener noreferrer">스레드 ↗</a> · '
-        '<a href="https://cafe.daangn.com/geonmulju-doego" target="_blank" rel="noopener noreferrer">당근 카페 ↗</a></p></section>'
+        '<a href="https://cafe.daangn.com/geonmulju-doego" target="_blank" rel="noopener noreferrer">당근 카페 ↗</a> · '
+        f'<a href="{KAKAO}" target="_blank" rel="noopener noreferrer">카카오톡 채널 ↗</a></p></section>'
         f'<section>{sec("", "자주 묻는 질문")}<dl class="glossary faq">{faq}</dl></section>'
         '<section class="cta" aria-label="매도·매수 의뢰"><div><span class="eyebrow">빌딩러너 매도·매수 의뢰</span><h2>빌딩을 팔거나 사려고 하시나요?</h2>'
         '<p>위치와 조건을 남겨 주시면 빌딩러너가 시세를 검토해 연락드립니다.</p></div>'

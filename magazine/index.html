@@ -556,6 +556,8 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .check3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 @media (max-width: 1000px) { .hero-map, .check3 { grid-template-columns: minmax(0, 1fr); } }
 .rent-link { margin: 0; }
+.cta-kakao { grid-column: 1 / -1; margin: 4px 0 0; font-size: var(--t-sm); }
+.cta-kakao a { text-decoration: underline; text-underline-offset: 3px; }
 .deal-notice { margin: 0 0 8px; padding: 10px 12px; border-left: 3px solid var(--up); background: color-mix(in srgb, var(--up) 8%, var(--surface)); font-size: var(--t-xs); line-height: 1.6; color: var(--ink-2); }
 .rent-link a { color: var(--accent); font-weight: 600; }
 @media (max-width: 520px) { .gp-facts li { padding: 8px; } .gp-facts b { font-size: var(--t-sm); } .gu-panel { padding: 16px; } .gp-main strong { font-size: 2rem; } }
@@ -890,7 +892,7 @@ const SOCIAL = [
   { id: "blog",      name: "네이버 블로그", url: "https://blog.naver.com/morrison119" },
   { id: "threads",   name: "스레드",       url: "https://www.threads.net/@building_runner" },
   { id: "daangn",    name: "당근 카페",    url: "https://cafe.daangn.com/geonmulju-doego" },
-  { id: "kakao",     name: "카카오톡 채널", url: "" },
+  { id: "kakao",     name: "카카오톡 채널", url: "https://pf.kakao.com/_cdKeX" },
   { id: "rss",       name: "RSS 구독",     url: "/feed.xml" }
 ];
 const INQUIRY_ENDPOINT = "https://formsubmit.co/ajax/alsdh1127@gmail.com";
@@ -1128,6 +1130,7 @@ function ctaBlock() {
       <a class="cta-btn primary" href="/sell/"><b>매도 의뢰</b><span>건물을 팔고 싶어요</span></a>
       <a class="cta-btn" href="/buy/"><b>매수 의뢰</b><span>건물을 찾고 있어요</span></a>
     </div>
+    <p class="cta-kakao"><a href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 바로 문의 ↗</a> · <a href="https://pf.kakao.com/_cdKeX/friend" target="_blank" rel="noopener noreferrer">채널 추가하고 월간 리포트 소식 받기 ↗</a></p>
   </section>`;
 }
 
