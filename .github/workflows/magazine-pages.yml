@@ -53,6 +53,7 @@ jobs:
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
         # 수집이 실패해도 저장소에 있는 마지막 데이터로 배포한다
         run: python magazine/scripts/fetch_live.py
 
