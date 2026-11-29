@@ -734,6 +734,120 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
     return head(name, desc)
 
 
+# ---------------------------------------------------------------- 공유 미리보기 이미지 (og:image)
+OG_FONTS = [   # 굵은 순서대로. GitHub Actions에서는 fonts-nanum을 설치해 쓴다
+    "/usr/share/fonts/truetype/nanum/NanumGothicExtraBold.ttf", "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"]
+OG_FONTS_REG = ["/usr/share/fonts/truetype/nanum/NanumGothic.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"]
+OG_MAP = {}   # 페이지 경로 → 이미지 주소
+
+
+def _font(paths, size):
+    from PIL import ImageFont
+    for f in paths:
+        if Path(f).exists():
+            return ImageFont.truetype(f, size)
+    return None
+
+
+def man_text(v):
+    """만 원 단위 숫자를 '1억 5,185만 원'처럼."""
+    v = round(v)
+    return f"{v // 10000}억 {v % 10000:,}만 원" if v >= 10000 else f"{v:,}만 원"
+
+
+def make_og(key, title, big="", sub="", asof=""):
+    """1200×630 미리보기 이미지를 만들고 주소를 돌려준다. 글꼴·Pillow가 없으면 None (기본 이미지 사용)."""
+    try:
+        from PIL import Image, ImageDraw
+    except Exception:
+        return None
+    bold, reg = _font(OG_FONTS, 10), _font(OG_FONTS_REG, 10)
+    if not bold or not reg:
+        return None
+    B = lambda n: _font(OG_FONTS, n)
+    R = lambda n: _font(OG_FONTS_REG, n)
+    im = Image.new("RGB", (1200, 630), "#F4F6F5")
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 18, 630), fill="#2B3FC4")
+    x = 80
+    for ch in "CADENCE":   # 로고: 글자 사이를 넓게
+        d.text((x, 62), ch, font=B(46), fill="#111518")
+        x += d.textlength(ch, font=B(46)) + 10
+    d.text((x + 14, 78), "by 빌딩러너", font=R(26), fill="#5B666C")
+    # 제목: 너비 1040px 안에서 두 줄까지
+    words, lines, cur = title.split(" "), [], ""
+    for w_ in words:
+        t = (cur + " " + w_).strip()
+        if d.textlength(t, font=B(58)) <= 1040:
+            cur = t
+        else:
+            lines.append(cur); cur = w_
+    lines.append(cur)
+    lines = lines[:2]
+    y = 168
+    for ln in lines:
+        d.text((80, y), ln, font=B(58), fill="#111518"); y += 76
+    if big:
+        y += 26
+        size = 74
+        while d.textlength(big, font=B(size)) > 1040 and size > 40:
+            size -= 4
+        d.text((80, y), big, font=B(size), fill="#2B3FC4"); y += size + 18
+    if sub:
+        d.text((80, y), sub[:60], font=R(30), fill="#333C42")
+    d.line((80, 548, 1120, 548), fill="#D6DCDB", width=2)
+    d.text((80, 566), "cadence.bldgrunner.com", font=B(26), fill="#111518")
+    foot = f"국토교통부 실거래 · {asof} 기준" if asof else "서울 빌딩 시세·실거래"
+    d.text((1120 - d.textlength(foot, font=R(24)), 568), foot, font=R(24), fill="#5B666C")
+    target = OUT / "og" / f"{key}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    im.save(target, optimize=True)
+    return f"{SITE}/og/{key}.png"
+
+
+def build_og_images(data, rows, months, cols_unused=None):
+    """주요 페이지·구별·월간 리포트의 미리보기 이미지."""
+    # 실거래 숫자는 마지막으로 정상 수집한 날 기준 (공공데이터포털 장애 때 갱신일과 다를 수 있음)
+    asof = ((data.get("deals") or {}).get("lastOk") or data.get("updatedAt") or "")[:10].replace("-", ".")
+    seoul = med([land_py(r) for r in rows]) if rows else 0
+    n = len(rows)
+    base = (f"토지 3.3㎡당 {man_text(seoul)}" if seoul else "", f"서울 빌딩 실거래 최근 12개월 {n:,}건 · 중위값" if n else "")
+    ins = compute_insight(data)
+    pages = {
+        "/": ("home", "서울 빌딩 시세, 우리 구는 얼마일까?", *base),
+        "/price/": ("price", "서울 빌딩 시세 · 권역·구·동별 평당가", *base),
+        "/lookup/": ("lookup", "내 건물 시세 비교", "같은 동 실거래와 평당가 범위", "구·동·지번을 고르면 바로 비교"),
+        "/deal/": ("deal", "서울 빌딩 매매 실거래 검색", f"최근 12개월 {n:,}건" if n else "", "구·용도·금액대·기간별 검색"),
+        "/deal-sheet/": ("dealsheet", "이번 주 서울 빌딩 딜 시트", "새로 공개된 매매 실거래", "금액 순 · 매주 자동 정리"),
+        "/report/": ("report", "상업용 부동산 시장 리포트", "월간 거래 · 공실률 · 금리", "한국부동산원 · 한국은행 · 국토교통부"),
+        "/guide/": ("guide", "건물주 가이드", "세금·대출·임대차 기준과 계산기", "취득세 · 중개보수 · 상가임대차법 · RTI"),
+        "/news/": ("news", "상업용 부동산 뉴스", "빌딩 매매 · 상가 · 오피스 · 리츠", "언론사 원문 링크 · 3시간마다"),
+        "/column/": ("column", "빌딩러너 칼럼", "상권과 빌딩 가치를 숫자로", "빌딩러너 네이버 블로그"),
+        "/about/": ("about", "CADENCE 소개", "건물주를 위한 서울 빌딩 데이터", "출처·계산 방식·한계를 함께 적습니다"),
+    }
+    if ins:
+        pages["/insight/"] = ("insight", "빌딩러너 인덱스", f"꼬마빌딩 토지 3.3㎡당 {man_text(ins['k3'])}",
+                              f"{ins['w3']} 중위 · 50억 원 미만 · 개인 매도 {ins['indivSell']}% · 법인 매수 {ins['corpBuy']}%")
+    no_deal = {"/guide/", "/news/", "/column/", "/about/", "/report/"}
+    for path, (key, title, big, sub) in pages.items():
+        url = make_og(key, title, big, sub, "" if path in no_deal else asof)
+        if not url:
+            return   # 글꼴이 없으면 모두 기본 이미지
+        OG_MAP[path] = url
+    for gu, gslug in GU_SLUG.items():
+        rs = [r for r in rows if r["gu"] == gu]
+        if rs:
+            OG_MAP[f"/seoul/{gslug}/"] = make_og(f"gu-{gslug}", f"{gu} 빌딩 시세·실거래가", f"토지 3.3㎡당 {man_text(med([land_py(r) for r in rs]))}",
+                                                 f"최근 12개월 실거래 {len(rs)}건 · 중위값", asof)
+    for m in months:
+        rs = [r for r in rows if month_key(r) == m]
+        if rs:
+            OG_MAP[f"/report/{month_slug(m)}/"] = make_og(f"report-{month_slug(m)}", f"{month_label(m)} 서울 빌딩 매매 거래 리포트",
+                                                          f"{len(rs)}건 · {sum(r['amount'] for r in rs) / 10000:,.0f}억 원", "금액대별·구별 거래, 법인·개인 매수", asof)
+
+
 # ---------------------------------------------------------------- 머리말 (SEO)
 def seo_head(slug, path, title, desc, data, noindex=False, post=None):
     url = SITE + path
@@ -774,7 +888,8 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
                       **({"image": post["image"]} if post.get("image") else {}),
                       **({"articleSection": post["tag"]} if post.get("tag") else {})})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
-    img = (post or {}).get("image") or SITE + "/assets/og-image.png"
+    own = OG_MAP.get(path)
+    img = (post or {}).get("image") or own or SITE + "/assets/og-image.png"
     return "\n".join([
         f"<title>{e(title)}</title>",
         f'<meta name="description" content="{e(desc)}">',
@@ -788,7 +903,7 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
         f'<meta property="og:description" content="{e(desc)}">',
         f'<meta property="og:url" content="{e(url)}">',
         f'<meta property="og:image" content="{img}">',
-    ] + ([] if post and post.get("image") else [
+    ] + ([] if post and post.get("image") and not own else [
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
     ]) + [
@@ -834,6 +949,8 @@ def build() -> None:
 
     rows = ((data.get("deals") or {}).get("history") or {}).get("rows", [])
     months = ((data.get("deals") or {}).get("history") or {}).get("months", [])
+    build_og_images(data, rows, months)
+    print(f"공유 이미지 {len(OG_MAP)}개" if OG_MAP else "공유 이미지: 글꼴이 없어 기본 이미지 사용")
     period = f"{months[0][:4]}.{months[0][4:]}~{months[-1][:4]}.{months[-1][4:]}" if months else ""
     for gu, gslug in GU_SLUG.items():
         n = sum(1 for r in rows if r["gu"] == gu)
