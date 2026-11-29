@@ -22,3 +22,15 @@ for ymd in ("202611", "202610", "202609"):
         from collections import Counter
         print(ymd, "buildingType", Counter((it.findtext("buildingType") or it.findtext("btype") or "?") for it in items))
         print(ymd, "cdealType", Counter((it.findtext("cdealType") or "") for it in items))
+
+# 같은 키로 다른 실거래 서비스(아파트 매매)도 되는지: 둘 다 안 되면 포털·기관 쪽 장애
+for svc in ("RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade", "RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade"):
+    for scheme in ("https", "http"):
+        q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": "11110", "DEAL_YMD": "202610", "numOfRows": 5, "pageNo": 1}, safe="%")
+        try:
+            raw = urllib.request.urlopen(urllib.request.Request(f"{scheme}://apis.data.go.kr/1613000/{svc}?{q}", headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read()
+            r = ET.fromstring(raw)
+            print(svc.split("/")[0], scheme, "resultCode", r.findtext(".//resultCode"), "err", r.findtext(".//errMsg"), "items", len(list(r.iter("item"))))
+        except Exception as e:
+            print(svc.split("/")[0], scheme, "error", e)
+

@@ -266,6 +266,19 @@ def kpi_html(label, value, unit, sub):
             f'<span class="kpi-s">{sub}</span><span class="kpi-src">국토교통부 실거래</span></div>')
 
 
+def deals_notice(data):
+    """실거래 수집이 36시간 넘게 멈췄으면 페이지에 알린다."""
+    t = ((data.get("deals") or {}).get("lastOk") or "")
+    try:
+        last = dt.datetime.fromisoformat(t)
+    except Exception:
+        return ""
+    if dt.datetime.now(KST) - last < dt.timedelta(hours=36):
+        return ""
+    return (f'<p class="deal-notice">국토교통부 실거래는 {last.month}월 {last.day}일 신고분까지 반영돼 있습니다. '
+            '공공데이터포털 응답 오류로 그 뒤 신고분은 복구되는 대로 자동으로 채워집니다.</p>')
+
+
 def monthly_page(m, months, rows, today):
     rs = [r for r in rows if month_key(r) == m]
     i = months.index(m)
@@ -694,6 +707,8 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
         return head(name, desc) + news_list(news, 60)
     if slug == "column":
         return head(name, desc) + columns_list(cols)
+    if slug == "dealsheet" and deals_notice(data):
+        return deals_notice(data) + prerender("dealsheet", name, desc, {**data, "deals": {**data["deals"], "lastOk": ""}}, guide, market)
     if slug == "dealsheet":
         today = dt.datetime.now(KST).date()
         start = today - dt.timedelta(days=6)
@@ -850,7 +865,7 @@ def build() -> None:
         desc = (f"{month_label(m)} 서울 빌딩 매매 {n}건: 거래금액, 금액대별·구별 거래, 법인·개인 매수, 금액 상위 거래. "
                 "국토교통부 실거래 신고 자료 기준.")
         out = template[:a] + seo_head("monthly", path, title, desc, data) + template[b:]
-        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", monthly_page(m, months, rows, today), 1)
+        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", deals_notice(data) + monthly_page(m, months, rows, today), 1)
         target = OUT / "report" / month_slug(m) / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(out, encoding="utf-8")

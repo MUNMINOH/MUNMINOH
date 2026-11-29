@@ -201,7 +201,10 @@ def _fetch_month(key: str, ymd: str):
         try:
             root = ET.fromstring(get(url))
             code_el = root.find(".//resultCode")
-            if code_el is not None and code_el.text not in ("00", "000"):
+            if root.tag == "OpenAPI_ServiceResponse" or root.findtext(".//errMsg") or code_el is None:
+                # 공공데이터포털 게이트웨이 오류(HTTP_ERROR 등). '거래 0건'으로 보면 쌓아 둔 달이 지워지므로 실패로 센다
+                raise RuntimeError(f"API 오류 응답: {root.findtext('.//errMsg') or root.findtext('.//returnAuthMsg') or root.tag}")
+            if code_el.text not in ("00", "000"):
                 raise RuntimeError(root.findtext(".//resultMsg"))
             for it in root.iter("item"):
                 item = {c.tag: (c.text or "") for c in it}
@@ -223,7 +226,7 @@ def _fetch_month(key: str, ymd: str):
             log(f"실거래 {gu} {ymd} 실패: {e}")
         time.sleep(0.12)
     log(f"실거래 {ymd}: 건물 단위 {len(rows)}건 (실패 구 {errors}곳)")
-    return rows if errors < 5 else None
+    return rows if errors == 0 or (errors < 5 and rows) else None
 
 
 def _months_back(today: dt.date, n: int) -> list:
@@ -256,13 +259,14 @@ def _mark_seen(rows: list, old: list | None, today: dt.date) -> list:
     return rows
 
 
-def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
+def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "") -> dict | None:
     """최근 12개월치를 월별로 쌓는다. 매번 이번 달·지난달은 새로 받고(신고 기한 30일),
     비어 있는 예전 달은 한 번에 2개월씩 채운다 (API 호출량 제한 때문)."""
     want = _months_back(today, 12)
     months = {m: v for m, v in (cache or {}).items() if m in want}
     refresh = want[:2]
-    missing = [m for m in want[2:] if m not in months][:2]
+    missing = [m for m in want[2:] if not months.get(m)][:2]   # 없거나 비어 있는 달
+    refreshed = 0
     for m in refresh + missing:
         if m in missing and elapsed() > BUDGET_DEALS:
             log(f"실거래 {m}: 시간 제한으로 다음 실행에 채움")
@@ -277,6 +281,8 @@ def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
             # 비어 있던 달을 한꺼번에 다시 채우는 경우(자료 복구)는 '새로 공개'로 표시하지 않는다
             restoring = old is not None and not old and len(rows) > 40
             months[m] = _mark_seen(rows, None if restoring else old, today)
+            if m in refresh:
+                refreshed += 1
     if not months:
         return None
     rows = [r for m in sorted(months, reverse=True) for r in months[m]]
@@ -295,6 +301,8 @@ def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
         "months": refresh, "count": len(recent), "totalAmount": sum(x["amount"] for x in recent),
         "top": recent[:12], "byGu": by_gu, "byUse": by_use,
         "history": {"months": sorted(months), "rows": rows},
+        # 이번 달·지난달을 모두 새로 받았으면 지금 시각, 아니면 마지막으로 성공한 시각을 유지
+        "lastOk": dt.datetime.now(KST).isoformat(timespec="minutes") if refreshed == len(refresh) else last_ok,
     }, months
 
 
@@ -623,7 +631,20 @@ def main() -> int:
         cache.setdefault(r["date"][:4] + r["date"][5:7], []).append({k: v for k, v in r.items() if k != "perPyeong"})
     for m in hist.get("months", []):
         cache.setdefault(m, [])
-    res = fetch_deals(key, now.date(), cache) if key else None
+    backup_path = OUT.parent / "deals_backup.json"
+    prev_deals = prev.get("deals") or {}
+    last_ok = prev_deals.get("lastOk") or ""
+    if backup_path.exists():
+        try:
+            bk = json.loads(backup_path.read_text(encoding="utf-8"))
+            for m, rs in bk.get("months", {}).items():
+                if not cache.get(m) and rs:
+                    cache[m] = rs
+                    last_ok = last_ok or bk.get("asOf", "")
+                    log(f"실거래 {m}: 비어 있어 사본({bk.get('asOf')})에서 {len(rs)}건 복구")
+        except Exception as e:
+            log(f"실거래 사본 읽기 실패: {e}")
+    res = fetch_deals(key, now.date(), cache, last_ok) if key else None
     deals = res[0] if res else prev.get("deals")  # 이번에 실패하면 지난번 값을 유지
     if deals:
         data["deals"] = deals
