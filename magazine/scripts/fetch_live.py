@@ -269,7 +269,14 @@ def fetch_deals(key: str, today: dt.date, cache: dict) -> dict | None:
             continue
         rows = _fetch_month(key, m)
         if rows is not None:
-            months[m] = _mark_seen(rows, months.get(m), today)
+            old = months.get(m)
+            if old and len(rows) < len(old) * 0.5:
+                # 응답이 갑자기 절반 아래로 줄면 API 이상으로 보고 지난 자료를 지킨다 (해제 거래로 줄어드는 건 몇 건 수준)
+                log(f"실거래 {m}: 이번 {len(rows)}건 < 지난번 {len(old)}건 → 응답 이상으로 보고 지난 자료 유지")
+                continue
+            # 비어 있던 달을 한꺼번에 다시 채우는 경우(자료 복구)는 '새로 공개'로 표시하지 않는다
+            restoring = old is not None and not old and len(rows) > 40
+            months[m] = _mark_seen(rows, None if restoring else old, today)
     if not months:
         return None
     rows = [r for m in sorted(months, reverse=True) for r in months[m]]
