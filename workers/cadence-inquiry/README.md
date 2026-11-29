@@ -42,3 +42,19 @@ GitHub API로 '매거진 배포' 워크플로를 실행시킵니다 (`workflow_d
 - "지금 접속"은 집계값 그대로 보여 줍니다 (최소값 보정 없음). Worker를 다시 배포하면 "지금 접속"은 1분 안에 다시 채워집니다.
 - 운영자 기기 제외: 아무 페이지나 `?nocount=1`을 붙여 한 번 열면 그 기기(브라우저)는 세지 않습니다. `?nocount=0`으로 해제. 상단에 "(내 기기 제외)"가 보이면 적용된 것입니다.
 - 다시 올릴 때 metadata에 `bindings: [{type: "durable_object_namespace", name: "COUNTER", class_name: "Counter"}]`를 넣습니다 (마이그레이션 `v1`은 이미 적용됨).
+
+## 지번 조회 (`GET /parcel`)
+
+`/lookup/` 페이지에서 구·동·지번을 넣으면 그 필지의 건축물대장과 개별공시지가를 보여 줍니다.
+
+- 요청: `/parcel?gu=강남구&dong=역삼동&bun=737&ji=0&san=0` (산 지번이면 `san=1`)
+- 구·동 이름 → 법정동코드는 Worker 안의 서울 법정동 표(467개 동, `magazine/data/seoul_bdong.json`과 같음)로 바꿉니다.
+- 건축물대장: 국토교통부 건축HUB `BldRgstHubService` (표제부 `getBrTitleInfo`, 총괄표제부 `getBrRecapTitleInfo`, 층별개요 `getBrFlrOulnInfo`)
+  - 시크릿 `DATA_GO_KR_KEY`: 공공데이터포털 일반 인증키 (**Decoding** 키). 실거래 수집에 쓰는 키와 같습니다.
+- 개별공시지가: 서울 열린데이터광장 `IndividuallyPostedLandPriceService` (올해부터 10년 전까지 연도별로 조회)
+  - 시크릿 `SEOUL_KEY`: 서울 열린데이터광장 일반 인증키
+  - 주소 형식: `http://openapi.seoul.go.kr:8088/{KEY}/json/IndividuallyPostedLandPriceService/1/5/{구}/{동}/{본번}/{부번}/{1 토지·2 임야}/{연도}/`
+- 같은 지번은 하루 동안 Cloudflare 캐시에 둡니다 (오류가 섞인 결과는 캐시하지 않음).
+- 키가 없으면 해당 부분만 `errors`에 `not_configured`로 남기고 나머지는 돌려줍니다.
+- 점검용: 키 없이 `t=sample`을 붙이면 서울시 sample 키(최대 5건)로 공시지가만 확인할 수 있습니다.
+- 다시 올릴 때 `keep_bindings: ["secret_text", "plain_text"]`를 넣어 시크릿이 지워지지 않게 합니다.

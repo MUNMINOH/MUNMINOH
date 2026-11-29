@@ -24,5 +24,9 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python magazine/scripts/diag_deals.py
+      - name: 지번 조회 API 응답 점검
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python magazine/scripts/diag_parcel.py
       - name: 수집 스크립트 실행
         run: python magazine/scripts/fetch_live.py
