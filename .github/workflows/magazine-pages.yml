@@ -88,6 +88,14 @@ jobs:
       - name: 지난 URL 목록 (새 페이지 알림용)
         run: curl -sf --max-time 20 https://cadence.bldgrunner.com/indexnow-urls.txt -o /tmp/old-urls.txt || touch /tmp/old-urls.txt
 
+      # 페이지별 공유 미리보기 이미지용 (실패해도 기본 이미지로 배포)
+      - name: 공유 이미지 준비 (한글 글꼴·Pillow)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          sudo apt-get install -y -qq fonts-nanum >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum >/dev/null)
+          pip install -q pillow
+
       - name: 페이지 만들기 (SEO)
         run: python magazine/scripts/build_site.py
 
