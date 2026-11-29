@@ -32,7 +32,7 @@ SITE_VERIFICATION = {
     "google-site-verification": "URgxR7qAe_j4gAnep2lBzUl9LofM4-Ti9gYc9xXIIqA",   # 구글 서치 콘솔 > URL 접두어 > HTML 태그의 content 값
 }
 # Google Analytics 4 측정 ID (예: "G-ABC123XYZ9"). 비어 있으면 분석 코드를 넣지 않습니다.
-GA4_ID = ""
+GA4_ID = "G-NEC1G4EBMW"
 SOCIAL = [
     "https://blog.naver.com/morrison119",
     "https://www.youtube.com/@building_runner_official",
@@ -612,7 +612,8 @@ def about_page():
         '<li><b>시세·입지 검토</b><span>같은 동·구 실거래와 시장 자료로 검토합니다.</span></li>'
         '<li><b>개업공인중개사 연결</b><span>거래가 필요하면 등록된 개업공인중개사(협업 법인)가 중개를 진행합니다.</span></li>'
         '</ol>'
-        '<p class="foot-note">개인정보: 이름·연락처·의뢰 내용만 받으며, 상담과 회신에만 씁니다. 의뢰서는 메일 전달 서비스(FormSubmit)를 거쳐 빌딩러너 메일로, 동시에 업무용 노션(Notion)에 저장됩니다. 상담 종료 후 1년 동안 보관하고 요청하면 바로 삭제합니다. 의뢰 내용은 사이트에 공개되지 않습니다.</p></section>'
+        '<p class="foot-note">개인정보: 이름·연락처·의뢰 내용만 받으며, 상담과 회신에만 씁니다. 의뢰서는 메일 전달 서비스(FormSubmit)를 거쳐 빌딩러너 메일로, 동시에 업무용 노션(Notion)에 저장됩니다. 상담 종료 후 1년 동안 보관하고 요청하면 바로 삭제합니다. 의뢰 내용은 사이트에 공개되지 않습니다. '
+        '방문 통계를 위해 Google Analytics(쿠키)와 브라우저별 무작위 번호(오늘 방문·지금 접속 표시용)를 씁니다. 이름·연락처 같은 개인 정보는 여기에 담기지 않습니다.</p></section>'
         f'<section>{sec("", "CADENCE가 하지 않는 것")}<ul class="principles no">'
         '<li>특정 매물을 광고하거나 알선하지 않습니다.</li>'
         '<li>감정평가를 하지 않습니다. 시세 비교 자료는 감정가나 매매 가능 가격이 아닙니다.</li>'
@@ -915,7 +916,9 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
     ] + [f'<meta name="{k}" content="{e(v)}">' if v else f'<!-- {k}: 코드 발급 후 build_site.py SITE_VERIFICATION에 입력 -->'
          for k, v in SITE_VERIFICATION.items()]
       + ([f'<script async src="https://www.googletagmanager.com/gtag/js?id={e(GA4_ID)}"></script>',
-          "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+          # 운영자 기기(?nocount=1로 제외한 브라우저)는 통계에서 뺀다
+          f"<script>try{{if(localStorage.getItem('cadence-nocount')==='1'||/[?&]nocount=1/.test(location.search))window['ga-disable-{e(GA4_ID)}']=true}}catch(e){{}}"
+          "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
           f"gtag('js',new Date());gtag('config','{e(GA4_ID)}');</script>"] if GA4_ID
          else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"]))
 
