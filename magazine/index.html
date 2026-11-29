@@ -12,7 +12,8 @@
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap"></noscript>
 <style>
 /* Layout: 건물 단면처럼 층(카테고리)이 쌓인 매거진. 엘리베이터 버튼 내비 + 도면 일러스트 + 스펙 시트 + 실시간 지표 */
 :root {
@@ -59,7 +60,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0F1215; --surface: #171B1F; --ink: #ECEFEF; --ink-2: #C4CCCF; --muted: #96A1A6; --line: #2B3338; --line-strong: #C4CCCF;
-    --accent: #93A1FF; --accent-soft: rgba(147, 161, 255, 0.14); --on-accent: #0B0F24;
+    --accent: #93A1FF; --accent-soft: rgba(147, 161, 255, 0.14); --on-accent: #0B0F24; --tile-on: #0B0F24;
     --up: #FF7A7F; --down: #6EA2FF;
     --bar: #56636A; --seg-2: #5462B8; --seg-3: #7A878D; --seg-4: #3A454B;
     --art-sky: #161B20; --art-grid: rgba(236, 239, 239, 0.035); --art-far: #20272D; --art-body: #283037;
@@ -69,7 +70,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0F1215; --surface: #171B1F; --ink: #ECEFEF; --ink-2: #C4CCCF; --muted: #96A1A6; --line: #2B3338; --line-strong: #C4CCCF;
-  --accent: #93A1FF; --accent-soft: rgba(147, 161, 255, 0.14); --on-accent: #0B0F24;
+  --accent: #93A1FF; --accent-soft: rgba(147, 161, 255, 0.14); --on-accent: #0B0F24; --tile-on: #0B0F24;
   --up: #FF7A7F; --down: #6EA2FF;
   --bar: #56636A; --seg-2: #5462B8; --seg-3: #7A878D; --seg-4: #3A454B;
   --art-sky: #161B20; --art-grid: rgba(236, 239, 239, 0.035); --art-far: #20272D; --art-body: #283037;
@@ -547,7 +548,7 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 홈 첫 화면: 지도 + 구 패널 */
 .hero-map { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.gu-tile[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
+.gu-tile[aria-current="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
 .gu-panel { border: 2px solid var(--accent); background: var(--surface); padding: 18px 20px; display: grid; gap: 10px; }
 .gp-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .gp-head b { font-size: var(--t-xl); font-weight: 800; }
@@ -581,7 +582,7 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .gu-tile { display: grid; align-content: center; justify-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-align: center; min-width: 0; }
 .gu-tile b { font-size: var(--t-sm); font-weight: 700; }
 .gu-tile span { font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gu-tile.dark { color: #fff; border-color: transparent; }
+.gu-tile.dark { color: var(--tile-on, #fff); border-color: transparent; }
 .gu-tile:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (max-width: 520px) { .seoul-map { grid-template-rows: repeat(5, minmax(52px, auto)); gap: 3px; } .gu-tile b { font-size: 12px; } .gu-tile span { font-size: 10px; } }
 /* 건물주 캘린더 · 대출 이자 */
@@ -678,6 +679,10 @@ table.month-sum th, table.month-sum td { padding: 11px 10px; }
 table.seg { min-width: 0; }
 .area-spark { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: var(--t-xs); }
 .area-spark .spark { width: 240px; height: 48px; }
+.foot-note a, a[style*="var(--accent)"] { text-decoration: underline; text-underline-offset: 2px; }
+.month-sum tbody th { font-weight: 400; text-align: left; }
+table.mini.rank { min-width: 0; width: 100%; }
+table.mini.rank small { color: var(--muted); font-weight: 400; margin-left: 4px; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
 
@@ -824,7 +829,7 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 
 <header class="masthead">
   <div class="wrap">
-    <a href="/" class="brand" aria-label="CADENCE 홈">
+    <a href="/" class="brand">
       <img class="mascot" id="mascot" alt="" hidden>
       <span class="brand-text">
         <span class="wordmark">CADENCE</span>
@@ -1551,7 +1556,7 @@ const pct = (v, d = 2) => isFinite(v) ? `${v.toFixed(d)}%` : "-";
 
 function loanHint() {
   const l = LIVE && LIVE.rates && LIVE.rates.loan_sme;
-  return l ? `참고: 은행 중소기업대출 평균 금리 ${l.value.toFixed(2)}% (${ymd(l.date)} 신규 취급, 한국은행). 실제 금리는 은행에 확인하세요.` : "실제 대출 금리는 은행에 확인하세요.";
+  return l ? `비워 두면 은행 중소기업대출 평균 금리 ${l.value.toFixed(2)}% (${ymd(l.date)} 신규 취급, 한국은행)로 계산합니다. 실제 금리는 은행에 확인하세요.` : "실제 대출 금리는 은행에 확인하세요.";
 }
 function calcBlock() {
   const rateHint = loanHint();
@@ -1578,6 +1583,7 @@ function calcBlock() {
         ${fld("cy-rent", "월세 합계", unit("cy-rent", "만 원", "예: 3000", "decimal"), { req: 1 })}
         ${fld("cy-loan", "대출액", unit("cy-loan", "억 원", "예: 50", "decimal"))}
         ${fld("cy-rate", "대출 금리", unit("cy-rate", "%", "예: 4.5", "decimal"), { full: 1, help: rateHint })}
+        ${fld("cy-vac", "공실 가정", unit("cy-vac", "%", "예: 10", "decimal"), { full: 1, help: "월세 중 비어 있을 것으로 보는 비율. 상권 평균 공실률은 1F 시세 › 상권별 공실률에서 볼 수 있습니다." })}
       </div>
       <dl class="calc-out" id="cy-out"></dl>
     </form>
@@ -1619,18 +1625,26 @@ function bindCalcs() {
     ]);
   };
   const yld = () => {
-    const price = num0("cy-price") * 10000, dep = num0("cy-dep"), rent = num0("cy-rent"), loan = num0("cy-loan") * 10000, rate = num0("cy-rate") / 100;
+    const price = num0("cy-price") * 10000, dep = num0("cy-dep"), rent = num0("cy-rent"), loan = num0("cy-loan") * 10000;
+    const l = LIVE && LIVE.rates && LIVE.rates.loan_sme, typed = document.getElementById("cy-rate").value.trim() !== "";
+    const rate = (typed ? num0("cy-rate") : (loan && l ? l.value : 0)) / 100;
+    const vac = Math.min(Math.max(num0("cy-vac"), 0), 100) / 100;
     if (!price || !rent) return out("cy-out", [["", "매매가와 월세를 입력하면 계산합니다."]]);
-    const annual = rent * 12, interest = loan * rate, equity = price - dep - loan;
+    const annual = rent * 12 * (1 - vac), interest = loan * rate, equity = price - dep - loan;
     const rti = interest ? annual / interest : 0;
+    const roe = r => equity > 0 ? pct((annual - loan * r) / equity * 100) : "-";
+    const rateTxt = `${(rate * 100).toFixed(2)}%${typed ? "" : " (한국은행 평균)"}`;
     out("cy-out", [
-      ["연 임대수입", won(annual)],
+      [`연 임대수입${vac ? ` (공실 ${(vac * 100).toFixed(0)}% 반영)` : ""}`, won(annual)],
       ["표면 수익률", pct(annual / price * 100)],
       ["보증금 반영 수익률", pct(annual / (price - dep) * 100)],
-      ["연 대출 이자", interest ? won(interest) : "대출·금리 입력 시 계산"],
+      ["연 대출 이자", interest ? `${won(interest)} <small>금리 ${rateTxt}</small>` : "대출액 입력 시 계산"],
       ["RTI (임대수입 ÷ 이자)", interest ? `${rti.toFixed(2)}배 <small>${rti >= 1.5 ? "비주택 기준 1.5배 이상" : "비주택 기준 1.5배 미만, 대출 한도가 줄 수 있음"}</small>` : "-", interest ? (rti >= 1.5 ? "ok" : "warn") : ""],
+      ["RTI 1.5배 기준 최대 대출", rate ? `${won(annual / 1.5 / rate)} <small>금리 ${rateTxt} 기준 단순 계산</small>` : "-"],
+      ["손익분기 금리", loan ? `${pct(annual / loan * 100)} <small>이 금리를 넘으면 이자가 임대수입보다 많아집니다</small>` : "-"],
       ["투입 자기자본", equity > 0 ? won(equity) : "-"],
-      ["자기자본 수익률 (이자 차감)", equity > 0 ? pct((annual - interest) / equity * 100) : "-", "strong"]
+      ["자기자본 수익률 (이자 차감)", equity > 0 ? roe(rate) : "-", "strong"],
+      ["금리 1%p 오르면", interest && equity > 0 ? `자기자본 수익률 ${roe(rate + 0.01)} · RTI ${(annual / (loan * (rate + 0.01))).toFixed(2)}배` : "-"]
     ]);
   };
   const lease = () => {
@@ -1912,15 +1926,17 @@ function seoulMap(pick) {
     if (v == null) return { bg: "var(--surface)", dark: false };
     if (MAP.mode === "chg") {   // 오르면 빨강, 내리면 파랑 (사이트의 등락 색)
       const a = Math.min(1, Math.abs(v) / Math.max(Math.abs(lo), Math.abs(hi), 1));
-      return { bg: `color-mix(in srgb, ${v >= 0 ? "var(--up)" : "var(--down)"} ${Math.round(15 + a * 70)}%, var(--surface))`, dark: a > 0.55 };
+      return { bg: `color-mix(in srgb, ${v >= 0 ? "var(--up)" : "var(--down)"} ${Math.round(15 + a * 65)}%, var(--surface))`, dark: false };   // 80% 이하: 검은 글씨 대비 4.5:1 이상
     }
     const t = hi > lo ? (v - lo) / (hi - lo) : 0.5;
-    return { bg: `color-mix(in srgb, var(--accent) ${Math.round(8 + Math.sqrt(t) * 82)}%, var(--surface))`, dark: t > 0.3 };
+    let p = Math.round(8 + Math.sqrt(t) * 82);
+    if (p > 70 && p < 77) p = 77;   // 70% 이하는 검은 글씨, 77% 이상은 흰 글씨가 명도 대비 4.5:1을 넘는다 (그 사이는 둘 다 부족)
+    return { bg: `color-mix(in srgb, var(--accent) ${p}%, var(--surface))`, dark: p >= 77 };
   };
   const label = v => v == null ? "-" : MAP.mode === "count" ? `${fmt(v, 0)}건` : MAP.mode === "chg" ? `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${Math.abs(v).toFixed(1)}%` : `${fmt(v / 10000, 2)}억`;
   const tiles = Object.entries(GU_TILE).map(([gu, [r, c]]) => {
     const v = val(gu), sh = shade(v);
-    return `<a class="gu-tile${sh.dark ? " dark" : ""}" href="${guPath(gu)}"${pick ? ` data-gu-pick="${esc(gu)}" aria-pressed="${gu === HOME.gu}"` : ""} style="grid-row:${r + 1};grid-column:${c + 1};background:${sh.bg}" title="${esc(gu)} ${label(v)}">
+    return `<a class="gu-tile${sh.dark ? " dark" : ""}" href="${guPath(gu)}"${pick ? ` data-gu-pick="${esc(gu)}" aria-current="${gu === HOME.gu}"` : ""} style="grid-row:${r + 1};grid-column:${c + 1};background:${sh.bg}" title="${esc(gu)} ${label(v)}">
       <b>${esc(gu.replace(/구$/, ""))}</b><span>${label(v)}</span></a>`;
   }).join("");
   const note = MAP.mode === "land" ? "구별 토지 3.3㎡당 중위값 (억 원). 색이 진할수록 비쌉니다."
@@ -2032,14 +2048,14 @@ function monthlySummary() {
   const cols = last.map(m => ({ m, rs: of(m) }));
   const cell = (f) => cols.map(c => `<td class="r">${f(c.rs)}</td>`).join("");
   return `<div class="table-scroll"><table class="gustats month-sum">
-    <thead><tr><th></th>${cols.map(c => `<th class="r"><a href="${monthPath(c.m)}">${monthKo(c.m)}<small> 잠정</small></a></th>`).join("")}</tr></thead>
+    <thead><tr><th scope="col">구분</th>${cols.map(c => `<th class="r" scope="col"><a href="${monthPath(c.m)}">${monthKo(c.m)}<small> 잠정</small></a></th>`).join("")}</tr></thead>
     <tbody>
-      <tr><td>거래 건수</td>${cell(rs => `<b>${fmt(rs.length, 0)}건</b>`)}</tr>
-      <tr><td>거래금액 합계</td>${cell(rs => `${fmt(rs.reduce((a, r) => a + r.amount, 0) / 10000, 0)}억`)}</tr>
-      <tr><td>중위 거래금액</td>${cell(rs => `${eok(median(rs.map(r => r.amount)))}억`)}</tr>
-      <tr><td>50억 미만 거래</td>${cell(rs => `${band(rs, 0, 500000)}건`)}</tr>
-      <tr><td>100억 이상 거래</td>${cell(rs => `${band(rs, 1000000, Infinity)}건`)}</tr>
-      <tr><td>법인 매수</td>${cell(rs => `${rs.filter(r => r.buyer === "법인").length}건`)}</tr>
+      <tr><th scope="row">거래 건수</th>${cell(rs => `<b>${fmt(rs.length, 0)}건</b>`)}</tr>
+      <tr><th scope="row">거래금액 합계</th>${cell(rs => `${fmt(rs.reduce((a, r) => a + r.amount, 0) / 10000, 0)}억`)}</tr>
+      <tr><th scope="row">중위 거래금액</th>${cell(rs => `${eok(median(rs.map(r => r.amount)))}억`)}</tr>
+      <tr><th scope="row">50억 미만 거래</th>${cell(rs => `${band(rs, 0, 500000)}건`)}</tr>
+      <tr><th scope="row">100억 이상 거래</th>${cell(rs => `${band(rs, 1000000, Infinity)}건`)}</tr>
+      <tr><th scope="row">법인 매수</th>${cell(rs => `${rs.filter(r => r.buyer === "법인").length}건`)}</tr>
     </tbody></table></div>
     <p class="foot-note">국토교통부 실거래 신고 자료 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치이며 계속 늘어납니다. <a href="${monthPath(last[0])}" style="color:var(--accent)">${monthKo(last[0])} 리포트 자세히 →</a></p>`;
 }
@@ -2131,7 +2147,7 @@ function bindGuPick() {
     e.preventDefault();
     HOME.gu = t.dataset.guPick === HOME.gu ? "" : t.dataset.guPick;
     try { HOME.gu ? localStorage.setItem("cadence-gu", HOME.gu) : localStorage.removeItem("cadence-gu"); } catch (er) {}
-    document.querySelectorAll("[data-gu-pick]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.guPick === HOME.gu)));
+    document.querySelectorAll("[data-gu-pick]").forEach(x => x.setAttribute("aria-current", String(x.dataset.guPick === HOME.gu)));
     const p = document.getElementById("gu-panel");
     if (p) p.innerHTML = guPanel(HOME.gu);
   }));
@@ -2382,7 +2398,7 @@ function rentBlock() {
   <tbody>${list.map(a => { const x = a[t]; const nm = t === "office" && a.name === "교대" ? "교대역" : a.name; return `<tr><td><a href="/area/${encodeURIComponent(nm.replace(/\//g, "-"))}/"><b>${esc(a.name)}</b></a></td><td>${esc(a.path.split(">")[1] || "")}</td>
     <td class="r ${x.vac >= 15 ? "hl" : ""}">${x.vac != null ? fmt(x.vac, 1) + "%" : "-"}</td><td class="r">${rentTxt(x.rent)}</td>
     ${t !== "office" ? `<td class="r">${a.f1 && a.f1.vac != null ? fmt(a.f1.vac, 1) + "%" : "-"}</td>` : ""}<td class="r">${signed(x.idxQ)}</td><td class="r">${signed(x.idxY)}</td></tr>`; }).join("")}</tbody></table></div>
-  <p class="foot-note">상권 이름을 누르면 그 상권의 지수 추이와 주변 빌딩 실거래를 볼 수 있습니다 (<a href="/area/">상권 목록</a>). 출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
+  <p class="foot-note">상권 이름을 누르면 그 상권의 지수 추이와 주변 빌딩 실거래를 볼 수 있습니다 (<a href="/area/">상권 목록</a> · <a href="/report/rent-${R.period.slice(0, 4)}-q${+R.period.slice(4)}/">분기 리포트</a>). 출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
 }
 document.addEventListener("click", e => {
   const tab = e.target.closest("[data-rent-tab]"), srt = e.target.closest("[data-rent-sort]");
@@ -2422,8 +2438,19 @@ function monthlyLinks() {
     <div class="gu-chips">${ms.map(m => `<a class="chip" href="/report/${m.slice(0, 4)}-${m.slice(4)}/">${monthLabel(m)}</a>`).join("")}</div>
     <p class="foot-note">국토교통부 실거래 신고 자료로 매달 자동 집계합니다. 최근 두 달은 신고 기한(계약 후 30일) 때문에 잠정치입니다.</p></section>`;
 }
+function rentReportLinks() {
+  const qs = Object.keys((LIVE && LIVE.rentArchive) || {}).sort().reverse();
+  const cur = LIVE && LIVE.rent && LIVE.rent.period;
+  if (cur && !qs.includes(cur)) qs.unshift(cur);
+  if (!qs.length) return "";
+  const lab = p => `${p.slice(0, 4)}년 ${+p.slice(4)}분기`;
+  return `<section>${secHead("", "분기 서울 상권 공실률·임대료 리포트")}
+    <div class="gu-chips">${qs.map(p => `<a class="chip" href="/report/rent-${p.slice(0, 4)}-q${+p.slice(4)}/">${lab(p)}</a>`).join("")}<a class="chip" href="/area/">상권별 페이지</a></div>
+    <p class="foot-note">한국부동산원 상업용부동산 임대동향조사가 발표되면 자동으로 작성합니다.</p></section>`;
+}
 function renderReport() {
   view.innerHTML = `${pageHead(CATS.report)}
+  ${rentReportLinks()}
   ${monthlyLinks()}
   <section>${secHead("", `기관별 시장 지표 · ${esc(MARKET.quarter)}`)}${marketBoard(false)}</section>
   <section>${secHead("", "금리·환율·은행 대출 금리", liveBadge())}<div id="live-rates">${ratesBlock()}</div></section>
@@ -2508,7 +2535,7 @@ function route(keep) {
   else if (h === "price") { DONG.gu = ""; renderPrice(); active = h; }
   else if (h === "seoul" && SLUG_GU[seg2]) { renderGu(SLUG_GU[seg2]); active = "price"; }
   else if (h === "deal") { renderDeals(); active = h; }
-  else if (h === "report" && /^\d{4}-\d{2}$/.test(seg2)) { active = h; }   // 월간 리포트: 빌드 때 만든 본문을 그대로 둔다
+  else if (h === "report" && (/^\d{4}-\d{2}$/.test(seg2) || /^rent-\d{4}-q\d$/.test(seg2))) { active = h; }   // 월간 리포트: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "deal-sheet") { active = "deal"; }
   else if (h === "area") { active = "price"; }   // 상권 페이지: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "insight") { active = h; }

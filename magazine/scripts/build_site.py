@@ -864,7 +864,7 @@ def area_page(x, all_areas, R, rows):
     return (f'<section class="cat-head"><div class="big">1F</div><div><p class="crumb"><a href="/price/#rent">서울 상권별 공실률·임대료</a> › {e(name)}</p>'
             f'<h1>{e(name)} 상권 공실률·임대료 ({e(label)})</h1>'
             f'<p>한국부동산원 상업용부동산 임대동향조사 {e(label)} 기준 서울 {e(name)} 상권: {e(" · ".join(summary))}. 주변 빌딩 실거래와 함께 봅니다.</p></div></section>'
-            f'<section>{"".join(cards)}{f1_line}'
+            f'<section><div class="sec-head"><h2>{e(name)} 공실률·임대료</h2></div>{"".join(cards)}{f1_line}'
             f'<p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(label)}, R-ONE). 공실률·임대료는 표본 건물 조사값이며 개별 건물과 다릅니다. '
             '임대가격지수 변동률은 같은 시계열 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. '
             '분기 자료가 새로 나오면 자동으로 바뀝니다.</p></section>'
@@ -889,6 +889,86 @@ def area_index_page(areas, R):
             f'<th class="r">소규모 상가 (%)</th><th class="r">오피스 (%)</th><th class="r">1층 (%)</th></tr></thead><tbody>{rows}</tbody></table></div>'
             f'<p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(R.get("label", ""))}, R-ONE). 표본 건물 조사값이며 개별 건물과 다릅니다.</p>'
             f'<p><a href="/price/#rent">상권 비교 표 (정렬) →</a></p></section>')
+
+
+# ---------------------------------------------------------------- 분기 상권 리포트 (/report/rent-YYYY-qN/) — 한국부동산원 임대동향 자동 정리
+def rent_slug(period):
+    return f"rent-{period[:4]}-q{int(period[4:])}"
+
+
+def rent_quarters(data):
+    arch = dict(data.get("rentArchive") or {})
+    cur = data.get("rent") or {}
+    if cur.get("period") and cur["period"] not in arch:
+        arch[cur["period"]] = cur
+    return {k: arch[k] for k in sorted(arch)}
+
+
+def rent_report_page(q, quarters):
+    keys = list(quarters)
+    i = keys.index(q)
+    R = quarters[q]
+    P = quarters[keys[i - 1]] if i > 0 else None
+    comparable = bool(P and P.get("base") and P.get("base") == R.get("base"))
+    unit = (R.get("units") or {}).get("rent", "천원/㎡")
+    areas = R.get("areas", [])
+    seoul = next((a for a in areas if a.get("path") == "서울"), {})
+    pseoul = next((a for a in (P or {}).get("areas", []) if a.get("path") == "서울"), {}) if comparable else {}
+    lv2 = [a for a in areas if a.get("level") == 2 and a.get("name") not in AREA_SKIP]
+    link = lambda a: f'<a href="/area/{e(area_slug(AREA_OFFICE_ALIAS.get(a["name"], a["name"]) if "office" in a else a["name"]))}/">{e(a["name"])}</a>'
+
+    def top(k, field, n=5, rev=True, src=None):
+        xs = [a for a in (src or lv2) if (a.get(k) or {}).get(field) is not None]
+        return sorted(xs, key=lambda a: a[k][field], reverse=rev)[:n]
+
+    def tbl(title, xs, k, field, fmt_):
+        if not xs:
+            return ""
+        col = "공실률" if field == "vac" else "전분기 대비"
+        body = "".join(f'<tr><td>{n + 1}</td><td><b>{link(a)}</b> <small>{e(a["path"].split(">")[1])}</small></td><td class="r hl">{fmt_(a[k][field])}</td></tr>' for n, a in enumerate(xs))
+        return (f'<div class="panel"><h3>{e(title)}</h3><table class="mini rank"><thead><tr><th>#</th><th>상권 <small>권역</small></th>'
+                f'<th class="r">{col}</th></tr></thead><tbody>{body}</tbody></table></div>')
+
+    pctf = lambda v: f"{v:.1f}%"
+    sgn = lambda v: f"{v:+.2f}%"
+    lines = []
+    for k, tn in RENT_TYPE_NAMES:
+        d = seoul.get(k) or {}
+        if d.get("vac") is None:
+            continue
+        pd_ = (pseoul.get(k) or {}).get("vac")
+        chg = f" (전분기 {pd_:.1f}%에서 {d['vac'] - pd_:+.1f}%p)" if pd_ is not None else ""
+        lines.append(f"서울 {tn} 공실률은 {d['vac']:.1f}%{chg}, 임대료는 ㎡당 월 {d.get('rent', 0):.1f}{unit.replace('/㎡', '')}"
+                     + (f", 임대가격지수는 전분기 대비 {d['idxQ']:+.2f}%" if d.get("idxQ") is not None else "") + "입니다.")
+    f1 = (seoul.get("f1") or {}).get("vac")
+    if f1 is not None:
+        lines.append(f"일반 상가 1층 공실률은 {f1:.1f}%입니다.")
+    hi = top("mid", "vac", 1)
+    if hi:
+        lines.append(f"중대형 상가 공실률이 가장 높은 상권은 {hi[0]['name']}({hi[0]['mid']['vac']:.1f}%)입니다.")
+    up = top("mid", "idxQ", 1)
+    if up:
+        lines.append(f"중대형 상가 임대가격지수가 전분기보다 가장 많이 오른 곳은 {up[0]['name']}({up[0]['mid']['idxQ']:+.2f}%)입니다.")
+    offices = [a for a in areas if a.get("level") == 1 and "office" in a]
+    office_rows = "".join(f'<tr><td>{e(a["name"])}</td><td class="r">{fnum(a["office"].get("vac"))}</td><td class="r">{fnum(a["office"].get("rent"))}</td><td class="r">{fsign(a["office"].get("idxQ"))}</td></tr>' for a in offices)
+    nav = " · ".join(f'<a href="/report/{rent_slug(k)}/">{e(quarters[k].get("label", k))}</a>' if k != q else f'<b>{e(R.get("label", q))}</b>' for k in reversed(keys))
+    note = ("" if comparable else
+            '<p class="foot-note">이 분기는 직전 분기와 표본 기준이 같지 않거나 직전 자료가 없어, 공실률·임대료의 분기 변화는 싣지 않았습니다. 임대가격지수 변동률은 한국부동산원이 이어 붙인 시계열로 계산했습니다.</p>')
+    return (f'<section class="cat-head"><div class="big">3F</div><div><h1>{e(R.get("label", ""))} 서울 상권 공실률·임대료 리포트</h1>'
+            f'<p>한국부동산원 상업용부동산 임대동향조사 {e(R.get("label", ""))} 자료로 서울 상권의 공실률·임대료·임대가격지수를 정리했습니다. 자료가 발표되면 자동으로 작성됩니다.</p></div></section>'
+            f'<section><div class="sec-head"><h2>요약</h2></div><ul class="ix-summary">{"".join(f"<li>{e(t)}</li>" for t in lines)}</ul>{note}</section>'
+            f'<section><div class="data">'
+            + tbl("중대형 상가 공실률 높은 상권", top("mid", "vac"), "mid", "vac", pctf)
+            + tbl("중대형 상가 공실률 낮은 상권", top("mid", "vac", rev=False), "mid", "vac", pctf)
+            + tbl("임대가격지수 오른 상권 (중대형, 전분기 대비)", top("mid", "idxQ"), "mid", "idxQ", sgn)
+            + tbl("임대가격지수 내린 상권 (중대형, 전분기 대비)", [a for a in top("mid", "idxQ", rev=False) if a["mid"]["idxQ"] < 0], "mid", "idxQ", sgn)
+            + tbl("1층 공실률 높은 상권 (일반 상가)", top("f1", "vac"), "f1", "vac", pctf)
+            + tbl("소규모 상가 공실률 높은 상권", top("small", "vac"), "small", "vac", pctf)
+            + '</div></section>'
+            + (f'<section><div class="sec-head"><h2>오피스 권역</h2></div><div class="table-scroll"><table class="gustats"><thead><tr><th>권역</th><th class="r">공실률 (%)</th>'
+               f'<th class="r">임대료 ({e(unit)})</th><th class="r">임대가격지수 전분기</th></tr></thead><tbody>{office_rows}</tbody></table></div></section>' if office_rows else "")
+            + f'<section><p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(R.get("label", ""))}, R-ONE). 공실률·임대료는 표본 건물 조사값이며 개별 건물과 다릅니다.</p>'
+            f'<p><a href="/area/">상권별 페이지 →</a> · <a href="/price/#rent">상권 비교 표 →</a></p><p>다른 분기: {nav}</p>{SUBSCRIBE}</section>')
 
 
 # ---------------------------------------------------------------- 공유 미리보기 이미지 (og:image)
@@ -1139,6 +1219,18 @@ def build() -> None:
         out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", area_index_page(areas, R), 1)
         (OUT / "area").mkdir(parents=True, exist_ok=True)
         (OUT / "area" / "index.html").write_text(out, encoding="utf-8")
+    rquarters = rent_quarters(data)
+    for q, R_ in rquarters.items():
+        path = f"/report/{rent_slug(q)}/"
+        S_ = next((x for x in R_.get("areas", []) if x.get("path") == "서울"), {})
+        title = f"{R_.get('label', q)} 서울 상권 공실률·임대료 리포트 | CADENCE"
+        desc = (f"한국부동산원 임대동향조사 {R_.get('label', q)}: 서울 중대형 상가 공실률 {fnum((S_.get('mid') or {}).get('vac'))}%, "
+                f"소규모 상가 {fnum((S_.get('small') or {}).get('vac'))}%, 오피스 {fnum((S_.get('office') or {}).get('vac'))}%. 공실률 높은 상권, 임대료 오른 상권 정리.")
+        out = template[:a] + seo_head("rentreport", path, title, desc, data) + template[b:]
+        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", rent_report_page(q, rquarters), 1)
+        target = OUT / "report" / rent_slug(q) / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(out, encoding="utf-8")
     cols = [c for c in data.get("columns", []) if c.get("type") == "blog" and c.get("id")]
     idx = area_index(rows)
     for c in cols:
@@ -1189,6 +1281,12 @@ def build() -> None:
         a_, b_ = week_range(w)
         pub = min(dt.datetime(b_.year, b_.month, b_.day, 21, tzinfo=KST), now)
         feed.append((f"{week_label(w)} 서울 빌딩 딜 시트", f"/deal-sheet/{w}/", f"새로 공개된 서울 빌딩 매매 {sum(r['n'] for r in sheet_rows(rows, a_, b_))}건", pub))
+    for q, R_ in rquarters.items():
+        try:
+            pub = dt.datetime.fromisoformat(R_.get("fetchedAt") or "")
+        except Exception:
+            pub = now
+        feed.append((f"{R_.get('label', q)} 서울 상권 공실률·임대료 리포트", f"/report/{rent_slug(q)}/", "한국부동산원 임대동향조사로 본 서울 상권 공실률·임대료", min(pub, now)))
     for c in cols:
         try:
             pub = dt.datetime.fromisoformat(c["date"])
@@ -1217,6 +1315,7 @@ def build() -> None:
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
                    for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
     urls += "".join(f"<url><loc>{SITE}/seoul/{v}/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for v in GU_SLUG.values())
+    urls += "".join(f"<url><loc>{SITE}/report/{rent_slug(q)}/</loc><lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq></url>" for q in rquarters)
     if areas:
         urls += f"<url><loc>{SITE}/area/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>"
         urls += "".join(f"<url><loc>{SITE}/area/{urllib.parse.quote(area_slug(x['name']))}/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>" for x in areas)
@@ -1227,6 +1326,7 @@ def build() -> None:
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
                                                      + [f"{SITE}/seoul/{v}/" for v in GU_SLUG.values()]
+                                                     + [f"{SITE}/report/{rent_slug(q)}/" for q in rquarters]
                                                      + ([f"{SITE}/area/"] if areas else [])
                                                      + [f"{SITE}/area/{urllib.parse.quote(area_slug(x['name']))}/" for x in areas]
                                                      + [f"{SITE}/column/{c['id']}/" for c in cols]

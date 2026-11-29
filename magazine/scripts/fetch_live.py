@@ -715,6 +715,8 @@ def fetch_rent(key: str, prev: dict | None) -> dict | None:
         log("  " + name + ": " + ", ".join(f"{k}={(t or {}).get('STATBL_NM', '없음')}" for k, t in group.items()))
     if not vac.get("mid"):
         return None
+    base_m = re.search(r"\((.+?)\)", vac["mid"].get("STATBL_NM", ""))
+    base = base_m.group(1) if base_m else ""
 
     areas: dict = {}
     units: dict = {}
@@ -766,7 +768,7 @@ def fetch_rent(key: str, prev: dict | None) -> dict | None:
                 d["idxY"] = round((v / ser[back(4)] - 1) * 100, 2)
             d["hist"] = [[k, round(ser[k], 2)] for k in keep if k in ser]
     out = {
-        "v": 2, "period": period, "label": f"{y}년 {q}분기", "fetchedAt": now.isoformat(timespec="minutes"),
+        "v": 2, "period": period, "label": f"{y}년 {q}분기", "base": base, "fetchedAt": now.isoformat(timespec="minutes"),
         "source": "한국부동산원 상업용부동산 임대동향조사", "units": units,
         "areas": sorted(areas.values(), key=lambda a: (a["level"], a["path"])),
     }
@@ -841,6 +843,14 @@ def main() -> int:
             log(f"임대동향 실패, 지난 값 유지: {e}")
     if rent or prev.get("rent"):
         data["rent"] = rent or prev.get("rent")
+        # 분기 리포트용 보관: 분기마다 추이 그래프를 뺀 요약을 남긴다 (최근 12분기)
+        arch = dict(prev.get("rentArchive") or {})
+        cur = data["rent"]
+        if cur.get("period"):
+            arch[cur["period"]] = {k: cur.get(k) for k in ("period", "label", "base", "source", "units")}
+            arch[cur["period"]]["areas"] = [{k: ({kk: vv for kk, vv in v.items() if kk != "hist"} if isinstance(v, dict) else v)
+                                              for k, v in a.items()} for a in cur.get("areas", [])]
+        data["rentArchive"] = {k: arch[k] for k in sorted(arch)[-12:]}
 
     data["news"] = fetch_news(now, prev.get("news", []))
     by = {}
