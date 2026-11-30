@@ -2268,7 +2268,7 @@ function briefBlock() {
       ${card("/news/", "새 뉴스", `${fmt(nn.length, 0)}<em>건</em>`, nn[0] ? esc(nn[0].title) : "새 기사가 없습니다")}
       ${card(nc[0] ? colPath(nc[0]) : "/column/", "새 칼럼", nc.length ? `${nc.length}<em>편</em>` : "없음", nc[0] ? esc(nc[0].title) : (columnItems()[0] ? `최근: ${esc(columnItems()[0].title)}` : ""))}
     </div>
-    ${my ? "" : `<p class="foot-note">위에서 내 건물 지번을 한 번 조회하면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
+    ${my ? "" : `<p class="foot-note">주소창에 내 건물 지번을 한 번 조회해 두면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
   </section>`;
 }
 function renderHome() {
