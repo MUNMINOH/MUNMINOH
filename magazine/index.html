@@ -829,10 +829,11 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   table.deals { min-width: 0; }
   table.deals thead { display: none; }
   table.deals, table.deals tbody { display: block; }
-  table.deals tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+  table.deals tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   table.deals tr:last-child { border-bottom: 1px solid var(--line); }
   table.deals td { display: block; padding: 0; border: 0; text-align: left; font-size: 13px; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
-  table.deals td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-bottom: 1px; }
+  table.deals td[data-l]::before { content: attr(data-l) " "; display: inline; font-size: 11px; font-weight: 400; color: var(--muted); margin-right: 3px; }
+  table.deals td.amt { font-size: var(--t-md); }
   table.deals td.lead { grid-column: 1 / -1; order: -1; font-size: var(--t-md); }
   table.deals td.lead small { display: inline; margin-left: 6px; }
   .d-amt { font-size: 1.0625rem; white-space: nowrap; }
@@ -1463,7 +1464,7 @@ function renderDong() {
     .sort((a, b) => DONG.gu ? b.land - a.land : b.n - a.n).slice(0, DONG.gu ? 60 : 30);
   out.innerHTML = list.length ? `<div class="table-scroll"><table class="gustats">
     <thead><tr><th>동</th><th class="r">토지 3.3㎡당 (만 원)</th><th class="r">연면적 3.3㎡당 (만 원)</th><th class="r">중위 거래금액 (억 원)</th><th class="r">거래 건수</th></tr></thead>
-    <tbody>${list.map(x => `<tr><td><b>${esc(x.k)}</b></td><td class="r hl">${x.land ? fmt(x.land, 0) : "-"}</td><td class="r">${x.gfa ? fmt(x.gfa, 0) : "-"}</td><td class="r">${eok(x.amt)}</td><td class="r">${x.n}</td></tr>`).join("")}</tbody>
+    <tbody>${list.map(x => `<tr><td><b>${esc(DONG.gu ? x.k.replace(DONG.gu + " ", "") : x.k)}</b></td><td class="r hl">${x.land ? fmt(x.land, 0) : "-"}</td><td class="r">${x.gfa ? fmt(x.gfa, 0) : "-"}</td><td class="r">${eok(x.amt)}</td><td class="r">${x.n}</td></tr>`).join("")}</tbody>
   </table></div>` : `<p class="empty">거래가 2건 이상인 동이 없습니다.</p>`;
 }
 function bindDong() {
@@ -2594,7 +2595,10 @@ function renderGu(gu) {
       ${kpi("중위 거래금액", `${eok(st.amt)}<em>억 원</em>`, "건물 단위 매매", "국토교통부 실거래")}
       ${kpi("거래 건수", `${fmt(st.n, 0)}<em>건</em>`, periodLabel(), "국토교통부 실거래")}
       ${kpi("6개월 변화", chg == null ? "-" : chgChip(chg), "중위 토지 평당가, 최근 6개월 vs 이전 6개월", "국토교통부 실거래")}
+      ${kpi("50억 미만 거래", `${fmt(rows.filter(r => r.amount < 500000).length / rows.length * 100, 0)}<em>%</em>`, `꼬마빌딩 ${fmt(rows.filter(r => r.amount < 500000).length, 0)}건`, "국토교통부 실거래")}
     </div></section>
+    <section>${addrBox("addr-gu", false)}</section>
+    ${guAreas(gu)}
     <section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>
     <section>${secHead("", `${esc(gu)} 최근 실거래 ${recent.length}건`, link("/deal/", "서울 전체 실거래 검색"))}
       <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead>
@@ -2605,6 +2609,20 @@ function renderGu(gu) {
   DONG.gu = gu;
 }
 
+/* 구 페이지: 이 구에 있는 한국부동산원 상권 */
+function guAreas(gu) {
+  const R = rentData(), G = window.AREA_GEO || {};
+  if (!R) return "";
+  const names = Object.entries(G).filter(([, pairs]) => pairs.some(([g]) => g === gu)).map(([n]) => n);
+  const items = names.map(n => {
+    const a = R.areas.find(x => x.level === 2 && (x.name === n || (n === "교대역" && x.name === "교대")) && (x.mid || x.small)) || R.areas.find(x => x.level === 2 && x.name === n);
+    if (!a) return "";
+    const x = a.mid || a.small || a.office || {};
+    return `<a class="chip" href="/area/${encodeURIComponent(n.replace(/\//g, "-"))}/">${esc(n)} <small>공실률 ${x.vac != null ? fmt(x.vac, 1) + "%" : "-"}</small></a>`;
+  }).filter(Boolean);
+  return items.length ? `<section>${secHead("", `${esc(gu)} 상권 공실률`, link("/area/", "서울 상권 전체"))}<div class="gu-chips">${items.join("")}</div>
+    <p class="foot-note">한국부동산원 상업용부동산 임대동향조사 ${esc(R.label)} · ${R.areas.find(a => a.mid) ? "상가는 중대형 기준" : ""}</p></section>` : "";
+}
 /* ================= 라우팅 ================= */
 function setActive(slug) {
   document.querySelectorAll(".floor-btn").forEach(b => {
@@ -3055,7 +3073,8 @@ function labelDealTables() {
     tr.dataset.c = "1";
     [...tr.children].forEach((td, i) => {
       const h = hs[i] || "";
-      if (/^(위치|동)$/.test(h)) td.classList.add("lead"); else td.dataset.l = h;
+      if (/^(위치|동)$/.test(h)) td.classList.add("lead"); else td.dataset.l = h.replace(/\s*\((만|억) 원\)$/, "($1)").replace(/\s*\(평\)$/, "(평)").replace("3.3㎡당", "평당");
+      if (/^거래금액/.test(h)) td.classList.add("amt");
     });
   });
 }
