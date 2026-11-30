@@ -340,6 +340,11 @@ EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정�
 # 해외 소식: 국내 지명·국내라는 말이 없으면 뺀다 (서울 건물주 중심)
 FOREIGN = re.compile(r"호주|선양|베트남|중국|도쿄|일본|日|뉴욕|런던|싱가포르|홍콩|미국 |美 |유럽|독일|프랑스|와이오밍")
 DOMESTIC = re.compile(r"서울|국내|한국|강남|여의도|성수|종로|명동|을지로|판교|부산|인천|경기|수도권")
+# 서울 밖 지역 소식: 서울·전국·수도권 비교가 없으면 뺀다 (서울 건물주 중심)
+LOCAL = re.compile(r"부산|대구|대전|울산|세종|제주|창원|청주|천안|전주|포항|김해|평택|원주|춘천|강릉|여수|순천|목포|군산|익산|구미|경주|진주|양산|광양|당진|아산|오송|오창|충북|충남|전북|전남|경북|경남|강원|도청|시청사|군청")
+NOT_LOCAL = re.compile(r"서울|전국|수도권|국내|강남|여의도|성수|종로|명동|을지로")
+# 부동산과 상관없는 '빌딩·주차장' 비유 기사
+OFFTOPIC = re.compile(r"출항|선박|운반선|조선소|제철소|함정|항공기")
 # 데이터센터는 부동산 관점(부지·매각·개발 등)일 때만
 DC_RE = r"(부지 (확보|매입|매각)|매각|매입|인수|펀드|리츠|임차)"   # 착공·준공 같은 지방 건설 소식은 뺀다
 DATACENTER = re.compile(r"데이터센터.*" + DC_RE + r"|" + DC_RE + r".*데이터센터")
@@ -351,6 +356,8 @@ def is_cre(title: str) -> bool:
     if EXCLUDE_TITLE.search(title):
         return False
     if FOREIGN.search(title) and not DOMESTIC.search(title):
+        return False
+    if (LOCAL.search(title) and not NOT_LOCAL.search(title)) or OFFTOPIC.search(title):
         return False
     if CRE.search(title) or SAOK.search(title) or DATACENTER.search(title):
         return not (HOUSING.search(title) and not re.search(r"빌딩|오피스(?!텔)|상가|물류센터|리츠|지식산업센터|상업용", title))
