@@ -831,17 +831,30 @@ def area_page(x, all_areas, R, rows):
         if not d:
             continue
         S = seoul.get(k) or {}
-        peers = sorted((a[k]["vac"] for a in all_areas if a.get(k) and a[k].get("vac") is not None), reverse=True)
-        rank = (peers.index(d["vac"]) + 1) if d.get("vac") is not None and d["vac"] in peers else None
-        hist = [v for _, v in d.get("hist", [])]
+        peers = [a[k]["vac"] for a in all_areas if a.get(k) and a[k].get("vac") is not None]
+        rank_txt = ""
+        if d.get("vac") is not None and peers:
+            hi_ = sum(1 for v in peers if v > d["vac"]) + 1
+            lo_ = sum(1 for v in peers if v < d["vac"]) + 1
+            tie = sum(1 for v in peers if v == d["vac"]) > 1
+            if d["vac"] == 0:
+                rank_txt = f" · 표본 건물 공실 없음 (서울 {len(peers)}곳 중 {sum(1 for v in peers if v == 0)}곳)"
+            elif hi_ <= lo_:
+                rank_txt = f" · 서울 {len(peers)}곳 중 공실률 높은 순 {hi_}위{' (공동)' if tie else ''}"
+            else:
+                rank_txt = f" · 서울 {len(peers)}곳 중 공실률 낮은 순 {lo_}위{' (공동)' if tie else ''}"
+        hp = d.get("hist", [])
+        hist = [v for _, v in hp]
+        qlab = lambda p_: f"{p_[2:4]}년 {int(p_[4:])}Q"
         cards.append(
             f'<div class="panel"><h3>{e(tn)}</h3><div class="kpis four">'
-            + kpi_area("공실률", fnum(d.get("vac")), "%", f"서울 평균 {fnum(S.get('vac'))}%" + (f" · 서울 {len(peers)}곳 중 {rank}번째로 높음" if rank else ""))
+            + kpi_area("공실률", fnum(d.get("vac")), "%", f"서울 평균 {fnum(S.get('vac'))}%" + rank_txt)
             + kpi_area("임대료 (월)", fnum(d.get("rent")), unit, (f"3.3㎡당 약 {to_py(d['rent']):,.1f}만 원 · " if d.get("rent") and to_py(d["rent"]) else "") + f"서울 평균 {fnum(S.get('rent'))}")
             + kpi_area("임대가격지수 전분기 대비", fsign(d.get("idxQ")), "", f"서울 {fsign(S.get('idxQ'))}")
             + kpi_area("1년 전 대비", fsign(d.get("idxY")), "", f"서울 {fsign(S.get('idxY'))}")
             + '</div>'
-            + (f'<div class="area-spark"><span>임대가격지수 최근 {len(hist)}분기</span>{spark_svg(hist)}</div>' if len(hist) >= 3 else "")
+            + (f'<div class="area-spark"><span>임대가격지수 {qlab(hp[0][0])} {hist[0]:.1f} → {qlab(hp[-1][0])} {hist[-1]:.1f}'
+               f' ({(hist[-1] / hist[0] - 1) * 100:+.1f}%)</span>{spark_svg(hist)}</div>' if len(hist) >= 3 else "")
             + '</div>')
     f1 = (x.get("f1") or {}).get("vac")
     f1_line = (f'<p>일반 상가 <b>1층 공실률 {fnum(f1)}%</b> (서울 평균 {fnum((seoul.get("f1") or {}).get("vac"))}%).</p>' if f1 is not None else "")
@@ -1173,7 +1186,8 @@ def build() -> None:
         ins_js["sentences"] = insight_sentences(ins)
     guide_js = ("<script>window.INSIGHT = " + json.dumps(ins_js, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.GUIDE_DATA = " + json.dumps(guide, ensure_ascii=False).replace("</", "<\\/") + ";\n"
-                "window.MARKET_DATA = " + json.dumps(market, ensure_ascii=False).replace("</", "<\\/") + ";</script>")
+                "window.MARKET_DATA = " + json.dumps(market, ensure_ascii=False).replace("</", "<\\/") + ";\n"
+                "window.AREA_GEO = " + json.dumps({k: [[v[i], v[i + 1]] for i in range(0, len(v), 2)] for k, v in AREA_GEO.items()}, ensure_ascii=False) + ";</script>")
 
     a, b = template.index("<!--SEO:start-->"), template.index("<!--SEO:end-->") + len("<!--SEO:end-->")
     if OUT.exists():

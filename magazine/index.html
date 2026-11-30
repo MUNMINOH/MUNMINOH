@@ -683,13 +683,30 @@ table.seg { min-width: 0; }
 .month-sum tbody th { font-weight: 400; text-align: left; }
 table.mini.rank { min-width: 0; width: 100%; }
 table.mini.rank small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.addr-q { display: grid; gap: 8px; margin: 18px 0 14px; max-width: 640px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.addr-q label { font-weight: 700; font-size: var(--t-sm); }
+.addr-row { display: flex; gap: 8px; }
+.addr-row input { flex: 1; min-width: 0; width: 100%; padding: 14px 16px; border: 1.5px solid var(--line-strong); border-radius: 12px; font: inherit; font-size: 1rem; background: var(--surface); color: var(--ink); }
+.addr-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.addr-q.big .addr-row input { padding: 16px 18px; font-size: 1.05rem; border-color: var(--accent); }
+.addr-msg { margin: 0; color: var(--muted); font-size: var(--t-xs); line-height: 1.5; }
+.addr-msg.err { color: var(--up); font-weight: 600; }
+.parcel-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 6px; }
+a.zone.near { color: inherit; text-decoration: none; }
+a.zone.near:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rent-top { font-size: var(--t-sm); margin: 10px 0 0; }
+.panel h3 small { font-weight: 400; color: var(--muted); font-size: var(--t-xs); margin-left: 6px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.toc a { padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-xs); font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface); }
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+section[id] { scroll-margin-top: 72px; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
 
 
 
 /* ---------- 개편: 홈 첫 화면 ---------- */
-.hero { display: grid; gap: 22px; }
+.hero { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
 .hero-head h1 { margin: 0 0 8px; font-family: var(--f-head); font-weight: 800; font-size: var(--t-3xl); line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
 .hero-head p { margin: 0; color: var(--ink-2); max-width: 46rem; }
 .hero-head .num { color: var(--muted); font-size: var(--t-xs); white-space: nowrap; }
@@ -782,6 +799,14 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 }
 @media (max-width: 520px) {
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  /* 휴대폰: 머리글을 줄여 첫 화면에 본문이 보이게 */
+  .masthead .wrap { padding-block: 14px 12px; gap: 10px; }
+  .wordmark { font-size: 2.1rem; }
+  .brand-text { gap: 6px; }
+  .beat { width: 96px; }
+  .tagline { display: none; }
+  .cat-head { padding-bottom: 18px; }
+  .cat-head .big { font-size: 2.75rem; }
   .grid, .grid.two { grid-template-columns: minmax(0, 1fr); }
   .rates { grid-template-columns: minmax(0, 1fr); }
   .rate-val b { font-size: 1.75rem; }
@@ -2128,6 +2153,23 @@ function guPanel(gu) {
   </div>`;
 }
 function rentBox() {
+  const R = rentData();
+  if (R) {
+    const S = (R.areas.find(a => a.path === "서울") || {});
+    const v = (k, f = "vac") => S[k] && S[k][f] != null ? fmt(S[k][f], 1) + "%" : "-";
+    const top = R.areas.filter(a => a.level === 2 && a.mid && a.mid.vac != null && !/기타$/.test(a.name)).sort((a, b) => b.mid.vac - a.mid.vac).slice(0, 3);
+    const slug = n => encodeURIComponent(n.replace(/\//g, "-"));
+    return `<div class="panel"><h3>서울 임대 시장 체크 <small>${esc(R.label)}</small></h3>
+    <ul class="gp-facts rent">
+      <li><span>중대형 상가 공실률</span><b>${v("mid")}</b><small>상가 100곳 중 약 ${S.mid && S.mid.vac != null ? Math.round(S.mid.vac) : "-"}곳이 비어 있음</small></li>
+      <li><span>1층 공실률</span><b>${v("f1")}</b><small>일반 상가 1층</small></li>
+      <li><span>소규모 상가 공실률</span><b>${v("small")}</b></li>
+      <li><span>오피스 공실률</span><b>${v("office")}</b></li>
+    </ul>
+    ${top.length ? `<p class="rent-top">공실률 높은 상권: ${top.map(a => `<a href="/area/${slug(a.name)}/">${esc(a.name)} ${fmt(a.mid.vac, 1)}%</a>`).join(" · ")}</p>` : ""}
+    <p class="rent-link"><a href="/area/">우리 상권 공실률·임대료 보기 →</a></p>
+    <p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사 (${esc(R.label)}) · <a href="/report/rent-${R.period.slice(0, 4)}-q${+R.period.slice(4)}/">분기 리포트</a></p></div>`;
+  }
   const g = (MARKET.groups || []).find(x => x.source === "한국부동산원");
   if (!g) return "";
   const v = k => (g.items.find(i => i.label === k) || {}).value || "-";
@@ -2158,8 +2200,9 @@ function renderHome() {
   view.innerHTML = `
   <section class="hero" aria-label="우리 구 시세">
     <div class="hero-head">
-      <h1>서울 빌딩 시세, 우리 구는 얼마일까?</h1>
-      <p>지도에서 구를 누르면 국토교통부 실거래로 계산한 평당가와 최근 거래가 바로 나옵니다. <span class="num">${updatedLabel()}</span></p>
+      <h1>내 건물 주소 하나로 보는 서울 빌딩 시세</h1>
+      ${addrBox("addr-home", true)}
+      <p>또는 지도에서 구를 누르면 국토교통부 실거래로 계산한 평당가와 최근 거래가 바로 나옵니다. <span class="num">${updatedLabel()}</span></p>
     </div>
     <div class="hero-map">${seoulMap(true)}<div id="gu-panel">${guPanel(HOME.gu)}</div></div>
   </section>
@@ -2205,7 +2248,7 @@ function renderLookup() {
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div class="big">1F</div><div><h1>내 건물 시세 비교</h1>
     <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
-  <section><div class="filters" id="lk-form"></div><div id="lk-out"></div></section>
+  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요.</p><div class="filters" id="lk-form"></div><div id="lk-out"></div></section>
   ${ctaBlock()}`;
   drawLookup();
 }
@@ -2324,8 +2367,27 @@ function parcelHtml() {
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
   return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>
-    <div class="zones fit">${land}${bldg}</div>${floorTbl}${similarHtml(q, main[0])}
+    <div class="zones fit">${land}${bldg}</div>${floorTbl}${nearAreaHtml(q)}${similarHtml(q, main[0])}
+    <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
+}
+/* 지번이 속한 동 주변의 한국부동산원 상권 (상권 위치 기준으로 CADENCE가 정한 구·동 범위, build_site.py AREA_GEO) */
+function nearAreaHtml(q) {
+  const R = rentData(), G = window.AREA_GEO || {};
+  if (!R) return "";
+  const names = Object.entries(G).filter(([, pairs]) => pairs.some(([g, ds]) => g === q.gu && ds.some(d => q.dong.startsWith(d)))).map(([n]) => n);
+  if (!names.length) return "";
+  const find = n => R.areas.find(a => a.level === 2 && (a.name === n || (n === "교대역" && a.name === "교대")) && (a.mid || a.small)) || R.areas.find(a => a.level === 2 && a.name === n);
+  const cards = names.map(n => {
+    const a = find(n); if (!a) return "";
+    const x = a.mid || a.small || a.office || {}, kind = a.mid ? "중대형 상가" : a.small ? "소규모 상가" : "오피스";
+    return `<a class="zone near" href="/area/${encodeURIComponent(n.replace(/\//g, "-"))}/"><div class="zone-top"><b>${esc(n)} 상권</b><span>${kind}</span></div>
+      <div class="zone-val"><small>공실률</small><strong>${x.vac != null ? fmt(x.vac, 1) : "-"}<em>%</em></strong></div>
+      <div class="zone-sub"><span>임대료 ㎡당 월 ${x.rent != null ? fmt(x.rent, 1) : "-"}천원</span>${a.f1 && a.f1.vac != null ? `<span>1층 공실률 ${fmt(a.f1.vac, 1)}%</span>` : ""}</div>
+      <div class="zone-sub"><span>임대가격지수 전분기 ${x.idxQ != null ? (x.idxQ > 0 ? "+" : "") + fmt(x.idxQ, 2) + "%" : "-"}</span><span>상권 페이지 →</span></div></a>`;
+  }).join("");
+  return cards ? `<div class="similar"><h3>주변 상권 공실률·임대료 <small>한국부동산원 ${esc(R.label)}</small></h3><div class="zones fit">${cards}</div>
+    <p class="foot-note">한국부동산원은 상권 경계를 공개하지 않아, 상권 위치를 기준으로 CADENCE가 정한 구·동 범위로 연결했습니다. 표본 건물 조사값이며 이 건물의 공실·임대료가 아닙니다.</p></div>` : "";
 }
 /* 지번 조회한 건물과 비슷한 건물(준공 ±10년, 연면적 0.5~2배)의 실거래 */
 function similarHtml(q, t) {
@@ -2359,13 +2421,54 @@ document.addEventListener("click", e => {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt("링크를 복사하세요", url));
   else prompt("링크를 복사하세요", url);
 });
+/* ===== 주소 한 줄로 바로 조회: "강남구 역삼동 737" → /lookup/?gu=&dong=&jibun= ===== */
+function addrBox(id, big) {
+  return `<form class="addr-q${big ? " big" : ""}" data-addr-form novalidate>
+    <label for="${id}">내 건물 지번 주소</label>
+    <div class="addr-row"><input id="${id}" type="search" inputmode="search" autocomplete="off" placeholder="예: 강남구 역삼동 737 · 서교동 395-166">
+    <button class="btn" type="submit">조회</button></div>
+    <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률 · 비슷한 건물 실거래를 한 번에 봅니다. (도로명 주소 말고 지번으로)</p>
+  </form>`;
+}
+function parseAddr(text, B) {
+  const t = String(text || "").replace(/서울(특별)?시?/g, " ").replace(/번지/g, " ").replace(/[,()]/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/([가-힣])\s+(\d+가)(?=\s|$)/g, "$1$2");   // "명동 2가" → "명동2가"
+  const toks = t.split(" ");
+  let gu = toks.find(x => GU_SLUG[x]) || "";
+  let dong = "", jibun = "";
+  const m = t.match(/(산\s*)?(\d{1,4})(\s*-\s*\d{1,4})?\s*$/);
+  if (m) jibun = m[0].replace(/\s+/g, "");
+  if (jibun.startsWith("산")) jibun = "산 " + jibun.slice(1);
+  const dongTok = toks.find(x => /^[가-힣][가-힣0-9]*(동|가|로)$/.test(x) && !GU_SLUG[x]);
+  if (dongTok && B) {
+    const cands = Object.entries(B).filter(([g, v]) => (!gu || g === gu) && v.dong[dongTok]).map(([g]) => g);
+    if (cands.length === 1) { gu = cands[0]; dong = dongTok; }
+    else if (cands.length > 1) return { err: `${dongTok}은(는) ${cands.join(", ")}에 모두 있습니다. 구 이름을 함께 넣어 주세요.` };
+  }
+  if (!gu || !dong) return { err: "구·동 이름을 찾지 못했습니다. 예: 강남구 역삼동 737 (지번 주소)" };
+  if (!jibun || !parseJibun(jibun)) return { err: "지번(번지)을 숫자로 넣어 주세요. 예: 역삼동 737, 서교동 395-166" };
+  return { gu, dong, jibun };
+}
+document.addEventListener("submit", e => {
+  const f = e.target.closest("[data-addr-form]");
+  if (!f) return;
+  e.preventDefault();
+  const msg = f.querySelector(".addr-msg"), val = f.querySelector("input").value;
+  const go = B => {
+    const r = parseAddr(val, B);
+    if (r.err) { msg.textContent = r.err; msg.classList.add("err"); return; }
+    location.href = `/lookup/?${new URLSearchParams({ gu: r.gu, dong: r.dong, jibun: r.jibun })}`;
+  };
+  if (BDONG) go(BDONG);
+  else { msg.textContent = "동 목록을 불러오는 중입니다…"; fetch("/data/seoul_bdong.json").then(r => r.json()).then(j => { BDONG = j; go(j); }).catch(() => { msg.textContent = "잠시 뒤 다시 시도해 주세요."; }); }
+});
 function sellHref() {
   const addr = ["서울", LOOK.gu, LOOK.dong, LOOK.jibun].filter(Boolean).join(" ");
   return `/sell/?addr=${encodeURIComponent(addr)}`;
 }
 
 /* ===== 상권별 공실률·임대료 (한국부동산원 상업용부동산 임대동향조사, live.json rent) ===== */
-const RENT_TAB = { t: "mid", sort: "vac" };
+const RENT_TAB = { t: "mid", sort: "vac", shown: 15 };
 const RENT_TYPES = [["mid", "중대형 상가"], ["small", "소규모 상가"], ["office", "오피스"]];
 function rentData() { return LIVE && LIVE.rent && LIVE.rent.areas && LIVE.rent.areas.length ? LIVE.rent : null; }
 const signed = (v, d = 2) => v == null ? "-" : `${v > 0 ? "+" : ""}${fmt(v, d)}%`;
@@ -2395,29 +2498,33 @@ function rentBlock() {
   </div>
   ${top.length ? `<p class="foot-note">권역 공실률: ${top.map(a => `${esc(a.name)} ${a[t].vac != null ? fmt(a[t].vac, 1) + "%" : "-"}`).join(" · ")}</p>` : ""}
   <div class="table-scroll"><table class="deals"><thead><tr><th>상권</th><th>권역</th>${head("vac", "공실률")}${head("rent", `임대료 (${esc(rentUnit(R))})`)}${t !== "office" ? head("f1", "1층 공실률") : ""}${head("idxQ", "임대가격지수 전분기")}${head("idxY", "1년 전 대비")}</tr></thead>
-  <tbody>${list.map(a => { const x = a[t]; const nm = t === "office" && a.name === "교대" ? "교대역" : a.name; return `<tr><td><a href="/area/${encodeURIComponent(nm.replace(/\//g, "-"))}/"><b>${esc(a.name)}</b></a></td><td>${esc(a.path.split(">")[1] || "")}</td>
+  <tbody>${list.slice(0, RENT_TAB.shown).map(a => { const x = a[t]; const nm = t === "office" && a.name === "교대" ? "교대역" : a.name; return `<tr><td><a href="/area/${encodeURIComponent(nm.replace(/\//g, "-"))}/"><b>${esc(a.name)}</b></a></td><td>${esc(a.path.split(">")[1] || "")}</td>
     <td class="r ${x.vac >= 15 ? "hl" : ""}">${x.vac != null ? fmt(x.vac, 1) + "%" : "-"}</td><td class="r">${rentTxt(x.rent)}</td>
     ${t !== "office" ? `<td class="r">${a.f1 && a.f1.vac != null ? fmt(a.f1.vac, 1) + "%" : "-"}</td>` : ""}<td class="r">${signed(x.idxQ)}</td><td class="r">${signed(x.idxY)}</td></tr>`; }).join("")}</tbody></table></div>
+  ${list.length > RENT_TAB.shown ? `<p><button type="button" class="btn ghost" data-rent-more>${list.length - RENT_TAB.shown}곳 더 보기</button></p>` : ""}
   <p class="foot-note">상권 이름을 누르면 그 상권의 지수 추이와 주변 빌딩 실거래를 볼 수 있습니다 (<a href="/area/">상권 목록</a> · <a href="/report/rent-${R.period.slice(0, 4)}-q${+R.period.slice(4)}/">분기 리포트</a>). 출처: ${esc(R.source)} (${esc(R.label)}, R-ONE). 공실률·임대료는 표본 건물 조사값(임대료는 ㎡당 월 임대료, 한국부동산원 산정 기준)이고, "1층 공실률"은 일반 상가 1층 기준입니다. 임대가격지수 변동률은 같은 시계열의 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. 개별 건물의 공실·임대료와는 다릅니다.</p>`;
 }
 document.addEventListener("click", e => {
-  const tab = e.target.closest("[data-rent-tab]"), srt = e.target.closest("[data-rent-sort]");
-  if (!tab && !srt) return;
+  const tab = e.target.closest("[data-rent-tab]"), srt = e.target.closest("[data-rent-sort]"), more = e.target.closest("[data-rent-more]");
+  if (!tab && !srt && !more) return;
+  if (more) RENT_TAB.shown = 999;
   if (tab) RENT_TAB.t = tab.dataset.rentTab;
   if (srt) RENT_TAB.sort = srt.dataset.rentSort;
   const el = document.getElementById("rent-out"); if (el) el.innerHTML = rentBlock();
 });
 function renderPrice() {
+  const toc = [["p-map", "시세 지도"], ["p-zone", "권역별"], ["rent", "상권 공실률·임대료"], ["p-gu", "구별"], ["p-dong", "동별"], ["p-seg", "연식·용도"], ["p-month", "월별 거래"], ["p-band", "금액대"]];
   view.innerHTML = `${pageHead(CATS.price)}
-  <section><a class="btn" href="/lookup/">내 건물 시세 비교하기 →</a></section>
-  <section>${secHead("", "한눈에 보는 서울 빌딩 시세 지도", liveBadge())}${seoulMap()}</section>
-  <section>${secHead("", "권역별 빌딩 평당가", liveBadge())}${zoneCards()}</section>
+  <section>${addrBox("addr-price", false)}
+    <nav class="toc" aria-label="이 페이지 목차">${toc.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav></section>
+  <section id="p-map">${secHead("", "한눈에 보는 서울 빌딩 시세 지도", liveBadge())}${seoulMap()}</section>
+  <section id="p-zone">${secHead("", "권역별 빌딩 평당가", liveBadge())}${zoneCards()}</section>
   <section id="rent">${secHead("", "서울 상권별 공실률·임대료", rentData() ? `<span class="badge">${esc(rentData().label)} · 한국부동산원</span>` : "")}<div id="rent-out">${rentBlock()}</div></section>
-  <section>${secHead("", "구별 빌딩 평당가")}${guStats()}<h3 class="sub-h">구별 상세 페이지</h3>${guChips()}</section>
-  <section>${secHead("", "동별 빌딩 평당가")}${dongBlock()}</section>
-  <section>${secHead("", "연식·용도별 평당가")}${segBlocks()}</section>
-  <section>${secHead("", "월별 거래 건수")}${monthTrend()}</section>
-  <section>${secHead("", "금액대별 거래 분포")}${priceBuckets()}</section>
+  <section id="p-gu">${secHead("", "구별 빌딩 평당가")}${guStats()}<h3 class="sub-h">구별 상세 페이지</h3>${guChips()}</section>
+  <section id="p-dong">${secHead("", "동별 빌딩 평당가")}${dongBlock()}</section>
+  <section id="p-seg">${secHead("", "연식·용도별 평당가")}${segBlocks()}</section>
+  <section id="p-month">${secHead("", "월별 거래 건수")}${monthTrend()}</section>
+  <section id="p-band">${secHead("", "금액대별 거래 분포")}${priceBuckets()}</section>
   ${ctaBlock()}`;
 }
 
