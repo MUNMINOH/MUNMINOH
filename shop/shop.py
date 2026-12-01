@@ -45,7 +45,7 @@ def _client():
     try:
         import anthropic
     except ImportError:
-        sys.exit("anthropic 패키지가 없습니다. pip install -r requirements.txt 를 먼저 실행하세요.")
+        sys.exit("anthropic 패키지가 없습니다. pip install -r shop/requirements.txt 를 먼저 실행하세요.")
     if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
         sys.exit("ANTHROPIC_API_KEY 가 설정되어 있지 않습니다. shop/README.md 의 'API 키 설정'을 보세요.")
     return anthropic.Anthropic()

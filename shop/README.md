@@ -36,7 +36,20 @@ python shop/shop.py dashboard
 
 ## 1. 준비 (처음 한 번만)
 
-쇼츠 생성기와 같습니다. 저장소 첫 화면의 README 1~2번(파이썬 설치, `pip install -r requirements.txt`, `ANTHROPIC_API_KEY` 등록)을 먼저 해 주세요.
+1. **Python 설치**: https://www.python.org/downloads/ 에서 설치합니다. 설치 첫 화면에서 **"Add python.exe to PATH"** 를 꼭 체크하세요.
+2. **이 저장소 받기**: GitHub에서 `Code → Download ZIP` 으로 받아 압축을 풉니다.
+3. **PowerShell 에서 압축 푼 폴더(저장소 맨 위 폴더)로 이동해 패키지 설치**. 아래 명령은 모두 이 폴더에서 실행합니다.
+
+```powershell
+cd 압축푼폴더경로
+pip install -r shop/requirements.txt
+```
+
+4. **Claude API 키 등록**: https://console.anthropic.com 에서 키를 만들고(결제 수단 등록 필요) 등록한 뒤 PowerShell 을 새로 엽니다.
+
+```powershell
+setx ANTHROPIC_API_KEY "sk-ant-여기에키붙여넣기"
+```
 
 ### 네이버 API 키 (선택, 무료, 강력 추천)
 

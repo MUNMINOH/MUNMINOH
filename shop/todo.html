@@ -148,7 +148,7 @@ const STAGES = [
     { id: 'a5', t: '해외결제 카드 준비', d: '사업자 명의, 해외결제 수수료율 확인 (settings.json 의 card_fx_fee_pct)', memo: true },
   ]},
   { n: 2, title: '도구 설치와 설정', short: '도구 설정', when: '하루', items: [
-    { id: 'b1', t: '파이썬 설치, 저장소 받기, 패키지 설치', d: '방법은 저장소 첫 README 1번', cmd: 'pip install -r requirements.txt' },
+    { id: 'b1', t: '파이썬 설치, 저장소 받기, 패키지 설치', d: '방법은 shop/README.md 의 1. 준비', cmd: 'pip install -r shop/requirements.txt' },
     { id: 'b2', t: 'Anthropic API 키 발급', d: 'console.anthropic.com 에서 결제 수단 등록 후 키 발급. 등록 후 PowerShell 을 새로 열기', cmd: 'setx ANTHROPIC_API_KEY "키"' },
     { id: 'b3', t: '네이버 개발자 API 키 발급 (무료)', d: 'developers.naver.com 에서 앱 등록, 검색 + 데이터랩(검색어트렌드) 추가', cmd: 'setx NAVER_CLIENT_ID "ID"' },
     { id: 'b4', group: 'shop/settings.json 고치기', t: '환율', d: '카드 명세서의 실제 환율', memo: true },
