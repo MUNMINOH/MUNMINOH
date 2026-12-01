@@ -45,11 +45,17 @@ def main():
         low = [i for i in old if int(i.get("grndFlrCnt") or 0) <= 5]
         print("  1995년 이전 준공:", len(old), "/ 그중 지상 5층 이하:", len(low))
     except Exception as e:  # noqa: BLE001
-        print("  응답 해석 실패:", type(e).__name__, short(body))
+        print("  응답 해석 실패:", type(e).__name__, "길이", len(body), repr(short(body)))
+    # 1-b) 지번 없이 대지구분만 주고, XML로도 받아 본다
+    for extra in ({"platGbCd": "0", "_type": "json"}, {"_type": "xml"}):
+        st, body = call(hub, {"sigunguCd": "11680", "bjdongCd": "10100", "numOfRows": "3", "pageNo": "1", **extra})
+        print("[건축HUB 표제부, 동 단위]", extra, st, "길이", len(body), repr(short(body)))
     # 2) 온비드 캠코 공매물건 (서울)
-    st, body = call("http://openapi.onbid.co.kr/openapi/services/KamcoPblsalThingInquireSvc/getKamcoPbctCltrList",
-                    {"numOfRows": "3", "pageNo": "1", "SIDO": "서울특별시"})
-    print("[온비드 캠코 공매물건]", st, short(body))
+    for base in ("https://openapi.onbid.co.kr", "http://openapi.onbid.co.kr", "https://apis.data.go.kr/B010003"):
+        st, body = call(base + "/openapi/services/KamcoPblsalThingInquireSvc/getKamcoPbctCltrList" if "onbid" in base
+                        else base + "/OnbidCltrBidRsltListSrvc/getCltrBidRsltList",
+                        {"numOfRows": "3", "pageNo": "1"})
+        print("[온비드]", base, st, short(body))
     # 3) 소상공인시장진흥공단 상가(상권)정보: 행정동 단위 점포 목록 (역삼1동 1168064000)
     st, body = call("https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong",
                     {"divId": "adongCd", "key": "1168064000", "numOfRows": "3", "pageNo": "1", "type": "json"})
