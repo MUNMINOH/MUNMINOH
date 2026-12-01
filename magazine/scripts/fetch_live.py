@@ -135,7 +135,8 @@ def fetch_reits(today: dt.date) -> list:
     stale = (today - dt.timedelta(days=14)).strftime("%Y%m%d")
     for sym, name, sector in REITS:
         try:
-            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=3mo&interval=1d"
+            # 52주 최고·최저를 종가로 직접 계산하려고 1년치를 받는다 (차트는 최근 60일만 씀)
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1y&interval=1d"
             res = json.loads(get(url))["chart"]["result"][0]
             meta = res["meta"]
             closes = res["indicators"]["quote"][0]["close"]
@@ -148,10 +149,18 @@ def fetch_reits(today: dt.date) -> list:
             if last < stale:  # 거래정지 등으로 2주 넘게 시세가 없으면 제외
                 log(f"REIT {name}: {last} 이후 시세 없음, 제외")
                 continue
+            # Yahoo의 fiftyTwoWeekLow가 0으로 오는 경우가 있어(2026-12 확인) 0이나 빈 값이면 1년 종가에서 구한다
+            vals = [c for _, c in pts]
+            high52 = meta.get("fiftyTwoWeekHigh") or 0
+            low52 = meta.get("fiftyTwoWeekLow") or 0
+            if not (high52 > 0 and high52 >= price):
+                high52 = max(vals + [price])
+            if not (0 < low52 <= price):
+                low52 = min(vals + [price])
             out.append({
                 "symbol": sym, "name": name, "sector": sector,
                 "price": price, "prev": prev,
-                "high52": meta.get("fiftyTwoWeekHigh"), "low52": meta.get("fiftyTwoWeekLow"),
+                "high52": high52, "low52": low52,
                 "date": last,
                 "series": pts[-60:],
             })
