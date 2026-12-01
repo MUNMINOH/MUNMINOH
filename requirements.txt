@@ -2,3 +2,5 @@ anthropic>=2.4.0
 edge-tts>=7.0.0
 pillow>=10.0.0
 imageio-ffmpeg>=0.5.1
+openpyxl>=3.1
+msoffcrypto-tool>=5.4

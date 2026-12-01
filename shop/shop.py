@@ -29,6 +29,9 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pricing  # noqa: E402
+
 DEFAULT_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 HERE = Path(__file__).resolve().parent
@@ -496,13 +499,52 @@ def make_listing(src: str, args, tag: str = "", extra: str = "") -> Path:
 
     out = args.out / "listings" / safe_name(listing["product_name"])
     out.mkdir(parents=True, exist_ok=True)
-    (out / "listing.json").write_text(json.dumps({"listing": listing, "check": check, "raw": raw},
+    meta = make_meta(args, out, source=src if re.match(r"https?://", src) else "")
+    (out / "listing.json").write_text(json.dumps({"meta": meta, "listing": listing, "check": check, "raw": raw},
                                                  ensure_ascii=False, indent=2), encoding="utf-8")
     write_options_csv(listing, out / "options.csv")
-    (out / "listing.md").write_text(listing_md(listing, check), encoding="utf-8")
+    (out / "listing.md").write_text(listing_md(listing, check, meta), encoding="utf-8")
     verdict = f" | 검수: {check['verdict']}" if check else ""
-    print(f"{tag}완료: {out}\n    상품명: {listing['product_name']}{verdict}")
+    price = f" | 판매가 {meta['price']:,}원 (이익 {meta['quote']['recommended']['profit']:,}원)" if meta.get("price") else ""
+    print(f"{tag}완료: {out}\n    [{meta['code']}] {listing['product_name']}{verdict}{price}")
     return out
+
+
+def next_code(listings_dir: Path) -> str:
+    """판매자 상품코드 P0001, P0002 ... (스마트스토어 '판매자 상품코드'에 넣어 주문과 연결)."""
+    n = 0
+    for p in listings_dir.glob("*/listing.json"):
+        try:
+            code = json.loads(p.read_text(encoding="utf-8")).get("meta", {}).get("code", "")
+        except (ValueError, OSError):
+            continue
+        if re.fullmatch(r"P\d+", code or ""):
+            n = max(n, int(code[1:]))
+    return f"P{n + 1:04d}"
+
+
+def make_meta(args, out: Path, source: str = "") -> dict:
+    """상품코드·판매처 링크·매입가·무게·추천 판매가. 같은 폴더에 다시 만들면 상품코드는 유지."""
+    old = {}
+    if (out / "listing.json").exists():
+        try:
+            old = json.loads((out / "listing.json").read_text(encoding="utf-8")).get("meta", {})
+        except ValueError:
+            pass
+    meta = {"code": old.get("code") or next_code(out.parent), "source_url": source or old.get("source_url", ""),
+            "created": old.get("created") or TODAY.isoformat(), "weight_kg": args.weight or old.get("weight_kg", 0),
+            "origin": args.origin or old.get("origin", "")}
+    money = pricing.parse_money(args.cost) if args.cost else None
+    if money:
+        meta["cost"] = {"amount": money[0], "currency": money[1]}
+    elif old.get("cost"):
+        meta["cost"] = old["cost"]
+    if meta.get("cost"):
+        q = pricing.quote(meta["cost"]["amount"], meta["cost"]["currency"], weight_kg=meta["weight_kg"],
+                          origin=meta["origin"], sell_price=args.sell or None)
+        meta["quote"] = q
+        meta["price"] = int(args.sell) if args.sell else q["recommended"]["price"]
+    return meta
 
 
 def write_options_csv(listing: dict, path: Path) -> None:
@@ -514,8 +556,14 @@ def write_options_csv(listing: dict, path: Path) -> None:
                 w.writerow([g["name"], v["clean"], v["original"], v["note"]])
 
 
-def listing_md(L: dict, check: dict | None) -> str:
+def listing_md(L: dict, check: dict | None, meta: dict | None = None) -> str:
     md = [f"# {L['product_name']}", ""]
+    if meta:
+        md += [f"상품코드 **{meta['code']}**" + (f" · 판매처 {meta['source_url']}" if meta.get("source_url") else ""), ""]
+        if meta.get("quote"):
+            md += ["## 판매가", "", "```", pricing.quote_text(meta["quote"]), "```", ""]
+        else:
+            md += ["> 매입가(--cost)를 넣지 않아 판매가를 계산하지 않았습니다. `python shop/shop.py price 매입가 --weight 무게` 로 계산하세요.", ""]
     if check:
         md += [f"> **검수 결과: {check['verdict']}** — {check['summary']}", ""]
         if check["safe_product_name"] and check["safe_product_name"] != L["product_name"]:
@@ -772,6 +820,7 @@ def cmd_cs(args) -> None:
         md += block
         print("\n" + "\n".join(block))
     path.write_text("# CS 답변 초안\n\n" + "\n".join(md), encoding="utf-8")
+    path.with_suffix(".json").write_text(json.dumps(data["inquiries"], ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"저장: {path}")
 
 
@@ -795,6 +844,111 @@ def cmd_auto(args) -> None:
         except SystemExit as e:  # 페이지를 못 읽으면 소싱 정보만으로 진행
             print(f"  ! {e} → 소싱 정보만으로 만듭니다.")
             make_listing(info, args, f"[{i}/{len(picked)}] ", extra=extra)
+
+
+# ====================================================================== 판매가·등록 엑셀·발주·성과
+
+
+def cmd_price(args) -> None:
+    money = pricing.parse_money(args.cost)
+    if not money:
+        sys.exit("매입가를 숫자로 넣어 주세요. 예: 12.99, $12.99, 45위안")
+    q = pricing.quote(money[0], money[1], weight_kg=args.weight, qty=args.qty, origin=args.origin,
+                      sell_price=args.sell or None)
+    print(pricing.quote_text(q))
+
+
+def cmd_reprice(args) -> None:
+    """settings.json 을 고친 뒤 모든 등록 자료의 판매가를 다시 계산."""
+    import catalog as cat
+    n = 0
+    for it in cat.load_catalog(args.out / "listings"):
+        meta = it["meta"]
+        if not meta.get("cost"):
+            continue
+        q = pricing.quote(meta["cost"]["amount"], meta["cost"]["currency"], weight_kg=meta.get("weight_kg", 0),
+                          origin=meta.get("origin", ""), sell_price=args.keep_sell and meta.get("price") or None)
+        old = meta.get("price")
+        meta["quote"] = q
+        meta["price"] = meta.get("price") if args.keep_sell and old else q["recommended"]["price"]
+        path = it["dir"] / "listing.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["meta"] = meta
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        (it["dir"] / "listing.md").write_text(listing_md(it["listing"], it["check"], meta), encoding="utf-8")
+        print(f"  [{it['code']}] {old or '-'} → {meta['price']:,}원 (이익 {(q.get('at_sell_price') or q['recommended'])['profit']:,}원)")
+        n += 1
+    print(f"판매가 다시 계산: {n}개" if n else "매입가가 들어간 등록 자료가 없습니다.")
+
+
+def cmd_export(args) -> None:
+    import catalog as cat
+    items = cat.load_catalog(args.out / "listings", *args.include)
+    if not items:
+        sys.exit("등록 자료가 없습니다. 먼저 listing 으로 만들어 주세요.")
+    path = args.out / f"스마트스토어_등록준비_{TODAY:%Y%m%d}.xlsx"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    st = cat.export_xlsx(items, path)
+    print(f"대량 등록 준비 엑셀: {path}")
+    print(f"  상품 {st['rows']}개 · 판매가 없음 {st['no_price']}개 · 등록 보류 {st['held']}개")
+    print("  엑셀 '사용법' 시트대로 스마트스토어 일괄등록 양식에 옮겨 붙이세요.")
+
+
+def cmd_orders(args) -> None:
+    import catalog as cat
+    import orders as od
+    items = cat.load_catalog(args.out / "listings", *args.include)
+    all_orders = []
+    for f in args.files:
+        if not Path(f).exists():
+            sys.exit(f"파일이 없습니다: {f}")
+        try:
+            got = od.parse_orders(Path(f), args.password)
+        except ValueError as e:
+            sys.exit(f"{f}: {e}")
+        print(f"  {f}: 주문 {len(got)}건")
+        all_orders += got
+    if not all_orders:
+        sys.exit("주문이 없습니다.")
+    po = od.build_po(all_orders, items)
+    out = args.out / "orders"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"발주_{dt.datetime.now():%Y%m%d-%H%M}.xlsx"
+    od.write_po_xlsx(po, path)
+    added, updated = od.update_ledger(all_orders, items, args.out / "sales" / "ledger.csv")
+    warn = [r for r in po if r["확인 필요"]]
+    print(f"\n발주 시트: {path}  ({len(po)}건, 확인 필요 {len(warn)}건)")
+    for r in warn[:15]:
+        print(f"  ! {r['상품주문번호']} {r['상품명'][:20]} → {r['확인 필요'].replace(chr(10), ' / ')}")
+    print(f"판매 장부: 새 주문 {added}건, 갱신 {updated}건 (개인정보는 장부에 남기지 않음)")
+    print("현황판 갱신: python shop/shop.py dashboard")
+
+
+def cmd_report(args) -> dict:
+    import catalog as cat
+    import orders as od
+    items = cat.load_catalog(args.out / "listings", *args.include)
+    rep = od.sales_report(args.out / "sales" / "ledger.csv", items, days=args.days)
+    (args.out / "sales").mkdir(parents=True, exist_ok=True)
+    (args.out / "sales" / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
+    t = rep["totals"]
+    if getattr(args, "quiet", False):
+        return rep
+    print(f"최근 {rep['days']}일 ({rep['from']} ~ {rep['to']}): 주문 {t['orders']}건 · 매출 {t['revenue']:,}원 · 추정 이익 {t['profit']:,}원 · 취소/반품 {t['cancelled']}건")
+    for g in ("주력", "가능성", "정리 후보"):
+        ps = [p for p in rep["products"] if p["group"] == g]
+        if ps:
+            print(f"  [{g}] " + ", ".join(f"{p['product'][:16]}({p['orders']}건)" for p in ps[:8]))
+    return rep
+
+
+def cmd_dashboard(args) -> None:
+    import make_dashboard as mdb
+    args.quiet = True
+    if (args.out / "listings").exists() or (args.out / "sales").exists():
+        cmd_report(args)
+    path = mdb.build(args.out, args.out / "dashboard.html", extra=args.include)
+    print(f"현황판: {path}  (더블클릭해서 브라우저로 여세요)")
 
 
 # ====================================================================== main
@@ -827,7 +981,10 @@ def main() -> None:
     sourcing.add_argument("--count", type=int, default=10, help="후보 개수 (기본 10)")
 
     listing = argparse.ArgumentParser(add_help=False)
-    listing.add_argument("--cost", default="", help="해외 매입가 (예: 12.99달러)")
+    listing.add_argument("--cost", default="", help="해외 매입가 (예: 12.99, $12.99, 45위안)")
+    listing.add_argument("--weight", type=float, default=0.0, help="상품 무게 kg (배송비 계산용, 예: 0.3)")
+    listing.add_argument("--origin", default="", help="출발 국가 (US 면 면세 한도 200달러 적용)")
+    listing.add_argument("--sell", type=int, default=0, help="판매가를 직접 정할 때 (원)")
     listing.add_argument("--no-check", action="store_true", help="지재권 검수 건너뛰기")
 
     checking = argparse.ArgumentParser(add_help=False)
@@ -856,6 +1013,37 @@ def main() -> None:
     a.add_argument("--top", type=int, default=3, help="등록 자료까지 만들 상품 수 (기본 3)")
     a.add_argument("--searches", type=int, default=12, help="웹 검색 최대 횟수 (기본 12)")
     a.set_defaults(func=cmd_auto)
+
+    inc = argparse.ArgumentParser(add_help=False)
+    inc.add_argument("--include", type=Path, nargs="*", default=[], help="함께 읽을 다른 등록 자료 폴더 (예: shop/runs/2026-11-30/listings)")
+
+    pr = sub.add_parser("price", help="판매가·마진 계산")
+    pr.add_argument("cost", help="매입가 (예: 12.99, $12.99, 45위안)")
+    pr.add_argument("--weight", type=float, default=0.0, help="무게 kg")
+    pr.add_argument("--qty", type=int, default=1, help="묶음 수량")
+    pr.add_argument("--origin", default="", help="출발 국가 (US 면 면세 한도 200달러)")
+    pr.add_argument("--sell", type=int, default=0, help="이 판매가로 팔면 얼마 남는지")
+    pr.set_defaults(func=cmd_price)
+
+    rp = sub.add_parser("reprice", parents=[common], help="settings.json 수정 후 모든 판매가 다시 계산")
+    rp.add_argument("--keep-sell", action="store_true", help="이미 정한 판매가는 두고 이익만 다시 계산")
+    rp.set_defaults(func=cmd_reprice)
+
+    ex = sub.add_parser("export", parents=[common, inc], help="스마트스토어 대량 등록 준비 엑셀")
+    ex.set_defaults(func=cmd_export)
+
+    od = sub.add_parser("orders", parents=[common, inc], help="주문 엑셀 → 발주 시트 + 판매 장부")
+    od.add_argument("files", nargs="+", help="스마트스토어에서 내려받은 주문 엑셀(xlsx/csv)")
+    od.add_argument("--password", default="", help="주문 엑셀 비밀번호 (다운로드 때 정한 것)")
+    od.set_defaults(func=cmd_orders)
+
+    rt = sub.add_parser("report", parents=[common, inc], help="판매 성과 (상품별 주문·매출·이익, 주력/정리 후보)")
+    rt.add_argument("--days", type=int, default=30, help="최근 며칠 (기본 30)")
+    rt.set_defaults(func=cmd_report)
+
+    db = sub.add_parser("dashboard", parents=[common, inc], help="HTML 현황판 만들기 (output/dashboard.html)")
+    db.add_argument("--days", type=int, default=30, help="판매 성과 기간 (기본 30일)")
+    db.set_defaults(func=cmd_dashboard)
 
     args = p.parse_args()
     args.func(args)

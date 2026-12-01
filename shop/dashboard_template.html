@@ -26,6 +26,7 @@ a{color:var(--accent)}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;gap:18px;align-items:center;height:48px;overflow-x:auto;white-space:nowrap}
+.nav .wrap>*{flex:none}
 .nav b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:17px;margin-right:auto}
 .nav a{color:var(--muted);text-decoration:none;font-size:14px}
 .nav a:hover{color:var(--ink)}
@@ -118,10 +119,42 @@ tr.gone td{color:var(--muted);text-decoration:line-through}
 .todo li.done .t{color:var(--muted);text-decoration:line-through}
 @media(max-width:600px){.todo label{grid-template-columns:22px minmax(0,1fr)}.todo label>.a,.todo label>.pd{grid-column:2}}
 footer{color:var(--muted);font-size:13px;padding-block:24px 48px;border-top:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:22px}
+.kpi{padding:14px 16px 14px 0}
+.kpi .k{font-size:13px;color:var(--muted)}
+.kpi .v{font-family:"Libre Caslon Text",Georgia,serif;font-size:clamp(26px,3vw,36px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .s{font-size:13px;color:var(--muted)}
+.goal{margin:4px 0 24px}
+.goal .meter{height:10px}
+.goal p{font-size:14px;margin:6px 0 0}
+.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:2px;height:150px;border-bottom:1px solid var(--ink);position:relative}
+.days i{display:block;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px;position:relative}
+.days i.z{background:var(--faint);height:1px}
+.days i:hover{background:var(--ink)}
+.dlab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.tip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:22px;color:var(--muted);font-size:15px}
+.empty code{background:var(--panel);padding:2px 6px;border-radius:4px;color:var(--ink)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start}
+@media(max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.form input,.form select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px;width:100%}
+.form input:focus,.form select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.form .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);grid-column:1/-1}
+.form .chk input{width:18px;height:18px;min-height:0}
+.bd{width:100%;font-size:15px}
+.bd td{padding:7px 0;border-bottom:1px solid var(--line)}
+.bd td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd tr.tot td{border-top:1px solid var(--ink);font-weight:600}
+.big-price{font-family:"Libre Caslon Text",Georgia,serif;font-size:clamp(34px,4vw,48px);line-height:1;font-variant-numeric:tabular-nums}
+.pricebox{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin-bottom:8px}
+.pricebox div{font-size:13px;color:var(--muted)}
+.pricebox b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-<nav class="nav"><div class="wrap"><b>구매대행 현황판</b><a href="#flow">진행</a><a href="#sourcing">후보</a><a href="#listings">등록 자료</a><a href="#cs">CS</a><a href="#todo">할 일</a></div></nav>
+<nav class="nav"><div class="wrap"><b>구매대행 현황판</b><a href="#sales">판매</a><a href="#flow">진행</a><a href="#sourcing">후보</a><a href="#listings">등록 자료</a><a href="#calc">계산기</a><a href="#cs">CS</a><a href="#todo">할 일</a></div></nav>
 
 <main class="wrap">
   <header>
@@ -129,6 +162,12 @@ footer{color:var(--muted);font-size:13px;padding-block:24px 48px;border-top:1px 
     <p class="lede" id="lede"></p>
     <p class="meta" id="meta"></p>
   </header>
+
+  <section id="sales">
+    <h2 id="sales-title">판매 성과</h2>
+    <p class="sub" id="sales-sub"></p>
+    <div id="sales-body"></div>
+  </section>
 
   <section id="flow">
     <h2>단계별 진행</h2>
@@ -165,6 +204,32 @@ footer{color:var(--muted);font-size:13px;padding-block:24px 48px;border-top:1px 
     <div id="pbody"></div>
   </section>
 
+  <section id="calc">
+    <h2>판매가 계산기</h2>
+    <p class="sub" id="calc-sub">매입가와 무게를 넣으면 원가, 손익분기, 추천 판매가와 남는 돈이 바로 나옵니다.</p>
+    <div class="calc">
+      <form class="form" id="calc-form" autocomplete="off">
+        <label>매입가<input id="c-price" type="number" inputmode="decimal" step="0.01" min="0" value="12.99"></label>
+        <label>통화<select id="c-cur"></select></label>
+        <label>무게 (kg)<input id="c-weight" type="number" inputmode="decimal" step="0.05" min="0" value="0.3"></label>
+        <label>묶음 수량<input id="c-qty" type="number" inputmode="numeric" step="1" min="1" value="1"></label>
+        <label>내가 정한 판매가 (원, 선택)<input id="c-sell" type="number" inputmode="numeric" step="100" min="0" placeholder="비우면 추천가"></label>
+        <label>부가세 방식<select id="c-vat"><option value="fee">구매대행 수수료에만</option><option value="full">판매가 전체</option><option value="none">계산 안 함</option></select></label>
+        <label class="chk"><input id="c-us" type="checkbox"> 미국에서 출발 (면세 한도 200달러)</label>
+      </form>
+      <div>
+        <div class="pricebox">
+          <div>추천 판매가<b class="big-price" id="r-price">—</b></div>
+          <div>남는 돈<b id="r-profit">—</b></div>
+          <div>마진<b id="r-margin">—</b></div>
+          <div>손익분기<b id="r-be">—</b></div>
+        </div>
+        <table class="bd"><tbody id="r-rows"></tbody></table>
+        <p class="alt" id="r-warn"></p>
+      </div>
+    </div>
+  </section>
+
   <section id="cs">
     <h2>CS 답변 초안</h2>
     <p class="sub">[확인 후 기입] 칸을 채운 뒤 복사해서 톡톡에 붙여 넣으세요.</p>
@@ -188,6 +253,30 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const safeUrl = (u) => /^https?:\/\//i.test(u || '');
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const won = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원';
+const ST = DATA.settings || null;
+function roundP(p) {
+  const step = ST.price_round_to || 0, end = ST.price_ending || 0;
+  if (!step) return Math.ceil(p);
+  return end && end < step ? Math.ceil((p - end) / step) * step + end : Math.ceil(p / step) * step;
+}
+function quoteJS(price, cur, w, qty, us, sell, vatMode) {
+  const R = ST.exchange_rates, toKrw = (a, c) => c === 'KRW' ? a : a * R[c];
+  const item = toKrw(price * qty, cur), fx = cur === 'KRW' ? 0 : item * (ST.card_fx_fee_pct || 0) / 100;
+  const sh = ST.shipping, ship = (sh.base_krw || sh.per_kg_krw) ? sh.base_krw + sh.per_kg_krw * Math.max(w || 0, sh.min_kg || 0) : 0;
+  const cu = ST.customs, usd = item / R.USD, lim = us ? cu.duty_free_usd_from_us : cu.duty_free_usd;
+  let customs = 0;
+  if (usd > lim) { const base = item + ship, duty = base * cu.duty_pct / 100; customs = duty + (base + duty) * cu.import_vat_pct / 100; }
+  const landed = item + fx + ship + customs;
+  const f = (ST.naver_fees.sales_fee_pct + ST.naver_fees.payment_fee_pct + (ST.return_reserve_pct || 0)) / 100;
+  const k = ST.vat.rate_pct / (100 + ST.vat.rate_pct), mode = vatMode || ST.vat.mode;
+  const a = mode === 'none' ? 1 - f : 1 - f - k, b = mode === 'fee' ? 1 - k : 1;
+  const at = (pp) => { const fee = pp * f, vat = mode === 'full' ? pp * k : mode === 'none' ? 0 : Math.max(0, pp - landed) * k, pr = pp - landed - fee - vat;
+    return { price: Math.round(pp), fees: fee, vat, profit: pr, margin: pp ? pr / pp * 100 : 0 }; };
+  const m = ST.target_margin_pct / 100, minp = ST.min_profit_krw || 0;
+  const need = a - m > 0 ? Math.max(landed * b / (a - m), (minp + landed * b) / a) : NaN;
+  return { item, fx, ship, customs, landed, f, mode, usd, lim, be: roundP(landed * b / a), rec: isNaN(need) ? null : at(roundP(need)), sell: sell ? at(sell) : null };
+}
 async function copyText(text, btn) {
   const old = btn.textContent;
   try { await navigator.clipboard.writeText(text); btn.textContent = '복사됨'; }
@@ -215,7 +304,9 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
   const parts = [['해외 라이징 후보 ', cands.length, '개 중 '], ['', L.length, '개의 등록 자료를 만들었고, 바로 등록 가능 '],
     ['', cnt(verdicts, '등록 가능'), '개, 수정 후 등록 '], ['', cnt(verdicts, '수정 후 등록'), '개입니다. ']];
   for (const [a, n, b] of parts) { p.append(a, el('b', null, n), b); }
-  if (CS.length) { p.append('오늘 답해야 할 고객 문의는 ', el('b', null, urgent), '건입니다.'); }
+  if (CS.length) { p.append('오늘 답해야 할 고객 문의는 ', el('b', null, urgent), '건입니다. '); }
+  const S0 = DATA.sales;
+  if (S0 && S0.totals && S0.totals.orders) { p.append('최근 ' + S0.days + '일 주문 ', el('b', null, S0.totals.orders), '건, 매출 ', el('b', null, won(S0.totals.revenue)), '입니다.'); }
   $('#meta').textContent = (DATA.run || '') + ' 실행 · 스마트스토어 해외 구매대행';
   $('#foot').textContent = '자료: ' + (DATA.run || '') + ' 실행 결과. 검수는 자동 사전 점검이며 법률 자문이 아닙니다. 상표는 KIPRIS(kipris.or.kr)에서 최종 확인하세요.';
 }
@@ -327,6 +418,20 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
     }
     left.append(b1, b2, b3, b4);
 
+    const meta = x.meta || {};
+    const r0 = el('div', 'box');
+    r0.append(el('h3', null, '판매가' + (meta.code ? ' · 상품코드 ' + meta.code : '')));
+    const qq = meta.quote;
+    if (qq) {
+      const chosen = qq.at_sell_price || qq.recommended;
+      const pb = el('div', 'pricebox');
+      for (const [k, v] of [['판매가', won(meta.price)], ['남는 돈', won(chosen.profit)], ['마진', chosen.margin_pct + '%'], ['원가', won(qq.landed)]]) { const d = el('div', null, k); d.append(el('b', null, v)); pb.append(d); }
+      r0.append(pb, el('p', 'alt', '매입가 ' + meta.cost.amount + ' ' + meta.cost.currency + (meta.weight_kg ? ' · ' + meta.weight_kg + 'kg' : '') + ' · 손익분기 ' + won(qq.break_even)));
+      for (const w of qq.warnings || []) r0.append(el('p', 'alt warn', w));
+    } else {
+      r0.append(el('p', 'alt', '매입가가 없어 판매가를 계산하지 않았습니다. 아래 계산기나 shop.py price 로 계산하세요.'));
+    }
+    if (meta.source_url && safeUrl(meta.source_url)) { const a = el('a', null, '해외 판매처 열기'); a.href = meta.source_url; a.target = '_blank'; a.rel = 'noopener'; r0.append(a); }
     const r1 = el('div', 'box');
     r1.append(el('h3', null, '검수에서 걸린 것'));
     if (C) {
@@ -346,7 +451,7 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
     r2.append(ol);
     const r3 = el('div', 'box'); r3.append(el('h3', null, '누구에게, 왜'), el('p', 'alt', Lx.target_customer));
     const sp = el('ul', 'checks'); for (const t of Lx.selling_points) sp.append(el('li', null, t)); r3.append(sp);
-    right.append(r1, r2, r3);
+    right.append(r0, r1, r2, r3);
 
     p.append(left, right); body.append(p); panels.push(p);
   });
@@ -375,11 +480,124 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
   if (!CS.length) box.append(el('p', 'mute', 'CS 답변 초안이 없습니다.'));
 }
 
+/* 판매 성과 */
+{
+  const S = DATA.sales, body = $('#sales-body');
+  if (!S || !S.ledger_rows) {
+    $('#sales-sub').textContent = '주문 엑셀을 넣으면 상품별 매출·이익과 목표 대비 진행이 여기에 나옵니다.';
+    const e = el('div', 'empty');
+    e.append('아직 판매 데이터가 없습니다. 스마트스토어센터 > 주문통합검색(또는 발주/발송관리)에서 엑셀을 내려받아 ',
+      el('code', null, 'python shop/shop.py orders 주문.xlsx --password 비밀번호'), ' 를 실행한 뒤 ', el('code', null, 'python shop/shop.py dashboard'), ' 로 현황판을 다시 만드세요.');
+    body.append(e);
+  } else {
+    const T = S.totals;
+    $('#sales-sub').textContent = S.from + ' ~ ' + S.to + ' (최근 ' + S.days + '일) · 취소·반품 제외';
+    const kp = el('div', 'kpis');
+    const aov = T.orders ? T.revenue / T.orders : 0;
+    for (const [k, v, sub] of [['매출', won(T.revenue), '결제금액 합계'], ['주문', T.orders + '건', '하루 평균 ' + (T.orders / S.days).toFixed(1) + '건'],
+      ['추정 이익', won(T.profit), S.profit_partial ? '매입가 없는 상품은 이익 0으로 계산' : '수수료·부가세·원가 뺀 값'], ['객단가', won(aov), '주문 1건 평균'], ['취소·반품', T.cancelled + '건', '']]) {
+      const d = el('div', 'kpi'); d.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', sub)); kp.append(d);
+    }
+    body.append(kp);
+
+    const G = ST && ST.goal;
+    if (G && G.monthly_krw) {
+      const basis = G.basis === 'revenue' ? 'revenue' : 'profit';
+      const monthly = T[basis] / S.days * 30;
+      const pct = Math.max(0, monthly / G.monthly_krw * 100);
+      const gw = el('div', 'goal');
+      const mt = el('div', 'meter'); const mi = el('i'); mi.style.width = Math.min(100, pct) + '%'; mt.append(mi);
+      const per = T.orders ? T[basis] / T.orders : 0;
+      const needDay = per > 0 ? G.monthly_krw / per / 30 : 0;
+      const txt = '목표: 월 ' + (basis === 'profit' ? '순이익 ' : '매출 ') + won(G.monthly_krw) + ' · 지금 속도면 월 ' + won(monthly) + ' (' + pct.toFixed(1) + '%)' +
+        (needDay ? ' · 주문 1건당 ' + won(per) + '이라 목표엔 하루 약 ' + Math.ceil(needDay) + '건 필요' : '');
+      gw.append(mt, el('p', null, txt));
+      body.append(gw);
+    }
+
+    const ch = el('div'); ch.style.position = 'relative';
+    ch.append(el('h3', null, '하루 주문'));
+    const days = el('div', 'days'); days.setAttribute('role', 'img');
+    const maxO = Math.max(1, ...S.daily.map((d) => d.orders));
+    days.setAttribute('aria-label', '최근 ' + S.days + '일 하루 주문 수, 최대 ' + maxO + '건');
+    const tip = el('div', 'tip'); tip.hidden = true;
+    S.daily.forEach((d, i) => {
+      const b = el('i', d.orders ? null : 'z'); if (d.orders) b.style.height = (d.orders / maxO * 100) + '%';
+      b.tabIndex = 0;
+      const show = () => { tip.hidden = false; tip.textContent = d.date.slice(5) + ' · ' + d.orders + '건 · ' + won(d.revenue); tip.style.left = ((i + .5) / S.daily.length * 100) + '%'; };
+      b.onmouseenter = show; b.onfocus = show; b.onclick = show; b.onmouseleave = () => { tip.hidden = true; };
+      days.append(b);
+    });
+    days.append(tip);
+    const lab = el('div', 'dlab'); lab.append(el('span', null, S.from.slice(5)), el('span', null, '최대 ' + maxO + '건'), el('span', null, S.to.slice(5)));
+    ch.append(days, lab);
+    body.append(ch);
+
+    const gc = { '주력': 'chip fill', '가능성': 'chip ok', '지켜보기': 'chip mute', '정리 후보': 'chip warn' };
+    const h = el('h3', null, '상품별 성과'); h.style.marginTop = '24px'; body.append(h);
+    const sc = el('div', 'scroll'); const tb = el('table'); const tr0 = el('tr');
+    for (const t of ['분류', '상품', '코드', '주문', '매출', '추정 이익', '마지막 주문', '등록 후']) tr0.append(el('th', null, t));
+    const th = el('thead'); th.append(tr0); const tbody = el('tbody');
+    for (const p of S.products) {
+      const tr = el('tr'); const g = el('td'); g.append(el('span', gc[p.group] || 'chip mute', p.group));
+      tr.append(g, el('td', null, p.product), el('td', 'mute num', p.code), el('td', 'num', p.orders), el('td', 'num', won(p.revenue)),
+        el('td', 'num', p.has_cost ? won(p.profit) : '매입가 없음'), el('td', 'num mute', p.last_order || '-'), el('td', 'num mute', p.days_listed == null ? '-' : p.days_listed + '일'));
+      tbody.append(tr);
+    }
+    tb.append(th, tbody); sc.append(tb); body.append(sc);
+    body.append(el('p', 'alt', '주력: 최근 ' + S.days + '일 5건 이상 → 연관 상품 확장, 사입 검토 · 가능성: 1~4건 → 상세·썸네일 개선 · 정리 후보: 등록 30일 넘게 주문 0건 → 내리거나 교체'));
+  }
+}
+
+/* 계산기 */
+{
+  if (!ST) { $('#calc').hidden = true; } else {
+    const cur = $('#c-cur');
+    for (const c of [...Object.keys(ST.exchange_rates).filter((k) => !k.startsWith('_')), 'KRW']) cur.append(new Option(c === 'KRW' ? 'KRW (원)' : c + ' (' + ST.exchange_rates[c].toLocaleString('ko-KR') + '원)', c));
+    $('#c-vat').value = ST.vat.mode;
+    const saved = store.get('gd-calc');
+    if (saved) for (const id in saved) { const e = document.getElementById(id); if (e) { if (e.type === 'checkbox') e.checked = saved[id]; else e.value = saved[id]; } }
+    $('#calc-sub').textContent = '매입가와 무게를 넣으면 원가, 손익분기, 추천 판매가와 남는 돈이 바로 나옵니다. 환율·배송비·수수료는 shop/settings.json 값(목표 마진 ' + ST.target_margin_pct + '%, 최소 이익 ' + won(ST.min_profit_krw) + ')입니다.';
+    const run = () => {
+      const v = (id) => parseFloat($('#' + id).value) || 0;
+      const q = quoteJS(v('c-price'), cur.value, v('c-weight'), Math.max(1, v('c-qty')), $('#c-us').checked, v('c-sell'), $('#c-vat').value);
+      const show = q.sell || q.rec;
+      $('#r-price').textContent = show ? won(show.price) : '—';
+      $('#r-profit').textContent = show ? won(show.profit) : '—';
+      $('#r-profit').className = show && show.profit < 0 ? 'bad' : '';
+      $('#r-margin').textContent = show ? show.margin.toFixed(1) + '%' : '—';
+      $('#r-be').textContent = won(q.be);
+      const rows = [['물품가', q.item], ['해외결제 수수료', q.fx], ['국제 배송비', q.ship]];
+      if (q.customs) rows.push(['관부가세', q.customs]);
+      const tb = $('#r-rows'); tb.replaceChildren();
+      const add = (k, val, cls) => { const tr = el('tr', cls); tr.append(el('td', null, k), el('td', null, val)); tb.append(tr); };
+      rows.forEach(([k, val]) => add(k, won(val)));
+      add('원가 합계', won(q.landed), 'tot');
+      if (show) {
+        add('판매가', won(show.price));
+        add('네이버 수수료 + 반품 충당 (' + (q.f * 100).toFixed(2) + '%)', '-' + won(show.fees));
+        add('부가세 (' + ({ fee: '수수료분', full: '판매가 전체', none: '제외' }[q.mode]) + ')', '-' + won(show.vat));
+        add('원가', '-' + won(q.landed));
+        add('남는 돈', won(show.profit), 'tot');
+      }
+      const w = [];
+      if (q.customs) w.push('물품가 약 $' + Math.round(q.usd) + '로 면세 한도 $' + q.lim + '를 넘어 관부가세를 원가에 넣었습니다.');
+      if (q.sell && q.rec && q.sell.price < q.rec.price) w.push('추천가는 ' + won(q.rec.price) + '입니다.');
+      if (show && show.profit < 0) w.push('이 가격이면 팔수록 손해입니다.');
+      $('#r-warn').textContent = w.join(' ');
+      store.set('gd-calc', Object.fromEntries(['c-price', 'c-cur', 'c-weight', 'c-qty', 'c-sell', 'c-vat', 'c-us'].map((id) => { const e = $('#' + id); return [id, e.type === 'checkbox' ? e.checked : e.value]; })));
+    };
+    $('#calc-form').addEventListener('input', run);
+    $('#calc-form').addEventListener('submit', (e) => e.preventDefault());
+    run();
+  }
+}
+
 /* 할 일 */
 {
   const key = 'gd-todo-' + (DATA.run || '');
   const done = new Set(store.get(key) || []);
-  const ac = { '설정': 'chip warn', '검수': 'chip bad', '사실 확인': 'chip mute' };
+  const ac = { '설정': 'chip warn', '검수': 'chip bad', '가격': 'chip warn', '사실 확인': 'chip mute' };
   const ul = $('#todos');
   const refresh = () => {
     $('#todo-count').textContent = TODO.length + '개 중 ' + done.size + '개 완료';
