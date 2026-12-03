@@ -1103,7 +1103,7 @@ def build_og_images(data, rows, months, cols_unused=None):
 
 # ---------------------------------------------------------------- 머리말 (SEO)
 def seo_head(slug, path, title, desc, data, noindex=False, post=None):
-    url = SITE + path
+    url = SITE + urllib.parse.quote(path, safe="/.-_~")   # 한글 주소는 사이트맵과 같은 인코딩으로
     crumbs = [{"@type": "ListItem", "position": 1, "name": "CADENCE", "item": SITE + "/"}]
     if post:
         crumbs.append({"@type": "ListItem", "position": 2, "name": "빌딩러너 칼럼", "item": SITE + "/column/"})
