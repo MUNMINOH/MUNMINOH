@@ -104,10 +104,12 @@ def export_xlsx(items: list[dict], path: Path, *, return_fee: int = 30000, as_in
         chosen = (q.get("at_sell_price") or q["recommended"]) if q else {}
         price = meta.get("price") or ""
         todo = list((C or {}).get("manual_checks", [])) + list(L.get("facts_to_verify", []))
+        if meta.get("cost_estimated"):
+            todo.insert(0, "매입가는 추정값 → 판매처를 정하고 실제 가격으로 바꾼 뒤 reprice")
         if not price:
             stats["no_price"] += 1
             todo.insert(0, "매입가를 넣어 판매가 계산 필요")
-        status = "판매중" if verdict == "등록 가능" and price else "판매대기"
+        status = "판매중" if verdict == "등록 가능" and price and not meta.get("cost_estimated") else "판매대기"
         if verdict == "등록 보류":
             stats["held"] += 1
             status = "등록 보류"
@@ -123,7 +125,7 @@ def export_xlsx(items: list[dict], path: Path, *, return_fee: int = 30000, as_in
             "해외/수입", "구매대행", "무료", 0, return_fee, return_fee * 2,
             as_info or "해외 구매대행 상품으로 국내 A/S가 어렵습니다. 초기 불량은 수령 후 7일 이내 문의 주세요.",
             meta.get("source_url", ""),
-            f"{cost['amount']} {cost['currency']}" if cost else "", meta.get("weight_kg") or "",
+            (f"{cost['amount']} {cost['currency']}" + (" (추정)" if meta.get("cost_estimated") else "")) if cost else "", meta.get("weight_kg") or "",
             chosen.get("profit", ""), chosen.get("margin_pct", ""),
             "\n".join(f"- {t}" for t in todo),
         ])

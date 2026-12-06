@@ -184,7 +184,7 @@ footer{color:var(--muted);font-size:13px;padding-block:24px 48px;border-top:1px 
         <h2>라이징 후보</h2>
         <p class="sub">A 해외·국내 모두 상승 근거 · B 해외 근거와 국내 계절이 맞음 · C 근거가 약하거나 국내 경쟁이 심함. 줄을 누르면 근거가 열립니다.</p>
         <div class="cands">
-          <div class="hd"><span>#</span><span>등급</span><span>상품</span><span>뜨는 신호</span><span>해외가</span><span>진행</span></div>
+          <div class="hd"><span>#</span><span>등급</span><span>상품</span><span>뜨는 신호</span><span>가격</span><span>진행</span></div>
           <div id="cands"></div>
         </div>
       </div>
@@ -342,7 +342,7 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
     const d = el('details');
     const s = el('summary');
     const prod = el('div'); prod.append(el('div', 'p', c.name), el('div', 'c', c.cat));
-    s.append(el('span', 'num mute', c.rank), el('span', null, ''), prod, el('span', 's', c.signal), el('span', 'num s pr', c.price),
+    s.append(el('span', 'num mute', c.rank), el('span', null, ''), prod, el('span', 's', c.signal), el('span', 's pr', c.price),
       el('span', 'stt', ''));
     s.children[1].appendChild(el('span', gc[c.grade] || 'chip mute', c.grade || '-'));
     s.children[5].appendChild(el('span', 'chip ' + (c.status === '등록자료 완료' ? 'ok' : 'mute'), c.status));
@@ -426,7 +426,7 @@ const urgent = CS.filter((q) => q.urgent === '예' || q.urgent === true).length;
       const chosen = qq.at_sell_price || qq.recommended;
       const pb = el('div', 'pricebox');
       for (const [k, v] of [['판매가', won(meta.price)], ['남는 돈', won(chosen.profit)], ['마진', chosen.margin_pct + '%'], ['원가', won(qq.landed)]]) { const d = el('div', null, k); d.append(el('b', null, v)); pb.append(d); }
-      r0.append(pb, el('p', 'alt', '매입가 ' + meta.cost.amount + ' ' + meta.cost.currency + (meta.weight_kg ? ' · ' + meta.weight_kg + 'kg' : '') + ' · 손익분기 ' + won(qq.break_even)));
+      r0.append(pb, el('p', 'alt', '매입가 ' + meta.cost.amount + ' ' + meta.cost.currency + (meta.cost_estimated ? ' (추정: 판매처 확정 후 교체)' : '') + (meta.weight_kg ? ' · ' + meta.weight_kg + 'kg' : '') + ' · 손익분기 ' + won(qq.break_even)));
       for (const w of qq.warnings || []) r0.append(el('p', 'alt warn', w));
     } else {
       r0.append(el('p', 'alt', '매입가가 없어 판매가를 계산하지 않았습니다. 아래 계산기나 shop.py price 로 계산하세요.'));
