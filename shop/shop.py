@@ -534,6 +534,8 @@ def make_meta(args, out: Path, source: str = "") -> dict:
     meta = {"code": old.get("code") or next_code(out.parent), "source_url": source or old.get("source_url", ""),
             "created": old.get("created") or TODAY.isoformat(), "weight_kg": args.weight or old.get("weight_kg", 0),
             "origin": args.origin or old.get("origin", "")}
+    if "shipping_krw" in old:  # 판매처 배송비를 직접 넣어 둔 상품은 유지
+        meta["shipping_krw"] = old["shipping_krw"]
     money = pricing.parse_money(args.cost) if args.cost else None
     if money:
         meta["cost"] = {"amount": money[0], "currency": money[1]}
@@ -541,7 +543,7 @@ def make_meta(args, out: Path, source: str = "") -> dict:
         meta["cost"] = old["cost"]
     if meta.get("cost"):
         q = pricing.quote(meta["cost"]["amount"], meta["cost"]["currency"], weight_kg=meta["weight_kg"],
-                          origin=meta["origin"], sell_price=args.sell or None)
+                          origin=meta["origin"], sell_price=args.sell or None, shipping_krw=meta.get("shipping_krw"))
         meta["quote"] = q
         meta["price"] = int(args.sell) if args.sell else q["recommended"]["price"]
     return meta
@@ -867,7 +869,8 @@ def cmd_reprice(args) -> None:
         if not meta.get("cost"):
             continue
         q = pricing.quote(meta["cost"]["amount"], meta["cost"]["currency"], weight_kg=meta.get("weight_kg", 0),
-                          origin=meta.get("origin", ""), sell_price=args.keep_sell and meta.get("price") or None)
+                          origin=meta.get("origin", ""), sell_price=args.keep_sell and meta.get("price") or None,
+                          shipping_krw=meta.get("shipping_krw"))
         old = meta.get("price")
         meta["quote"] = q
         meta["price"] = meta.get("price") if args.keep_sell and old else q["recommended"]["price"]
