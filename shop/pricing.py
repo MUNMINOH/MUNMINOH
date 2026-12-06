@@ -63,16 +63,22 @@ def round_price(p: float, st: dict) -> int:
 
 
 def quote(price, currency: str = "USD", *, weight_kg: float = 0.0, qty: int = 1, origin: str = "",
-          sell_price: float | None = None, st: dict | None = None) -> dict:
-    """매입가로 원가·추천 판매가·이익을 계산한다. 반환값의 금액은 모두 원."""
+          sell_price: float | None = None, st: dict | None = None, shipping_krw: float | None = None) -> dict:
+    """매입가로 원가·추천 판매가·이익을 계산한다. 반환값의 금액은 모두 원.
+
+    shipping_krw 를 주면 settings.json 의 배송비 대신 그 값을 쓴다 (판매처 무료배송이면 0).
+    """
     st = st or load_settings()
     warnings: list[str] = []
 
     item = to_krw(price * qty, currency, st)
     fx_fee = item * st.get("card_fx_fee_pct", 0) / 100 if currency != "KRW" else 0
     sh = st["shipping"]
-    shipping = sh["base_krw"] + sh["per_kg_krw"] * max(weight_kg or 0, sh.get("min_kg", 0)) if (sh["base_krw"] or sh["per_kg_krw"]) else 0
-    if not weight_kg and sh["per_kg_krw"]:
+    if shipping_krw is not None:
+        shipping = float(shipping_krw)
+    else:
+        shipping = sh["base_krw"] + sh["per_kg_krw"] * max(weight_kg or 0, sh.get("min_kg", 0)) if (sh["base_krw"] or sh["per_kg_krw"]) else 0
+    if shipping_krw is None and not weight_kg and sh["per_kg_krw"]:
         warnings.append(f"무게를 모르면 최소 {sh.get('min_kg', 0)}kg 로 계산합니다. --weight 를 넣으면 정확해져요.")
 
     cu = st["customs"]
