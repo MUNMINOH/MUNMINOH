@@ -1,0 +1,744 @@
+{
+  "candidates": [
+    {
+      "rank": 1,
+      "name_ko": "피클볼 패들 (입문 세트)",
+      "naver_keyword": "피클볼 패들",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "해외 검색 월 57만, 1년 +49% / 국내 동호인 1만+",
+      "risk": "브랜드 디자인 모방 주의",
+      "sources": [
+        "https://meetglimpse.com/trend/pickleball-paddle",
+        "https://www.thedinkpickleball.com/amazon-pickleball-paddle-sales-up-55-in-2025-surge-to-44-million/",
+        "https://segye.com/newsView/20260808502106"
+      ],
+      "price": "추천 63,900원 · 이익 13,214원 · 추정 매입 24.99 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 24.99 USD, 무게 0.5kg 기준 원가 43,779원, 손익분기 48,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 24.99,
+        "currency": "USD",
+        "weight_kg": 0.5,
+        "landed": 43779,
+        "recommended": 63900,
+        "profit": 13214,
+        "break_even": 48900
+      }
+    },
+    {
+      "rank": 2,
+      "name_ko": "피클볼 공 (실외 40홀)",
+      "naver_keyword": "피클볼 공",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "소모품, 재구매",
+      "risk": "'공인구' 표기 금지",
+      "sources": [
+        "https://meetglimpse.com/trend/pickleball-paddle"
+      ],
+      "price": "추천 23,900원 · 이익 5,160원 · 추정 매입 45 CNY",
+      "why_rising": "피클볼 분야. 추정 매입가 45 CNY, 무게 0.4kg 기준 원가 16,135원, 손익분기 17,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 45,
+        "currency": "CNY",
+        "weight_kg": 0.4,
+        "landed": 16135,
+        "recommended": 23900,
+        "profit": 5160,
+        "break_even": 17900
+      }
+    },
+    {
+      "rank": 3,
+      "name_ko": "패들 엣지가드 테이프 3개",
+      "naver_keyword": "피클볼 엣지가드",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "해외 소매 $5~16, 가볍고 소모품",
+      "risk": "소재 확인",
+      "sources": [
+        "https://us.shein.com/Racket-Sports-Accessories-c-8589.html",
+        "https://www.walmart.com/ip/TTETTZ-Practical-Pickleball-Racket-Accessory-Racket/15491452331"
+      ],
+      "price": "추천 29,900원 · 이익 6,467원 · 추정 매입 8.95 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 8.95 USD, 무게 0.05kg 기준 원가 20,172원, 손익분기 22,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.95,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 20172,
+        "recommended": 29900,
+        "profit": 6467,
+        "break_even": 22900
+      }
+    },
+    {
+      "rank": 4,
+      "name_ko": "오버그립 3개",
+      "naver_keyword": "피클볼 오버그립",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "아마존 피클볼 용품 상위권 품목",
+      "risk": "브랜드명 금지",
+      "sources": [
+        "https://www.asinsight.com/report/US/pickle-ball-accessories"
+      ],
+      "price": "추천 27,900원 · 이익 6,079원 · 추정 매입 8.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 8.0 USD, 무게 0.06kg 기준 원가 18,774원, 손익분기 20,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.0,
+        "currency": "USD",
+        "weight_kg": 0.06,
+        "landed": 18774,
+        "recommended": 27900,
+        "profit": 6079,
+        "break_even": 20900
+      }
+    },
+    {
+      "rank": 5,
+      "name_ko": "패들 커버",
+      "naver_keyword": "피클볼 패들 커버",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "해외 소매 $10~17, 선물 수요",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 34,900원 · 이익 7,391원 · 추정 매입 11.36 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 11.36 USD, 무게 0.15kg 기준 원가 23,719원, 손익분기 26,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 11.36,
+        "currency": "USD",
+        "weight_kg": 0.15,
+        "landed": 23719,
+        "recommended": 34900,
+        "profit": 7391,
+        "break_even": 26900
+      }
+    },
+    {
+      "rank": 6,
+      "name_ko": "실내용 피클볼 공 (26홀)",
+      "naver_keyword": "피클볼 실내공",
+      "grade": "A",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "겨울 실내 시즌",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://meetglimpse.com/trend/pickleball-paddle"
+      ],
+      "price": "추천 23,900원 · 이익 5,160원 · 추정 매입 45 CNY",
+      "why_rising": "피클볼 분야. 추정 매입가 45 CNY, 무게 0.35kg 기준 원가 16,135원, 손익분기 17,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 45,
+        "currency": "CNY",
+        "weight_kg": 0.35,
+        "landed": 16135,
+        "recommended": 23900,
+        "profit": 5160,
+        "break_even": 17900
+      }
+    },
+    {
+      "rank": 7,
+      "name_ko": "볼 리트리버 (공 줍기)",
+      "naver_keyword": "피클볼 공줍기",
+      "grade": "B",
+      "status": "등록자료 완료",
+      "category": "피클볼",
+      "signal": "액세서리 추천 목록 단골",
+      "risk": "패들 호환 확인",
+      "sources": [
+        "https://www.pickleheads.com/blog/pickleball-accessories"
+      ],
+      "price": "추천 29,900원 · 이익 6,400원 · 추정 매입 9.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 9.0 USD, 무게 0.08kg 기준 원가 20,246원, 손익분기 22,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 9.0,
+        "currency": "USD",
+        "weight_kg": 0.08,
+        "landed": 20246,
+        "recommended": 29900,
+        "profit": 6400,
+        "break_even": 22900
+      }
+    },
+    {
+      "rank": 8,
+      "name_ko": "신발 아이젠",
+      "naver_keyword": "신발 아이젠",
+      "grade": "B",
+      "status": "등록자료 완료",
+      "category": "겨울",
+      "signal": "미국 11월 방한 품목",
+      "risk": "어린이 사이즈 제외(KC)",
+      "sources": [
+        "https://ainfluencer.com/trending-products-on-amazon/"
+      ],
+      "price": "추천 26,900원 · 이익 5,919원 · 추정 매입 7.5 USD",
+      "why_rising": "겨울 분야. 추정 매입가 7.5 USD, 무게 0.25kg 기준 원가 18,038원, 손익분기 19,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 7.5,
+        "currency": "USD",
+        "weight_kg": 0.25,
+        "landed": 18038,
+        "recommended": 26900,
+        "profit": 5919,
+        "break_even": 19900
+      }
+    },
+    {
+      "rank": 9,
+      "name_ko": "터치스크린 방한 장갑",
+      "naver_keyword": "터치 장갑",
+      "grade": "B",
+      "status": "등록자료 완료",
+      "category": "겨울",
+      "signal": "반품 적은 겨울 액세서리",
+      "risk": "국내 저가품 많음 → 가격 비교",
+      "sources": [
+        "https://en.blog.refundy.co/autumn-winter-products-to-dropship-2026"
+      ],
+      "price": "추천 31,900원 · 이익 6,722원 · 추정 매입 10.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 10.0 USD, 무게 0.1kg 기준 원가 21,718원, 손익분기 23,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 10.0,
+        "currency": "USD",
+        "weight_kg": 0.1,
+        "landed": 21718,
+        "recommended": 31900,
+        "profit": 6722,
+        "break_even": 23900
+      }
+    },
+    {
+      "rank": 10,
+      "name_ko": "차량 성에 스크래퍼 + 눈솔",
+      "naver_keyword": "성에제거 스크래퍼",
+      "grade": "B",
+      "status": "등록자료 완료",
+      "category": "겨울",
+      "signal": "겨울 차량용품",
+      "risk": "길이 긴 제품은 배송비 확인",
+      "sources": [
+        "https://en.blog.refundy.co/autumn-winter-products-to-dropship-2026"
+      ],
+      "price": "추천 31,900원 · 이익 6,722원 · 추정 매입 10.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 10.0 USD, 무게 0.35kg 기준 원가 21,718원, 손익분기 23,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 10.0,
+        "currency": "USD",
+        "weight_kg": 0.35,
+        "landed": 21718,
+        "recommended": 31900,
+        "profit": 6722,
+        "break_even": 23900
+      }
+    },
+    {
+      "rank": 11,
+      "name_ko": "볼 홀더 허리 클립",
+      "naver_keyword": "피클볼 볼홀더",
+      "grade": "B",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "공 들고 서브하는 불편 해결",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.pickleheads.com/blog/pickleball-accessories"
+      ],
+      "price": "추천 23,900원 · 이익 5,437원 · 추정 매입 6.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 6.0 USD, 무게 0.05kg 기준 원가 15,830원, 손익분기 17,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 6.0,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 15830,
+        "recommended": 23900,
+        "profit": 5437,
+        "break_even": 17900
+      }
+    },
+    {
+      "rank": 12,
+      "name_ko": "패들 클리너 (면 지우개)",
+      "naver_keyword": "피클볼 패들 클리너",
+      "grade": "B",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "카본 패들 관리용 추천 품목",
+      "risk": "'스핀 회복' 같은 효능 표현 주의",
+      "sources": [
+        "https://www.pickleheads.com/blog/pickleball-accessories"
+      ],
+      "price": "추천 27,900원 · 이익 6,079원 · 추정 매입 8.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 8.0 USD, 무게 0.05kg 기준 원가 18,774원, 손익분기 20,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.0,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 18774,
+        "recommended": 27900,
+        "profit": 6079,
+        "break_even": 20900
+      }
+    },
+    {
+      "rank": 13,
+      "name_ko": "패들 무게 조절 납테이프",
+      "naver_keyword": "패들 납테이프",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "중급자용 튜닝",
+      "risk": "입문자 수요 적음",
+      "sources": [
+        "https://www.pickleheads.com/blog/pickleball-accessories"
+      ],
+      "price": "추천 25,900원 · 이익 5,758원 · 추정 매입 7.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 7.0 USD, 무게 0.05kg 기준 원가 17,302원, 손익분기 19,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 7.0,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 17302,
+        "recommended": 25900,
+        "profit": 5758,
+        "break_even": 19900
+      }
+    },
+    {
+      "rank": 14,
+      "name_ko": "손목 점수 카운터",
+      "naver_keyword": "피클볼 스코어 카운터",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "점수 헷갈림 해결 소품",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.pickleheads.com/blog/pickleball-accessories"
+      ],
+      "price": "추천 29,900원 · 이익 6,400원 · 추정 매입 9.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 9.0 USD, 무게 0.05kg 기준 원가 20,246원, 손익분기 22,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 9.0,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 20246,
+        "recommended": 29900,
+        "profit": 6400,
+        "break_even": 22900
+      }
+    },
+    {
+      "rank": 15,
+      "name_ko": "피클볼 백팩 (패들 2개 수납)",
+      "naver_keyword": "피클볼 가방",
+      "grade": "B",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "입문 후 두 번째 구매",
+      "risk": "부피·무게 → 배송비 확인",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 75,900원 · 이익 15,375원 · 추정 매입 30.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 30.0 USD, 무게 0.8kg 기준 원가 52,352원, 손익분기 57,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 30.0,
+        "currency": "USD",
+        "weight_kg": 0.8,
+        "landed": 52352,
+        "recommended": 75900,
+        "profit": 15375,
+        "break_even": 57900
+      }
+    },
+    {
+      "rank": 16,
+      "name_ko": "공 수납 드로스트링 주머니",
+      "naver_keyword": "피클볼 공 주머니",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "공과 함께 팔기",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 25,900원 · 이익 5,758원 · 추정 매입 7.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 7.0 USD, 무게 0.1kg 기준 원가 17,302원, 손익분기 19,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 7.0,
+        "currency": "USD",
+        "weight_kg": 0.1,
+        "landed": 17302,
+        "recommended": 25900,
+        "profit": 5758,
+        "break_even": 19900
+      }
+    },
+    {
+      "rank": 17,
+      "name_ko": "패들 벽걸이 거치대",
+      "naver_keyword": "패들 거치대",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "집에 걸어 두는 소품",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 31,900원 · 이익 6,722원 · 추정 매입 10.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 10.0 USD, 무게 0.2kg 기준 원가 21,718원, 손익분기 23,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 10.0,
+        "currency": "USD",
+        "weight_kg": 0.2,
+        "landed": 21718,
+        "recommended": 31900,
+        "profit": 6722,
+        "break_even": 23900
+      }
+    },
+    {
+      "rank": 18,
+      "name_ko": "피클볼 바이저 모자",
+      "naver_keyword": "피클볼 바이저",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "야외 시즌(봄) 대비",
+      "risk": "겨울엔 수요 낮음, 로고 없는 제품만",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 35,900원 · 이익 7,364원 · 추정 매입 12.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 12.0 USD, 무게 0.1kg 기준 원가 24,661원, 손익분기 27,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 12.0,
+        "currency": "USD",
+        "weight_kg": 0.1,
+        "landed": 24661,
+        "recommended": 35900,
+        "profit": 7364,
+        "break_even": 27900
+      }
+    },
+    {
+      "rank": 19,
+      "name_ko": "손목 보호대",
+      "naver_keyword": "손목 보호대 운동",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "라켓 운동 공통 소품",
+      "risk": "'부상 예방' 효능 표현 금지",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 27,900원 · 이익 6,079원 · 추정 매입 8.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 8.0 USD, 무게 0.05kg 기준 원가 18,774원, 손익분기 20,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.0,
+        "currency": "USD",
+        "weight_kg": 0.05,
+        "landed": 18774,
+        "recommended": 27900,
+        "profit": 6079,
+        "break_even": 20900
+      }
+    },
+    {
+      "rank": 20,
+      "name_ko": "휴대용 코트 라인 마커",
+      "naver_keyword": "코트 라인 마커",
+      "grade": "C",
+      "status": "후보",
+      "category": "피클볼",
+      "signal": "공원에 임시 코트 만들기",
+      "risk": "국내 수요 미확인",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 42,900원 · 이익 8,794원 · 추정 매입 15.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 15.0 USD, 무게 0.6kg 기준 원가 29,476원, 손익분기 32,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 15.0,
+        "currency": "USD",
+        "weight_kg": 0.6,
+        "landed": 29476,
+        "recommended": 42900,
+        "profit": 8794,
+        "break_even": 32900
+      }
+    },
+    {
+      "rank": 21,
+      "name_ko": "무전원 젤 손난로 4개",
+      "naver_keyword": "똑딱이 손난로",
+      "grade": "B",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "미국 11월 방한 품목",
+      "risk": "생활용품 안전관리 대상 여부 확인",
+      "sources": [
+        "https://ainfluencer.com/trending-products-on-amazon/"
+      ],
+      "price": "추천 29,900원 · 이익 6,400원 · 추정 매입 9.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 9.0 USD, 무게 0.3kg 기준 원가 20,246원, 손익분기 22,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 9.0,
+        "currency": "USD",
+        "weight_kg": 0.3,
+        "landed": 20246,
+        "recommended": 29900,
+        "profit": 6400,
+        "break_even": 22900
+      }
+    },
+    {
+      "rank": 22,
+      "name_ko": "접이식 차량용 눈삽",
+      "naver_keyword": "차량용 눈삽",
+      "grade": "C",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "폭설 대비",
+      "risk": "무게 1kg → 배송비 큼",
+      "sources": [
+        "https://en.blog.refundy.co/autumn-winter-products-to-dropship-2026"
+      ],
+      "price": "추천 51,900원 · 이익 10,792원 · 추정 매입 18.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 18.0 USD, 무게 1.0kg 기준 원가 35,492원, 손익분기 38,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 18.0,
+        "currency": "USD",
+        "weight_kg": 1.0,
+        "landed": 35492,
+        "recommended": 51900,
+        "profit": 10792,
+        "break_even": 38900
+      }
+    },
+    {
+      "rank": 23,
+      "name_ko": "극세사 넥워머",
+      "naver_keyword": "넥워머",
+      "grade": "C",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "겨울 소품",
+      "risk": "국내 저가품 많음",
+      "sources": [
+        "https://en.blog.refundy.co/autumn-winter-products-to-dropship-2026"
+      ],
+      "price": "추천 27,900원 · 이익 6,079원 · 추정 매입 8.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 8.0 USD, 무게 0.1kg 기준 원가 18,774원, 손익분기 20,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.0,
+        "currency": "USD",
+        "weight_kg": 0.1,
+        "landed": 18774,
+        "recommended": 27900,
+        "profit": 6079,
+        "break_even": 20900
+      }
+    },
+    {
+      "rank": 24,
+      "name_ko": "앞유리 성에 방지 커버",
+      "naver_keyword": "앞유리 커버",
+      "grade": "B",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "아침 성에 예방",
+      "risk": "차종별 사이즈",
+      "sources": [
+        "https://www.accio.com/business/trending-dropshipping-products-for-winter-2026"
+      ],
+      "price": "추천 43,900원 · 이익 9,260원 · 추정 매입 15.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 15.0 USD, 무게 0.7kg 기준 원가 29,876원, 손익분기 32,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 15.0,
+        "currency": "USD",
+        "weight_kg": 0.7,
+        "landed": 29876,
+        "recommended": 43900,
+        "profit": 9260,
+        "break_even": 32900
+      }
+    },
+    {
+      "rank": 25,
+      "name_ko": "사이드미러 성에 방지 커버",
+      "naver_keyword": "사이드미러 커버",
+      "grade": "C",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "앞유리 커버와 함께",
+      "risk": "특이사항 없음",
+      "sources": [
+        "https://www.accio.com/business/trending-dropshipping-products-for-winter-2026"
+      ],
+      "price": "추천 29,900원 · 이익 6,400원 · 추정 매입 9.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 9.0 USD, 무게 0.2kg 기준 원가 20,246원, 손익분기 22,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 9.0,
+        "currency": "USD",
+        "weight_kg": 0.2,
+        "landed": 20246,
+        "recommended": 29900,
+        "profit": 6400,
+        "break_even": 22900
+      }
+    },
+    {
+      "rank": 26,
+      "name_ko": "수면 양말",
+      "naver_keyword": "수면양말",
+      "grade": "C",
+      "status": "후보",
+      "category": "겨울",
+      "signal": "겨울 단골",
+      "risk": "국내 저가품 압도적 → 비추천",
+      "sources": [
+        "https://en.blog.refundy.co/autumn-winter-products-to-dropship-2026"
+      ],
+      "price": "추천 27,900원 · 이익 6,079원 · 추정 매입 8.0 USD",
+      "why_rising": "겨울 분야. 추정 매입가 8.0 USD, 무게 0.15kg 기준 원가 18,774원, 손익분기 20,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 8.0,
+        "currency": "USD",
+        "weight_kg": 0.15,
+        "landed": 18774,
+        "recommended": 27900,
+        "profit": 6079,
+        "break_even": 20900
+      }
+    },
+    {
+      "rank": 27,
+      "name_ko": "골드 커트러리 세트 40P",
+      "naver_keyword": "골드 수저세트",
+      "grade": "B",
+      "status": "보류",
+      "category": "생활",
+      "signal": "틱톡샵 신상 첫 3일 7,792개",
+      "risk": "식품용 기구 → 수입식품법 확인 전 보류",
+      "sources": [
+        "https://www.fastmoss.com/blog/tiktok-shop-new-products-november-2026/"
+      ],
+      "price": "추천 78,900원 · 이익 16,409원 · 추정 매입 30.0 USD",
+      "why_rising": "생활 분야. 추정 매입가 30.0 USD, 무게 1.2kg 기준 원가 53,952원, 손익분기 59,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 30.0,
+        "currency": "USD",
+        "weight_kg": 1.2,
+        "landed": 53952,
+        "recommended": 78900,
+        "profit": 16409,
+        "break_even": 59900
+      }
+    },
+    {
+      "rank": 28,
+      "name_ko": "싱크대 실리콘 매트",
+      "naver_keyword": "싱크대 매트",
+      "grade": "C",
+      "status": "보류",
+      "category": "생활",
+      "signal": "주방 트렌드(자료 오래됨)",
+      "risk": "식기 접촉 → 식품용 기구 확인",
+      "sources": [
+        "https://www.accio.com/business/trending-dropshipping-products-for-winter-2026"
+      ],
+      "price": "추천 35,900원 · 이익 7,364원 · 추정 매입 12.0 USD",
+      "why_rising": "생활 분야. 추정 매입가 12.0 USD, 무게 0.4kg 기준 원가 24,661원, 손익분기 27,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 12.0,
+        "currency": "USD",
+        "weight_kg": 0.4,
+        "landed": 24661,
+        "recommended": 35900,
+        "profit": 7364,
+        "break_even": 27900
+      }
+    },
+    {
+      "rank": 29,
+      "name_ko": "접이식 서랍 정리함",
+      "naver_keyword": "서랍 정리함",
+      "grade": "C",
+      "status": "보류",
+      "category": "생활",
+      "signal": "아마존 수납 카테고리 성장",
+      "risk": "국내 생활용품점과 가격 경쟁 불리",
+      "sources": [
+        "https://www.accio.com/business/trending-dropshipping-products-for-winter-2026"
+      ],
+      "price": "추천 35,900원 · 이익 7,364원 · 추정 매입 12.0 USD",
+      "why_rising": "생활 분야. 추정 매입가 12.0 USD, 무게 0.4kg 기준 원가 24,661원, 손익분기 27,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 12.0,
+        "currency": "USD",
+        "weight_kg": 0.4,
+        "landed": 24661,
+        "recommended": 35900,
+        "profit": 7364,
+        "break_even": 27900
+      }
+    },
+    {
+      "rank": 30,
+      "name_ko": "포터블 피클볼 네트",
+      "naver_keyword": "피클볼 네트",
+      "grade": "C",
+      "status": "보류",
+      "category": "피클볼",
+      "signal": "코트 없는 곳에서 연습",
+      "risk": "6kg 안팎 → 국제 배송비가 상품가보다 클 수 있음",
+      "sources": [
+        "https://www.dickssportinggoods.com/a/vsm/pickleball/pickleball-accessories/"
+      ],
+      "price": "추천 169,900원 · 이익 34,312원 · 추정 매입 60.0 USD",
+      "why_rising": "피클볼 분야. 추정 매입가 60.0 USD, 무게 6.0kg 기준 원가 117,305원, 손익분기 128,900원. 네이버 최저가가 추천가보다 낮으면 등록하지 마세요.",
+      "estimate": {
+        "cost": 60.0,
+        "currency": "USD",
+        "weight_kg": 6.0,
+        "landed": 117305,
+        "recommended": 169900,
+        "profit": 34312,
+        "break_even": 128900
+      }
+    }
+  ],
+  "excluded": [
+    [
+      "캔들 워머·가습기·발열 장갑",
+      "전기·배터리 제품 → KC·전파 인증",
+      ""
+    ],
+    [
+      "라부부·포켓몬 카드",
+      "캐릭터·상표권, 가품 위험",
+      ""
+    ],
+    [
+      "스킨케어 세트",
+      "화장품 → 식약처 대상",
+      ""
+    ]
+  ]
+}
