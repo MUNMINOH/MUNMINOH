@@ -46,9 +46,10 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면에 라운지 글·매물·공고가 보인다", async () => {
+await step("첫 화면: 누구나 보는 지도·매물이 먼저, 업계 라운지·채용은 아래", async () => {
   await guest.goto(BASE);
-  await guest.getByText("부동산 업계 사람들이").waitFor();
+  await guest.getByText("지도에서 먼저 봐요").waitFor();
+  await guest.getByText("부동산 업계에서 일하세요?").waitFor();
   await guest.getByText("새 매물").waitFor();
   await guest.locator('a[href^="/listings/"]').first().waitFor();
   await shot(guest, "01-home");
