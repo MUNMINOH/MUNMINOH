@@ -4,6 +4,7 @@
 |---|---|
 | `plan.md` | 채널별 운영 안내: 프로필 문구, 2주 게시 일정, 매일 루틴, 성과 보는 법 |
 | `content.json` | 원고: 스레드 글, 인스타 카드뉴스, 쇼츠 대본 |
+| `threads.md` | 스레드 원고를 날짜순으로 복사하기 좋게 뽑은 것 (`make_sheet.py` 로 만듦) |
 | `data-digest.md` | 원고에 쓴 숫자의 출처 (CADENCE 수집 실데이터 요약) |
 | `render.mjs` | 원고 → 카드뉴스 PNG(1080x1350), 쇼츠 장면 배경 PNG(1080x1920) |
 | `make_shorts.py` | 장면 배경 + 대본 → 쇼츠 영상(mp4). `shorts/make_short.py` 를 씀 |
@@ -14,6 +15,7 @@
 ```bash
 node budongpan/marketing/render.mjs
 python budongpan/marketing/make_shorts.py
+python3 budongpan/marketing/make_sheet.py
 ```
 
 결과는 `budongpan/marketing/out/` 에 생겨요 (저장소에는 올리지 않음).
