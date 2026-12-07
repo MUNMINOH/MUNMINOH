@@ -694,6 +694,81 @@ await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만
   for (const x of [a, g, m, op]) await x.context().close();
 });
 
+await step("모임: 회원이 모임을 만들고, 다른 회원이 참여해 대화하고, 승인제·내보내기·닫기가 된다", async () => {
+  const apiLogin = async (pg, email) => {
+    const r = await pg.request.post(BASE + "/api/auth/login", { headers: { "X-Requested-With": "budongpan" }, data: { email, password: PW } });
+    if (!r.ok()) throw new Error("로그인 실패 " + email);
+  };
+  const host = await newPage();
+  const mem = await newPage();
+  const g = await newPage();
+  await apiLogin(host, "hr@budongpan.test");
+  await apiLogin(mem, "member@budongpan.test");
+  for (const p of [host, mem]) p.on("dialog", (d) => d.accept());
+  const name = `망원 건물주 ${stamp}`;
+  await host.goto(`${BASE}/lounge/chat`);
+  await host.getByRole("link", { name: "모임 만들기" }).click();
+  await host.getByLabel("모임 이름").fill(name);
+  await host.getByRole("button", { name: /임대 관리/ }).click();
+  await host.getByLabel(/동네/).fill("망원동");
+  await host.locator(".field", { hasText: "나는 어떻게" }).getByRole("button", { name: "건물주·임대인" }).click();
+  await host.getByRole("button", { name: "모임 만들기" }).click();
+  await host.waitForURL(/\/lounge\/chat\/g\//);
+  const url = host.url();
+  await host.locator(".cc-input").fill("반갑습니다, 망원동 건물주 모임이에요");
+  await host.keyboard.press("Enter");
+  // 비회원은 목록에서 찾아 구경
+  await g.goto(`${BASE}/lounge/chat`);
+  await g.locator(".group-card", { hasText: name }).click();
+  await g.locator(".bubble", { hasText: "반갑습니다" }).waitFor();
+  await g.locator(".cc-gate").getByText("가입하기").waitFor();
+  // 회원 참여 → 대화, 방장 표시
+  await mem.goto(url);
+  await mem.locator(".join-box").getByRole("button", { name: "임차인·사장님" }).click();
+  await mem.getByRole("button", { name: "모임 참여하기" }).click();
+  await mem.locator(".msg", { hasText: "반갑습니다" }).locator(".mw-host").waitFor();
+  await mem.locator(".cc-input").fill("1층 카페 임차인이에요");
+  await mem.keyboard.press("Enter");
+  await g.locator(".bubble", { hasText: "1층 카페" }).waitFor({ timeout: 5000 });
+  // 방장이 내보내면 바로 끊기고 다시 참여 못 함
+  const target = host.locator(".msg", { hasText: "1층 카페" });
+  await target.locator(".bubble").click();
+  await target.getByRole("button", { name: "내보내기" }).click();
+  await mem.locator(".cc-gate", { hasText: "내보냈어요" }).waitFor({ timeout: 5000 });
+  const again = await mem.request.post(`${BASE}/api/chat/groups/${url.split("/").pop()}/join`, { headers: { "X-Requested-With": "budongpan" }, data: { as: "tenant" } });
+  if (again.status() !== 403) throw new Error("내보낸 사람이 다시 참여함");
+  // 승인제·링크로만 모임: 목록에 안 나오고, 승인 전엔 대화가 안 보임
+  await host.goto(`${BASE}/lounge/chat/new`);
+  await host.getByLabel("모임 이름").fill(`비공개 스터디 ${stamp}`);
+  await host.getByRole("button", { name: /투자·스터디/ }).click();
+  await host.getByRole("button", { name: "방장 승인" }).click();
+  await host.getByRole("button", { name: "링크로만" }).click();
+  await host.locator(".field", { hasText: "나는 어떻게" }).getByRole("button", { name: "투자·매수 준비" }).click();
+  await host.getByRole("button", { name: "모임 만들기" }).click();
+  await host.waitForURL(/\/lounge\/chat\/g\//);
+  const url2 = host.url();
+  const list = await (await g.request.get(`${BASE}/api/chat/groups`)).json();
+  if (list.items.some((x) => x.name.startsWith("비공개 스터디"))) throw new Error("링크로만 모임이 목록에 나옴");
+  await mem.goto(url2);
+  await mem.locator(".group-gate").waitFor();
+  await mem.locator(".join-box").getByRole("button", { name: "투자·매수 준비" }).click();
+  await mem.getByPlaceholder(/방장에게 한마디/).fill("성수 꼬마빌딩 보는 중");
+  await mem.getByRole("button", { name: "참여 신청" }).click();
+  await mem.getByText("참여 신청을 보냈어요").waitFor();
+  await host.reload();
+  await host.getByRole("button", { name: "참여 신청 1" }).click();
+  await host.getByRole("button", { name: "승인" }).click();
+  await mem.reload();
+  await mem.locator(".cc-input").waitFor();
+  // 방장이 닫으면 모두 나감
+  await host.keyboard.press("Escape");
+  await host.getByRole("button", { name: "모임 메뉴" }).click();
+  await host.getByRole("button", { name: "모임 닫기" }).click();
+  await mem.locator(".cc-gate", { hasText: "모임이 닫혔어요" }).waitFor({ timeout: 5000 });
+  await shot(g, "group-room");
+  for (const x of [host, mem, g]) await x.context().close();
+});
+
 await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.goto(BASE);
   await mobile.locator(".tabbar").waitFor();

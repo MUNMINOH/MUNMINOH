@@ -269,3 +269,17 @@ export type ChatRoomId = (typeof CHAT_ROOMS)[number]["id"];
 export const CHAT_MAX_LEN = 500;
 // 채팅 메시지 보관 기간 (개인정보처리방침·운영정책과 같은 값). 신고 처리 중인 메시지는 처리 후 지움
 export const CHAT_KEEP_DAYS = 30;
+
+// ── 회원이 만드는 모임 (채팅) ──
+export const GROUP_TOPICS = [
+  { id: "area", label: "동네·지역", emoji: "📍" },
+  { id: "invest", label: "투자·스터디", emoji: "📈" },
+  { id: "lease", label: "임대 관리", emoji: "🔑" },
+  { id: "stay", label: "숙박·호스텔", emoji: "🛏️" },
+  { id: "broker", label: "중개 실무", emoji: "🤝" },
+  { id: "build", label: "건축·리모델링", emoji: "🏗️" },
+  { id: "etc", label: "그 밖의 모임", emoji: "💬" },
+] as const;
+export type GroupTopic = (typeof GROUP_TOPICS)[number]["id"];
+export const GROUP_MAX_OWNED = 3; // 한 사람이 만들 수 있는 모임 수
+export const GROUP_MAX_MEMBERS = 300;

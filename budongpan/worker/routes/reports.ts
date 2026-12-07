@@ -5,15 +5,15 @@ import { type AppEnv, body, clientIp, fail, oneOf, rateLimit, sha256, str } from
 
 const r = new Hono<AppEnv>();
 
-const TABLE = { listing: "listings", post: "posts", comment: "comments", job: "jobs", chat: "chat_messages" } as const;
+const TABLE = { listing: "listings", post: "posts", comment: "comments", job: "jobs", chat: "chat_messages", group: "chat_groups" } as const;
 
 // 신고 접수. 로그인 없이도 됩니다 (매수자의 허위매물 신고, 글에 거론된 당사자의 권리침해 신고).
 r.post("/", async (c) => {
   const b = await body(c);
-  const type = oneOf(b.target_type, ["listing", "post", "comment", "job", "chat"] as const, "신고 대상");
+  const type = oneOf(b.target_type, ["listing", "post", "comment", "job", "chat", "group"] as const, "신고 대상");
   const id = Number(b.target_id);
   if (!Number.isInteger(id) || id <= 0) fail(400, "bad_target", "신고 대상을 찾을 수 없어요");
-  const reasons = type === "comment" || type === "chat" ? REPORT_REASONS.post : REPORT_REASONS[type];
+  const reasons = type === "comment" || type === "chat" || type === "group" ? REPORT_REASONS.post : REPORT_REASONS[type];
   const reason = oneOf(b.reason, reasons, "신고 사유");
   const detail = str(b.detail, 2000);
   const contact = str(b.contact, 100);

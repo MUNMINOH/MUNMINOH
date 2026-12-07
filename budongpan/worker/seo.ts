@@ -70,7 +70,7 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
     if (l) return { title: `${l.label} 라운지 · 부동산 업계 블라인드 | ${SITE_NAME}`, desc: `${l.desc}. 업계 인증한 사람만 쓰고, 업종·연차만 보이는 익명 라운지예요.` };
   }
   // 글쓰기·수정 같은 화면은 검색에 올리지 않아요
-  if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|signup\/kakao|signup\/google)\/?$/.test(path)) {
+  if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|lounge\/chat\/new|lounge\/chat\/g\/[a-z0-9]+(?:\/edit)?|signup\/kakao|signup\/google)\/?$/.test(path)) {
     return { title: `${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
   }
   return null;

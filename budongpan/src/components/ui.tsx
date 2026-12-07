@@ -191,7 +191,7 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
 }
 
 // ── 신고 버튼 ──
-export function ReportButton({ type, id, label = "신고", className = "btn ghost sm" }: { type: "listing" | "post" | "comment" | "job" | "chat"; id: number; label?: string; className?: string }) {
+export function ReportButton({ type, id, label = "신고", className = "btn ghost sm" }: { type: "listing" | "post" | "comment" | "job" | "chat" | "group"; id: number; label?: string; className?: string }) {
   const { me } = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -200,7 +200,7 @@ export function ReportButton({ type, id, label = "신고", className = "btn ghos
   const [contact, setContact] = useState("");
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const reasons = type === "comment" || type === "chat" ? REPORT_REASONS.post : REPORT_REASONS[type];
+  const reasons = type === "comment" || type === "chat" || type === "group" ? REPORT_REASONS.post : REPORT_REASONS[type];
   const submit = async () => {
     setBusy(true);
     setErr(null);

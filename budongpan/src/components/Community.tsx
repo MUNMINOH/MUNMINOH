@@ -380,7 +380,7 @@ export function ChatStrip() {
       <div className="cs-head">
         <h3><span className="ch-live" aria-hidden /> 실시간 채팅</h3>
         <span className="tiny muted">{total > 0 ? `지금 ${total}명 대화 중` : "들어가면 바로 대화해요"}</span>
-        <Link className="tiny link" to="/lounge/chat">전체 보기</Link>
+        <Link className="tiny link" to="/lounge/chat">채팅방·모임 보기</Link>
       </div>
       <div className="cs-rooms">
         {list.map((r) => (

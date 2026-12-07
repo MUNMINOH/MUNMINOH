@@ -44,6 +44,8 @@ const Sell = lazy(() => import("./pages/Sell"));
 const Event = lazy(() => import("./pages/Event"));
 const ChatRooms = lazy(() => import("./pages/Chat"));
 const ChatRoom = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatRoomPage })));
+const GroupPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.GroupPage })));
+const GroupForm = lazy(() => import("./pages/Chat").then((m) => ({ default: m.GroupForm })));
 
 // 채용 게시판은 직업정보제공사업 신고 전까지 닫아 둡니다 (서버 JOBS_OPEN).
 function JobsGate({ children }: { children: React.ReactNode }) {
@@ -127,7 +129,7 @@ function Canonical() {
 
 function Footer() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/map") || /^\/lounge\/chat\/./.test(pathname)) return null;
+  if (pathname.startsWith("/map") || /^\/lounge\/chat\/(?!new)[^/]+$|^\/lounge\/chat\/g\/[^/]+$/.test(pathname)) return null;
   return (
     <footer className="footer">
       <span>© {new Date().getFullYear()} {APP_NAME}</span>
@@ -163,6 +165,9 @@ export default function App() {
               <Route path="/lounge/area/:area" element={<LoungeArea />} />
               <Route path="/lounge/chat" element={<ChatRooms />} />
               <Route path="/lounge/chat/:room" element={<ChatRoom />} />
+              <Route path="/lounge/chat/new" element={<GroupForm key="new" />} />
+              <Route path="/lounge/chat/g/:code" element={<GroupPage />} />
+              <Route path="/lounge/chat/g/:code/edit" element={<GroupForm key="edit" />} />
               <Route path="/lounge/:slug" element={<LoungeBoard />} />
               <Route path="/jobs" element={<JobsGate><Jobs /></JobsGate>} />
               <Route path="/jobs/new" element={<JobsGate><JobForm /></JobsGate>} />

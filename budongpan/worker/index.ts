@@ -14,6 +14,7 @@ import reports from "./routes/reports";
 import verify from "./routes/verify";
 import { seoPage } from "./seo";
 import { chat } from "./chat";
+import { groups } from "./groups";
 
 export { ChatRoom } from "./chat";
 
@@ -81,6 +82,7 @@ app.route("/auth", auth);
 app.route("/verify", verify);
 app.route("/listings", listings);
 app.route("/lounge", lounge);
+app.route("/chat/groups", groups);
 app.route("/chat", chat);
 // 직업정보제공사업 신고 전에는 채용 게시판을 닫아 둡니다.
 app.use("/jobs/*", async (c, next) => {
