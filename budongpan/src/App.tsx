@@ -28,23 +28,23 @@ function Header() {
       <div className="header-inner">
         <Link to="/" className="logo" aria-label={`${APP_NAME} 처음으로`}>
           <span className="logo-mark">
-            <svg width="18" height="18" viewBox="0 0 64 64"><path d="M14 46V24l18-10 18 10v22H38V34H26v12z" fill="#ff6b2c" /></svg>
+            <svg width="18" height="18" viewBox="0 0 64 64"><path d="M14 46V24l18-10 18 10v22H38V34H26v12z" fill="#fff" /></svg>
           </span>
           {APP_NAME}
         </Link>
         <nav className="nav">
-          <NavLink to="/map">데이터 지도</NavLink>
+          <NavLink to="/map">지도</NavLink>
           <NavLink to="/lounge">라운지</NavLink>
           <NavLink to="/jobs">채용</NavLink>
         </nav>
         <div className="header-right">
           {me?.isAdmin && <NavLink className="btn ghost sm hide-sm" to="/admin">운영</NavLink>}
           {me ? (
-            <NavLink className="btn sm" to="/me"><Icon name="user" size={16} /> 내 정보</NavLink>
+            <NavLink className="btn ghost sm" to="/me"><Icon name="user" size={17} /> 내 정보</NavLink>
           ) : (
             <>
               <Link className="btn ghost sm" to="/login">로그인</Link>
-              <Link className="btn primary sm hide-sm" to="/signup">가입</Link>
+              <Link className="btn primary sm hide-sm" to="/signup">가입하기</Link>
             </>
           )}
         </div>

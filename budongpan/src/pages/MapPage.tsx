@@ -2,14 +2,14 @@ import L from "leaflet";
 import type { GeoJsonObject } from "geojson";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, formatManwon, labelOf, pyeong } from "../../shared/constants";
+import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, pyeong } from "../../shared/constants";
 import { api, qs, type ListingSummary, type Parcel } from "../api";
 import { useAuth } from "../auth";
-import { SEOUL, createMap } from "../components/mapbase";
+import { SEOUL, createMap, pinHtml } from "../components/mapbase";
 import { DealsNearby } from "../components/Deals";
 import { fetchParcel, geocode } from "../vworld";
 import { Icon } from "../components/ui";
-import { priceText } from "./Home";
+import { Kicker, priceText } from "./Home";
 
 const PY = 3.305785;
 
@@ -55,14 +55,6 @@ function writeFilters(f: Filters): Record<string, string> {
 }
 
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-
-function pinHtml(l: ListingSummary, on: boolean) {
-  const label =
-    l.deal_type === "sale" ? formatManwon(l.price)
-    : l.deal_type === "jeonse" ? `전세 ${formatManwon(l.price)}`
-    : `${formatManwon(l.price)}/${formatManwon(l.monthly_rent)}`;
-  return `<span class="price-pin${l.is_stay ? " stay" : ""}${on ? " on" : ""}">${label.replace(/</g, "")}</span>`;
-}
 
 export default function MapPage() {
   const { config, me } = useAuth();
@@ -118,13 +110,25 @@ export default function MapPage() {
       setParcel({ lat, lng, data });
       if (data.geometry && mapRef.current) {
         parcelLayerRef.current = L.geoJSON(data.geometry as GeoJsonObject, {
-          style: { color: "#ff6b2c", weight: 3, fillColor: "#ff6b2c", fillOpacity: 0.15 },
+          style: { color: "#ff5c1b", weight: 3, fillColor: "#ff5c1b", fillOpacity: 0.15 },
           interactive: false,
         }).addTo(mapRef.current);
       }
     } catch (e) {
       setParcel({ lat, lng, data: null, error: (e as Error).message });
     }
+  }, [config]);
+
+  // 첫 화면 검색창에서 넘어온 주소 (?q=)
+  useEffect(() => {
+    const q0 = sp.get("q");
+    if (!q0 || !config || !mapRef.current) return;
+    setQ(q0);
+    setSp(writeFilters(filters), { replace: true });
+    geocode(config, q0)
+      .then((r) => (r.length === 1 ? goTo(r[0].lat, r[0].lng) : setResults(r)))
+      .catch(() => setResults([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
 
   // 매물 불러오기 (지도를 옮기거나 필터를 바꿀 때)
@@ -215,16 +219,16 @@ export default function MapPage() {
               <Icon name="filter" size={15} /> 필터{activeCount ? ` ${activeCount}` : ""}
             </button>
           </div>
-          <div className="row between small">
-            <span className="muted">{loading ? "찾는 중…" : `이 지역 매물 ${items.length}개`}</span>
-            {me?.broker ? <Link className="link" to="/listings/new">+ 매물 등록</Link> : <Link className="link" to="/verify?type=broker">중개사 매물 등록</Link>}
+          <div className="map-count">
+            <span className="muted">{loading ? "찾는 중…" : <>이 지역 매물 <b style={{ color: "var(--ink)" }}>{items.length}</b>개</>}</span>
+            {me?.broker ? <Link className="link small" to="/listings/new">+ 매물 등록</Link> : <Link className="link small" to="/verify?type=broker">중개사 매물 등록</Link>}
           </div>
         </div>
         <div className="map-side-body">
           {showFilters && (
             <div className="filter-panel">
-              <div className="stack" style={{ gap: 6 }}>
-                <span className="small bold">매물 유형</span>
+              <div className="stack" style={{ gap: 8 }}>
+                <span className="lbl">매물 유형</span>
                 <div className="chips">
                   {PROPERTY_TYPES.map((t) => (
                     <button key={t.id} className={`chip ${filters.type.includes(t.id) ? "on" : ""}`} onClick={() => setFilters({ ...filters, type: toggle(filters.type, t.id) })}>
@@ -233,16 +237,16 @@ export default function MapPage() {
                   ))}
                 </div>
               </div>
-              <div className="stack" style={{ gap: 6 }}>
-                <span className="small bold">가격 (매매가·보증금, 억)</span>
+              <div className="stack" style={{ gap: 8 }}>
+                <span className="lbl">가격 (매매가·보증금, 억)</span>
                 <div className="range">
                   <input className="input" inputMode="decimal" placeholder="최소" value={filters.priceMin} onChange={(e) => setFilters({ ...filters, priceMin: e.target.value.replace(/[^\d.]/g, "") })} />
                   <span className="muted">~</span>
                   <input className="input" inputMode="decimal" placeholder="최대" value={filters.priceMax} onChange={(e) => setFilters({ ...filters, priceMax: e.target.value.replace(/[^\d.]/g, "") })} />
                 </div>
               </div>
-              <div className="stack" style={{ gap: 6 }}>
-                <span className="small bold">면적 (연면적, 없으면 대지면적 · 평)</span>
+              <div className="stack" style={{ gap: 8 }}>
+                <span className="lbl">면적 (연면적, 없으면 대지면적 · 평)</span>
                 <div className="range">
                   <input className="input" inputMode="decimal" placeholder="최소" value={filters.areaMin} onChange={(e) => setFilters({ ...filters, areaMin: e.target.value.replace(/[^\d.]/g, "") })} />
                   <span className="muted">~</span>
@@ -265,14 +269,14 @@ export default function MapPage() {
                   </select>
                 </label>
               </div>
-              <div className="row between">
-                <button className="btn sm" onClick={() => setFilters(readFilters(new URLSearchParams()))}>초기화</button>
-                <button className="btn primary sm" onClick={() => setShowFilters(false)}>적용</button>
+              <div className="row">
+                <button className="btn" onClick={() => setFilters(readFilters(new URLSearchParams()))}>초기화</button>
+                <button className="btn primary grow" onClick={() => setShowFilters(false)}>매물 {items.length}개 보기</button>
               </div>
             </div>
           )}
           {filters.stay && (
-            <div className="notice" style={{ margin: 12 }}>
+            <div className="notice" style={{ margin: "12px 16px" }}>
               중개사가 호스텔·숙박 매물로 등록한 것만 보여요. 숙박업 영업이 가능한지는 부동판이 판단하지 않으니, 용도지역·건축물 용도·인허가를 꼭 따로 확인하세요.
             </div>
           )}
@@ -289,19 +293,15 @@ export default function MapPage() {
                 mapRef.current?.panTo([l.lat, l.lng]);
               }}
             >
-              <div className="row" style={{ marginBottom: 4 }}>
-                <span className="badge">{labelOf(PROPERTY_TYPES, l.property_type)}</span>
-                <span className="badge blue">{labelOf(DEAL_TYPES, l.deal_type)}</span>
-                {!!l.is_stay && <span className="badge brand">호스텔·숙박</span>}
-              </div>
+              <Kicker l={l} />
               <div className="price">{priceText(l)}</div>
-              <div className="bold" style={{ marginTop: 2 }}>{l.title}</div>
+              <div className="t">{l.title}</div>
               <div className="li-meta">
                 <span>{l.address}</span>
                 {l.land_area ? <span>대지 {pyeong(l.land_area)}</span> : null}
                 {l.floor_area ? <span>연면적 {pyeong(l.floor_area)}</span> : null}
               </div>
-              <div className="tiny muted" style={{ marginTop: 4 }}>{l.broker_office}</div>
+              {l.broker_office && <div className="tiny" style={{ marginTop: 6, color: "var(--faint)" }}>{l.broker_office}</div>}
             </div>
           ))}
         </div>
@@ -310,7 +310,11 @@ export default function MapPage() {
       <div className="map-wrap">
         <div ref={mapEl} className="map" role="application" aria-label="데이터 지도" />
         <form className="map-search" onSubmit={search}>
-          <input className="input" placeholder="지번·도로명 주소 검색 (예: 역삼동 737)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="주소 검색" />
+          <div className="bar">
+            <Icon name="search" size={19} />
+            <input placeholder="지번·도로명 주소 검색 (예: 역삼동 737)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="주소 검색" />
+            {results && <button type="button" className="x" aria-label="검색 결과 닫기" onClick={() => setResults(null)}>×</button>}
+          </div>
           {results && (
             <div className="map-search-results">
               {results.length ? results.map((r, i) => (
@@ -325,23 +329,22 @@ export default function MapPage() {
           <div className="panel">
             <div className="panel-head">
               <div>
-                <div className="row" style={{ marginBottom: 4 }}>
-                  <span className="badge">{labelOf(PROPERTY_TYPES, selected.property_type)}</span>
-                  <span className="badge blue">{labelOf(DEAL_TYPES, selected.deal_type)}</span>
-                </div>
+                <Kicker l={selected} />
                 <h3>{selected.title}</h3>
               </div>
               <button className="x" aria-label="닫기" onClick={() => setSelected(null)}>×</button>
             </div>
             <div className="panel-body">
-              <div className="price" style={{ fontSize: 22, fontWeight: 800 }}>{priceText(selected)}</div>
-              <dl className="kv">
-                <dt>소재지</dt><dd>{selected.address}</dd>
-                {selected.land_area ? <><dt>대지면적</dt><dd>{selected.land_area.toLocaleString()}㎡ ({pyeong(selected.land_area)})</dd></> : null}
-                {selected.floor_area ? <><dt>연면적</dt><dd>{selected.floor_area.toLocaleString()}㎡ ({pyeong(selected.floor_area)})</dd></> : null}
-                {selected.zoning ? <><dt>용도지역</dt><dd>{selected.zoning}</dd></> : null}
+              <div>
+                <div className="big-price">{priceText(selected)}</div>
+                <div className="small muted" style={{ marginTop: 2 }}>{selected.address}</div>
+              </div>
+              <dl className="facts">
+                <div className="fact"><dt>대지면적</dt><dd>{selected.land_area ? pyeong(selected.land_area) : "-"}{selected.land_area ? <small>{selected.land_area.toLocaleString()}㎡</small> : null}</dd></div>
+                <div className="fact"><dt>연면적</dt><dd>{selected.floor_area ? pyeong(selected.floor_area) : "-"}{selected.floor_area ? <small>{selected.floor_area.toLocaleString()}㎡</small> : null}</dd></div>
+                {selected.zoning ? <div className="fact" style={{ gridColumn: "1 / -1" }}><dt>용도지역</dt><dd>{selected.zoning}</dd></div> : null}
               </dl>
-              <Link className="btn primary block" to={`/listings/${selected.id}`}>자세히 보기 · 문의</Link>
+              <Link className="btn brand lg block" to={`/listings/${selected.id}`}>자세히 보기 · 문의</Link>
             </div>
           </div>
         )}
@@ -350,7 +353,7 @@ export default function MapPage() {
           <div className="panel">
             <div className="panel-head">
               <div>
-                <div className="tiny muted">필지 정보</div>
+                <div className="kicker">필지 정보</div>
                 <h3>{parcel.data?.address || (parcel.data ? "" : "불러오는 중…")}</h3>
               </div>
               <button className="x" aria-label="닫기" onClick={() => { setParcel(null); parcelLayerRef.current?.remove(); }}>×</button>
@@ -364,20 +367,20 @@ export default function MapPage() {
               {parcel.data?.demo && <div className="notice">개발용 예시 값이에요. 실제 정보가 아니에요.</div>}
               {parcel.data?.pnu && (
                 <>
-                  <dl className="kv">
-                    <dt>용도지역</dt><dd>{parcel.data.zoning || "-"}{parcel.data.zoning2 ? ` · ${parcel.data.zoning2}` : ""}</dd>
-                    <dt>접한 도로</dt><dd>{parcel.data.road || "-"}</dd>
-                    <dt>토지면적</dt><dd>{parcel.data.area ? `${parcel.data.areaApprox ? "약 " : ""}${parcel.data.area.toLocaleString()}㎡ (${pyeong(parcel.data.area)})` : "-"}</dd>
-                    <dt>지목</dt><dd>{parcel.data.jimok || "-"}</dd>
-                    <dt>이용상황</dt><dd>{parcel.data.landUse || "-"}</dd>
-                    <dt>공시지가</dt><dd>{parcel.data.officialPrice ? `${parcel.data.officialPrice.toLocaleString()}원/㎡ (${parcel.data.officialYear})` : "-"}</dd>
+                  <dl className="facts">
+                    <div className="fact" style={{ gridColumn: "1 / -1" }}><dt>용도지역</dt><dd>{parcel.data.zoning || "-"}{parcel.data.zoning2 ? <small>{parcel.data.zoning2}</small> : null}</dd></div>
+                    <div className="fact"><dt>토지면적</dt><dd>{parcel.data.area ? `${parcel.data.areaApprox ? "약 " : ""}${pyeong(parcel.data.area)}` : "-"}{parcel.data.area ? <small>{parcel.data.area.toLocaleString()}㎡</small> : null}</dd></div>
+                    <div className="fact"><dt>공시지가 (㎡당)</dt><dd>{parcel.data.officialPrice ? `${parcel.data.officialPrice.toLocaleString()}원` : "-"}{parcel.data.officialYear ? <small>{parcel.data.officialYear}년 기준</small> : null}</dd></div>
+                    <div className="fact"><dt>지목</dt><dd>{parcel.data.jimok || "-"}</dd></div>
+                    <div className="fact"><dt>접한 도로</dt><dd>{parcel.data.road || "-"}</dd></div>
+                    <div className="fact" style={{ gridColumn: "1 / -1" }}><dt>이용상황</dt><dd>{parcel.data.landUse || "-"}</dd></div>
                   </dl>
                   {parcel.data.buildings && parcel.data.buildings.length > 0 ? (
                     <div className="stack" style={{ gap: 8 }}>
-                      <span className="small bold">건축물대장</span>
+                      <span className="bold">건축물대장</span>
                       {parcel.data.buildings.slice(0, 5).map((b, i) => (
-                        <div key={i} className="card pad-sm flat small">
-                          <div className="bold">{b.name || "건물"} <span className="muted">{b.use}</span></div>
+                        <div key={i} className="bldg">
+                          <div><b>{b.name || "건물"}</b> <span className="muted">{b.use}</span></div>
                           <div className="muted">
                             사용승인 {b.approved || "-"} · 지상 {b.floorsAbove ?? "-"}층 / 지하 {b.floorsBelow ?? "-"}층
                             {b.totalArea ? ` · 연면적 ${pyeong(b.totalArea)}` : ""}
@@ -389,7 +392,7 @@ export default function MapPage() {
                     <div className="small muted">건축물대장에 등록된 건물이 없어요{parcel.data.errors?.length ? " (또는 조회 실패)" : ""}.</div>
                   )}
                   <div className="tiny muted">출처: 국토교통부 브이월드(토지특성), 건축HUB(건축물대장). 공적 장부와 다를 수 있으니 거래 전 원본을 확인하세요.</div>
-                  {parcel.data.dong && <><div className="divider" /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} /></>}
+                  {parcel.data.dong && <><div className="divider" style={{ margin: "4px 0" }} /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} /></>}
                 </>
               )}
             </div>
