@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { endSession, loadUser, publicUser, requireUser, roleFor, startSession } from "../lib/auth";
-import { type AppEnv, body, clientIp, fail, hashPassword, randomToken, rateLimit, str, timingSafeEqual } from "../lib/util";
+import { type AppEnv, body, clientIp, fail, hashPassword, randomToken, rateLimit, recordSignupSource, str, timingSafeEqual } from "../lib/util";
 
 const r = new Hono<AppEnv>();
 
@@ -25,6 +25,7 @@ r.post("/signup", async (c) => {
   )
     .bind(email, hash, salt, role)
     .first<{ id: number }>();
+  await recordSignupSource(c, b.src);
   await startSession(c, row!.id);
   return c.json({ user: publicUser(await loadUser(c, row!.id)) });
 });

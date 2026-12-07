@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { sourceLabel } from "../../shared/source";
 import { INDUSTRIES, LOUNGES, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { FIRST_POSTS } from "./firstPosts";
 import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 
-type Stats = Record<string, number>;
+type SourceRow = { source: string; campaign: string; n: number; week: number };
+type Stats = Record<string, number> & { sources?: SourceRow[] };
 type VItem = { id: number; kind: string; payload: Record<string, string>; doc_type: string; has_doc: number; created_at: string; email: string };
 type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number; room?: string; gcode?: string } | null; strikes: number; suggest: string };
 type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
@@ -263,6 +265,58 @@ function FirstPosts() {
   );
 }
 
+// 가입 경로: 링크 끝 ?from= 값으로 나눠 봐요. 회원과 연결하지 않은 날짜별 숫자예요.
+const LINK_PRESETS: [string, string][] = [
+  ["shorts", "유튜브 쇼츠"], ["insta", "인스타그램"], ["threads", "스레드"], ["blog", "블로그"],
+  ["cafe", "카페"], ["openchat", "카카오 오픈채팅"], ["friend", "지인 소개"], ["qr", "QR 코드"],
+];
+
+function SignupSources({ rows }: { rows: SourceRow[] }) {
+  const toast = useToast();
+  const [from, setFrom] = useState("shorts");
+  const [camp, setCamp] = useState("");
+  const c = camp.trim().toLowerCase().replace(/[^a-z0-9가-힣_-]/g, "").slice(0, 40);
+  const link = `https://budongpan.com/?from=${from}${c ? `&c=${encodeURIComponent(c)}` : ""}`;
+  return (
+    <section className="card stack">
+      <h2 style={{ margin: 0 }}>가입 경로 <span className="small muted">최근 30일</span></h2>
+      {rows.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>경로</th><th>링크 값</th><th>최근 7일</th><th>30일</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.source + "|" + r.campaign}>
+                  <td>{sourceLabel(r.source)}</td>
+                  <td className="small muted">{r.source.startsWith("ref:") || r.source === "direct" ? "-" : r.source}{r.campaign ? ` · ${r.campaign}` : ""}</td>
+                  <td>{r.week}</td>
+                  <td><b>{r.n}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="small muted">아직 기록된 가입이 없어요. 아래에서 만든 링크로 공유하면 어디서 가입했는지 여기서 나눠 볼 수 있어요.</p>
+      )}
+      <div className="stack" style={{ gap: 8 }}>
+        <b className="small">공유 링크 만들기</b>
+        <div className="chips">
+          {LINK_PRESETS.map(([k, label]) => (
+            <button key={k} type="button" className={`chip${from === k ? " on" : ""}`} onClick={() => setFrom(k)}>{label}</button>
+          ))}
+        </div>
+        <input className="input" placeholder="구분 이름 (선택, 예: 1208 또는 salary)" value={camp} onChange={(e) => setCamp(e.target.value)} aria-label="구분 이름" />
+        <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <code className="small" style={{ wordBreak: "break-all" }}>{link}</code>
+          <button type="button" className="btn sm" onClick={() => navigator.clipboard?.writeText(link).then(() => toast("링크를 복사했어요"), () => toast("복사하지 못했어요. 직접 골라 복사해 주세요"))}>복사</button>
+        </div>
+        <p className="small muted">링크 없이 들어온 사람은 들어온 사이트(구글·네이버 등)로, 그것도 모르면 '직접 방문·알 수 없음'으로 잡혀요. 카카오톡 대화방에서 누른 링크는 들어온 사이트가 안 보여서, 링크 값이 꼭 필요해요.</p>
+      </div>
+    </section>
+  );
+}
+
 function Body() {
   const stats = useAsync(() => api.get<Stats>("/admin/stats"), []);
   const [tab, setTab] = useState<"v" | "l" | "r" | "o" | "f">("v");
@@ -284,6 +338,7 @@ function Body() {
           ))}
         </div>
       )}
+      {s && <SignupSources rows={s.sources ?? []} />}
       <section className="card">
         <div className="tabs">
           <button className={tab === "v" ? "on" : ""} onClick={() => setTab("v")}>인증 서류 {s?.pendingV ? `(${s.pendingV})` : ""}</button>

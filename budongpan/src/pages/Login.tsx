@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { GoogleButton } from "../components/GoogleButton";
 import { KakaoButton } from "../components/KakaoButton";
 import { ErrorBox } from "../components/ui";
+import { clearSource, signupSource } from "../source";
 
 // 카카오·구글 로그인에서 돌아왔을 때 주소에 붙는 오류
 const SOCIAL_ERRORS: Record<string, string> = Object.fromEntries(
@@ -42,7 +43,8 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
           setBusy(true);
           setErr(null);
           try {
-            const r = await api.post<{ user: Me }>(signup ? "/auth/signup" : "/auth/login", { email, password, agreeTerms, agreePrivacy });
+            const r = await api.post<{ user: Me }>(signup ? "/auth/signup" : "/auth/login", signup ? { email, password, agreeTerms, agreePrivacy, src: signupSource() } : { email, password });
+            if (signup) clearSource();
             setMe(r.user);
             nav(signup && safeNext === "/" ? "/verify?welcome=1" : safeNext, { replace: true });
           } catch (e) {

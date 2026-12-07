@@ -183,7 +183,9 @@ await step("비회원이 매물 등록에 가면 로그인 안내가 나온다",
 const member = await newPage();
 const email = `new-${stamp}@budongpan.test`;
 let postUrl;
-await step("가입 후 회사 이메일로 업계 인증", async () => {
+await step("가입 후 회사 이메일로 업계 인증 (공유 링크로 들어와 가입 경로가 남는다)", async () => {
+  await member.goto(`${BASE}/lounge?from=shorts&c=e2e`);
+  await member.waitForURL((u) => !u.search.includes("from="), { timeout: 5000 }); // 주소창의 경로 표시는 지워져요
   await member.goto(`${BASE}/signup`);
   await member.getByLabel("이메일").fill(email);
   await member.getByLabel("비밀번호").fill(PW);
@@ -364,6 +366,7 @@ await step("운영자: 서류 확인 후 승인 (서류 삭제), 이의 제기 �
   await login(admin, "admin@budongpan.test");
   await admin.goto(`${BASE}/admin`);
   await admin.getByText("테스트부동산중개법인").waitFor();
+  await admin.locator("tr", { hasText: "유튜브 쇼츠" }).filter({ hasText: "shorts · e2e" }).waitFor(); // 가입 경로
   await shot(admin, "09-admin");
   const row = admin.locator("tr", { hasText: "테스트부동산중개법인" });
   const docHref = await row.getByRole("link", { name: "서류 보기" }).getAttribute("href");
