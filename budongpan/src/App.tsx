@@ -22,6 +22,7 @@ const MyPage = lazy(() => import("./pages/MyPage"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Legal = lazy(() => import("./pages/Legal"));
 const Sell = lazy(() => import("./pages/Sell"));
+const Event = lazy(() => import("./pages/Event"));
 
 // 채용 게시판은 직업정보제공사업 신고 전까지 닫아 둡니다 (서버 JOBS_OPEN).
 function JobsGate({ children }: { children: React.ReactNode }) {
@@ -145,6 +146,7 @@ export default function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/legal/:doc" element={<Legal />} />
               <Route path="/sell" element={<Sell />} />
+              <Route path="/event" element={<Event />} />
               <Route path="*" element={<main className="page narrow"><div className="empty">없는 페이지예요. <Link className="link" to="/">처음으로</Link></div></main>} />
             </Routes>
           </Suspense>

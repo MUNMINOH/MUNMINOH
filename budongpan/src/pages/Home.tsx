@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
+import { PromoBanner } from "../components/PromoBanner";
 import { Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
 
 const HomeMap = lazy(() => import("../components/HomeMap"));
@@ -94,6 +95,7 @@ export default function Home() {
       </section>
 
       <div className="home-body">
+        <PromoBanner />
         {!loading && data && !data.listings.length ? (
         <section className="home-sec">
           <div className="sec-head">
@@ -113,8 +115,8 @@ export default function Home() {
           </div>
           <div className="sell-band">
             <div>
-              <b>매물을 올려 주세요, 등록은 무료예요</b>
-              <span>건물주는 등기부등본으로, 중개사는 등록번호로 인증하면 바로 올릴 수 있어요.</span>
+              <b>매물을 올려 주세요, 지금은 등록이 무료예요</b>
+              <span>건물주는 등기부등본으로, 중개사는 등록번호로 인증하면 올릴 수 있어요. 건물주 매물은 앞으로도 무료예요.</span>
             </div>
             <Link className="btn brand" to="/sell">매물 내놓기</Link>
           </div>

@@ -139,3 +139,20 @@ export function pyeong(m2: number | null | undefined): string {
   if (m2 == null || !Number.isFinite(m2)) return "-";
   return `${(m2 / 3.305785).toFixed(1)}평`;
 }
+
+// 오픈 기념 이벤트 (한국 날짜 기준, 끝 날짜 포함)
+// 기간 안에 매물을 올린 인증 중개사는 "얼리버드": 중개사 매물이 유료로 바뀐 뒤에도 3개월 무료. 건물주 매물은 계속 무료.
+export const PROMO = { start: "2026-12-15", end: "2027-01-13", earlyBirdFreeMonths: 3 };
+
+export function kstToday(now = Date.now()): string {
+  return new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
+}
+
+export function promoPhase(today = kstToday()): "before" | "on" | "after" {
+  return today < PROMO.start ? "before" : today > PROMO.end ? "after" : "on";
+}
+
+// 이벤트 마지막 날까지 남은 날 (마지막 날 = 0)
+export function promoDaysLeft(today = kstToday()): number {
+  return Math.round((Date.parse(PROMO.end) - Date.parse(today)) / 86_400_000);
+}

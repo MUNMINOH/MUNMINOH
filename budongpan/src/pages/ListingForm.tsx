@@ -90,7 +90,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
 }
 
 function FormBody() {
-  const { me } = useAuth();
+  const { me, refresh } = useAuth();
   const asOwner = !me?.broker && !!me?.owner;
   const toast = useToast();
   const { id } = useParams();
@@ -131,8 +131,12 @@ function FormBody() {
         if (r.review) toast("고친 내용은 운영자가 확인한 뒤 공개돼요");
         nav(`/listings/${id}`);
       } else {
-        const r = await api.post<{ id: number; review?: boolean }>("/listings", payload);
+        const r = await api.post<{ id: number; review?: boolean; earlyBird?: boolean }>("/listings", payload);
         if (r.review) toast("올렸어요. 운영자가 확인한 뒤 공개돼요");
+        if (r.earlyBird) {
+          toast("얼리버드 확정! 유료로 바뀐 뒤에도 3개월 무료예요");
+          refresh();
+        }
         nav(`/listings/${r.id}`);
       }
     } catch (e) {

@@ -116,6 +116,7 @@ function Body() {
           {me.broker ? <span className="badge brand">중개사 · {me.broker.office}</span> : <Link className="badge" to="/verify?type=broker">중개사 인증 →</Link>}
           {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
           {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : config?.jobsOpen && <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
+          {me.earlyBird && <Link className="badge brand" to="/event">얼리버드 · 유료 전환 뒤 3개월 무료</Link>}
           {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
       </section>

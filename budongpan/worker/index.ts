@@ -119,7 +119,7 @@ async function cleanup(env: Env) {
 // 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
 async function sitemap(env: Env) {
   const base = (env.SITE_URL || "https://budongpan.com").replace(/\/$/, "");
-  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/lounge", "/legal/terms", "/legal/privacy", "/legal/policy"]
+  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/event", "/lounge", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
   const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")

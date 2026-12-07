@@ -3,6 +3,7 @@ import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { adminEmails, roleFor } from "../worker/lib/auth";
+import { kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -44,6 +45,11 @@ eq("운영자 이메일: 따옴표·빈칸·대문자", adminEmails(' "Boss@Exam
 eq("운영자 이메일: 이름=값, 이름 <메일>", adminEmails("ADMIN_EMAILS=a@b.com; 운영 <c@d.co.kr>"), ["a@b.com", "c@d.co.kr"]);
 eq("운영자 이메일: 전각 @", adminEmails("boss＠example.com"), ["boss@example.com"]);
 eq("운영자 판단", [roleFor({ ADMIN_EMAILS: "a@b.com" }, "A@B.com"), roleFor({ ADMIN_EMAILS: "a@b.com" }, "x@b.com"), roleFor({}, "a@b.com")], ["admin", "user", "user"]);
+
+// 오픈 이벤트 기간 (한국 날짜, 끝 날짜 포함)
+eq("이벤트 전·중·후", [promoPhase("2026-12-14"), promoPhase("2026-12-15"), promoPhase("2027-01-13"), promoPhase("2027-01-14")], ["before", "on", "on", "after"]);
+eq("남은 날", [promoDaysLeft("2027-01-13"), promoDaysLeft("2027-01-12"), promoDaysLeft("2026-12-15")], [0, 1, 29]);
+eq("한국 날짜: UTC 15시는 다음 날", kstToday(Date.parse("2026-12-14T15:00:00Z")), "2026-12-15");
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
 process.exit(fail ? 1 : 0);

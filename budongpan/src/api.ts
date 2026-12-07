@@ -53,6 +53,7 @@ export type Me = {
   broker: { office: string; regNo: string; name: string; phone: string; address: string } | null;
   recruiter: { company: string } | null;
   owner: { property: string } | null;
+  earlyBird?: boolean;
 };
 
 export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean };
