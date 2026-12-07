@@ -175,6 +175,8 @@ main.page.mid { max-width: 920px; }
 .feature:hover { border-color: var(--ink-2); }
 .feature .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 10px; }
 .feature p { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.pro-band { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: #f4f6fa; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.pro-band p { color: var(--muted); font-size: 13.5px; margin-top: 2px; max-width: 620px; }
 @media (max-width: 760px) { .hero { padding: 26px 20px; border-radius: 16px; } .hero h1 { font-size: 23px; } .feature-cards { grid-template-columns: 1fr; } }
 
 /* ── 지도 ── */
