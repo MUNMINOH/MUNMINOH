@@ -13,9 +13,11 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import os
 import re
 import shutil
 import urllib.parse
+import urllib.request
 import statistics
 from pathlib import Path
 
@@ -77,7 +79,9 @@ ROUTES = [
      "찾고 있는 빌딩의 지역과 예산을 남겨 주세요. 빌딩러너가 검토해 연락드립니다."),
 ]
 # 예전 주소 → 새 주소
-REDIRECTS = {"/market/": "/news/", "/building/": "/news/", "/players/": "/news/", "/data/": "/price/"}
+REDIRECTS = {"/market/": "/news/", "/building/": "/news/", "/players/": "/news/", "/data/": "/price/",
+             # 보관 기능 전에 1년 범위를 벗어나 사라진 월간 리포트 → 리포트 목록
+             "/report/2025-11/": "/report/", "/report/2025-12/": "/report/"}
 GU_SLUG = {"강남구": "gangnam", "서초구": "seocho", "송파구": "songpa", "강동구": "gangdong", "종로구": "jongno", "중구": "jung",
            "용산구": "yongsan", "성동구": "seongdong", "광진구": "gwangjin", "동대문구": "dongdaemun", "중랑구": "jungnang", "성북구": "seongbuk",
            "강북구": "gangbuk", "도봉구": "dobong", "노원구": "nowon", "은평구": "eunpyeong", "서대문구": "seodaemun", "마포구": "mapo",
@@ -1175,6 +1179,40 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
          else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"]))
 
 
+
+def archive_old_pages():
+    """한 번 공개한 페이지는 지우지 않는다.
+    직전 배포의 주소 목록(OLD_URLS_FILE) 중 이번 빌드가 만들지 않은 페이지(1년 범위를 벗어난 월간 리포트,
+    지난 주간 딜 시트, 없어진 상권 등)는 지금 공개된 모습 그대로 받아 계속 공개한다."""
+    src = os.environ.get("OLD_URLS_FILE")
+    if not src or not Path(src).exists():
+        return []
+    kept = []
+    for line in Path(src).read_text(encoding="utf-8").split():
+        if not line.startswith(SITE + "/"):
+            continue
+        path = urllib.parse.unquote(line[len(SITE):])
+        if not path.endswith("/") or path == "/":
+            continue
+        target = OUT / path.strip("/") / "index.html"
+        if target.exists():
+            continue
+        try:
+            req = urllib.request.Request(SITE + urllib.parse.quote(path), headers={"User-Agent": "CADENCE build (archive)"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                body = r.read().decode("utf-8")
+        except Exception as ex:
+            print(f"보관 실패 {path}: {ex}")
+            continue
+        if "<html" not in body[:500].lower() or 'name="robots" content="noindex' in body:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body, encoding="utf-8")
+        kept.append(path)
+    if kept:
+        print(f"지난 페이지 보관 {len(kept)}개: " + ", ".join(kept[:10]))
+    return kept
+
 def build() -> None:
     template = (ROOT / "index.html").read_text(encoding="utf-8")
     data_path = ROOT / "data" / "live.json"
@@ -1328,6 +1366,7 @@ def build() -> None:
         if (ROOT / d).exists():
             shutil.copytree(ROOT / d, OUT / d, dirs_exist_ok=True)
 
+    archived = archive_old_pages()
     lastmod = (data.get("updatedAt") or dt.datetime.now(dt.timezone.utc).isoformat())[:10]
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
                    for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
@@ -1339,6 +1378,7 @@ def build() -> None:
     urls += "".join(f"<url><loc>{SITE}/deal-sheet/{w}/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>" for w in weeks)
     urls += "".join(f"<url><loc>{SITE}/report/{month_slug(m)}/</loc><lastmod>{lastmod}</lastmod><changefreq>{'monthly' if month_settled(m, today) else 'daily'}</changefreq></url>" for m in report_months)
     urls += "".join(f"<url><loc>{SITE}/column/{c['id']}/</loc><lastmod>{(c.get('date') or lastmod)[:10]}</lastmod><changefreq>weekly</changefreq></url>" for c in cols)
+    urls += "".join(f"<url><loc>{SITE}{urllib.parse.quote(p_)}</loc><lastmod>{lastmod}</lastmod><changefreq>yearly</changefreq></url>" for p_ in archived)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
@@ -1348,7 +1388,8 @@ def build() -> None:
                                                      + [f"{SITE}/area/{urllib.parse.quote(area_slug(x['name']))}/" for x in areas]
                                                      + [f"{SITE}/column/{c['id']}/" for c in cols]
                                                      + [f"{SITE}/report/{month_slug(m)}/" for m in report_months]
-                                                     + [f"{SITE}/deal-sheet/{w}/" for w in weeks]), encoding="utf-8")
+                                                     + [f"{SITE}/deal-sheet/{w}/" for w in weeks]
+                                                     + [f"{SITE}{urllib.parse.quote(p_)}" for p_ in archived]), encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"빌드 완료: {OUT} (페이지 {len(ROUTES)}개 + 구별 {len(GU_SLUG)}개 + 상권 {len(areas)}개 + 칼럼 {len(cols)}개 + 월간 리포트 {len(report_months)}개 + 404, sitemap.xml, robots.txt)")
 

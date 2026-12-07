@@ -98,6 +98,8 @@ jobs:
           pip install -q pillow
 
       - name: 페이지 만들기 (SEO)
+        env:
+          OLD_URLS_FILE: /tmp/old-urls.txt   # 지난 배포에 있던 페이지는 지우지 않고 보관
         run: python magazine/scripts/build_site.py
 
       - uses: actions/configure-pages@v5
