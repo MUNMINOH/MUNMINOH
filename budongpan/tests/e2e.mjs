@@ -162,7 +162,7 @@ await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)"
 });
 await step("비회원은 라운지 글은 읽고, 댓글은 못 단다", async () => {
   await guest.goto(`${BASE}/lounge/building`);
-  await guest.locator(".list-item").first().click();
+  await guest.locator(".feed-card").first().click();
   await guest.getByText("댓글은 업계 인증 후에 달 수 있어요").waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
@@ -256,7 +256,7 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   await guest.getByText("모임 글 " + stamp).waitFor();
   await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
-  await guest.locator(".list-item", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
+  await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
   await shot(nb, "06b-open-board");
   await nb.close();
   await member.goto(postUrl); // 다음 단계(신고·이의)는 처음 쓴 라운지 글에서 이어져요
@@ -366,12 +366,27 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await member.goto(admin.url());
   await member.locator(".author.team").first().waitFor();
   await member.goto(postUrl);
-  // 커뮤니티 첫 화면: 글 적은 비추천 게시판은 '더 보기'로 접혀 있다
+});
+await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새 글' 알림이 뜨고 채널로 오간다", async () => {
   await guest.goto(`${BASE}/lounge`);
-  const more = guest.getByRole("button", { name: /게시판 \d+개 더 보기/ }).first();
-  await more.waitFor();
-  await more.click();
-  await guest.getByRole("button", { name: "접기" }).first().waitFor();
+  await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).waitFor();
+  await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
+  // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패: " + (await mk.text()));
+  const pill = guest.getByRole("button", { name: /새 글 \d+개 보기/ });
+  await pill.waitFor({ timeout: 40000 });
+  await shot(guest, "06c-lounge-live");
+  await pill.click();
+  await guest.locator(".feed-card.fresh", { hasText: "실시간 글 " + stamp }).waitFor();
+  // 채널 바: 인기 → 게시판
+  await guest.locator(".channel-bar").getByRole("tab", { name: "인기" }).click();
+  await guest.waitForURL(/ch=hot/);
+  await guest.locator(".channel-bar").getByRole("tab", { name: "자유", exact: true }).click();
+  await guest.waitForURL(/\/lounge\/free/);
+  await guest.locator(".board-hero h1", { hasText: "자유" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "실시간 글 " + stamp }).waitFor();
 });
 await step("운영자: 신고된 글을 지우며 작성자를 7일 제한, 회원은 사유를 보고, 해제하면 다시 쓴다", async () => {
   const H = { "X-Requested-With": "budongpan" };
@@ -634,7 +649,9 @@ await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.waitForTimeout(1200);
   await shot(mobile, "11-mobile-map");
   await mobile.goto(`${BASE}/lounge`);
-  await mobile.getByText("이번 주 인기").waitFor();
+  await mobile.getByText("실시간 인기글").first().waitFor();
+  await mobile.locator(".write-fab").waitFor();
+  await mobile.locator(".feed-card").first().waitFor();
   await shot(mobile, "12-mobile-lounge");
   await mobile.goto(`${BASE}/jobs`);
   await mobile.locator(".list-item").first().waitFor();

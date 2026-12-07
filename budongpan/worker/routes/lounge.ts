@@ -104,6 +104,13 @@ r.get("/posts", async (c) => {
     where.push("p.area = ?");
     args.push(areaOf(q.area)!);
   }
+  // 동네 이야기: 동네를 붙인 글만 (게시판 상관없이)
+  if (q.local === "1") where.push("p.area IS NOT NULL");
+  // 실시간 새 글 확인: 화면에 있는 가장 최근 글보다 뒤에 올라온 글만 (커뮤니티 피드가 15초마다 물어봐요)
+  if (q.after) {
+    where.push("p.id > ?");
+    args.push(Math.max(0, Number(q.after) || 0));
+  }
   if (q.q) {
     where.push("(p.title LIKE ? OR p.body LIKE ?)");
     const like = `%${q.q.slice(0, 40).replace(/[%_]/g, "")}%`;
