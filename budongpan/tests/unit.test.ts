@@ -47,8 +47,8 @@ eq("운영자 이메일: 전각 @", adminEmails("boss＠example.com"), ["boss@ex
 eq("운영자 판단", [roleFor({ ADMIN_EMAILS: "a@b.com" }, "A@B.com"), roleFor({ ADMIN_EMAILS: "a@b.com" }, "x@b.com"), roleFor({}, "a@b.com")], ["admin", "user", "user"]);
 
 // 오픈 이벤트 기간 (한국 날짜, 끝 날짜 포함)
-eq("이벤트 전·중·후", [promoPhase("2026-12-14"), promoPhase("2026-12-15"), promoPhase("2027-01-13"), promoPhase("2027-01-14")], ["before", "on", "on", "after"]);
-eq("남은 날", [promoDaysLeft("2027-01-13"), promoDaysLeft("2027-01-12"), promoDaysLeft("2026-12-15")], [0, 1, 29]);
+eq("이벤트 전·중·후", [promoPhase("2026-12-06"), promoPhase("2026-12-07"), promoPhase("2027-02-28"), promoPhase("2027-03-01")], ["before", "on", "on", "after"]);
+eq("남은 날", [promoDaysLeft("2027-02-28"), promoDaysLeft("2027-02-27"), promoDaysLeft("2026-12-07")], [0, 1, 83]);
 eq("한국 날짜: UTC 15시는 다음 날", kstToday(Date.parse("2026-12-14T15:00:00Z")), "2026-12-15");
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");

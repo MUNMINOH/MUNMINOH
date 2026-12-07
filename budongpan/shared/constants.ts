@@ -142,7 +142,7 @@ export function pyeong(m2: number | null | undefined): string {
 
 // 오픈 기념 이벤트 (한국 날짜 기준, 끝 날짜 포함)
 // 기간 안에 매물을 올린 인증 중개사는 "얼리버드": 중개사 매물이 유료로 바뀐 뒤에도 3개월 무료. 건물주 매물은 계속 무료.
-export const PROMO = { start: "2026-12-15", end: "2027-01-13", earlyBirdFreeMonths: 3 };
+export const PROMO = { start: "2026-12-07", end: "2027-02-28", earlyBirdFreeMonths: 3 };
 
 export function kstToday(now = Date.now()): string {
   return new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
