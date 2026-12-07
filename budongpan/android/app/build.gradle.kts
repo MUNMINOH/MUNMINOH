@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.budongpan.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         // GitHub Actions 실행 번호로 버전 코드를 올려요 (Play 에 올릴 때마다 커져야 함)
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
