@@ -20,7 +20,7 @@ export default function LoungeBoard() {
   const query = sp.get("q") || "";
   const [areaIn, setAreaIn] = useState(area);
   if (!lounge) return <main className="page narrow"><div className="empty">없는 게시판이에요.</div></main>;
-  const open = lounge.group === "open";
+  const open = lounge.group !== "industry"; // 토픽·모임은 누구나 읽어요
   const group = LOUNGE_GROUPS[lounge.group];
   const section = LOUNGE_SECTIONS.find((s) => s.id === lounge.section);
   const setParam = (k: string, v: string) => {
@@ -64,7 +64,7 @@ export default function LoungeBoard() {
                   </div>
                   <form className="bf-search" onSubmit={(e) => { e.preventDefault(); setParam("area", areaIn.trim()); }}>
                     <Icon name="pin" size={14} />
-                    <input placeholder={open ? "동네" : "지역"} maxLength={12} value={areaIn} onChange={(e) => setAreaIn(e.target.value)} aria-label="동네로 거르기" />
+                    <input placeholder={lounge.group === "open" ? "동네" : "지역"} maxLength={12} value={areaIn} onChange={(e) => setAreaIn(e.target.value)} aria-label="동네로 거르기" />
                     {area && <button type="button" aria-label="동네 지우기" onClick={() => { setAreaIn(""); setParam("area", ""); }}>×</button>}
                   </form>
                   <form className="bf-search grow" onSubmit={(e) => { e.preventDefault(); setParam("q", q.trim()); }}>

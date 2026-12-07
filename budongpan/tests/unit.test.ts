@@ -23,7 +23,7 @@ eq("빈 주소", areaFromAddress(""), null);
 // 게시판 말머리
 eq("게시판 id 중복 없음", new Set(LOUNGES.map((l) => l.id)).size, LOUNGES.length);
 eq("공동중개 말머리", boardTags("coop").includes("손님 찾아요"), true);
-eq("기본 말머리", boardTags("free"), ["질문", "정보", "잡담", "사례"]);
+eq("토픽 말머리", boardTags("free"), ["잡담", "질문", "정보", "사례", "후기"]);
 eq("질문은 채택 가능", [isAskTag("질문"), isAskTag("매수 검토"), isAskTag("잡담"), isAskTag(null)], [true, true, false, false]);
 // 운영팀 첫 글 초안: 게시판마다 하나, 말머리 맞고, 실명 경고에 걸리지 않음
 eq("첫 글이 모든 게시판에 하나씩", FIRST_POSTS.map((p) => p.lounge).sort(), LOUNGES.map((l) => l.id).sort());

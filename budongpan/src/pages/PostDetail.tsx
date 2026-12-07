@@ -61,7 +61,8 @@ export default function PostDetail() {
   if (error || !data) return <main className="page narrow"><ErrorBox error={error} /></main>;
   const p = data.post;
   const hidden = p.status === "temp_hidden";
-  const open = loungeGroup(p.lounge) === "open";
+  const g = loungeGroup(p.lounge);
+  const open = g !== "industry"; // 토픽·모임: 가입하면 고른 역할로 댓글
   const team = !!me?.isAdmin;
   const canComment = open || team ? !!me : !!me?.lounge;
 
@@ -105,7 +106,7 @@ export default function PostDetail() {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {open ? "모임" : "라운지"}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
+        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {g === "open" ? "모임" : g === "topic" ? "토픽" : "라운지"}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
         {hidden && (
           <div className="notice row between wrap">
             <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보여요." : ""}</span>

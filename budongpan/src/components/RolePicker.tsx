@@ -1,4 +1,4 @@
-// 건물주·임차인 모임에서 글·댓글에 보일 역할 고르기 (마지막 선택을 기억)
+// 토픽·건물주·임차인 모임에서 글·댓글에 보일 역할 고르기 (마지막 선택을 기억)
 import { INDUSTRIES, MEMBER_ROLES, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { useAuth } from "../auth";
 

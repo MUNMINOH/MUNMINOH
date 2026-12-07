@@ -45,7 +45,7 @@ app.get("/config", (c) =>
   }),
 );
 
-// 첫 화면 요약: 업계 라운지 인기글, 모임 새 글, 새 매물, 숙박 매물, 새 공고
+// 첫 화면 요약: 토픽·업계 라운지 인기글 (업계 라운지는 인증한 사람에게만), 모임 새 글, 새 매물, 숙박 매물, 새 공고
 app.get("/home", async (c) => {
   const canReadLounge = c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at;
   const inGroup = (g: string) => LOUNGES.filter((l) => l.group === g).map((l) => `'${l.id}'`).join(",");
@@ -54,7 +54,7 @@ app.get("/home", async (c) => {
   const [hot, open, listingsRes, staysRes, staysCount, jobsRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT ${POST} FROM posts
-       WHERE status = 'visible' AND lounge IN (${inGroup("industry")}) AND created_at > datetime('now', '-14 days')
+       WHERE status = 'visible' AND lounge IN (${canReadLounge ? `${inGroup("topic")},${inGroup("industry")}` : inGroup("topic")}) AND created_at > datetime('now', '-14 days')
        ORDER BY (like_count * 3 + comment_count * 2 + views / 20) DESC LIMIT 6`,
     ).all(),
     c.env.DB.prepare(`SELECT ${POST} FROM posts WHERE status = 'visible' AND lounge IN (${inGroup("open")}) ORDER BY id DESC LIMIT 6`).all(),
@@ -67,7 +67,7 @@ app.get("/home", async (c) => {
     ).all(),
   ]);
   return c.json({
-    hot: canReadLounge ? hot.results : [],
+    hot: hot.results,
     open: open.results,
     listings: listingsRes.results,
     stays: staysRes.results,
@@ -157,8 +157,8 @@ async function sitemap(env: Env) {
     .all<{ id: number; t: string }>();
   for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
   {
-    // 모임 글은 언제나, 업계 라운지 글은 공개 읽기를 켠 경우에만
-    const groups = env.LOUNGE_PUBLIC_READ === "1" ? LOUNGES : LOUNGES.filter((x) => x.group === "open");
+    // 토픽·모임 글은 언제나, 업계 라운지 글은 공개 읽기를 켠 경우에만
+    const groups = env.LOUNGE_PUBLIC_READ === "1" ? LOUNGES : LOUNGES.filter((x) => x.group !== "industry");
     const ps = await env.DB.prepare(
       `SELECT id, created_at AS t FROM posts WHERE status = 'visible' AND lounge IN (${groups.map((x) => `'${x.id}'`).join(",")}) ORDER BY id DESC LIMIT 5000`,
     )
@@ -169,7 +169,7 @@ async function sitemap(env: Env) {
     // 글이 3개 이상 모인 동네 이야기 페이지
     const ar = await env.DB.prepare(
       `SELECT area, MAX(created_at) AS t FROM posts WHERE status = 'visible' AND area IS NOT NULL
-       AND lounge IN (${LOUNGES.filter((x) => x.group === "open").map((x) => `'${x.id}'`).join(",")})
+       AND lounge IN (${LOUNGES.filter((x) => x.group !== "industry").map((x) => `'${x.id}'`).join(",")})
        GROUP BY area HAVING COUNT(*) >= 3 ORDER BY COUNT(*) DESC LIMIT 500`,
     )
       .all<{ area: string; t: string }>();

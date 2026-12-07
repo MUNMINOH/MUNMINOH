@@ -160,10 +160,14 @@ await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)"
   await guest.getByRole("button", { name: "중개사에게 문의 보내기" }).click();
   await guest.getByText("문의를 중개사님께 보냈어요").waitFor();
 });
-await step("비회원은 라운지 글은 읽고, 댓글은 못 단다", async () => {
+await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 댓글은 로그인 후", async () => {
   await guest.goto(`${BASE}/lounge/building`);
+  await guest.getByText("업계 사람만 보는 라운지예요").waitFor();
+  const api = await guest.request.get(`${BASE}/api/lounge/posts?lounge=building`);
+  if (![401, 403].includes(api.status())) throw new Error("업계 라운지 글이 비회원에게 열려 있어요: " + api.status());
+  await guest.goto(`${BASE}/lounge/free`);
   await guest.locator(".feed-card").first().click();
-  await guest.getByText("댓글은 업계 인증 후에 달 수 있어요").waitFor();
+  await guest.getByText("댓글은 로그인하면 달 수 있어요").waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
   await guest.goto(`${BASE}/listings/new`);
@@ -251,9 +255,22 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   await nb.getByRole("button", { name: "이 답변 채택" }).click();
   await nb.getByText("글쓴이가 채택한 답변").waitFor();
   await nb.locator(".badge.green", { hasText: "해결" }).waitFor();
+  // 토픽은 업계 인증 없이도 쓰고, 업계 라운지는 들어갈 수 없어요
+  await nb.goto(`${BASE}/lounge/write?lounge=market`);
+  await nb.getByRole("radio", { name: "건물주·임대인" }).click();
+  await nb.getByLabel("제목").fill("토픽 글 " + stamp);
+  await nb.getByLabel("내용").fill("금리 내려가면 꼬마빌딩 매수 문의가 다시 늘까요?");
+  await nb.getByRole("button", { name: "올리기" }).click();
+  await nb.waitForURL(/\/lounge\/post\/\d+/);
+  await nb.locator(".badge", { hasText: "시장·뉴스 토픽" }).waitFor();
+  await nb.locator(".author", { hasText: "건물주" }).first().waitFor();
+  await nb.goto(`${BASE}/lounge?ch=industry`);
+  await nb.getByText("업계 사람만 보는 라운지예요").waitFor();
+  await nb.goto(`${BASE}/lounge?ch=topic`);
+  await nb.getByText("토픽 글 " + stamp).waitFor();
   // 비회원도 읽을 수 있고, 말머리·동네로 모아 볼 수 있어요
   await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}&tag=${encodeURIComponent("질문")}`);
-  await guest.getByText("모임 글 " + stamp).waitFor();
+  await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).waitFor();
   await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
   await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
@@ -264,7 +281,9 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
 
 // 3. 권리침해 신고 → 바로 임시 비공개 → 글쓴이 이의 → 운영자 다시 공개
 await step("권리침해 신고 시 바로 임시 비공개", async () => {
+  // 업계 라운지 글은 업계 인증한 회원만 볼 수 있어서, 다른 인증 회원이 신고해요
   const other = await newPage();
+  await login(other, "broker@budongpan.test");
   await other.goto(postUrl);
   await other.getByRole("button", { name: "신고" }).first().click();
   await other.getByText("명예훼손·사생활 침해 (권리침해)").click();
@@ -370,7 +389,9 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
 await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새 글' 알림이 뜨고 채널로 오간다", async () => {
   await guest.goto(`${BASE}/lounge`);
   await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
-  await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "운용사 AM 연차별 연봉" }).waitFor();
+  // 비회원 피드에는 업계 라운지 글이 섞이지 않아요
+  if (await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
   await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
   // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
   const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });

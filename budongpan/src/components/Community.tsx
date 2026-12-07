@@ -191,6 +191,7 @@ export const CHANNELS = [
   { id: "hot", label: "인기" },
   { id: "ask", label: "답을 기다려요" },
   { id: "local", label: "동네" },
+  { id: "topic", label: "토픽" },
   { id: "industry", label: "업계 라운지" },
   { id: "open", label: "건물주·임차인" },
 ] as const;
@@ -200,7 +201,7 @@ export function channelParams(ch: string): Params {
   if (ch === "hot") return { sort: "hot" };
   if (ch === "ask") return { unanswered: "1" };
   if (ch === "local") return { local: "1" };
-  if (ch === "industry" || ch === "open") return { group: ch };
+  if (ch === "industry" || ch === "open" || ch === "topic") return { group: ch };
   return {};
 }
 
@@ -252,6 +253,7 @@ export function Composer({ lounge }: { lounge?: string }) {
   else if (me.isAdmin) as = "부동판 운영팀으로 보여요";
   else if (me.lounge && (industryBoard || !board)) as = <>{labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}(으)로 보여요</>;
   else if (industryBoard) as = "업계 인증을 하면 이 라운지에 쓸 수 있어요";
+  else if (board?.group === "topic") as = me.lounge ? "업종·연차나 고른 역할로 보여요" : "건물주·임차인 같은 고른 역할만 보여요";
   else as = "건물주·임차인 같은 역할만 보여요";
   const go = () => {
     if (!me) return nav(`/login?next=${encodeURIComponent(writeUrl)}`);
@@ -326,7 +328,7 @@ export function BoardDirectory({ boards, active }: { boards: BoardInfo[]; active
         if (!list.length) return null;
         return (
           <div key={s.id} className="bd-sec">
-            <div className="bd-head">{s.group === "industry" ? <Icon name="shield" size={12} /> : <Icon name="users" size={12} />}{s.label}</div>
+            <div className="bd-head">{s.group === "industry" ? <Icon name="shield" size={12} /> : s.group === "topic" ? <Icon name="chat" size={12} /> : <Icon name="users" size={12} />}{s.label}</div>
             {list.map((b) => (
               <Link key={b.id} to={`/lounge/${b.id}`} className={`bd-row${active === b.id ? " on" : ""}`}>
                 <span>{b.label}</span>
