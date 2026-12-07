@@ -19,8 +19,8 @@ const DB = "budongpan";
 const BUCKET = "budongpan-verify-docs";
 const SECRETS = ["ADMIN_EMAILS", "VWORLD_KEY", "VWORLD_DOMAIN", "DATA_GO_KR_KEY", "RESEND_API_KEY", "MAIL_FROM"];
 
-function w(args, { quiet = false } = {}) {
-  console.log("$ wrangler " + args.join(" "));
+function w(args, { quiet = false, hide = false } = {}) {
+  console.log("$ wrangler " + (hide ? args.slice(0, 3).join(" ") + " (내용 생략)" : args.join(" ")));
   const out = execFileSync(WRANGLER, [...PRE, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, CI: "1" } });
   if (!quiet) process.stdout.write(out);
   return out;
@@ -104,6 +104,21 @@ if (Object.keys(vals).length) {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+// 운영자 이메일 점검 (저장소가 공개라 로그에는 이메일을 쓰지 않고 개수만 남김)
+const adminList = ((process.env.ADMIN_EMAILS || "").normalize("NFKC").match(/[^\s"'`<>,;=:()\[\]]+@[^\s"'`<>,;=:()\[\]]+\.[a-z]{2,}/gi) ?? []).map((s) => s.toLowerCase());
+if (process.env.ADMIN_EMAILS) {
+  let joined = -1;
+  if (adminList.length && adminList.every((e) => /^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(e))) {
+    try {
+      const inList = adminList.map((e) => `'${e}'`).join(",");
+      const res = jsonOf(w(["d1", "execute", DB, "--remote", "--json", "--command", `SELECT count(*) AS n FROM users WHERE lower(email) IN (${inList})`], { quiet: true, hide: true }));
+      joined = Number(res?.[0]?.results?.[0]?.n ?? -1);
+    } catch {}
+  }
+  console.log(`\n운영자 이메일: 알아본 주소 ${adminList.length}개, 그중 가입된 계정 ${joined < 0 ? "확인 못 함" : joined + "개"}`);
+  if (!adminList.length) console.log("  → BUDONGPAN_ADMIN_EMAILS 값에서 이메일 모양을 찾지 못했어요. 값을 다시 넣어 주세요.");
+  else if (joined === 0) console.log("  → 이 주소로 가입한 계정이 아직 없어요. 사이트에 가입한 이메일과 시크릿 값이 같은지 확인해 주세요.");
 }
 const missing = SECRETS.filter((k) => !process.env[k] && k !== "MAIL_FROM");
 console.log("\n배포 완료" + (url ? `: ${url}` : ""));
