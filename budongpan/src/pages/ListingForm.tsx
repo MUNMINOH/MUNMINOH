@@ -59,7 +59,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
     if (!el.current || mapRef.current || !config) return;
     let dead = false;
     const start: LatLng = f.lat ? [Number(f.lat), Number(f.lng)] : SEOUL;
-    createBaseMap(el.current, config, { center: start, zoom: f.lat ? 17 : 14 }).then((map) => {
+    createBaseMap(el.current, config, { center: start, zoom: f.lat ? 17 : 14, cadastreToggle: true }).then((map) => {
       if (dead) return map.destroy();
       mapRef.current = map;
       if (f.lat) markerRef.current = map.addCircle(start, 10, DOT);

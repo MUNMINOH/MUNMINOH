@@ -86,7 +86,7 @@ export default function MapPage() {
     let dead = false;
     const saved = sessionStorage.getItem("bp_map_view");
     const view = saved ? (JSON.parse(saved) as { c: LatLng; z: number }) : { c: SEOUL, z: 15 };
-    createBaseMap(mapEl.current, config, { center: view.c, zoom: view.z }).then((map) => {
+    createBaseMap(mapEl.current, config, { center: view.c, zoom: view.z, cadastreToggle: true }).then((map) => {
       if (dead) return map.destroy();
       mapRef.current = map;
       const update = () => {
