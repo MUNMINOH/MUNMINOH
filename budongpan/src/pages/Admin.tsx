@@ -152,7 +152,7 @@ function Body() {
       <h1>운영</h1>
       {s && (
         <div className="stats">
-          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["건물주", s.owners], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
+          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["건물주", s.owners], ["얼리버드", s.earlyBirds], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
             <div key={k} className="stat"><span className="small muted">{k}</span><b>{v}</b></div>
           ))}
         </div>

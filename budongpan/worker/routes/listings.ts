@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
+import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, kstToday, promoPhase } from "../../shared/constants";
 import { requireSeller } from "../lib/auth";
-import { type AppEnv, type C, body, clientIp, fail, int, oneOf, rateLimit, sha256, str } from "../lib/util";
+import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, rateLimit, sha256, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
 
@@ -205,7 +205,14 @@ r.post("/", async (c) => {
     .bind(u.id, seller, seller === "owner" ? "review" : "active", l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description)
     .first<{ id: number }>();
-  return c.json({ id: row!.id, review: seller === "owner" });
+  // 오픈 기념 이벤트 기간에 매물을 올린 인증 중개사는 얼리버드 (유료 전환 후 3개월 무료)
+  let earlyBird = false;
+  const today = isDev(c.env) && c.env.PROMO_TODAY ? c.env.PROMO_TODAY : kstToday();
+  if (seller === "broker" && promoPhase(today) === "on" && !u.early_bird_at) {
+    await c.env.DB.prepare("UPDATE users SET early_bird_at = datetime('now') WHERE id = ? AND early_bird_at IS NULL").bind(u.id).run();
+    earlyBird = true;
+  }
+  return c.json({ id: row!.id, review: seller === "owner", earlyBird });
 });
 
 async function ownListing(c: C, id: number) {

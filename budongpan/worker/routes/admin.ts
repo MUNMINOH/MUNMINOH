@@ -11,7 +11,7 @@ r.use("*", async (c, next) => {
 
 r.get("/stats", async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
-  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings] = await Promise.all([
+  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds] = await Promise.all([
     q("SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL"),
     q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
@@ -24,8 +24,9 @@ r.get("/stats", async (c) => {
     q("SELECT COUNT(*) n FROM objections WHERE status = 'open'"),
     q("SELECT COUNT(*) n FROM users WHERE owner_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM listings WHERE status = 'review'"),
+    q("SELECT COUNT(*) n FROM users WHERE early_bird_at IS NOT NULL AND deleted_at IS NULL"),
   ]);
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings });
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds });
 });
 
 // ── 인증 서류 확인 ──

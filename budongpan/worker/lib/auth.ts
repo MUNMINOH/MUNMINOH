@@ -9,7 +9,7 @@ const COLS = [
   "id", "email", "role", "lounge_industry", "lounge_years", "lounge_verified_at",
   "broker_verified_at", "broker_office", "broker_reg_no", "broker_name", "broker_phone", "broker_address",
   "recruiter_verified_at", "recruiter_company", "recruiter_biz_no",
-  "owner_verified_at", "owner_property",
+  "owner_verified_at", "owner_property", "early_bird_at",
 ];
 const USER_COLS = COLS.join(", ");
 const USER_COLS_U = COLS.map((k) => "u." + k).join(", ");
@@ -118,5 +118,6 @@ export function publicUser(u: User | null) {
       : null,
     recruiter: u.recruiter_verified_at ? { company: u.recruiter_company } : null,
     owner: u.owner_verified_at ? { property: u.owner_property } : null,
+    earlyBird: !!u.early_bird_at,
   };
 }

@@ -511,3 +511,13 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .faq details p { margin-top: 10px; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
 @media (max-width: 760px) { .sell-hero h1 { font-size: 28px; } .paths { grid-template-columns: minmax(0, 1fr); } .path { padding: 22px 20px; } }
 .footer .biz { flex-basis: 100%; line-height: 1.6; }
+
+/* 오픈 이벤트 띠 배너 */
+.promo-band { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; background: #191f28; color: #fff; text-decoration: none; }
+.promo-band:hover { background: #262e3a; }
+.promo-tag { flex: none; font-size: 12px; font-weight: 700; color: #191f28; background: #ffb38f; padding: 4px 9px; border-radius: 999px; }
+.promo-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.promo-text b { font-size: 15px; }
+.promo-text span { font-size: 13px; color: #b0b8c1; }
+.promo-d { flex: none; font-weight: 700; color: #ffb38f; font-size: 14px; }
+@media (max-width: 760px) { .promo-band { padding: 12px 14px; gap: 10px; } .promo-text b { font-size: 14px; } .promo-text span { font-size: 12px; } }
