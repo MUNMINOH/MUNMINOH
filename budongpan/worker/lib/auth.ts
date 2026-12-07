@@ -17,6 +17,14 @@ export async function loadUser(c: C, id: number): Promise<User | null> {
   return c.env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(id).first<User>();
 }
 
+// 운영자는 지금 ADMIN_EMAILS 시크릿에 있는 이메일뿐입니다. 목록에서 빼면 다음 요청부터 바로 운영자가 아닙니다.
+export function adminEmails(raw?: string) {
+  return (raw || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+export function roleFor(env: { ADMIN_EMAILS?: string }, email: string) {
+  return adminEmails(env.ADMIN_EMAILS).includes(email.toLowerCase()) ? "admin" : "user";
+}
+
 // 쿠키(웹) 또는 Authorization: Bearer (나중에 앱) 로 로그인한 사람을 찾습니다.
 export const session: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set("user", null);
@@ -29,7 +37,7 @@ export const session: MiddlewareHandler<AppEnv> = async (c, next) => {
     )
       .bind(await sha256(token))
       .first<User>();
-    if (row) c.set("user", row);
+    if (row) c.set("user", { ...row, role: roleFor(c.env, row.email) });
   }
   await next();
 };

@@ -1,14 +1,10 @@
 import { Hono } from "hono";
-import { endSession, loadUser, publicUser, startSession } from "../lib/auth";
+import { endSession, loadUser, publicUser, roleFor, startSession } from "../lib/auth";
 import { type AppEnv, body, clientIp, fail, hashPassword, rateLimit, str, timingSafeEqual } from "../lib/util";
 
 const r = new Hono<AppEnv>();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function adminEmails(raw?: string) {
-  return (raw || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-}
 
 r.get("/me", (c) => c.json({ user: publicUser(c.get("user")) }));
 
@@ -23,7 +19,7 @@ r.post("/signup", async (c) => {
   const exists = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
   if (exists) fail(409, "email_taken", "이미 가입된 이메일이에요");
   const { hash, salt } = await hashPassword(password);
-  const role = adminEmails(c.env.ADMIN_EMAILS).includes(email) ? "admin" : "user";
+  const role = roleFor(c.env, email);
   const row = await c.env.DB.prepare(
     "INSERT INTO users (email, pw_hash, pw_salt, role, agreed_at) VALUES (?, ?, ?, ?, datetime('now')) RETURNING id",
   )
@@ -45,10 +41,9 @@ r.post("/login", async (c) => {
   if (!u) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
   const { hash } = await hashPassword(password, u!.pw_salt);
   if (!timingSafeEqual(hash, u!.pw_hash)) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
-  // ADMIN_EMAILS 에 나중에 추가된 운영자도 로그인 때 운영자 권한을 받습니다
-  if (u!.role !== "admin" && adminEmails(c.env.ADMIN_EMAILS).includes(email)) {
-    await c.env.DB.prepare("UPDATE users SET role = 'admin' WHERE id = ?").bind(u!.id).run();
-  }
+  // 저장된 역할을 ADMIN_EMAILS 에 맞춰 둡니다 (추가되면 운영자, 빠지면 일반 회원). 권한 판단 자체는 매 요청 roleFor 로 합니다
+  const role = roleFor(c.env, email);
+  if (u!.role !== role) await c.env.DB.prepare("UPDATE users SET role = ? WHERE id = ?").bind(role, u!.id).run();
   await startSession(c, u!.id);
   return c.json({ user: publicUser(await loadUser(c, u!.id)) });
 });
