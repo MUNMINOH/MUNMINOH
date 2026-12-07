@@ -760,3 +760,8 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .card.waiting h2 { display: inline-flex; align-items: center; gap: 6px; }
 .area-talk h2 { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; }
 .tag-chips .chip { height: 32px; }
+.more-boards { align-self: flex-start; max-width: 100%; white-space: normal; text-align: left; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; line-height: 1.45; }
+.author.team .dot { background: var(--brand, #ff5a1f); color: #fff; }
+.author.team { font-weight: 700; }
+.as-link { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.first-post .li-board .badge { margin-left: 6px; }

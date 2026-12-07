@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
-import { INDUSTRIES, REPORT_REASONS, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
+import { INDUSTRIES, REPORT_REASONS, TEAM_LABEL, TEAM_TAG, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { KakaoButton } from "./KakaoButton";
@@ -54,6 +54,15 @@ export function timeAgo(s: string) {
 }
 
 export function AuthorTag({ industry, years, op }: { industry: string; years: string; op?: boolean }) {
+  if (industry === TEAM_TAG) {
+    return (
+      <span className="author team">
+        <span className="dot">부</span>
+        {TEAM_LABEL}
+        {op && <span className="badge blue">글쓴이</span>}
+      </span>
+    );
+  }
   const role = memberRoleLabel(industry);
   const ind = role ?? labelOf(INDUSTRIES, industry);
   return (

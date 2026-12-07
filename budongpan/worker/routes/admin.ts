@@ -30,6 +30,14 @@ r.get("/stats", async (c) => {
 });
 
 // ── 인증 서류 확인 ──
+// 운영팀 첫 글: 게시판별로 운영팀 글이 이미 있는지
+r.get("/team-posts", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT lounge, MIN(id) AS id, COUNT(*) AS n FROM posts WHERE author_industry = 'team' AND status != 'deleted' GROUP BY lounge",
+  ).all<{ lounge: string; id: number; n: number }>();
+  return c.json({ items: results });
+});
+
 r.get("/verifications", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT v.id, v.kind, v.method, v.status, v.payload, v.doc_type, v.doc_key IS NOT NULL AS has_doc, v.created_at, u.email

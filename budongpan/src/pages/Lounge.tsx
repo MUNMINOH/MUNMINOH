@@ -77,15 +77,30 @@ function Tiles({ items }: { items: LoungeInfo[] }) {
   );
 }
 
+// 글이 쌓이기 전에는 추천 게시판만 보이고, 나머지는 '더 보기'로 접어 둬요. 글이 3개 이상 모이면 자동으로 펼쳐져요
+const SHOW_AT = 3;
+const visible = (l: LoungeInfo) => l.featured || l.posts >= SHOW_AT;
+
 function Sections({ group, items }: { group: LoungeGroup; items: LoungeInfo[] }) {
+  const [all, setAll] = useState(false);
+  const hidden = items.filter((l) => !visible(l)).length;
   return (
     <>
-      {LOUNGE_SECTIONS.filter((s) => s.group === group).map((s) => (
-        <div key={s.id} className="cs-sub">
-          <div className="cs-sub-head"><h3>{s.label}</h3><span className="muted small">{s.desc}</span></div>
-          <Tiles items={items.filter((l) => l.section === s.id)} />
-        </div>
-      ))}
+      {LOUNGE_SECTIONS.filter((s) => s.group === group).map((s) => {
+        const list = items.filter((l) => l.section === s.id && (all || visible(l)));
+        if (!list.length) return null;
+        return (
+          <div key={s.id} className="cs-sub">
+            <div className="cs-sub-head"><h3>{s.label}</h3><span className="muted small">{s.desc}</span></div>
+            <Tiles items={list} />
+          </div>
+        );
+      })}
+      {hidden > 0 && (
+        <button className="btn more-boards" onClick={() => setAll(!all)}>
+          {all ? "접기" : <>게시판 {hidden}개 더 보기 <span className="muted small">· {items.filter((l) => !visible(l)).map((l) => l.label).join(", ")}</span></>}
+        </button>
+      )}
     </>
   );
 }

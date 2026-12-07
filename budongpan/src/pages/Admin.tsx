@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { INDUSTRIES, YEARS_BANDS, labelOf } from "../../shared/constants";
-import { api } from "../api";
+import { INDUSTRIES, LOUNGES, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { FIRST_POSTS } from "./firstPosts";
+import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 
 type Stats = Record<string, number>;
@@ -143,9 +144,60 @@ function ListingReview({ onChange }: { onChange: () => void }) {
   );
 }
 
+// 운영팀 첫 글: 게시판마다 초안 하나. 읽어 보고 바로 올리거나, 글쓰기 화면에서 고쳐서 올려요
+function FirstPosts() {
+  const toast = useToast();
+  const { data, loading, reload } = useAsync(() => api.get<{ items: { lounge: string; id: number; n: number }[] }>("/admin/team-posts"), []);
+  const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState("");
+  if (loading) return <Loading />;
+  const done = Object.fromEntries((data?.items ?? []).map((x) => [x.lounge, x.id]));
+  const left = FIRST_POSTS.filter((p) => !done[p.lounge]).length;
+  const post = async (p: (typeof FIRST_POSTS)[number]) => {
+    setBusy(p.lounge);
+    try {
+      await api.post("/lounge/posts", { lounge: p.lounge, tag: p.tag, title: p.title, body: p.body });
+      toast(`${labelOf(LOUNGES, p.lounge)}에 올렸어요`);
+      reload();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+  return (
+    <div className="stack">
+      <p className="small muted">
+        게시판마다 첫 글 초안이에요. 올리면 <b>{TEAM_LABEL}</b>(으)로 보여요(회원인 척하지 않아요). 남은 초안 {left}개 / 전체 {FIRST_POSTS.length}개.
+      </p>
+      <div className="list">
+        {FIRST_POSTS.map((p) => (
+          <div key={p.lounge} className="list-item first-post">
+            <div className="li-board">{labelOf(LOUNGES, p.lounge)} {done[p.lounge] && <span className="badge green">올림</span>}</div>
+            <button type="button" className="li-title as-link" onClick={() => setOpen(open === p.lounge ? "" : p.lounge)}>
+              <span className="post-tag">{p.tag}</span>{p.title}
+            </button>
+            {open === p.lounge && <div className="pre small" style={{ marginTop: 6 }}>{p.body}</div>}
+            <div className="row" style={{ marginTop: 8 }}>
+              {done[p.lounge] ? (
+                <Link className="btn sm" to={`/lounge/post/${done[p.lounge]}`}>올린 글 보기</Link>
+              ) : (
+                <>
+                  <button className="btn sm primary" disabled={!!busy} onClick={() => post(p)}>{busy === p.lounge ? "올리는 중…" : "이대로 올리기"}</button>
+                  <Link className="btn sm" to={`/lounge/write${qs({ lounge: p.lounge, tag: p.tag, title: p.title, body: p.body })}`}>고쳐서 올리기</Link>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Body() {
   const stats = useAsync(() => api.get<Stats>("/admin/stats"), []);
-  const [tab, setTab] = useState<"v" | "l" | "r" | "o">("v");
+  const [tab, setTab] = useState<"v" | "l" | "r" | "o" | "f">("v");
   const s = stats.data;
   return (
     <div className="stack lg">
@@ -163,11 +215,13 @@ function Body() {
           <button className={tab === "l" ? "on" : ""} onClick={() => setTab("l")}>매물 검수 {s?.reviewListings ? `(${s.reviewListings})` : ""}</button>
           <button className={tab === "r" ? "on" : ""} onClick={() => setTab("r")}>신고 {s?.openReports ? `(${s.openReports})` : ""}</button>
           <button className={tab === "o" ? "on" : ""} onClick={() => setTab("o")}>이의 제기 {s?.openObj ? `(${s.openObj})` : ""}</button>
+          <button className={tab === "f" ? "on" : ""} onClick={() => setTab("f")}>첫 글</button>
         </div>
         {tab === "v" && <Verifications onChange={stats.reload} />}
         {tab === "l" && <ListingReview onChange={stats.reload} />}
         {tab === "r" && <Reports onChange={stats.reload} />}
         {tab === "o" && <Objections onChange={stats.reload} />}
+        {tab === "f" && <FirstPosts />}
       </section>
       <p className="tiny muted">운영자는 매물을 대신 올리지 않아요 (공인중개사법). 운영자 계정에는 매물 등록 기능이 없어요.</p>
     </div>

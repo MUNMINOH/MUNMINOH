@@ -329,6 +329,25 @@ await step("운영자: 서류 확인 후 승인 (서류 삭제), 이의 제기 �
   const pr = await admin.request.get(BASE + "/api/lounge/posts/" + postUrl.split("/").pop());
   if ((await pr.json()).post.status !== "visible") throw new Error("다시 공개되지 않음");
 });
+await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 빈 게시판은 접혀 있다", async () => {
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: "첫 글" }).click();
+  const item = admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" });
+  await item.getByRole("button", { name: "이대로 올리기" }).click();
+  await item.getByRole("link", { name: "올린 글 보기" }).click();
+  await admin.waitForURL(/\/lounge\/post\/\d+/);
+  await admin.locator(".author.team", { hasText: "부동판 운영팀" }).first().waitFor();
+  // 업계 인증 회원에게도 운영팀으로 보이고, 회원은 답할 수 있어요
+  await member.goto(admin.url());
+  await member.locator(".author.team").first().waitFor();
+  await member.goto(postUrl);
+  // 커뮤니티 첫 화면: 글 적은 비추천 게시판은 '더 보기'로 접혀 있다
+  await guest.goto(`${BASE}/lounge`);
+  const more = guest.getByRole("button", { name: /게시판 \d+개 더 보기/ }).first();
+  await more.waitFor();
+  await more.click();
+  await guest.getByRole("button", { name: "접기" }).first().waitFor();
+});
 await step("운영자 계정은 매물을 올릴 수 없다 (API)", async () => {
   const r = await admin.request.post(`${BASE}/api/listings`, { headers: { "X-Requested-With": "budongpan" }, data: {} });
   if (r.status() !== 403) throw new Error("status " + r.status());

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { INDUSTRIES, LOUNGES, YEARS_BANDS, boardTags, isAskTag, labelOf, loungeGroup } from "../../shared/constants";
+import { INDUSTRIES, LOUNGES, NOTICE_TAG, TEAM_LABEL, YEARS_BANDS, boardTags, isAskTag, labelOf, loungeGroup } from "../../shared/constants";
 import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { api } from "../api";
@@ -12,15 +12,17 @@ function Body() {
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const { me } = useAuth();
-  const [lounge, setLounge] = useState(sp.get("lounge") || (me?.lounge ? "building" : "owners"));
+  const team = !!me?.isAdmin; // 운영자는 '부동판 운영팀'으로 써요
+  const industryOk = !!me?.lounge || team;
+  const [lounge, setLounge] = useState(sp.get("lounge") || (industryOk ? "building" : "owners"));
   const [role, setRole] = useState(() => savedRole(!!me?.lounge));
   const [area, setArea] = useState(sp.get("area") || "");
   const [tag, setTag] = useState(sp.get("tag") || "");
-  const tags = boardTags(lounge);
+  const tags = team ? [NOTICE_TAG, ...boardTags(lounge)] : boardTags(lounge);
   const open = loungeGroup(lounge) === "open";
-  const boards = LOUNGES.filter((l) => l.group === "open" || me?.lounge);
-  const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
+  const boards = LOUNGES.filter((l) => l.group === "open" || industryOk);
+  const [title, setTitle] = useState(sp.get("title") || "");
+  const [text, setText] = useState(sp.get("body") || "");
   const [warn, setWarn] = useState<NameHit[] | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,7 @@ function Body() {
         await api.put(`/lounge/posts/${id}`, { title, body: text, tag, area, ackNames: ack });
         nav(`/lounge/post/${id}`);
       } else {
-        const r = await api.post<{ id: number }>("/lounge/posts", { lounge, title, body: text, tag, area, ackNames: ack, ...(open ? { role } : {}) });
+        const r = await api.post<{ id: number }>("/lounge/posts", { lounge, title, body: text, tag, area, ackNames: ack, ...(open && !team ? { role } : {}) });
         nav(`/lounge/post/${r.id}`);
       }
     } catch (e) {
@@ -64,24 +66,25 @@ function Body() {
       <div className="page-head">
         <div>
           <h1>{id ? "글 수정" : "글쓰기"}</h1>
-          {!open && (
+          {team && <p className="muted">운영자 글은 <b>{TEAM_LABEL}</b>(으)로 보여요. 회원인 척 쓰지 않아요.</p>}
+          {!team && !open && (
             <p className="muted">
               이 글은 <b>{labelOf(INDUSTRIES, me?.lounge?.industry)} · {labelOf(YEARS_BANDS, me?.lounge?.years)}</b>(으)로만 보여요. 회사명·이름은 보이지 않아요.
             </p>
           )}
-          {open && <p className="muted">건물주·임차인 모임 글은 이름 없이 고른 역할만 보여요.</p>}
+          {!team && open && <p className="muted">건물주·임차인 모임 글은 이름 없이 고른 역할만 보여요.</p>}
         </div>
       </div>
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         {!id && (
           <label className="field"><span>게시판</span>
             <select className="select" value={lounge} onChange={(e) => { setLounge(e.target.value); setTag(""); }}>
-              {me?.lounge && <optgroup label="업계 라운지">{boards.filter((l) => l.group === "industry").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>}
+              {industryOk && <optgroup label="업계 라운지">{boards.filter((l) => l.group === "industry").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>}
               <optgroup label="건물주·임차인 모임">{boards.filter((l) => l.group === "open").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>
             </select>
           </label>
         )}
-        {!id && open && <RolePicker value={role} onChange={setRole} />}
+        {!id && open && !team && <RolePicker value={role} onChange={setRole} />}
         <div className="field">
           <span>말머리</span>
           <div className="chips wrap">
@@ -121,7 +124,8 @@ export default function PostWrite() {
   const [sp] = useSearchParams();
   const { id } = useParams();
   // 모임 게시판 글은 가입만 하면 쓸 수 있어요 (수정은 내 글이라 로그인만 확인)
-  const need = id || loungeGroup(sp.get("lounge") || "") === "open" ? "login" : "lounge";
+  const { me } = useAuth();
+  const need = id || me?.isAdmin || loungeGroup(sp.get("lounge") || "") === "open" ? "login" : "lounge";
   return (
     <main className="page narrow">
       <Gate need={need}><Body /></Gate>
