@@ -126,7 +126,7 @@ export default function Home() {
           </div>
           <section className="top-hot">
             <div className="rail-head"><h3><Icon name="flame" size={15} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-            <HotRank limit={6} compact />
+            <HotRank limit={6} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             <Link className="btn block top-hot-cta" to="/lounge">커뮤니티 둘러보기</Link>
           </section>
         </div>
@@ -141,7 +141,7 @@ export default function Home() {
             <ChatStrip />
             <section className="hot-strip">
               <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-              <HotRank limit={5} compact />
+              <HotRank limit={5} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             </section>
             <div className="sec-head feed-head">
               <div><h2>지금 올라온 이야기</h2></div>

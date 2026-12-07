@@ -1235,3 +1235,5 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
   .home-cm .chat-strip { margin: 0 -16px; }
   .home-top .hero-links a.hide-sm { display: none; }
 }
+.top-hot .hot-empty { padding: 18px 2px 20px; line-height: 1.6; }
+.hot-strip .hot-empty { padding: 4px 0 10px; }
