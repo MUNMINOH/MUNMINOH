@@ -141,7 +141,7 @@ async function cleanup(env: Env) {
     env.DB.prepare("DELETE FROM sanctions WHERE user_id IN (SELECT id FROM users WHERE deleted_at < datetime('now', '-1 year'))"),
     env.DB.prepare("DELETE FROM rate_limits WHERE CAST(window AS INTEGER) < ?").bind(Math.floor(Date.now() / 60_000) - 2 * 1440),
     env.DB.prepare(
-      "UPDATE verifications SET email_code_hash = NULL, payload = '{}', status = 'expired' WHERE method = 'email' AND status = 'pending' AND email_code_expires < datetime('now', '-1 day')",
+      "UPDATE verifications SET email_code_hash = NULL, payload = '{}', status = 'expired' WHERE method = 'email' AND status IN ('pending', 'expired') AND email_code_expires < datetime('now', '-1 day') AND (email_code_hash IS NOT NULL OR payload <> '{}')",
     ),
   ]);
   console.log(`정리: 오래된 인증 신청 ${results.length}건`);

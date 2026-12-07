@@ -61,7 +61,10 @@ r.post("/lounge/email", async (c) => {
   if (FREE_EMAIL_DOMAINS.includes(domain)) {
     fail(400, "free_email", "개인 메일(네이버·지메일 등)은 쓸 수 없어요. 회사 메일이 없으면 명함이나 재직증명으로 인증해 주세요");
   }
-  await c.env.DB.prepare("UPDATE verifications SET status = 'expired' WHERE user_id = ? AND kind = 'lounge' AND method = 'email' AND status = 'pending'")
+  // 새로 요청하면 이전 요청은 끝내고, 회사 메일 흔적(해시)도 바로 지워요
+  await c.env.DB.prepare(
+    "UPDATE verifications SET status = 'expired', email_code_hash = NULL, payload = json_remove(payload, '$.mailHash') WHERE user_id = ? AND kind = 'lounge' AND method = 'email' AND status = 'pending'",
+  )
     .bind(u.id)
     .run();
   const code = randomCode();
