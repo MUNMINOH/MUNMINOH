@@ -10,6 +10,7 @@ import { DealsNearby } from "../components/Deals";
 import { fetchParcel, geocode } from "../vworld";
 import { GUEST_PARCELS_PER_DAY, guestParcelsLeft, takeGuestParcel } from "../guest";
 import { JoinPrompt } from "../components/JoinPrompt";
+import { MapThumb } from "../components/MapThumb";
 import { Icon } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 
@@ -303,6 +304,7 @@ export default function MapPage() {
                 mapRef.current?.panTo([l.lat, l.lng]);
               }}
             >
+              <MapThumb lat={l.lat} lng={l.lng} halfW={42} halfH={42} />
               <Kicker l={l} />
               <div className="price">{priceText(l)}</div>
               <div className="t">{l.title}</div>

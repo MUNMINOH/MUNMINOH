@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
+import { MapThumb } from "../components/MapThumb";
 import { PromoBanner } from "../components/PromoBanner";
 import { Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
 
@@ -39,11 +40,12 @@ export const AREAS: { name: string; sub: string; c: [number, number] }[] = [
 ];
 export const openArea = (c: [number, number]) => sessionStorage.setItem("bp_map_view", JSON.stringify({ c, z: 16 }));
 
-const DATA_ITEMS = [
-  ["용도지역·지목", "어떤 건물을 지을 수 있는 땅인지"],
-  ["공시지가", "㎡당 가격과 기준 연도"],
-  ["건축물대장", "층수·연면적·사용승인일"],
-  ["주변 실거래가", "같은 동 최근 건물 거래"],
+// 필지를 누르면 나오는 정보 미리보기 (예시 값)
+const DATA_ITEMS: { label: string; value: string; sub: string; icon: string }[] = [
+  { label: "용도지역·지목", value: "일반상업지역", sub: "대 · 광대로한면", icon: "map" },
+  { label: "공시지가", value: "6,125만 원/㎡", sub: "2026년 기준 · 평당 2억 248만", icon: "won" },
+  { label: "건축물대장", value: "지상 12층 · 지하 3층", sub: "연면적 1,576평 · 2003년 사용승인", icon: "building" },
+  { label: "주변 실거래가", value: "82억 · 3개월 전", sub: "같은 동 상업용 건물 · 최근 24개월", icon: "chart" },
 ];
 
 export default function Home() {
@@ -95,7 +97,7 @@ export default function Home() {
       </section>
 
       <div className="home-body">
-        <PromoBanner />
+        <div className="home-sec promo-wrap"><PromoBanner /></div>
         {!loading && data && !data.listings.length ? (
         <section className="home-sec">
           <div className="sec-head">
@@ -131,17 +133,21 @@ export default function Home() {
             <Link to="/map">지도에서 보기 ›</Link>
           </div>
           {loading ? (
-            <div className="listing-rail">{[0, 1, 2, 3].map((i) => <div key={i} className="lcard"><Skeleton lines={3} /></div>)}</div>
+            <div className="listing-rail">{[0, 1, 2, 3].map((i) => <div key={i} className="lcard"><div className="map-thumb" /><div className="lcard-body"><Skeleton lines={3} /></div></div>)}</div>
           ) : data?.listings.length ? (
             <div className="listing-rail">
               {data.listings.slice(0, 8).map((l) => (
                 <Link key={l.id} to={`/listings/${l.id}`} className="lcard">
-                  <Kicker l={l} />
-                  <div className="price">{priceText(l)}</div>
-                  <div className="t">{l.title}</div>
-                  <div className="addr">
-                    {l.address}
-                    {l.land_area ? <span className="area"> · 대지 {pyeong(l.land_area)}</span> : null}
+                  <MapThumb lat={l.lat} lng={l.lng} halfW={170} halfH={70} />
+                  <div className="lcard-body">
+                    <Kicker l={l} />
+                    <div className="price">{priceText(l)}</div>
+                    <div className="t">{l.title}</div>
+                    <div className="addr">{l.address}</div>
+                    <div className="specs">
+                      {l.land_area ? <span>대지 {pyeong(l.land_area)}</span> : null}
+                      {l.floor_area ? <span>연면적 {pyeong(l.floor_area)}</span> : null}
+                    </div>
                   </div>
                 </Link>
               ))}
@@ -161,11 +167,17 @@ export default function Home() {
               <p>국토교통부·건축HUB 공공데이터를 그대로 보여 줘요</p>
             </div>
           </div>
-          <div className="data-strip">
-            {DATA_ITEMS.map(([t, d]) => (
-              <div key={t}><b>{t}</b><span>{d}</span></div>
+          <div className="data-cards">
+            {DATA_ITEMS.map((d) => (
+              <Link key={d.label} to="/map" className="data-card">
+                <span className="dc-ico"><Icon name={d.icon} size={18} /></span>
+                <span className="dc-label">{d.label}</span>
+                <b>{d.value}</b>
+                <span className="dc-sub">{d.sub}</span>
+              </Link>
             ))}
           </div>
+          <p className="tiny muted" style={{ marginTop: 10 }}>위 숫자는 예시예요. 지도에서 필지를 누르면 그 땅의 실제 공공데이터가 나와요.</p>
         </section>
 
         <section className="home-sec" style={{ marginTop: 48 }}>

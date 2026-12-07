@@ -210,7 +210,7 @@ export default function ListingDetail() {
           </section>
           )}
           {l.status === "active" && !data.mine && (
-            <section className="card stack">
+            <section className="card stack" id="inquiry">
               <h2>문의 남기기</h2>
               <InquiryForm id={l.id} owner={owner} />
             </section>
@@ -220,6 +220,19 @@ export default function ListingDetail() {
           </div>
         </aside>
       </div>
+      {/* 휴대폰: 아래에 늘 떠 있는 문의 바 */}
+      {l.status === "active" && !data.mine && (
+        <div className="ld-cta">
+          <div className="ld-cta-price">
+            <span>{owner ? "소유자 직접" : l.broker_office}</span>
+            <b>{priceText(l)}</b>
+          </div>
+          {!owner && l.broker_phone && (
+            <a className="btn lg" href={`tel:${l.broker_phone}`} onClick={call} aria-label="전화하기"><Icon name="phone" size={18} /></a>
+          )}
+          <button className="btn brand lg" onClick={() => document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" })}>문의하기</button>
+        </div>
+      )}
     </main>
   );
 }
