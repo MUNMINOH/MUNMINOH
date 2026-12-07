@@ -14,7 +14,7 @@ function canRead(c: C, lounge: string) {
   requireLounge(c);
 }
 
-// 글쓴이 표시: 업계 라운지는 업종·연차, 토픽·모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
+// 글쓴이 표시: 업계 라운지는 업종·연차, 토픽·건물주·임차인 모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
 // 토픽에서 역할을 안 고르면 업계 인증한 사람은 업종·연차로 보여요
 // 운영자는 어느 게시판이든 '부동판 운영팀'으로만 써요
 function authorFor(c: C, lounge: string, role: unknown): { u: User; industry: string; years: string } {
@@ -83,7 +83,7 @@ r.get("/posts", async (c) => {
     args.push(...ids);
   };
   if (q.lounge) {
-    const lounge = oneOf(q.lounge, LOUNGES, "라운지");
+    const lounge = oneOf(q.lounge, LOUNGES, "게시판");
     canRead(c, lounge);
     where.push("p.lounge = ?");
     args.push(lounge);
@@ -91,7 +91,7 @@ r.get("/posts", async (c) => {
     if (q.group === "industry") canRead(c, "building");
     inGroup(q.group);
   } else if (!publicRead(c)) {
-    // 업계 라운지를 못 읽는 사람에게는 토픽·모임 글만
+    // 업계 라운지를 못 읽는 사람에게는 토픽·건물주·임차인 모임 글만
     const ids = LOUNGES.filter((l) => l.group !== "industry").map((l) => l.id);
     where.push(`p.lounge IN (${ids.map(() => "?").join(",")})`);
     args.push(...ids);
@@ -148,7 +148,7 @@ r.get("/posts/:id", async (c) => {
   canRead(c, p!.lounge as string);
   const mine = !!u && u.id === p!.user_id;
   const admin = u?.role === "admin";
-  if (p!.status === "removed" && !admin) fail(404, "not_found", "운영 정책에 따라 삭제된 글이에요");
+  if (p!.status === "removed" && !admin) fail(404, "not_found", "운영정책에 따라 삭제된 글이에요");
   const hidden = p!.status === "temp_hidden";
   c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE posts SET views = views + 1 WHERE id = ?").bind(id).run());
   const { results: comments } = await c.env.DB.prepare(
@@ -176,7 +176,7 @@ r.get("/posts/:id", async (c) => {
 
 r.post("/posts", async (c) => {
   const b = await body(c);
-  const lounge = oneOf(b.lounge, LOUNGES, "라운지");
+  const lounge = oneOf(b.lounge, LOUNGES, "게시판");
   const a = authorFor(c, lounge, b.role);
   const u = a.u;
   assertCanWrite(u);

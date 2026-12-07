@@ -8,12 +8,12 @@ import { ErrorBox } from "../components/ui";
 
 // 카카오·구글 로그인에서 돌아왔을 때 주소에 붙는 오류
 const SOCIAL_ERRORS: Record<string, string> = Object.fromEntries(
-  ([["kakao", "카카오"], ["google", "구글"]] as const).flatMap(([id, n]) => [
+  ([["kakao", "카카오", "를"], ["google", "구글", "을"]] as const).flatMap(([id, n, eul]) => [
     [`${id}_cancel`, `${n} 로그인을 취소했어요.`],
     [`${id}_state`, `${n} 로그인 시간이 지났어요. 다시 눌러 주세요.`],
     [`${id}_fail`, `${n}에서 정보를 받지 못했어요. 잠시 뒤 다시 해 주세요.`],
     [`${id}_off`, `${n} 로그인은 준비 중이에요. 다른 방법으로 이용해 주세요.`],
-    [`${id}_email_taken`, `${n} 계정의 이메일로 이미 가입한 계정이 있어요. 원래 방법으로 로그인한 뒤 내 정보에서 ${n}를 연결해 주세요.`],
+    [`${id}_email_taken`, `${n} 계정의 이메일로 이미 가입한 계정이 있어요. 원래 방법으로 로그인한 뒤 내 정보에서 ${n}${eul} 연결해 주세요.`],
   ]),
 );
 
@@ -54,7 +54,7 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
       >
         <h1>{signup ? "가입하기" : "로그인"}</h1>
         <p className="muted small">
-          {signup ? "가입하면 필지 정보·실거래가를 제한 없이 보고, 관심 매물을 저장할 수 있어요. 업계 인증은 라운지를 쓸 때만 필요해요." : "다시 오셨네요."}
+          {signup ? "가입하면 필지 정보·실거래가를 제한 없이 보고, 관심 매물을 저장하고, 커뮤니티에 글을 쓸 수 있어요. 업계 인증은 업계 라운지에 들어갈 때만 필요해요." : "다시 오셨네요."}
         </p>
         {socialErr && <div className="notice small">{socialErr}</div>}
         {(config?.kakaoLogin || config?.googleLogin) && (

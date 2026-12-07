@@ -8,7 +8,7 @@ import { ErrorBox, Gate, Icon, timeAgo, useAsync, useToast } from "../components
 type Kind = "lounge" | "broker" | "recruiter" | "owner";
 type V = { id: number; kind: Kind; method: string; status: string; reject_reason: string | null; created_at: string };
 
-const KIND_LABEL: Record<Kind, string> = { lounge: "업계 인증 (라운지)", broker: "개업공인중개사", recruiter: "구인 회사", owner: "건물주 (소유자 직접 매물)" };
+const KIND_LABEL: Record<Kind, string> = { lounge: "업계 인증 (라운지)", broker: "중개사 인증", recruiter: "구인 회사 인증", owner: "건물주 인증 (등기부)" };
 const STATUS: Record<string, [string, string]> = {
   pending: ["확인 중", "blue"], approved: ["승인", "green"], rejected: ["반려", "red"], expired: ["만료", ""],
 };
@@ -75,7 +75,7 @@ function LoungeForm({ done }: { done: () => void }) {
               })}>확인</button>
             </div>
           )}
-          <p className="tiny muted">회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요. 네이버·지메일 같은 개인 메일은 안 돼요.</p>
+          <p className="tiny muted">회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요. 네이버·지메일 같은 개인 메일은 쓸 수 없어요.</p>
         </div>
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {
@@ -153,14 +153,14 @@ function OwnerForm({ done }: { done: () => void }) {
         done();
       } catch (e) { setErr(e); } finally { setBusy(false); }
     }}>
-      <div className="info small">중개사 없이 <b>내 건물·토지를 직접 내놓는</b> 분을 위한 인증이에요. 수수료는 없고, 매수 문의는 남겨 주신 연락처가 아니라 부동판 문의함으로 받아요.</div>
+      <div className="info small">중개사 없이 <b>내 건물·토지를 직접 내놓는</b> 분을 위한 인증이에요. 등록은 무료이고, 매수 문의는 남겨 주신 연락처가 아니라 부동판 문의함으로 받아요.</div>
       <div className="form-grid">
         <label className="field"><span>소유자 이름 <span className="hint">등기부에 적힌 이름 (공개 안 됨)</span></span><input className="input" required maxLength={30} value={f.name} onChange={set("name")} /></label>
         <label className="field"><span>연락처 <span className="hint">확인용 (공개 안 됨)</span></span><input className="input" required inputMode="tel" placeholder="010-1234-5678" value={f.phone} onChange={set("phone")} /></label>
         <label className="field full"><span>내놓을 부동산 소재지</span><input className="input" required maxLength={120} placeholder="서울 마포구 연남동 000-00" value={f.property} onChange={set("property")} /></label>
       </div>
       <FileField label="등기사항전부증명서 (등기부등본)" hint="발급 1개월 이내, 인터넷등기소에서 발급 · JPG·PNG·PDF" onFile={setFile} />
-      <p className="tiny muted">운영자가 소유자 이름과 소재지만 확인하고 서류는 바로 지워요. 공동 소유라면 대표 한 분이 신청하고, 다른 소유자의 동의를 받아 두세요. 매물은 운영자가 이 부동산과 같은지 확인한 뒤 공개돼요.</p>
+      <p className="tiny muted">운영자가 소유자 이름과 소재지만 확인하고 서류는 바로 지워요. 공동 소유라면 대표 한 분이 신청하고, 다른 소유자의 동의를 받아 두세요. 매물은 올릴 때마다 운영자가 이 부동산과 같은지 확인한 뒤 공개돼요.</p>
       <ErrorBox error={err} />
       <button className="btn primary" disabled={busy || !file}>신청하기</button>
     </form>
@@ -215,10 +215,10 @@ function Body() {
   const pending = (k: Kind) => mine.data?.items.some((v) => v.kind === k && v.status === "pending" && v.method === "doc");
 
   const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = ([
-    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "라운지 글·댓글. 회사 이메일이나 명함·재직증명. 글에는 업종·연차만 보여요." },
-    { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓기. 등기부등본으로 소유자 확인, 수수료 없음." },
-    { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물 등록·광고. 중개사무소 등록번호와 사업자등록 확인." },
-    { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고 등록. 사업자등록증명원 확인 (법적 의무)." },
+    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "업계 라운지에 들어가 읽고 쓸 수 있어요. 회사 이메일이나 명함·재직증명으로 확인하고, 글에는 업종·연차만 보여요." },
+    { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓을 수 있어요. 등기부등본으로 소유자를 확인하고, 등록은 무료예요." },
+    { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물을 올리고 문의를 받을 수 있어요. 중개사무소 등록번호와 사업자등록을 확인해요." },
+    { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고를 올릴 수 있어요. 직업안정법에 따라 사업자등록증명원을 확인해요." },
   ] as { k: Kind; icon: string; bg: string; color: string; desc: string }[]).filter((o) => o.k !== "recruiter" || !!config?.jobsOpen);
 
   return (
@@ -226,7 +226,7 @@ function Body() {
       <div className="page-head">
         <div>
           <h1>{sp.get("welcome") ? "가입을 환영해요" : "인증"}</h1>
-          <p className="muted">지도·매물{config?.jobsOpen ? "·채용" : ""}은 인증 없이 볼 수 있어요. 필요한 것만 인증하세요.</p>
+          <p className="muted">지도·매물{config?.jobsOpen ? "·채용" : ""}과 토픽·모임 글은 인증 없이 볼 수 있어요. 필요한 것만 인증하면 돼요.</p>
         </div>
         {sp.get("welcome") && <Link className="btn" to="/">나중에 할게요</Link>}
       </div>

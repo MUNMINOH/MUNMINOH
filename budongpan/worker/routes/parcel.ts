@@ -107,7 +107,7 @@ function demoParcel(lat: number, lng: number): Parcel {
 // 건축물대장만 (브이월드 조회는 브라우저에서 함: src/vworld.ts)
 r.get("/info", async (c) => {
   const pnu = c.req.query("pnu") || "";
-  if (!/^\d{19}$/.test(pnu)) fail(400, "bad_pnu", "필지 번호가 맞지 않아요");
+  if (!/^\d{19}$/.test(pnu)) fail(400, "bad_pnu", "필지 번호가 올바르지 않아요");
   await rateLimit(c, "parcel", await sha256(clientIp(c)), 120, 10);
   if (!c.env.DATA_GO_KR_KEY) return c.json({ buildings: [], errors: ["건축물대장: 키 없음"] });
   const cacheKey = new Request(`https://cache.budongpan/parcel-info/${pnu}`);

@@ -14,7 +14,7 @@ r.post("/signup", async (c) => {
   const email = str(b.email, 200, { required: true, name: "이메일" }).toLowerCase();
   const password = typeof b.password === "string" ? b.password : "";
   if (!EMAIL_RE.test(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
-  if (password.length < 8 || password.length > 100) fail(400, "weak_password", "비밀번호는 8자 이상으로 정해 주세요");
+  if (password.length < 8 || password.length > 100) fail(400, "weak_password", "비밀번호는 8자 이상 100자 이하로 정해 주세요");
   if (b.agreeTerms !== true || b.agreePrivacy !== true) fail(400, "agree_required", "이용약관과 개인정보 처리방침에 동의해 주세요");
   const exists = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
   if (exists) fail(409, "email_taken", "이미 가입된 이메일이에요");

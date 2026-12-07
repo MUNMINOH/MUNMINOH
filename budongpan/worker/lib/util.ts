@@ -110,28 +110,35 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return r === 0;
 }
 
+// 받침에 맞는 조사 고르기: josa("이메일", "을", "를") → "이메일을". 한글로 끝나지 않으면 "을(를)"처럼 둘 다 적어요
+export function josa(word: string, withFinal: string, withoutFinal: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (!(code >= 0 && code <= 11171)) return `${word}${withFinal}(${withoutFinal})`;
+  return word + (code % 28 ? withFinal : withoutFinal);
+}
+
 // 입력 다듬기
 export function str(v: unknown, max: number, { required = false, name = "값" } = {}): string {
   const s = typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
-  if (required && !s) fail(400, "required", `${name}을(를) 입력해 주세요`);
-  if (s.length > max) fail(400, "too_long", `${name}은(는) ${max}자까지 쓸 수 있어요`);
+  if (required && !s) fail(400, "required", `${josa(name, "을", "를")} 입력해 주세요`);
+  if (s.length > max) fail(400, "too_long", `${josa(name, "은", "는")} ${max}자까지 쓸 수 있어요`);
   return s;
 }
 
 export function int(v: unknown, { min = -Infinity, max = Infinity, required = false, name = "값" } = {}): number | null {
   if (v === "" || v == null) {
-    if (required) fail(400, "required", `${name}을(를) 입력해 주세요`);
+    if (required) fail(400, "required", `${josa(name, "을", "를")} 입력해 주세요`);
     return null;
   }
   const n = Number(String(v).replace(/,/g, ""));
-  if (!Number.isFinite(n)) fail(400, "bad_number", `${name}은(는) 숫자로 입력해 주세요`);
-  if (n < min || n > max) fail(400, "out_of_range", `${name}이(가) 범위를 벗어났어요`);
+  if (!Number.isFinite(n)) fail(400, "bad_number", `${josa(name, "은", "는")} 숫자로 입력해 주세요`);
+  if (n < min || n > max) fail(400, "out_of_range", `${josa(name, "이", "가")} 범위를 벗어났어요`);
   return n;
 }
 
 export function oneOf<T extends string>(v: unknown, list: readonly { id: T }[] | readonly T[], name = "값"): T {
   const ids = (list as readonly (T | { id: T })[]).map((x) => (typeof x === "string" ? x : x.id));
-  if (typeof v !== "string" || !ids.includes(v as T)) fail(400, "bad_choice", `${name}을(를) 골라 주세요`);
+  if (typeof v !== "string" || !ids.includes(v as T)) fail(400, "bad_choice", `${josa(name, "을", "를")} 골라 주세요`);
   return v as T;
 }
 

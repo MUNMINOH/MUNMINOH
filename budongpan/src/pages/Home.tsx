@@ -5,7 +5,8 @@ import { api, type JobSummary, type ListingSummary, type PostSummary } from "../
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
 import { PromoBanner } from "../components/PromoBanner";
-import { AuthorTag, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
+import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
+import { ChatStrip, Composer, HotRank, LiveFeed, useIndustryReadable } from "../components/Community";
 import { StaySection } from "../components/StaySection";
 import { FavHeart } from "../components/FavHeart";
 
@@ -94,54 +95,102 @@ export default function Home() {
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const { data, loading } = useAsync(() => api.get<HomeData>("/home"), []);
+  const readable = useIndustryReadable();
 
   return (
     <main className="home">
-      <section className="home-hero">
-        <div className="home-hero-inner">
+      <section className="home-top">
+        <div className="home-top-inner">
           <div>
-            <span className="eyebrow">빌딩·토지·상가 매물 지도</span>
-            <h1>빌딩 매물과 시세,<br /><em>지도 한 장에</em></h1>
-            <p className="lede">인증한 중개사가 올린 매물과 건물주 직거래 매물을 지도에서 보세요. 필지를 누르면 용도지역·공시지가·건축물대장·주변 실거래가까지 바로 나와요.</p>
-            <form
-              className="hero-search"
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                nav(q.trim().length >= 2 ? `/map?q=${encodeURIComponent(q.trim())}` : "/map");
-              }}
-            >
-              <Icon name="search" size={20} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소나 지번 (예: 역삼동 737)" aria-label="주소 검색" />
-              <button className="btn primary">찾기</button>
-            </form>
-            <div className="hero-links">
-              <Link to="/map"><Icon name="map" size={16} /> 매물 지도</Link>
-              <Link to="/map?stay=1" className="hot-link"><Icon name="flame" size={16} /> 숙박 매물 HOT</Link>
-              <Link to="/lounge"><Icon name="chat" size={16} /> 커뮤니티</Link>
-            </div>
+          <span className="eyebrow">부동산 익명 커뮤니티</span>
+          <h1>부동산 이야기,<br /><em>익명으로 솔직하게</em></h1>
+          <p className="lede">건물주·중개사·업계 사람들이 연봉부터 공실까지 터놓고 이야기해요. 빌딩·토지 매물은 지도에서 바로 찾아요.</p>
+          <form
+            className="hero-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              nav(q.trim().length >= 2 ? `/map?q=${encodeURIComponent(q.trim())}` : "/map");
+            }}
+          >
+            <Icon name="search" size={20} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소·지번 검색 (예: 역삼동 737)" aria-label="주소 검색" />
+            <button className="btn primary">찾기</button>
+          </form>
+          <div className="hero-links">
+            <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>
+            <Link to="/lounge/chat"><span className="ch-live" aria-hidden /> 실시간 채팅</Link>
+            <Link to="/map"><Icon name="map" size={16} /> 매물 지도</Link>
+            <Link to="/map?stay=1" className="hot-link"><Icon name="flame" size={16} /> 숙박 매물 HOT</Link>
           </div>
-          <Link to="/map" className="hero-visual" aria-label="지도 열기">
-            <Suspense fallback={null}>{data && <HomeMap listings={data.listings} />}</Suspense>
-            <div className="hv-cta">
-              <div>
-                <b>{data?.listings.length ? `새로 올라온 매물 ${data.listings.length}개` : "빌딩·토지 매물 지도"}</b>
-                <span>필지를 누르면 시세와 건물 정보가 나와요</span>
-              </div>
-              <span className="btn brand sm">지도 열기</span>
-            </div>
-          </Link>
+          </div>
+          <section className="top-hot">
+            <div className="rail-head"><h3><Icon name="flame" size={15} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
+            <HotRank limit={6} compact />
+            <Link className="btn block top-hot-cta" to="/lounge">커뮤니티 둘러보기</Link>
+          </section>
         </div>
       </section>
 
       <div className="home-body">
         <div className="home-sec promo-wrap"><PromoBanner /></div>
 
-        <section className="home-sec">
+        <section className="home-sec home-cm">
+          <div className="cm-main">
+            <Composer />
+            <ChatStrip />
+            <section className="hot-strip">
+              <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
+              <HotRank limit={5} compact />
+            </section>
+            <div className="sec-head feed-head">
+              <div><h2>지금 올라온 이야기</h2></div>
+              <Link to="/lounge">커뮤니티 전체 ›</Link>
+            </div>
+            {!readable && (
+              <Link className="feed-note" to="/lounge?ch=industry"><Icon name="shield" size={14} /> 업계 라운지 글은 업계 인증 후 함께 보여요</Link>
+            )}
+            <LiveFeed params={{}} limit={8} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
+          </div>
+          <aside className="hc-side">
+            <Link to="/map" className="hero-visual side-map" aria-label="매물 지도 열기">
+              <Suspense fallback={null}>{data && <HomeMap listings={data.listings} />}</Suspense>
+              <div className="hv-cta">
+                <div>
+                  <b>{data?.listings.length ? `새로 올라온 매물 ${data.listings.length}개` : "빌딩·토지 매물 지도"}</b>
+                  <span>필지를 누르면 건물 정보와 실거래가가 나와요</span>
+                </div>
+                <span className="btn brand sm">지도</span>
+              </div>
+            </Link>
+            <section className="side-group industry">
+              <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
+              <h3>{LOUNGE_GROUPS.industry.label}</h3>
+              <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어가요. 회사명 없이 업종·연차만 보이고, 공동중개 상대도 여기서 찾아요.</p>
+              {!loading && me?.lounge ? (
+                <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
+              ) : null}
+              <div className="row wrap">
+                {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
+                {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
+              </div>
+            </section>
+            <section className="side-group open">
+              <span className="cd-eyebrow"><Icon name="users" size={13} /> {LOUNGE_GROUPS.open.tagline}</span>
+              <h3>{LOUNGE_GROUPS.open.label}</h3>
+              <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고, 가장 도움 된 답을 채택해요. 누구나 읽고, 가입하면 써요.</p>
+              <div className="chips wrap">
+                {LOUNGES.filter((l) => l.group === "open" && l.featured).map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
+              </div>
+            </section>
+          </aside>
+        </section>
+
+        <section className="home-sec" style={{ marginTop: 56 }}>
           <div className="sec-head">
             <div>
               <h2>새 매물</h2>
-              <p>인증한 중개사 매물과 건물주 직거래 매물이에요</p>
+              <p>인증한 중개사와 건물주가 직접 올린 매물이에요</p>
             </div>
             <Link to="/map">지도에서 보기 ›</Link>
           </div>
@@ -163,12 +212,12 @@ export default function Home() {
             <Link to="/sell" className="sell-card broker">
               <span className="sc-k">중개사님</span>
               <b>매물 올리고 문의 받기</b>
-              <span>등록번호로 인증하면 바로 올려요. 매물별 조회·문의 리포트도 드려요.</span>
+              <span>중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 매물별 조회·문의 리포트도 볼 수 있어요.</span>
             </Link>
             <Link to="/sell" className="sell-card owner">
               <span className="sc-k">건물주님</span>
-              <b>내 건물 직거래로 내놓기</b>
-              <span>등기부로 소유를 확인하면 '소유자 직접' 매물로 올라가요. 건물주 등록은 계속 무료예요.</span>
+              <b>내 건물 직접 내놓기</b>
+              <span>등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 '소유자 직접' 매물로 공개돼요. 건물주 매물은 계속 무료예요.</span>
             </Link>
           </div>
         </section>
@@ -193,33 +242,6 @@ export default function Home() {
             ))}
           </div>
           <p className="tiny muted" style={{ marginTop: 10 }}>위 숫자는 예시예요. 지도에서 필지를 누르면 그 땅의 실제 공공데이터가 나와요.</p>
-        </section>
-
-        <section className="home-sec community-duo" style={{ marginTop: 56 }}>
-          <div className="cd-card industry">
-            <span className="cd-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
-            <h2>{LOUNGE_GROUPS.industry.label}</h2>
-            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어와요. 회사명 없이 업종·연차만 보여서 업종 속 이야기도 편하게 하고, 공동중개 상대도 여기서 찾아요. 연봉·이직·시장 같은 토픽은 누구나 함께 써요.</p>
-            <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).slice(0, 4)} empty="이번 주 인기글이 아직 없어요." />}</div>
-            <div className="row wrap">
-              {!me?.lounge && <Link className="btn brand" to="/verify?type=lounge">업계 인증하고 입장</Link>}
-              <Link className="btn ghost-light" to="/lounge">라운지 둘러보기</Link>
-              {jobsOpen && <Link className="btn ghost-light" to="/jobs">업계 채용</Link>}
-            </div>
-          </div>
-          <div className="cd-card open">
-            <span className="cd-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
-            <h2>{LOUNGE_GROUPS.open.label}</h2>
-            <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고 답을 채택해요. 이름 없이 역할만 보이고, 동네별로 모여요.</p>
-            <div className="chips wrap">
-              {LOUNGES.filter((l) => l.group !== "industry" && l.featured).map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
-            </div>
-            <div className="cd-list">{!loading && <PostRows items={(data?.open ?? []).slice(0, 4)} empty="첫 이야기를 시작해 주세요." />}</div>
-            <div className="row wrap">
-              <Link className="btn primary" to="/lounge/write?lounge=owners">글쓰기</Link>
-              <Link className="btn" to="/lounge/owners">모임 둘러보기</Link>
-            </div>
-          </div>
         </section>
 
         {jobsOpen && data?.jobs.length ? (

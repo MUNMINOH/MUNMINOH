@@ -122,7 +122,7 @@ export default function ListingDetail() {
           )}
           {data.mine && (
             <div className="card pad-sm row wrap between">
-              <span className="small">조회 <b>{l.views ?? 0}</b> · 전화 버튼 <b>{l.call_clicks ?? 0}</b></span>
+              <span className="small">조회 <b>{l.views ?? 0}</b> · 전화 버튼 클릭 <b>{l.call_clicks ?? 0}</b></span>
               <div className="row">
                 <Link className="btn sm" to={`/listings/${l.id}/edit`}>수정</Link>
                 {l.status === "active" && <button className="btn sm" onClick={() => setStatus("closed")}>거래 완료</button>}
@@ -157,7 +157,7 @@ export default function ListingDetail() {
           {owner ? (
             <section className="card stack contact">
               <div>
-                <div className="kicker">판매자</div>
+                <div className="kicker">올린 사람</div>
                 <div className="office" style={{ marginTop: 4 }}>소유자 직접</div>
               </div>
               <div className="row" style={{ gap: 6, alignItems: "flex-start" }}>
@@ -191,7 +191,7 @@ export default function ListingDetail() {
             </section>
           )}
           <div className="row" style={{ justifyContent: "flex-end" }}>
-            <ReportButton type="listing" id={l.id} label="허위매물 신고" />
+            <ReportButton type="listing" id={l.id} label="허위 매물 신고" />
           </div>
         </aside>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
+import { DEAL_TYPES, PROMO, PROPERTY_TYPES, ZONINGS, promoPhase } from "../../shared/constants";
 import { api, qs, type Listing, type Parcel } from "../api";
 import { useAuth } from "../auth";
 import { type BaseMap, type Handle, type LatLng, SEOUL, createBaseMap } from "../components/basemap";
@@ -46,7 +46,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
           floors_below: f.floors_below || (b?.floorsBelow != null ? String(b.floorsBelow) : ""),
           approval_date: f.approval_date || b?.approved || "",
         }));
-        setMsg(p.demo ? "위치를 정했어요. (키가 없어 필지 정보 자동 채우기는 예시 모드예요)" : "공적 자료로 빈칸을 채웠어요. 다르면 고쳐 주세요.");
+        setMsg(p.demo ? "위치를 정했어요. (키가 없어 예시 값으로 빈칸을 채웠어요)" : "공적 자료로 빈칸을 채웠어요. 실제와 다르면 고쳐 주세요.");
       } else setMsg("위치를 정했어요.");
     } catch {
       setMsg("위치를 정했어요.");
@@ -140,7 +140,7 @@ function FormBody() {
         const r = await api.post<{ id: number; review?: boolean; earlyBird?: boolean }>("/listings", payload);
         if (r.review) toast("올렸어요. 운영자가 확인한 뒤 공개돼요");
         if (r.earlyBird) {
-          toast("얼리버드 확정! 유료로 바뀐 뒤에도 3개월 무료예요");
+          toast(`얼리버드가 확정됐어요. 유료로 바뀐 뒤에도 ${PROMO.earlyBirdFreeMonths}개월 무료예요`);
           refresh();
         }
         nav(`/listings/${r.id}`);
@@ -160,7 +160,7 @@ function FormBody() {
           <h1>{id ? "매물 수정" : "매물 등록"}</h1>
           <p className="muted">{asOwner
             ? "건물주 직접 매물이에요. 등록은 무료이고, 운영자가 인증한 부동산과 같은지 확인한 뒤 공개돼요 (보통 하루 안)."
-            : "등록은 무료예요. 공인중개사법 표시·광고 명시사항(소재지·면적·가격·종류·거래형태·층수·사용승인일)을 채워 주세요."}</p>
+            : `${promoPhase() === "after" ? "" : "오픈 이벤트 기간이라 등록은 무료예요. "}공인중개사법에 따른 표시·광고 명시사항(소재지·면적·가격·종류·거래 형태·층수·사용승인일)을 채워 주세요.`}</p>
           {asOwner && me?.owner?.property && <p className="small" style={{ marginTop: 6 }}>인증한 부동산: <b>{me.owner.property}</b></p>}
         </div>
       </div>
@@ -184,7 +184,7 @@ function FormBody() {
           {f.deal_type === "monthly" && <label className="field"><span>월세 <span className="hint">만원</span></span><input className="input" required inputMode="numeric" value={String(f.monthly_rent)} onChange={set("monthly_rent")} /></label>}
           <label className="check full">
             <input type="checkbox" checked={!!f.is_stay} onChange={set("is_stay")} />
-            <span><b>호스텔·숙박 매물</b>로도 보여 주기 <span className="muted small">(호스텔·숙박 카테고리에 모여요. 운영 가능 여부는 부동판이 판단하지 않아요)</span></span>
+            <span><b>숙박 매물</b>로도 보여 주기 <span className="muted small">(호스텔·게스트하우스 등. 지도의 '숙박 HOT'과 첫 화면 숙박 매물 모음에 함께 보여요. 숙박업 영업이 가능한지는 부동판이 판단하지 않아요)</span></span>
           </label>
         </div>
       </section>

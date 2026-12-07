@@ -256,7 +256,7 @@ export default function MapPage() {
                 </div>
               </div>
               <div className="stack" style={{ gap: 8 }}>
-                <span className="lbl">면적 (연면적, 없으면 대지면적 · 평)</span>
+                <span className="lbl">면적 (평 · 연면적, 없으면 대지면적)</span>
                 <div className="range">
                   <input className="input" inputMode="decimal" placeholder="최소" value={filters.areaMin} onChange={(e) => setFilters({ ...filters, areaMin: e.target.value.replace(/[^\d.]/g, "") })} />
                   <span className="muted">~</span>
@@ -287,7 +287,7 @@ export default function MapPage() {
           )}
           {filters.stay && (
             <div className="notice" style={{ margin: "12px 16px" }}>
-              중개사가 호스텔·숙박 매물로 등록한 것만 보여요. 숙박업 영업이 가능한지는 부동판이 판단하지 않으니, 용도지역·건축물 용도·인허가를 꼭 따로 확인하세요.
+              올린 사람이 숙박 매물로 표시한 것만 보여요. 숙박업 영업이 가능한지는 부동판이 판단하지 않으니, 용도지역·건축물 용도·인허가를 꼭 따로 확인하세요.
             </div>
           )}
           {items.length === 0 && !loading && (
@@ -320,7 +320,7 @@ export default function MapPage() {
       </aside>
 
       <div className="map-wrap">
-        <div ref={mapEl} className="map" role="application" aria-label="데이터 지도" />
+        <div ref={mapEl} className="map" role="application" aria-label="매물 지도" />
         <form className="map-search" onSubmit={search}>
           <div className="bar">
             <Icon name="search" size={19} />
@@ -377,7 +377,7 @@ export default function MapPage() {
               {parcel.gated && (
                 <JoinPrompt
                   title={`비회원은 하루 ${GUEST_PARCELS_PER_DAY}곳까지 볼 수 있어요`}
-                  desc="가입하면 필지 정보·건축물대장·주변 실거래가를 제한 없이 볼 수 있어요. 관심 매물도 저장할 수 있어요."
+                  desc="가입하면 필지 정보·건축물대장·주변 실거래가를 제한 없이 볼 수 있어요. 관심 매물도 모아 볼 수 있어요."
                   next="/map"
                 />
               )}
@@ -414,7 +414,7 @@ export default function MapPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="small muted">건축물대장에 등록된 건물이 없어요{parcel.data.errors?.length ? " (또는 조회 실패)" : ""}.</div>
+                    <div className="small muted">{parcel.data.errors?.length ? "건축물대장을 불러오지 못했거나 등록된 건물이 없어요." : "건축물대장에 등록된 건물이 없어요."}</div>
                   )}
                   <div className="tiny muted">출처: 국토교통부 브이월드(토지특성), 건축HUB(건축물대장). 공적 장부와 다를 수 있으니 거래 전 원본을 확인하세요.</div>
                   {parcel.data.dong && <><div className="divider" style={{ margin: "4px 0" }} /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} limit={me ? undefined : 3} /></>}

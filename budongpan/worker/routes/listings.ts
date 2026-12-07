@@ -190,7 +190,7 @@ function readListing(b: Record<string, unknown>) {
   const lat = int(b.lat, { min: 33, max: 39, required: true, name: "위치" })!;
   const lng = int(b.lng, { min: 124, max: 132, required: true, name: "위치" })!;
   const approval = str(b.approval_date, 10);
-  if (approval && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(approval)) fail(400, "bad_date", "사용승인일은 2015-03-01 처럼 써 주세요");
+  if (approval && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(approval)) fail(400, "bad_date", "사용승인일은 2015-03-01처럼 써 주세요");
   const zoning = str(b.zoning, 30);
   if (zoning && !(ZONINGS as readonly string[]).includes(zoning)) fail(400, "bad_zoning", "용도지역을 목록에서 골라 주세요");
   return {
@@ -222,11 +222,11 @@ function readListing(b: Record<string, unknown>) {
 r.post("/", async (c) => {
   const u = requireSeller(c);
   assertCanWrite(u);
-  if (u.role === "admin") fail(403, "operator_no_listings", "운영자 계정으로는 매물을 올릴 수 없어요. 중개사 계정은 따로 만들어 주세요");
+  if (u.role === "admin") fail(403, "operator_no_listings", "운영자 계정으로는 매물을 올릴 수 없어요");
   await rateLimit(c, "listing_create", String(u.id), 50, 60 * 24);
   const b = await body(c);
   const seller = u.broker_verified_at ? "broker" : "owner";
-  if (b.confirmTruth !== true) fail(400, "confirm_required", seller === "broker" ? "실제 의뢰받은 매물인지 확인해 주세요" : "본인 소유 부동산인지 확인해 주세요");
+  if (b.confirmTruth !== true) fail(400, "confirm_required", seller === "broker" ? "실제로 중개 의뢰를 받은 매물인지 확인해 주세요" : "본인 소유 부동산인지 확인해 주세요");
   if (seller === "owner") {
     const open = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM listings WHERE broker_id = ? AND status IN ('active', 'review')")
       .bind(u.id)
@@ -285,7 +285,7 @@ r.post("/:id/status", async (c) => {
   const cur = await ownListing(c, id);
   const b = await body(c);
   const status = oneOf(b.status, ["active", "closed"] as const, "상태");
-  if (cur.status === "hidden") fail(403, "hidden_by_report", "신고 확인 결과 비공개된 매물이에요. 운영자에게 문의해 주세요");
+  if (cur.status === "hidden") fail(403, "hidden_by_report", "신고를 확인한 결과 비공개된 매물이에요. 운영자에게 문의해 주세요");
   if (cur.status === "review" || cur.status === "rejected") fail(403, "under_review", "운영자 검수가 끝나야 공개할 수 있어요");
   await c.env.DB.prepare("UPDATE listings SET status = ?, updated_at = datetime('now') WHERE id = ?").bind(status, id).run();
   return c.json({ ok: true });
@@ -297,10 +297,10 @@ r.post("/:id/inquiries", async (c) => {
   const ipKey = await sha256(clientIp(c));
   await rateLimit(c, "inquiry", ipKey, 10, 60);
   const b = await body(c);
-  if (b.agreePrivacy !== true) fail(400, "agree_required", "연락처를 매물을 올린 분에게 전달하는 데 동의해 주세요");
+  if (b.agreePrivacy !== true) fail(400, "agree_required", "매물을 올린 분에게 연락처를 전달하는 데 동의해 주세요");
   const name = str(b.name, 30, { required: true, name: "이름" });
   const phone = str(b.phone, 20, { required: true, name: "연락처" });
-  if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678 처럼 써 주세요");
+  if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678처럼 써 주세요");
   const message = str(b.message, 1000, { required: true, name: "문의 내용" });
   const l = await c.env.DB.prepare("SELECT id FROM listings WHERE id = ? AND status = 'active'").bind(id).first();
   if (!l) fail(404, "not_found", "문의할 수 없는 매물이에요");

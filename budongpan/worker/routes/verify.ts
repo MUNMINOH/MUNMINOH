@@ -61,7 +61,10 @@ r.post("/lounge/email", async (c) => {
   if (FREE_EMAIL_DOMAINS.includes(domain)) {
     fail(400, "free_email", "개인 메일(네이버·지메일 등)은 쓸 수 없어요. 회사 메일이 없으면 명함이나 재직증명으로 인증해 주세요");
   }
-  await c.env.DB.prepare("UPDATE verifications SET status = 'expired' WHERE user_id = ? AND kind = 'lounge' AND method = 'email' AND status = 'pending'")
+  // 새로 요청하면 이전 요청은 끝내고, 회사 메일 흔적(해시)도 바로 지워요
+  await c.env.DB.prepare(
+    "UPDATE verifications SET status = 'expired', email_code_hash = NULL, payload = json_remove(payload, '$.mailHash') WHERE user_id = ? AND kind = 'lounge' AND method = 'email' AND status = 'pending'",
+  )
     .bind(u.id)
     .run();
   const code = randomCode();
@@ -75,7 +78,7 @@ r.post("/lounge/email", async (c) => {
     c.env,
     email,
     `[${c.env.APP_NAME}] 업계 인증번호`,
-    `인증번호: ${code}\n10분 안에 입력해 주세요.\n이 메일 주소는 인증이 끝나면 바로 지우고, 글에는 업종과 연차만 보여요.`,
+    `인증번호: ${code}\n10분 안에 입력해 주세요.\n회사 이메일 주소는 저장하지 않고, 커뮤니티 글에는 업종과 연차만 보여요.\n직접 요청하지 않았다면 이 메일은 무시해 주세요.`,
   );
   if (!sent && !isDev(c.env)) fail(503, "mail_unavailable", "지금은 메일을 보낼 수 없어요. 명함이나 재직증명으로 인증해 주세요");
   // 회사 이메일은 확인용으로만 잠시 씁니다. 저장하는 건 인증번호의 해시뿐이에요.
@@ -125,7 +128,7 @@ r.post("/doc", async (c) => {
   await rateLimit(c, "verify_doc", String(u.id), 10, 60 * 24);
   const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
   const kind = oneOf(form.get("kind"), ["lounge", "broker", "recruiter", "owner"] as const, "인증 종류");
-  if (kind === "recruiter" && c.env.JOBS_OPEN !== "1") fail(400, "jobs_closed", "채용 게시판은 준비 중이라 구인 회사 인증을 받지 않아요");
+  if (kind === "recruiter" && c.env.JOBS_OPEN !== "1") fail(400, "jobs_closed", "채용 게시판이 아직 열리지 않아 구인 회사 인증은 받지 않아요");
   if (await hasPending(c, u.id, kind)) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) fail(400, "file_required", "서류 사진이나 PDF를 올려 주세요");
@@ -155,7 +158,7 @@ r.post("/doc", async (c) => {
     };
   } else if (kind === "owner") {
     const phone = str(form.get("phone"), 20, { required: true, name: "연락처" });
-    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678 처럼 써 주세요");
+    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678처럼 적어 주세요");
     payload = {
       name: str(form.get("name"), 30, { required: true, name: "소유자 이름" }),
       phone,

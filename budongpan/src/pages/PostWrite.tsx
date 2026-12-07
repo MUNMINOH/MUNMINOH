@@ -20,7 +20,7 @@ function Body() {
   const [tag, setTag] = useState(sp.get("tag") || "");
   const tags = team ? [NOTICE_TAG, ...boardTags(lounge)] : boardTags(lounge);
   const g = loungeGroup(lounge);
-  const open = g !== "industry"; // 토픽·모임은 고른 역할로 써요
+  const open = g !== "industry"; // 토픽·건물주·임차인 모임은 고른 역할로 써요
   const boards = LOUNGES.filter((l) => l.group !== "industry" || industryOk);
   const [title, setTitle] = useState(sp.get("title") || "");
   const [text, setText] = useState(sp.get("body") || "");
@@ -67,13 +67,13 @@ function Body() {
       <div className="page-head">
         <div>
           <h1>{id ? "글 수정" : "글쓰기"}</h1>
-          {team && <p className="muted">운영자 글은 <b>{TEAM_LABEL}</b>(으)로 보여요. 회원인 척 쓰지 않아요.</p>}
+          {team && <p className="muted">운영자 글은 <b>{TEAM_LABEL}</b>으로 보여요. 회원인 척하는 글은 쓰지 않아요.</p>}
           {!team && !open && (
             <p className="muted">
-              이 글은 <b>{labelOf(INDUSTRIES, me?.lounge?.industry)} · {labelOf(YEARS_BANDS, me?.lounge?.years)}</b>(으)로만 보여요. 회사명·이름은 보이지 않아요.
+              이 글은 <b>{labelOf(INDUSTRIES, me?.lounge?.industry)} · {labelOf(YEARS_BANDS, me?.lounge?.years)}</b>으로만 보여요. 회사명·이름은 보이지 않아요.
             </p>
           )}
-          {!team && open && <p className="muted">{g === "topic" ? "토픽" : "건물주·임차인 모임"} 글은 이름 없이 고른 역할만 보여요.</p>}
+          {!team && open && <p className="muted">{g === "topic" ? "토픽" : "건물주·임차인 모임"} 글에는 이름 없이 고른 역할만 보여요.</p>}
         </div>
       </div>
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -112,7 +112,7 @@ function Body() {
           </div>
         )}
         <div className="notice small">
-          {g === "open" ? "임차인·임대인·이웃 등 특정인을 알아볼 수 있게 쓰거나 건물 주소를 적어 비방하면" : "특정 회사나 사람을 알아볼 수 있게 쓰면"} 명예훼손 신고 대상이 될 수 있고, 신고가 들어오면 글이 바로 임시 비공개돼요. {g === "open" ? "사람 이름·연락처·정확한 호수는 빼고 써 주세요." : "업계가 좁으니 회사·사람 이름, 알아볼 수 있는 사건은 빼고 써 주세요."}
+          {g === "open" ? "임차인·임대인·이웃 등 특정인을 알아볼 수 있게 쓰거나 건물 주소를 적어 비방하면" : "특정 회사나 사람을 알아볼 수 있게 쓰면"} 명예훼손 신고 대상이 될 수 있고, 권리침해 신고가 들어오면 글이 바로 임시 비공개돼요. {g === "open" ? "사람 이름·연락처·정확한 호수는 빼고 써 주세요." : "업계가 좁으니 회사·사람 이름, 알아볼 수 있는 사건은 빼고 써 주세요."}
         </div>
         <ErrorBox error={err} />
         <button className="btn primary lg" disabled={busy || !title.trim() || !text.trim()}>{id ? "저장" : "올리기"}</button>
@@ -125,7 +125,7 @@ function Body() {
 export default function PostWrite() {
   const [sp] = useSearchParams();
   const { id } = useParams();
-  // 토픽·모임 게시판 글은 가입만 하면 쓸 수 있어요 (수정은 내 글이라 로그인만 확인)
+  // 토픽·건물주·임차인 모임 글은 가입만 하면 쓸 수 있어요 (수정은 내 글이라 로그인만 확인)
   const { me } = useAuth();
   const need = id || me?.isAdmin || !isIndustryBoard(sp.get("lounge") || "owners") ? "login" : "lounge";
   return (

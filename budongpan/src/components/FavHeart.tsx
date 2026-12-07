@@ -82,7 +82,7 @@ export function FavHeart({ id, variant = "icon", className = "" }: { id: number;
       toast(r.favorited ? "관심 매물에 담았어요 (내 정보 → 관심 매물)" : "관심 매물에서 뺐어요");
     } catch (err) {
       setFav(id, on);
-      toast(err instanceof Error ? err.message : "문제가 생겼어요");
+      toast(err instanceof Error ? err.message : "잠시 뒤 다시 해 주세요");
     } finally {
       setBusy(false);
     }

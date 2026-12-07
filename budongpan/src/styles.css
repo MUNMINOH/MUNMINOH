@@ -87,7 +87,7 @@ p { margin: 0; }
   .nav, .header-right .hide-sm { display: none; }
   .header-inner { padding: 0 16px; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
     height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
     background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.06);
@@ -1181,4 +1181,57 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
   .sec-act { margin-left: 0; }
   .sec-head .muted { display: none; }
   .sec-head { justify-content: space-between; align-items: center; }
+}
+
+/* ── 첫 화면: 커뮤니티가 먼저, 지도는 옆(휴대폰은 아래) ── */
+.home-top { background: #fff; }
+.home-top-inner { max-width: 1160px; margin: 0 auto; padding: 44px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: center; }
+.top-hot { background: var(--bg); border-radius: 22px; padding: 18px 18px 14px; }
+.top-hot .hot-rank { min-height: 120px; }
+.top-hot-cta { margin-top: 10px; width: 100%; background: #fff; }
+.home-top h1 { font-size: 40px; line-height: 1.22; letter-spacing: -0.025em; font-weight: 800; margin-top: 16px; }
+.home-top h1 em { font-style: normal; color: var(--brand); }
+.home-top .lede { font-size: 16.5px; color: var(--ink-2); margin-top: 14px; max-width: 620px; line-height: 1.65; }
+.home-top .hero-search { max-width: 620px; margin-top: 24px; }
+.hero-links .ch-live { margin-right: 2px; }
+.home-cm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 20px; }
+.home-cm .feed-head { margin: 10px 2px 0; }
+.home-cm .feed-head h2 { font-size: 20px; }
+.hc-side { position: sticky; top: calc(var(--header-h) + 16px); display: grid; gap: 12px; }
+.hero-visual.side-map { aspect-ratio: 1.15; border-radius: 22px; box-shadow: var(--shadow); }
+.hero-visual.side-map .hv-cta { left: 10px; right: 10px; bottom: 10px; padding: 10px 10px 10px 14px; border-radius: 14px; }
+.hero-visual.side-map .hv-cta b { font-size: 14px; }
+.hero-visual.side-map .hv-cta div > span { font-size: 12px; }
+.side-group { border-radius: 20px; padding: 18px 20px; display: grid; gap: 10px; }
+.side-group h3 { font-size: 18px; letter-spacing: -0.02em; }
+.side-group p { font-size: 13.5px; line-height: 1.6; }
+.side-group .cd-eyebrow { justify-self: start; }
+.side-group.industry { background: #11141a; color: #fff; }
+.side-group.industry p { color: #aab2bd; }
+.side-group.industry .cd-eyebrow { background: rgba(255, 255, 255, 0.1); color: #e6eaf0; }
+.side-group.industry .row-link { border-color: rgba(255, 255, 255, 0.08); }
+.side-group.industry .rl-t { color: #fff; }
+.side-group.industry .rl-m, .side-group.industry .author, .side-group.industry .empty { color: #8c96a3; }
+.side-group.open { background: #fff; }
+.side-group.open p { color: var(--muted); }
+.side-group.open .cd-eyebrow { background: #e8f7ef; color: #0a7d4b; }
+@media (max-width: 980px) {
+  .home-cm { grid-template-columns: minmax(0, 1fr); }
+  .hc-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-side .side-map { grid-column: 1 / -1; aspect-ratio: 2; }
+  .home-top-inner { grid-template-columns: minmax(0, 1fr); }
+  .top-hot { display: none; }
+}
+@media (max-width: 760px) {
+  .home-top-inner { padding: 26px 16px 22px; }
+  .home-top h1 { font-size: 28px; margin-top: 12px; }
+  .home-top .lede { font-size: 15px; margin-top: 10px; }
+  .home-top .hero-search { margin-top: 18px; }
+  .home-cm { margin-top: 12px; gap: 12px; }
+  .hc-side { grid-template-columns: minmax(0, 1fr); }
+  .hc-side .side-map { aspect-ratio: 1.4; }
+  .home-cm .cm-main { padding: 0; }
+  .home-cm .cm-main > .feed, .home-cm .cm-main > .feed-empty { margin: 0 -16px; }
+  .home-cm .chat-strip { margin: 0 -16px; }
+  .home-top .hero-links a.hide-sm { display: none; }
 }

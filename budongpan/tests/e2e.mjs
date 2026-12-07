@@ -92,13 +92,18 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면: 매물 지도가 먼저, 숙박 매물관과 커뮤니티 두 갈래가 이어진다", async () => {
+await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 주소 검색과 지도·숙박 매물관이 이어진다", async () => {
   await guest.goto(BASE);
-  await guest.getByText("지도 한 장에").waitFor();
+  await guest.getByText("익명으로 솔직하게").waitFor();
+  await guest.getByText("지금 뜨는 이야기").waitFor();
+  await guest.getByText("지금 올라온 이야기").waitFor();
+  await guest.locator(".home-cm .feed-card").first().waitFor();
+  await guest.locator(".home-cm .cs-room").first().waitFor();
+  await guest.getByRole("search").getByRole("textbox").waitFor();
+  await guest.getByText("인증한 업계 사람만").first().waitFor();
+  await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
   await guest.getByText("지금 뜨는 숙박 매물").waitFor();
   await guest.locator(".stay-card").first().waitFor();
-  await guest.getByText("부동산 업계의 블라인드").first().waitFor();
-  await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
   await guest.getByText("새 매물").waitFor();
   await guest.locator('a[href^="/listings/"]').first().waitFor();
   await shot(guest, "01-home");
@@ -108,7 +113,7 @@ await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔
   await guest.locator(".price-pin").first().waitFor();
   await guest.evaluate(() => sessionStorage.setItem("bp_map_view", JSON.stringify({ c: [37.555, 126.97], z: 13 })));
   await guest.goto(`${BASE}/map?stay=1`);
-  await guest.getByText("중개사가 호스텔·숙박 매물로 등록한 것만").waitFor();
+  await guest.getByText("올린 사람이 숙박 매물로 표시한 것만").waitFor();
   await guest.waitForTimeout(800);
   const n = await guest.locator(".listing-card").count();
   if (n < 3) throw new Error(`숙박 매물이 ${n}개뿐`);
@@ -792,6 +797,9 @@ await step("모임: 회원이 모임을 만들고, 다른 회원이 참여해 �
 await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.goto(BASE);
   await mobile.locator(".tabbar").waitFor();
+  await mobile.locator(".tabbar a.active", { hasText: "커뮤니티" }).waitFor();
+  await mobile.locator(".tabbar a", { hasText: "채팅" }).waitFor();
+  await mobile.locator(".home-cm .feed-card").first().waitFor();
   await shot(mobile, "10-mobile-home");
   await mobile.goto(`${BASE}/map`);
   await mobile.locator(".price-pin").first().waitFor();

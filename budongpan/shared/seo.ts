@@ -2,9 +2,9 @@
 import { PROMO } from "./constants";
 
 export const SITE_NAME = "부동판";
-export const DEFAULT_TITLE = "부동판 · 빌딩·토지 매물 지도와 부동산 업계 커뮤니티";
+export const DEFAULT_TITLE = "부동판 · 부동산 이야기, 익명으로 솔직하게";
 export const DEFAULT_DESC =
-  "인증한 중개사 매물과 건물주 직거래 매물을 지도에서. 필지를 누르면 용도지역·공시지가·건축물대장·실거래가가 나와요. 숙박 매물관, 부동산 업계 익명 라운지, 건물주·임차인 모임까지.";
+  "건물주·중개사·업계 사람들이 연봉부터 공실까지 익명으로 터놓고 이야기하는 부동산 커뮤니티예요. 업계 이야기는 인증한 사람끼리 라운지에서 나눠요. 빌딩·토지·상가 매물과 필지 정보는 지도에서 바로 찾아요.";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -24,17 +24,17 @@ export function staticMeta(path: string): Meta | null {
     case "/sell":
       return {
         title: "내 건물 내놓기 · 매물 등록 | 부동판",
-        desc: "건물주는 등기부등본으로, 중개사는 등록번호로 인증하면 토지·건물 매물을 지도에 바로 올릴 수 있어요. 건물주 매물은 무료, 수수료 없음.",
+        desc: "중개사는 중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 건물주는 등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 공개돼요. 건물주 매물은 계속 무료예요.",
       };
     case "/event":
       return {
         title: `오픈 이벤트 · ${md(PROMO.end)}까지 중개사 매물 등록 무료 | 부동판`,
-        desc: `${PROMO.start.replace(/-/g, ".")} ~ ${PROMO.end.replace(/-/g, ".")} 동안 매물을 올린 중개사님은 유료 전환 뒤에도 ${PROMO.earlyBirdFreeMonths}개월 무료. 건물주 매물은 계속 무료예요.`,
+        desc: `${PROMO.start.replace(/-/g, ".")} ~ ${PROMO.end.replace(/-/g, ".")} 동안 매물을 올린 중개사님은 유료로 바뀐 뒤에도 ${PROMO.earlyBirdFreeMonths}개월 무료예요. 건물주 매물은 계속 무료예요.`,
       };
     case "/lounge":
       return {
-        title: "커뮤니티 · 부동산 업계 블라인드 라운지와 건물주·임차인 모임 | 부동판",
-        desc: "업계 인증한 사람만 쓰는 익명 라운지(업종·연차만 표시)와, 건물주·임대인·임차인 누구나 역할만 보이게 이야기하는 동네별 모임이에요.",
+        title: "커뮤니티 · 토픽, 건물주·임차인 모임, 업계 라운지 | 부동판",
+        desc: "누구나 읽는 토픽(자유·시장·연봉·이직)과 건물주·임차인 모임, 업계 인증한 사람만 들어가는 업계 라운지(업종·연차만 표시), 실시간 채팅방이 있어요. 가입하면 이름 없이 글을 써요.",
       };
     case "/login":
       return { title: "로그인 | 부동판", desc: DEFAULT_DESC };

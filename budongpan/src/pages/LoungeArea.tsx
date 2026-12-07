@@ -1,4 +1,4 @@
-// 동네별 이야기: 동네 이름을 단 글을 게시판 상관없이 모아 봐요 (호갱노노의 단지별 이야기처럼 장소에 붙는 커뮤니티)
+// 동네별 이야기: 동네 이름을 단 글을 모든 게시판에서 모아 봐요 (호갱노노의 단지별 이야기처럼 장소에 붙는 커뮤니티)
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, qs, type PostSummary } from "../api";
@@ -23,7 +23,7 @@ export default function LoungeArea() {
       <div className="page-head">
         <div>
           <h1><span className="area-title"><Icon name="pin" size={22} /> {area}</span> 이야기</h1>
-          <p className="muted">'{area}' 동네를 단 글을 게시판 상관없이 모았어요. 상권·공실·임대료, 이 동네 이야기는 여기로.</p>
+          <p className="muted">'{area}' 동네를 단 글을 모든 게시판에서 모았어요. 상권·공실·임대료처럼 이 동네 이야기를 나눠요.</p>
         </div>
         <div className="row wrap">
           <Link className="btn" to={`/map?q=${enc}`}>지도에서 보기</Link>

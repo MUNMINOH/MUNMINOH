@@ -20,7 +20,7 @@ export function LoungeIntro({ group = "industry" }: { group?: LoungeGroup }) {
     if (me) return null;
     return (
       <div className="lounge-intro open">
-        <span>토픽은 가입하면 누구나 써요. 업계 인증했다면 <b>업종 · 연차</b>, 아니면 고른 <b>역할</b>만 보여요.</span>
+        <span>토픽은 누구나 읽고, 가입하면 쓸 수 있어요. 업계 인증한 분은 <b>업종·연차</b>, 아니면 고른 <b>역할</b>만 보여요.</span>
         <Link className="btn sm primary" to="/signup?next=/lounge?ch=topic">가입하기</Link>
       </div>
     );
@@ -29,7 +29,7 @@ export function LoungeIntro({ group = "industry" }: { group?: LoungeGroup }) {
     if (me) return null;
     return (
       <div className="lounge-intro open">
-        <span>가입하면 누구나 써요. 이름 없이 <b>건물주·임차인 같은 역할</b>만 보여요.</span>
+        <span>누구나 읽고, 가입하면 쓸 수 있어요. 이름 없이 <b>건물주·임차인 같은 역할</b>만 보여요.</span>
         <Link className="btn sm primary" to="/signup?next=/lounge">가입하기</Link>
       </div>
     );
@@ -37,7 +37,7 @@ export function LoungeIntro({ group = "industry" }: { group?: LoungeGroup }) {
   if (me?.lounge) return null;
   return (
     <div className="lounge-intro">
-      <span>업계 인증을 한 사람만 들어와요. 글에는 회사명 없이 <b>업종 · 연차</b>만 보여요.</span>
+      <span>업계 인증한 사람만 들어와 읽고 써요. 글에는 회사명·이름 없이 <b>업종·연차</b>만 보여요.</span>
       <Link className="btn sm primary" to="/verify?type=lounge"><Icon name="shield" size={15} /> 업계 인증</Link>
     </div>
   );
@@ -50,7 +50,7 @@ export function IndustryLocked() {
     <div className="locked-card">
       <span className="lk-ico"><Icon name="shield" size={22} /></span>
       <h3>업계 사람만 보는 라운지예요</h3>
-      <p>회사 이메일이나 명함으로 업계 인증을 하면 업종 라운지와 공동중개·실무 Q&A에 들어올 수 있어요. 인증 정보는 확인 즉시 지우고, 글에는 업종·연차만 보여요.</p>
+      <p>회사 이메일이나 명함·재직증명서로 업계 인증을 하면 업종 라운지와 중개 실무(공동중개·실무 Q&A·사무소 운영)에 들어와 읽고 쓸 수 있어요. 제출한 서류는 확인 후 바로 지우고, 글에는 업종·연차만 보여요.</p>
       <Link className="btn primary" to={me ? "/verify?type=lounge" : "/signup?next=%2Fverify%3Ftype%3Dlounge"}>업계 인증하고 보기</Link>
     </div>
   );
@@ -83,7 +83,7 @@ const EMPTY: Record<string, string> = {
   hot: "이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요.",
   ask: "지금은 답을 기다리는 질문이 없어요.",
   local: "동네를 붙인 글이 아직 없어요. 글을 쓸 때 동네를 적으면 여기 모여요.",
-  topic: "토픽에 아직 글이 없어요. 누구나 첫 이야기를 남길 수 있어요.",
+  topic: "토픽에 아직 글이 없어요. 가입하면 누구나 첫 글을 쓸 수 있어요.",
   industry: "업계 라운지에 아직 글이 없어요.",
   open: "건물주·임차인 모임에 아직 글이 없어요.",
 };
@@ -97,8 +97,8 @@ export default function Lounge() {
   return (
     <main className="page community">
       <div className="cm-head">
-        <h1>커뮤니티 <span className="live-dot" title="새 글이 올라오면 바로 알려 드려요">실시간</span></h1>
-        <p className="muted">누구나 쓰는 토픽, 업계 사람만 들어가는 라운지, 건물주·임차인 모임. 이름 없이 업종·연차나 역할만 보여요.</p>
+        <h1>커뮤니티 <span className="live-dot" title="새 글이 올라오면 위에 알려 드려요">실시간</span></h1>
+        <p className="muted">누구나 읽는 토픽과 건물주·임차인 모임, 업계 인증한 사람만 들어가는 업계 라운지. 글에는 이름 없이 업종·연차나 역할만 보여요.</p>
       </div>
       <ChannelBar active={ch} />
       <div className="cm-layout">

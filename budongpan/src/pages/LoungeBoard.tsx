@@ -73,7 +73,7 @@ export default function LoungeBoard() {
                     {query && <button type="button" aria-label="검색 지우기" onClick={() => { setQ(""); setParam("q", ""); }}>×</button>}
                   </form>
                 </div>
-                {area && <Link className="small link" to={areaUrl(area)}><Icon name="pin" size={13} /> {area} 이야기를 게시판 상관없이 모아 보기</Link>}
+                {area && <Link className="small link" to={areaUrl(area)}><Icon name="pin" size={13} /> 모든 게시판의 {area} 이야기 모아 보기</Link>}
               </div>
               <LiveFeed
                 params={{ lounge: lounge.id, sort: sort || undefined, area: area || undefined, tag: tag || undefined, q: query || undefined }}
