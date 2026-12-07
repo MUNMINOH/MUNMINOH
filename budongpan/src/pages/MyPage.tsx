@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
+import { GoogleMark } from "../components/GoogleButton";
+import { KakaoMark } from "../components/KakaoButton";
 import { BrokerReport } from "../components/Report";
-import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
+import { Empty, ErrorBox, Gate, Icon, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 
 type MyListing = ListingSummary & { views: number; call_clicks: number; inquiry_count: number; unread_count: number };
@@ -12,8 +14,7 @@ type Inquiry = { id: number; listing_id: number; listing_title: string; name: st
 type MyPost = { id: number; lounge: string; title: string; status: string; comment_count: number; like_count: number; views: number; created_at: string };
 
 // 관심 매물 (매물 화면의 하트)
-function Favorites() {
-  const { data, loading } = useAsync(() => api.get<{ items: ListingSummary[] }>("/listings/favorites"), []);
+function Favorites({ data, loading }: { data: { items: ListingSummary[] } | null; loading: boolean }) {
   if (loading) return <Loading />;
   if (!data?.items.length) return <Empty>담은 매물이 없어요. 매물 화면에서 ♡를 누르면 여기 모여요. <Link className="link" to="/map">지도에서 찾기</Link></Empty>;
   return (
@@ -29,31 +30,76 @@ function Favorites() {
   );
 }
 
-// 카카오·구글 연결·해제 (끊어도 로그인할 방법이 남을 때만 끊기 버튼)
+// 로그인 방법: 카카오·구글 연결·해제 (끊어도 로그인할 방법이 남을 때만 끊기)
 const SOCIAL = [{ id: "kakao", name: "카카오" }, { id: "google", name: "구글" }] as const;
-function SocialLink({ id, name }: (typeof SOCIAL)[number]) {
+function LoginMethods() {
   const { me, config, refresh } = useAuth();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  if (!me || !(id === "kakao" ? config?.kakaoLogin : config?.googleLogin)) return null;
-  if (!me[id]) return <a className="badge" href={`/api/auth/${id}/start?link=1&next=%2Fme`}>{name} 연결 →</a>;
-  const canUnlink = me.hasPassword || SOCIAL.some((s) => s.id !== id && me[s.id]);
+  const [busy, setBusy] = useState("");
+  if (!me) return null;
+  const on = (id: "kakao" | "google") => (id === "kakao" ? config?.kakaoLogin : config?.googleLogin);
+  const ways = (me.hasPassword ? 1 : 0) + SOCIAL.filter((s) => me[s.id]).length;
   return (
-    <span className={`badge ${id}-badge`}>
-      {name} 연결됨
-      {canUnlink && (
-        <button className="link tiny" disabled={busy} style={{ marginLeft: 6 }} onClick={async () => {
-          if (!confirm(`${name} 연결을 끊을까요? 다른 로그인 방법으로는 계속 로그인할 수 있어요.`)) return;
-          setBusy(true);
-          try { await api.post(`/auth/${id}/unlink`); await refresh(); toast(`${name} 연결을 끊었어요`); } finally { setBusy(false); }
-        }}>끊기</button>
-      )}
-    </span>
+    <section className="card me-sec">
+      <h2>로그인 방법</h2>
+      <div className="me-rows">
+        {SOCIAL.filter((s) => on(s.id) || me[s.id]).map((s) => (
+          <div key={s.id} className="me-row">
+            <span className={`me-ic ${s.id}`}>{s.id === "kakao" ? <KakaoMark size={17} /> : <GoogleMark size={17} />}</span>
+            <div className="me-txt"><b>{s.name}</b><span>{me[s.id] ? "연결됨 · 이 계정으로 바로 로그인해요" : `연결하면 ${s.name}로도 로그인해요`}</span></div>
+            {me[s.id] ? (
+              ways > 1 ? (
+                <button className="btn sm ghost" disabled={!!busy} onClick={async () => {
+                  if (!confirm(`${s.name} 연결을 끊을까요? 다른 로그인 방법으로는 계속 로그인할 수 있어요.`)) return;
+                  setBusy(s.id);
+                  try { await api.post(`/auth/${s.id}/unlink`); await refresh(); toast(`${s.name} 연결을 끊었어요`); } finally { setBusy(""); }
+                }}>끊기</button>
+              ) : <span className="me-ok"><Icon name="check" size={15} /> 연결됨</span>
+            ) : (
+              <a className="btn sm" href={`/api/auth/${s.id}/start?link=1&next=%2Fme`}>연결</a>
+            )}
+          </div>
+        ))}
+        <div className="me-row">
+          <span className="me-ic mail"><Icon name="user" size={17} /></span>
+          <div className="me-txt"><b>이메일·비밀번호</b><span>{me.hasPassword ? me.email : "카카오·구글로 가입해 비밀번호가 없어요"}</span></div>
+          {me.hasPassword && <span className="me-ok"><Icon name="check" size={15} /> 사용 중</span>}
+        </div>
+      </div>
+    </section>
   );
 }
 
-function Posts() {
-  const { data, loading } = useAsync(() => api.get<{ items: MyPost[] }>("/lounge/mine"), []);
+// 인증: 하는 일에 따라 필요한 인증만 (중개사면 건물주 인증은 숨김)
+function Verifications() {
+  const { me, config } = useAuth();
+  if (!me) return null;
+  const rows: { key: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; desc: string; done: string | null; to: string; show: boolean }[] = [
+    { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에 글을 쓰고, 업종·연차로만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
+    { key: "broker", icon: "building", title: "중개사 인증", desc: "매물을 올리고 문의·성과 리포트를 받아요", done: me.broker ? me.broker.office : null, to: "/verify?type=broker", show: true },
+    { key: "owner", icon: "home", title: "건물주 인증", desc: "등기부로 확인하고 내 건물을 직접 내놓아요", done: me.owner ? me.owner.property : null, to: "/verify?type=owner", show: !me.broker },
+    { key: "recruiter", icon: "work", title: "구인 회사 인증", desc: "업계 채용 공고를 올려요", done: me.recruiter ? me.recruiter.company : null, to: "/verify?type=recruiter", show: !!me.recruiter || !!config?.jobsOpen },
+  ];
+  return (
+    <section className="card me-sec">
+      <h2>인증</h2>
+      <div className="me-rows">
+        {rows.filter((r) => r.show).map((r) => {
+          const inner = (
+            <>
+              <span className={`me-ic ${r.done ? "done" : ""}`}><Icon name={r.icon} size={17} /></span>
+              <div className="me-txt"><b>{r.title}</b><span>{r.done ?? r.desc}</span></div>
+              {r.done ? <span className="me-ok"><Icon name="check" size={15} /> 인증됨</span> : <span className="me-go">인증하기 <Icon name="chevron" size={15} /></span>}
+            </>
+          );
+          return r.done ? <div key={r.key} className="me-row">{inner}</div> : <Link key={r.key} to={r.to} className="me-row link-row">{inner}</Link>;
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Posts({ data, loading }: { data: { items: MyPost[] } | null; loading: boolean }) {
   if (loading) return <Loading />;
   if (!data?.items.length) return <Empty>쓴 글이 없어요.</Empty>;
   return (
@@ -132,10 +178,14 @@ function MyJobs() {
 }
 
 function Body() {
-  const { me, logout, config } = useAuth();
+  const { me, logout } = useAuth();
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const toast = useToast();
+  const favs = useAsync(() => api.get<{ items: ListingSummary[] }>("/listings/favorites"), []);
+  const posts = useAsync(() => api.get<{ items: MyPost[] }>("/lounge/mine"), []);
+  const seller = !!(me?.broker || me?.owner);
+  const mine = useAsync(() => (seller ? api.get<{ items: MyListing[] }>("/listings/mine") : Promise.resolve({ items: [] as MyListing[] })), [seller]);
   useEffect(() => {
     const name = (id: string | null) => SOCIAL.find((s) => s.id === id)?.name;
     const linked = name(sp.get("linked"));
@@ -146,49 +196,81 @@ function Body() {
   }, [sp, setSp, toast]);
   const tabs = [
     { id: "favorites", label: "관심 매물", show: true },
-    { id: "posts", label: "내 라운지 글", show: true },
-    { id: "listings", label: "매물·문의", show: !!(me?.broker || me?.owner) },
-    { id: "report", label: "성과 리포트", show: !!(me?.broker || me?.owner) },
+    { id: "posts", label: "내 글", show: true },
+    { id: "listings", label: "매물·문의", show: seller },
+    { id: "report", label: "성과 리포트", show: seller },
     { id: "jobs", label: "채용 공고", show: !!me?.recruiter },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(me?.broker || me?.owner ? "listings" : "favorites");
+  const [tab, setTab] = useState(seller ? "listings" : "favorites");
   if (!me) return null;
+  const via = me.google && !me.hasPassword ? "구글" : me.kakao && !me.hasPassword ? "카카오" : null;
+  const title = me.email ? me.email.split("@")[0] : `${via ?? ""} 회원`;
+  const badges = [me.lounge && "업계 인증", me.broker && "중개사", me.owner && "건물주", me.recruiter && "구인 회사"].filter(Boolean) as string[];
+  const unread = mine.data?.items.reduce((n, l) => n + (l.unread_count || 0), 0) ?? 0;
+  const go = (t: string) => {
+    setTab(t);
+    document.getElementById("me-activity")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const stats: [string, number | string, string][] = [
+    ["관심 매물", favs.loading ? "·" : favs.data?.items.length ?? 0, "favorites"],
+    ["내 글", posts.loading ? "·" : posts.data?.items.length ?? 0, "posts"],
+    ...(seller ? ([["내 매물", mine.loading ? "·" : mine.data?.items.length ?? 0, "listings"], ["새 문의", unread, "listings"]] as [string, number, string][]) : []),
+  ];
   return (
-    <div className="stack lg">
-      <section className="card stack">
-        <div className="row between wrap">
-          <div>
-            <h1>내 정보</h1>
-            <p className="muted small">{me.email || (me.google ? "구글 계정으로 로그인" : "카카오 계정으로 로그인")}</p>
+    <div className="stack lg me-page">
+      <section className="me-hero">
+        <div className="me-avatar" aria-hidden>{(title[0] || "부").toUpperCase()}</div>
+        <div className="me-id">
+          <h1>{title}</h1>
+          <p>{me.email ?? `${via} 계정으로 로그인`}</p>
+          <div className="me-tags">
+            {me.kakao && <span className="me-tag kakao"><KakaoMark size={12} /> 카카오</span>}
+            {me.google && <span className="me-tag google"><GoogleMark size={12} /> 구글</span>}
+            {badges.map((b) => <span key={b} className="me-tag ok">{b}</span>)}
+            {me.isAdmin && <Link className="me-tag admin" to="/admin">운영자</Link>}
           </div>
-          <button className="btn sm" onClick={async () => { await logout(); nav("/"); }}>로그아웃</button>
-        </div>
-        <div className="row wrap">
-          {me.lounge ? <span className="badge green">업계 인증 · {labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}</span> : <Link className="badge" to="/verify?type=lounge">업계 인증 안 함 →</Link>}
-          {me.broker ? <span className="badge brand">중개사 · {me.broker.office}</span> : <Link className="badge" to="/verify?type=broker">중개사 인증 →</Link>}
-          {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
-          {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : config?.jobsOpen && <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
-          {me.earlyBird && <Link className="badge brand" to="/event">얼리버드 · 유료 전환 뒤 3개월 무료</Link>}
-          {SOCIAL.map((s) => <SocialLink key={s.id} {...s} />)}
-          {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
       </section>
-      <section className="card">
+
+      <div className={`me-stats c${stats.length}`}>
+        {stats.map(([k, v, t]) => (
+          <button key={k} className="me-stat" onClick={() => go(t)}>
+            <b>{v}</b><span>{k}</span>
+          </button>
+        ))}
+      </div>
+
+      {me.earlyBird && (
+        <Link className="me-banner" to="/event">
+          <Icon name="spark" size={18} />
+          <span><b>얼리버드 회원</b> · 유료 전환 뒤에도 3개월 무료예요</span>
+          <Icon name="chevron" size={16} />
+        </Link>
+      )}
+
+      <section className="card" id="me-activity">
         <div className="tabs">{tabs.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
-        {tab === "favorites" && <Favorites />}
-        {tab === "posts" && <Posts />}
-        {tab === "listings" && (me.broker || me.owner) && <Listings />}
-        {tab === "report" && (me.broker || me.owner) && <BrokerReport />}
+        {tab === "favorites" && <Favorites data={favs.data} loading={favs.loading} />}
+        {tab === "posts" && <Posts data={posts.data} loading={posts.loading} />}
+        {tab === "listings" && seller && <Listings />}
+        {tab === "report" && seller && <BrokerReport />}
         {tab === "jobs" && me.recruiter && <MyJobs />}
       </section>
-      <section className="card"><Withdraw /></section>
+
+      <Verifications />
+      <LoginMethods />
+
+      <div className="me-foot">
+        <button className="btn ghost sm" onClick={async () => { await logout(); nav("/"); }}>로그아웃</button>
+        <Withdraw />
+      </div>
     </div>
   );
 }
 
 function Withdraw() {
   const { setMe, me } = useAuth();
-  const noPw = me?.hasPassword === false; // 카카오로 가입해 비밀번호가 없는 계정
+  const noPw = me?.hasPassword === false; // 카카오·구글로 가입해 비밀번호가 없는 계정
   const nav = useNavigate();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -198,10 +280,7 @@ function Withdraw() {
   const [busy, setBusy] = useState(false);
   if (!open) {
     return (
-      <div className="row between wrap small muted">
-        <span>더 이상 쓰지 않으시나요?</span>
-        <button className="btn ghost sm" onClick={() => setOpen(true)}>회원 탈퇴</button>
-      </div>
+      <button className="btn ghost sm muted-btn" onClick={() => setOpen(true)}>회원 탈퇴</button>
     );
   }
   const submit = async (e: React.FormEvent) => {
@@ -220,10 +299,10 @@ function Withdraw() {
     }
   };
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="card stack me-withdraw" onSubmit={submit}>
       <h2>회원 탈퇴</h2>
       <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-        <li>이메일·카카오 연결·인증 정보·인증 서류·관심 매물은 바로 지워져요. 같은 이메일(카카오)로 다시 가입할 수 있어요.</li>
+        <li>이메일·카카오·구글 연결·인증 정보·인증 서류·관심 매물은 바로 지워져요. 같은 이메일(카카오·구글)로 다시 가입할 수 있어요.</li>
         <li>올린 매물은 비공개로, 채용 공고는 마감으로 바뀌고, 매물로 받은 문의도 지워져요.</li>
         <li>라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남아요. 지우고 싶으면 탈퇴 전에 지워 주세요.</li>
       </ul>

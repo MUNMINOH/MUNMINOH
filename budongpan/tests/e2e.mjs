@@ -501,7 +501,8 @@ await step("관심 매물: 비회원은 로그인으로, 회원은 담고 내 �
   await fan.reload();
   await fan.getByRole("button", { name: /관심 매물/ }).waitFor();
   await fan.goto(`${BASE}/me`);
-  await fan.getByRole("button", { name: "관심 매물" }).waitFor();
+  await fan.locator(".tabs").getByRole("button", { name: "관심 매물" }).waitFor();
+  await fan.locator(".me-stat", { hasText: "관심 매물" }).getByText("1", { exact: true }).waitFor();
   await fan.locator(`a[href="/listings/${listingId}"]`).waitFor();
   await shot(fan, "14-favorites");
 });
@@ -528,7 +529,8 @@ await step("카카오: 처음엔 약관 동의 후 가입, 다음엔 바로 로�
   const pw = await k.request.post(`${BASE}/api/auth/login`, { headers: { "X-Requested-With": "budongpan" }, data: { email: `kakao-${stamp}@example.com`, password: "whatever123" } });
   if (pw.status() === 200) throw new Error("카카오 계정에 비밀번호 로그인이 됨");
   await k.goto(`${BASE}/me`);
-  await k.getByText("카카오 연결됨").waitFor();
+  await k.locator(".me-row", { hasText: "카카오" }).getByText("연결됨 · 이 계정으로 바로 로그인해요").waitFor();
+  await k.locator(".me-tag.kakao").waitFor();
   await k.getByRole("button", { name: "회원 탈퇴" }).click();
   await k.getByPlaceholder("탈퇴").fill("탈퇴");
   await k.getByText("위 내용을 확인했고").click();
@@ -555,10 +557,10 @@ await step("구글: 약관 동의 후 가입, 다음엔 바로 로그인, 내 �
   const me2 = await (await g.request.get(`${BASE}/api/auth/me`)).json();
   if (me2.user?.id !== me1.user.id) throw new Error("다시 로그인했는데 다른 계정");
   await g.goto(`${BASE}/me`);
-  await g.getByText("구글 연결됨").waitFor();
-  await g.getByText("카카오 연결 →").waitFor();
+  await g.locator(".me-row", { hasText: "구글" }).getByText("연결됨 · 이 계정으로 바로 로그인해요").waitFor();
+  await g.locator(".me-row", { hasText: "카카오" }).getByRole("link", { name: "연결" }).waitFor();
   // 비밀번호도 다른 로그인도 없으면 끊기 버튼이 없다 (API도 거절)
-  if (await g.locator(".google-badge button").count()) throw new Error("유일한 로그인 방법인데 끊기 버튼이 보임");
+  if (await g.locator(".me-row", { hasText: "구글" }).getByRole("button", { name: "끊기" }).count()) throw new Error("유일한 로그인 방법인데 끊기 버튼이 보임");
   const un = await g.request.post(`${BASE}/api/auth/google/unlink`, { headers: { "X-Requested-With": "budongpan" } });
   if (un.status() !== 400) throw new Error("유일한 로그인 방법인데 끊기가 됨");
   await g.close();
