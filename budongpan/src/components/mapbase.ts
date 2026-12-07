@@ -7,7 +7,7 @@ export const SEOUL: L.LatLngTuple = [37.5036, 127.0300];
 // 배경 지도: 브이월드 키가 있으면 브이월드(국내 지도·지적도), 없으면 OpenStreetMap (개발용)
 export function createMap(el: HTMLElement, config: Config | null, opts: L.MapOptions = {}) {
   const map = L.map(el, { zoomControl: false, attributionControl: true, ...opts });
-  L.control.zoom({ position: "bottomright" }).addTo(map);
+  L.control.zoom({ position: "bottomleft" }).addTo(map); // 오른쪽은 필지 패널이 열리는 자리
   const key = config?.vworldKey;
   if (key) {
     L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${key}/Base/{z}/{y}/{x}.png`, {
