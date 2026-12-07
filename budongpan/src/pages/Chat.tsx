@@ -206,6 +206,8 @@ function useChat(url: string | null) {
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const ws = useRef<WebSocket | null>(null);
+  // 연결이 막 열리는 중에 보낸 말은 잠깐 들고 있다가, 열리면 바로 보내요 (모임 참여 직후 등)
+  const pending = useRef<string[]>([]);
   const incoming = useRef<(m: Msg) => void>(() => {});
   const older = useRef<() => void>(() => {});
 
@@ -224,6 +226,7 @@ function useChat(url: string | null) {
       s.onopen = () => {
         tries = 0;
         setStatus("open");
+        for (const p of pending.current.splice(0)) s.send(p);
         ping = setInterval(() => s.readyState === 1 && s.send('{"t":"ping"}'), 25_000);
       };
       s.onmessage = (e) => {
@@ -280,6 +283,7 @@ function useChat(url: string | null) {
       document.removeEventListener("visibilitychange", vis);
       const s = ws.current;
       ws.current = null;
+      pending.current = [];
       s?.close();
       setItems([]);
       setMe(null);
@@ -289,9 +293,17 @@ function useChat(url: string | null) {
 
   const send = useCallback((body: string, ack = false) => {
     const s = ws.current;
-    if (!s || s.readyState !== 1) return false;
-    s.send(JSON.stringify({ t: "send", body, ack }));
-    return true;
+    const msg = JSON.stringify({ t: "send", body, ack });
+    if (s?.readyState === 1) {
+      s.send(msg);
+      return true;
+    }
+    // 여는 중이거나 다시 붙는 중이면 열릴 때 보내요
+    if (s && pending.current.length < 5) {
+      pending.current.push(msg);
+      return true;
+    }
+    return false;
   }, []);
   const loadOlder = useCallback((before: number) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify({ t: "more", before })), []);
   return { status, me, items, more, online, send, loadOlder, warn, setWarn, error, setError, fatal, incoming, older };

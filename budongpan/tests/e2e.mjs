@@ -226,7 +226,11 @@ await step("댓글 달기", async () => {
   await shot(member, "06-post");
 });
 await step("알림: 다른 회원이 댓글을 달면 글쓴이 알림 종에 숫자가 뜨고, 알림함에서 글로 간다", async () => {
+  // 헤드리스 크롬은 알림 권한을 늘 '거부'로 보여서, 처음 쓰는 브라우저처럼 '아직 안 물음'으로 둬요
+  const askable = () => Object.defineProperty(Notification, "permission", { get: () => "default" });
   const b2 = await newPage();
+  await b2.context().addInitScript(askable);
+  await member.context().addInitScript(askable);
   await login(b2, "broker@budongpan.test");
   await b2.goto(postUrl);
   await b2.getByPlaceholder("댓글은 업종·연차로만 보여요").fill("알림 테스트 댓글");
