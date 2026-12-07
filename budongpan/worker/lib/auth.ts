@@ -9,7 +9,7 @@ const COLS = [
   "id", "email", "role", "lounge_industry", "lounge_years", "lounge_verified_at",
   "broker_verified_at", "broker_office", "broker_reg_no", "broker_name", "broker_phone", "broker_address",
   "recruiter_verified_at", "recruiter_company", "recruiter_biz_no",
-  "owner_verified_at", "owner_property", "early_bird_at", "kakao_id", "pw_salt",
+  "owner_verified_at", "owner_property", "early_bird_at", "kakao_id", "google_id", "pw_salt",
 ];
 const USER_COLS = COLS.join(", ");
 const USER_COLS_U = COLS.map((k) => "u." + k).join(", ");
@@ -119,8 +119,9 @@ export function publicUser(u: User | null) {
     owner: u.owner_verified_at ? { property: u.owner_property } : null,
     earlyBird: !!u.early_bird_at,
     kakao: !!u.kakao_id,
+    google: !!u.google_id,
     hasPassword: u.pw_salt !== "oauth",
-    // 카카오가 이메일을 주지 않은 계정은 임시 주소라 화면에 보이지 않게
-    email: u.email.endsWith("@kakao.invalid") ? null : u.email,
+    // 소셜 로그인이 이메일을 주지 않은 계정은 임시 주소(@kakao.invalid 등)라 화면에 보이지 않게
+    email: u.email.endsWith(".invalid") ? null : u.email,
   };
 }

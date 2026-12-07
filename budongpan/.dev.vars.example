@@ -13,3 +13,7 @@ JOBS_OPEN=1
 KAKAO_REST_KEY=test-rest-key
 KAKAO_AUTH_BASE=http://localhost:8799
 KAKAO_API_BASE=http://localhost:8799
+# 구글 로그인 e2e용 가짜 서버 (개발 모드에서만 씀)
+GOOGLE_CLIENT_ID=test-google-client
+GOOGLE_CLIENT_SECRET=test-google-secret
+GOOGLE_OAUTH_BASE=http://localhost:8798

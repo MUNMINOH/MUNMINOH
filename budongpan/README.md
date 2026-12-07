@@ -78,6 +78,8 @@ npm run dev                           # http://localhost:8787
    | `RESEND_API_KEY` | Secret | resend.com 키 | 인증번호 메일이 안 나감 (서류 인증만 가능) |
    | `KAKAO_REST_KEY` | Secret | 카카오 디벨로퍼스 → 앱 → 앱 키 → REST API 키 | 카카오 로그인 버튼이 안 보임 |
    | `KAKAO_CLIENT_SECRET` | Secret | 카카오 디벨로퍼스 → 카카오 로그인 → 보안 → Client Secret | (코드 사용을 "사용 안 함"으로 두면 없어도 됨) |
+   | `GOOGLE_CLIENT_ID` | Secret | Google Cloud Console → API 및 서비스 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션). 승인된 리디렉션 URI `https://budongpan.com/api/auth/google/callback` | 구글 로그인 버튼이 안 보임 |
+   | `GOOGLE_CLIENT_SECRET` | Secret | 위 OAuth 클라이언트의 클라이언트 보안 비밀번호 | 구글 로그인 버튼이 안 보임 |
    | `KAKAO_JS_KEY` | Secret | 카카오 디벨로퍼스 → 앱 → 앱 키 → JavaScript 키 (JavaScript SDK 도메인에 사이트 주소 등록, 카카오맵 사용 설정 켜기) | 지도가 브이월드 배경으로 보임 |
    | `BUDONGPAN_MAIL_FROM` | Variable | 보내는 주소 예: `부동판 <no-reply@도메인>`. 이 도메인을 Resend 에서 인증해야 함 | `no-reply@budongpan.com` 으로 보냄 |
 

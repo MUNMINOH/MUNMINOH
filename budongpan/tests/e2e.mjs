@@ -45,6 +45,31 @@ const kakao = createServer((req, res) => {
   } else res.writeHead(404).end();
 });
 await new Promise((ok) => kakao.listen(8799, ok));
+// 가짜 구글 서버 (.dev.vars 의 GOOGLE_OAUTH_BASE 가 여기를 가리킴)
+const googleSub = "g" + Date.now();
+const google = createServer((req, res) => {
+  const u = new URL(req.url, "http://localhost");
+  if (u.pathname === "/o/oauth2/v2/auth") {
+    if (u.searchParams.get("scope") !== "openid email profile") return res.writeHead(400).end();
+    const back = new URL(u.searchParams.get("redirect_uri"));
+    back.searchParams.set("code", "test-code");
+    back.searchParams.set("state", u.searchParams.get("state"));
+    res.writeHead(302, { Location: back.toString() }).end();
+  } else if (u.pathname === "/token" && req.method === "POST") {
+    let raw = "";
+    req.on("data", (d) => (raw += d));
+    req.on("end", () => {
+      const f = new URLSearchParams(raw);
+      if (f.get("client_secret") !== "test-google-secret" || f.get("code") !== "test-code") return res.writeHead(400).end("{}");
+      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ access_token: "g-token", id_token: "x" }));
+    });
+  } else if (u.pathname === "/v1/userinfo") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
+      sub: googleSub, email: `google-${stamp}@example.com`, email_verified: true, name: "구글테스트",
+    }));
+  } else res.writeHead(404).end();
+});
+await new Promise((ok) => google.listen(8798, ok));
 
 const browser = await chromium.launch();
 const errors = [];
@@ -511,6 +536,34 @@ await step("카카오: 처음엔 약관 동의 후 가입, 다음엔 바로 로�
   await k.waitForURL((u) => u.pathname === "/");
 });
 
+await step("구글: 약관 동의 후 가입, 다음엔 바로 로그인, 내 정보에 연결 표시", async () => {
+  const g = await newPage();
+  await g.goto(`${BASE}/login?next=%2Flounge`);
+  await g.getByText("구글로 로그인").click();
+  await g.waitForURL(/\/signup\/google/);
+  await g.getByRole("heading", { name: "구글로 가입하기" }).waitFor();
+  await g.getByText("구글테스트").waitFor();
+  await g.getByText("모두 동의").click();
+  await g.getByRole("button", { name: "가입 완료" }).click();
+  await g.waitForURL(/\/lounge/);
+  const me1 = await (await g.request.get(`${BASE}/api/auth/me`)).json();
+  if (!me1.user?.google || me1.user.kakao || me1.user.hasPassword !== false || me1.user.email !== `google-${stamp}@example.com`) throw new Error("구글 가입 정보 " + JSON.stringify(me1.user));
+  await g.request.post(`${BASE}/api/auth/logout`, { headers: { "X-Requested-With": "budongpan" } });
+  await g.goto(`${BASE}/login`);
+  await g.getByText("구글로 로그인").click();
+  await g.waitForURL((u) => u.pathname === "/");
+  const me2 = await (await g.request.get(`${BASE}/api/auth/me`)).json();
+  if (me2.user?.id !== me1.user.id) throw new Error("다시 로그인했는데 다른 계정");
+  await g.goto(`${BASE}/me`);
+  await g.getByText("구글 연결됨").waitFor();
+  await g.getByText("카카오 연결 →").waitFor();
+  // 비밀번호도 다른 로그인도 없으면 끊기 버튼이 없다 (API도 거절)
+  if (await g.locator(".google-badge button").count()) throw new Error("유일한 로그인 방법인데 끊기 버튼이 보임");
+  const un = await g.request.post(`${BASE}/api/auth/google/unlink`, { headers: { "X-Requested-With": "budongpan" } });
+  if (un.status() !== 400) throw new Error("유일한 로그인 방법인데 끊기가 됨");
+  await g.close();
+});
+
 await step("검색: 페이지마다 제목·설명이 다르고, 쓰기 화면은 검색 제외", async () => {
   const map = await (await guest.request.get(`${BASE}/map`)).text();
   if (!map.includes("<title>토지·건물 지도")) throw new Error("지도 제목");
@@ -545,6 +598,7 @@ await step("모바일: 첫 화면·지도·라운지", async () => {
 
 await browser.close();
 kakao.close();
+google.close();
 if (errors.length) {
   console.log("\n브라우저 오류:");
   for (const e of [...new Set(errors)]) console.log(" -", e);

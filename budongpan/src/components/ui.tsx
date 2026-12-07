@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { INDUSTRIES, REPORT_REASONS, TEAM_LABEL, TEAM_TAG, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
+import { GoogleButton } from "./GoogleButton";
 import { KakaoButton } from "./KakaoButton";
 
 // ── 아이콘 ──
@@ -142,9 +143,10 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
     return (
       <div className="card stack" style={{ maxWidth: 440, margin: "40px auto", textAlign: "center", padding: 32 }}>
         <h2>로그인이 필요해요</h2>
-        <p className="muted">카카오나 이메일로 1분이면 가입할 수 있어요.</p>
+        <p className="muted">카카오·구글이나 이메일로 1분이면 가입할 수 있어요.</p>
         <div className="stack" style={{ gap: 8, marginTop: 8 }}>
           {config?.kakaoLogin && <KakaoButton next={loc.pathname + loc.search} block label="카카오로 시작하기" />}
+          {config?.googleLogin && <GoogleButton next={loc.pathname + loc.search} block label="구글로 시작하기" />}
           <Link className="btn primary lg block" to={`/login?next=${next}`}>로그인</Link>
           <Link className="btn lg block" to={`/signup?next=${next}`}>처음이에요, 가입할게요</Link>
         </div>

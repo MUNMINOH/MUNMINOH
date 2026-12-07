@@ -19,7 +19,7 @@ const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
 const JobForm = lazy(() => import("./pages/JobForm"));
 const Login = lazy(() => import("./pages/Login"));
-const KakaoSignup = lazy(() => import("./pages/KakaoSignup"));
+const OAuthSignup = lazy(() => import("./pages/OAuthSignup"));
 const Verify = lazy(() => import("./pages/Verify"));
 const MyPage = lazy(() => import("./pages/MyPage"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -148,7 +148,8 @@ export default function App() {
               <Route path="/jobs/:id" element={<JobsGate><JobDetail /></JobsGate>} />
               <Route path="/login" element={<Login mode="login" />} />
               <Route path="/signup" element={<Login mode="signup" />} />
-              <Route path="/signup/kakao" element={<KakaoSignup />} />
+              <Route path="/signup/kakao" element={<OAuthSignup key="kakao" provider="kakao" />} />
+              <Route path="/signup/google" element={<OAuthSignup key="google" provider="google" />} />
               <Route path="/verify" element={<Verify />} />
               <Route path="/me" element={<MyPage />} />
               <Route path="/admin" element={<Admin />} />
