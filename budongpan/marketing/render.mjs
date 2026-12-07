@@ -65,7 +65,7 @@ function slideHtml(s, i, n) {
   if (s.kind === "stat")
     return `<body class="stat"><div class="pad"><div class="label">${esc(s.label)}</div><div class="num">${esc(s.big)}<small>${esc(s.unit || "")}</small></div><div class="bar"></div><div class="sub">${esc(s.sub)}</div>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
   if (s.kind === "list")
-    return `<body class="list"><div class="pad"><h2>${esc(s.headline)}</h2><ol>${(s.items || []).map((t, k) => `<li><b>${k + 1}</b><span>${esc(t)}</span></li>`).join("")}</ol>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
+    return `<body class="list"><div class="pad"><h2>${esc(s.headline)}</h2><ol>${(s.items || []).map((t, k) => `<li><b>${k + 1}</b><span>${esc(String(t).replace(/^\d+[.)]\s*/, ""))}</span></li>`).join("")}</ol>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
   if (s.kind === "cta")
     return `<body class="brand cta"><div class="pad"><h2>${esc(s.headline)}</h2><p>${esc(s.sub)}</p><span class="pill">budongpan.com</span><span class="hint">프로필 링크에서 바로 열려요</span></div>${foot}</body>`;
   throw new Error("모르는 카드 종류: " + s.kind);
