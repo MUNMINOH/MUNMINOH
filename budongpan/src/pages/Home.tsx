@@ -200,7 +200,7 @@ export default function Home() {
             <span className="cd-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
             <h2>{LOUNGE_GROUPS.industry.label}</h2>
             <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어가요. 읽기와 쓰기 모두 인증한 사람만 할 수 있고, 회사명 없이 업종·연차만 보여요. 공동중개 상대도 여기서 찾아요. 연봉·이직·시장 같은 토픽은 라운지 밖에 있어서 누구나 읽고, 가입하면 쓸 수 있어요.</p>
-            <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).slice(0, 4)} empty="이번 주 인기글이 아직 없어요." />}</div>
+            <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 4)} empty={me?.lounge ? "이번 주 라운지 인기글이 아직 없어요." : "업계 인증하면 라운지 글을 볼 수 있어요."} />}</div>
             <div className="row wrap">
               {!me?.lounge && <Link className="btn brand" to="/verify?type=lounge">업계 인증하고 입장</Link>}
               <Link className="btn ghost-light" to="/lounge">커뮤니티 둘러보기</Link>

@@ -108,7 +108,7 @@ await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔
   await guest.locator(".price-pin").first().waitFor();
   await guest.evaluate(() => sessionStorage.setItem("bp_map_view", JSON.stringify({ c: [37.555, 126.97], z: 13 })));
   await guest.goto(`${BASE}/map?stay=1`);
-  await guest.getByText("중개사가 호스텔·숙박 매물로 등록한 것만").waitFor();
+  await guest.getByText("올린 사람이 숙박 매물로 표시한 것만").waitFor();
   await guest.waitForTimeout(800);
   const n = await guest.locator(".listing-card").count();
   if (n < 3) throw new Error(`숙박 매물이 ${n}개뿐`);

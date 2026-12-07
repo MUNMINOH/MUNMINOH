@@ -269,7 +269,7 @@ export const CHAT_ROOMS = [
   { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 오늘 본 매물, 사는 이야기. 누구나 편하게" },
   { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 연봉·수수료·이직·현장 이야기" },
   { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
-  { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스·생숙 투자와 운영 노하우" },
+  { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
 ] as const;
 export type ChatRoomId = (typeof CHAT_ROOMS)[number]["id"];
 export const CHAT_MAX_LEN = 500;
