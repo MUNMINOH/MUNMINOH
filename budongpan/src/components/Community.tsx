@@ -288,11 +288,11 @@ export function WriteFab({ lounge }: { lounge?: string }) {
 }
 
 // ── 오른쪽 사이드: 실시간 인기 · 답을 기다리는 질문 · 게시판 ──
-export function HotRank({ limit = 10, compact }: { limit?: number; compact?: boolean }) {
+export function HotRank({ limit = 10, compact, empty }: { limit?: number; compact?: boolean; empty?: string }) {
   const { data, loading } = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ sort: "hot" })}`), []);
   const items = data?.items.slice(0, limit) ?? [];
   if (loading) return compact ? null : <Loading />;
-  if (!items.length) return compact ? null : <p className="small muted">이번 주 인기글이 아직 없어요.</p>;
+  if (!items.length) return empty ? <p className="small muted hot-empty">{empty}</p> : compact ? null : <p className="small muted">이번 주 인기글이 아직 없어요.</p>;
   return (
     <ol className={`hot-rank${compact ? " compact" : ""}`}>
       {items.map((p, i) => (
