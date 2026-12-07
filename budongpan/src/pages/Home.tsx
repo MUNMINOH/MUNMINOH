@@ -102,9 +102,9 @@ export default function Home() {
       <section className="home-top">
         <div className="home-top-inner">
           <div>
-          <span className="eyebrow">부동산 익명 커뮤니티 · 매물 지도</span>
-          <h1>건물주와 업계 사람이<br /><em>이름 없이 이야기하는 곳</em></h1>
-          <p className="lede">연봉·수수료·이직 같은 업계 이야기, 공실·임대료·권리금 같은 건물 이야기를 이름 없이 업종·연차나 역할만 걸고 나눠요. 빌딩·토지 매물과 필지 정보는 지도에서 바로 찾아요.</p>
+          <span className="eyebrow">부동산 익명 커뮤니티</span>
+          <h1>부동산 이야기,<br /><em>익명으로 솔직하게</em></h1>
+          <p className="lede">건물주·중개사·업계 사람들이 연봉부터 공실까지 터놓고 이야기해요. 빌딩·토지 매물은 지도에서 바로 찾아요.</p>
           <form
             className="hero-search"
             role="search"
@@ -114,7 +114,7 @@ export default function Home() {
             }}
           >
             <Icon name="search" size={20} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="매물·필지 찾기: 주소나 지번 (예: 역삼동 737)" aria-label="주소 검색" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소·지번 검색 (예: 역삼동 737)" aria-label="주소 검색" />
             <button className="btn primary">찾기</button>
           </form>
           <div className="hero-links">

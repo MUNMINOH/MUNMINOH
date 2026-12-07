@@ -2,9 +2,9 @@
 import { PROMO } from "./constants";
 
 export const SITE_NAME = "부동판";
-export const DEFAULT_TITLE = "부동판 · 건물주와 업계 사람의 익명 부동산 커뮤니티, 매물 지도";
+export const DEFAULT_TITLE = "부동판 · 부동산 이야기, 익명으로 솔직하게";
 export const DEFAULT_DESC =
-  "건물주·임차인과 중개·시행·자산운용 업계 사람이 이름 없이 이야기하는 부동산 커뮤니티예요. 연봉·수수료·공실·권리금 이야기는 토픽과 모임에서, 업계 이야기는 인증한 사람끼리 라운지에서 나눠요. 빌딩·토지·상가 매물과 필지 정보는 지도에서 봐요.";
+  "건물주·중개사·업계 사람들이 연봉부터 공실까지 익명으로 터놓고 이야기하는 부동산 커뮤니티예요. 업계 이야기는 인증한 사람끼리 라운지에서 나눠요. 빌딩·토지·상가 매물과 필지 정보는 지도에서 바로 찾아요.";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 

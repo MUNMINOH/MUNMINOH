@@ -94,7 +94,7 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 const guest = await newPage();
 await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 주소 검색과 지도·숙박 매물관이 이어진다", async () => {
   await guest.goto(BASE);
-  await guest.getByText("이름 없이 이야기하는 곳").waitFor();
+  await guest.getByText("익명으로 솔직하게").waitFor();
   await guest.getByText("지금 뜨는 이야기").waitFor();
   await guest.getByText("지금 올라온 이야기").waitFor();
   await guest.locator(".home-cm .feed-card").first().waitFor();
