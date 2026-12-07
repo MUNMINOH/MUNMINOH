@@ -6,6 +6,6 @@ export const BUSINESS = {
   ceo: "문민오",
   bizNo: "630-05-03517",
   address: "서울특별시 구로구 오류로8길 57, 6층 601-209호 (오류동, 대성빌딩)",
-  email: "alsdh1127@gmail.com",
+  email: "admin@budongpan.com",
   privacyOfficer: "문민오 (대표)",
 };
