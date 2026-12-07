@@ -31,7 +31,7 @@ export default function Sell() {
           <span className="who" style={{ color: "#04794e" }}>건물주 · 소유자</span>
           <h2>중개사 없이 직접 내놓기</h2>
           <ol className="steps">
-            <li><span>가입하기<small>카카오·구글·이메일로 1분이면 돼요</small></span></li>
+            <li><span>가입하기<small>1분이면 끝나요</small></span></li>
             <li><span>건물주 인증<small>등기사항전부증명서(등기부등본, 발급 1개월 이내)를 올려요. 확인이 끝나면 서류는 바로 지워요</small></span></li>
             <li><span>매물 올리기<small>운영자가 인증한 부동산과 같은지 확인한 뒤 공개해요 (보통 하루 안)</small></span></li>
           </ol>
@@ -43,7 +43,7 @@ export default function Sell() {
           <span className="who" style={{ color: "var(--brand-ink)" }}>개업공인중개사</span>
           <h2>{promoPhase() === "after" ? "중개 매물 올리기" : "중개 매물 무료로 올리기"}</h2>
           <ol className="steps">
-            <li><span>가입하기<small>카카오·구글·이메일로 1분이면 돼요</small></span></li>
+            <li><span>가입하기<small>1분이면 끝나요</small></span></li>
             <li><span>중개사 인증<small>중개사무소 등록번호·사업자등록번호와 등록증 사진을 올리면 운영자가 확인해요</small></span></li>
             <li><span>매물 올리기<small>인증한 뒤에는 바로 지도에 공개돼요. 조회·전화·문의 성과 리포트도 볼 수 있어요</small></span></li>
           </ol>
