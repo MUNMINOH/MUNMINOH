@@ -43,32 +43,38 @@ if (/^\s*DEV_MODE\s*=/m.test(toml)) {
 // 1. D1 (이용자가 한국이라 아시아·태평양에 둠)
 const LOCATION = "apac";
 const findDb = () => jsonOf(w(["d1", "list", "--json"], { quiet: true })).find((d) => d.name === DB);
+const idOf = (d) => d?.uuid || d?.database_id || d?.id;
+// wrangler 의 d1 info·execute 는 wrangler.toml 의 database_id 를 보므로 먼저 채움
+const useDb = (d) => writeFileSync("wrangler.toml", toml.replace(/database_id = "[^"]*"/, `database_id = "${idOf(d)}"`));
+const sql = (q) => jsonOf(w(["d1", "execute", DB, "--remote", "--json", "--command", q], { quiet: true }))?.[0]?.results ?? [];
 let db = findDb();
 if (db) {
-  // 예전에 위치 지정 없이 다른 지역에 만들어졌고 아직 표가 하나도 없으면, 지우고 아시아·태평양에 다시 만듦
+  useDb(db);
+  // 예전에 위치 지정 없이 다른 지역에 만들어졌고 아직 가입한 회원이 없으면(= 지켜야 할 데이터가 없음), 지우고 아시아·태평양에 다시 만듦
   let region = "";
   try {
     region = String(jsonOf(w(["d1", "info", DB, "--json"], { quiet: true })).running_in_region || "").toUpperCase();
-  } catch {}
+  } catch (e) {
+    console.log("D1 지역을 확인하지 못했어요:", String(e.message || e).split("\n")[0]);
+  }
+  console.log("D1 지역:", region || "(알 수 없음)");
   if (region && region !== "APAC") {
-    const q = "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
-    const res = jsonOf(w(["d1", "execute", DB, "--remote", "--json", "--command", q], { quiet: true }));
-    const n = Number(res?.[0]?.results?.[0]?.n ?? -1);
-    if (n === 0) {
-      console.log(`D1 이 ${region} 지역의 빈 DB 라서 지우고 아시아·태평양에 다시 만들어요`);
+    const hasUsers = sql("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='users'")[0]?.n > 0;
+    const members = hasUsers ? Number(sql("SELECT count(*) AS n FROM users")[0]?.n ?? -1) : 0;
+    if (members === 0) {
+      console.log(`D1 이 ${region} 지역에 있고 회원이 없어서, 지우고 아시아·태평양에 다시 만들어요`);
       w(["d1", "delete", DB, "-y"]);
       db = null;
-    } else console.log(`D1 이 ${region} 지역에 있지만 데이터가 있어 그대로 둬요`);
+    } else console.log(`D1 이 ${region} 지역에 있지만 회원 ${members}명이 있어 그대로 둬요`);
   }
 }
 if (!db) {
   w(["d1", "create", DB, "--location", LOCATION]);
   db = findDb();
 }
-const dbId = db?.uuid || db?.database_id || db?.id;
-if (!dbId) throw new Error("D1 데이터베이스 id 를 찾지 못했어요");
-writeFileSync("wrangler.toml", toml.replace(/database_id = "[^"]*"/, `database_id = "${dbId}"`));
-console.log("D1:", DB, dbId);
+if (!idOf(db)) throw new Error("D1 데이터베이스 id 를 찾지 못했어요");
+useDb(db);
+console.log("D1:", DB, idOf(db));
 
 // 2. R2
 let buckets;
