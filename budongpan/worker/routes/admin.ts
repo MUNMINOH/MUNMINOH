@@ -1,0 +1,186 @@
+import { Hono } from "hono";
+import { INDUSTRIES, YEARS_BANDS } from "../../shared/constants";
+import { requireAdmin } from "../lib/auth";
+import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
+
+const r = new Hono<AppEnv>();
+r.use("*", async (c, next) => {
+  requireAdmin(c);
+  await next();
+});
+
+r.get("/stats", async (c) => {
+  const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
+  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj] = await Promise.all([
+    q("SELECT COUNT(*) n FROM users"),
+    q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
+    q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
+    q("SELECT COUNT(*) n FROM users WHERE recruiter_verified_at IS NOT NULL"),
+    q("SELECT COUNT(*) n FROM listings WHERE status = 'active'"),
+    q("SELECT COUNT(*) n FROM posts WHERE status = 'visible'"),
+    q("SELECT COUNT(*) n FROM jobs WHERE status = 'open'"),
+    q("SELECT COUNT(*) n FROM verifications WHERE status = 'pending' AND method = 'doc'"),
+    q("SELECT COUNT(*) n FROM reports WHERE status = 'open'"),
+    q("SELECT COUNT(*) n FROM objections WHERE status = 'open'"),
+  ]);
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj });
+});
+
+// ── 인증 서류 확인 ──
+r.get("/verifications", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT v.id, v.kind, v.method, v.status, v.payload, v.doc_type, v.doc_key IS NOT NULL AS has_doc, v.created_at, u.email
+     FROM verifications v JOIN users u ON u.id = v.user_id
+     WHERE v.status = 'pending' AND v.method = 'doc' ORDER BY v.id ASC LIMIT 100`,
+  ).all<{ payload: string }>();
+  return c.json({ items: results.map((x) => ({ ...x, payload: JSON.parse(x.payload) })) });
+});
+
+// 서류 보기. 브라우저에 남지 않도록 캐시하지 않습니다.
+r.get("/verifications/:id/doc", async (c) => {
+  const v = await c.env.DB.prepare("SELECT doc_key, doc_type FROM verifications WHERE id = ? AND status = 'pending'")
+    .bind(Number(c.req.param("id")))
+    .first<{ doc_key: string | null; doc_type: string }>();
+  if (!v?.doc_key) fail(404, "not_found", "서류가 없어요 (이미 확인이 끝나 지웠을 수 있어요)");
+  const obj = await c.env.DOCS.get(v!.doc_key!);
+  if (!obj) fail(404, "not_found", "서류 파일이 없어요");
+  return new Response(obj!.body, {
+    headers: { "Content-Type": v!.doc_type, "Cache-Control": "no-store", "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" },
+  });
+});
+
+async function closeVerification(c: C, id: number, status: "approved" | "rejected", reason: string | null) {
+  const v = await c.env.DB.prepare("SELECT id, user_id, kind, payload, doc_key FROM verifications WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .first<{ id: number; user_id: number; kind: string; payload: string; doc_key: string | null }>();
+  if (!v) fail(404, "not_found", "확인할 신청이 없어요");
+  // 확인이 끝나면 서류는 바로 지웁니다 (승인·반려 모두)
+  if (v!.doc_key) await c.env.DOCS.delete(v!.doc_key);
+  await c.env.DB.prepare(
+    `UPDATE verifications SET status = ?, reject_reason = ?, reviewer_id = ?, reviewed_at = datetime('now'),
+       doc_key = NULL, doc_deleted_at = datetime('now') WHERE id = ?`,
+  )
+    .bind(status, reason, c.get("user")!.id, id)
+    .run();
+  return { ...v!, payload: JSON.parse(v!.payload) as Record<string, string> };
+}
+
+r.post("/verifications/:id/approve", async (c) => {
+  const id = Number(c.req.param("id"));
+  const b = await body(c);
+  const v = await closeVerification(c, id, "approved", null);
+  const p = v.payload;
+  if (v.kind === "lounge") {
+    // 운영자가 서류를 보고 업종·연차를 고칠 수 있습니다
+    const industry = b.industry ? oneOf(b.industry, INDUSTRIES, "업종") : p.industry;
+    const years = b.years ? oneOf(b.years, YEARS_BANDS, "연차") : p.years;
+    await c.env.DB.prepare("UPDATE users SET lounge_industry = ?, lounge_years = ?, lounge_verified_at = datetime('now') WHERE id = ?")
+      .bind(industry, years, v.user_id)
+      .run();
+  } else if (v.kind === "broker") {
+    await c.env.DB.prepare(
+      `UPDATE users SET broker_verified_at = datetime('now'), broker_office = ?, broker_reg_no = ?, broker_name = ?,
+         broker_phone = ?, broker_address = ? WHERE id = ?`,
+    )
+      .bind(p.office, p.regNo, p.name, p.phone, p.address, v.user_id)
+      .run();
+  } else if (v.kind === "recruiter") {
+    await c.env.DB.prepare("UPDATE users SET recruiter_verified_at = datetime('now'), recruiter_company = ?, recruiter_biz_no = ? WHERE id = ?")
+      .bind(p.company, p.bizNo, v.user_id)
+      .run();
+  }
+  // 라운지 인증은 승인 후 업종·연차 말고는 남기지 않습니다
+  if (v.kind === "lounge") await c.env.DB.prepare("UPDATE verifications SET payload = '{}' WHERE id = ?").bind(id).run();
+  await audit(c, "verification_approve", `verification:${id}`, v.kind);
+  return c.json({ ok: true });
+});
+
+r.post("/verifications/:id/reject", async (c) => {
+  const id = Number(c.req.param("id"));
+  const reason = str((await body(c)).reason, 200, { required: true, name: "반려 사유" });
+  const v = await closeVerification(c, id, "rejected", reason);
+  if (v.kind === "lounge") await c.env.DB.prepare("UPDATE verifications SET payload = '{}' WHERE id = ?").bind(id).run();
+  await audit(c, "verification_reject", `verification:${id}`, reason);
+  return c.json({ ok: true });
+});
+
+// ── 신고 처리 ──
+const TABLE: Record<string, string> = { listing: "listings", post: "posts", comment: "comments", job: "jobs" };
+
+r.get("/reports", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT target_type, target_id, COUNT(*) AS n, GROUP_CONCAT(reason) AS reasons, MIN(created_at) AS first_at,
+       GROUP_CONCAT(CASE WHEN detail != '' THEN detail END, ' / ') AS details,
+       GROUP_CONCAT(CASE WHEN contact != '' THEN contact END, ', ') AS contacts
+     FROM reports WHERE status = 'open' GROUP BY target_type, target_id ORDER BY first_at ASC LIMIT 100`,
+  ).all<{ target_type: string; target_id: number }>();
+  const items = await Promise.all(
+    results.map(async (x) => {
+      const t = TABLE[x.target_type];
+      const col = x.target_type === "comment" ? "substr(body, 1, 200)" : "title";
+      const row = await c.env.DB.prepare(`SELECT ${col} AS summary, status${x.target_type === "comment" ? ", post_id" : ""} FROM ${t} WHERE id = ?`)
+        .bind(x.target_id)
+        .first();
+      return { ...x, target: row };
+    }),
+  );
+  return c.json({ items });
+});
+
+// action: hide(비공개 유지·전환) | restore(다시 공개) | dismiss(신고 기각, 상태 그대로)
+r.post("/reports/resolve", async (c) => {
+  const b = await body(c);
+  const type = oneOf(b.target_type, ["listing", "post", "comment", "job"] as const, "대상");
+  const id = Number(b.target_id);
+  const action = oneOf(b.action, ["hide", "restore", "dismiss"] as const, "처리");
+  const t = TABLE[type];
+  if (action === "hide") {
+    const hiddenStatus = type === "post" || type === "comment" ? "removed" : "hidden";
+    await c.env.DB.prepare(`UPDATE ${t} SET status = ? WHERE id = ?`).bind(hiddenStatus, id).run();
+  } else if (action === "restore") {
+    const visible = type === "listing" ? "active" : type === "job" ? "open" : "visible";
+    await c.env.DB.prepare(`UPDATE ${t} SET status = ? WHERE id = ?`).bind(visible, id).run();
+  }
+  await c.env.DB.prepare(
+    "UPDATE reports SET status = ?, resolved_at = datetime('now'), resolver_id = ? WHERE target_type = ? AND target_id = ? AND status = 'open'",
+  )
+    .bind(action === "dismiss" || action === "restore" ? "dismissed" : "accepted", c.get("user")!.id, type, id)
+    .run();
+  await audit(c, `report_${action}`, `${type}:${id}`);
+  return c.json({ ok: true });
+});
+
+// ── 임시조치 이의 제기 ──
+r.get("/objections", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT o.id, o.target_type, o.target_id, o.body, o.created_at, p.title, substr(p.body, 1, 300) AS post_body
+     FROM objections o LEFT JOIN posts p ON o.target_type = 'post' AND p.id = o.target_id
+     WHERE o.status = 'open' ORDER BY o.id ASC`,
+  ).all();
+  return c.json({ items: results });
+});
+
+r.post("/objections/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  const decision = oneOf((await body(c)).decision, ["restore", "keep_hidden"] as const, "결정");
+  const o = await c.env.DB.prepare("SELECT target_type, target_id FROM objections WHERE id = ? AND status = 'open'")
+    .bind(id)
+    .first<{ target_type: string; target_id: number }>();
+  if (!o) fail(404, "not_found", "처리할 이의가 없어요");
+  if (decision === "restore") {
+    await c.env.DB.prepare(`UPDATE ${TABLE[o!.target_type]} SET status = 'visible', hidden_at = NULL WHERE id = ?`).bind(o!.target_id).run();
+    await c.env.DB.prepare(
+      "UPDATE reports SET status = 'dismissed', resolved_at = datetime('now') WHERE target_type = ? AND target_id = ? AND status = 'open'",
+    )
+      .bind(o!.target_type, o!.target_id)
+      .run();
+  }
+  await c.env.DB.prepare("UPDATE objections SET status = ?, resolved_at = datetime('now') WHERE id = ?")
+    .bind(decision === "restore" ? "restored" : "kept_hidden", id)
+    .run();
+  await audit(c, `objection_${decision}`, `${o!.target_type}:${o!.target_id}`);
+  return c.json({ ok: true });
+});
+
+export default r;

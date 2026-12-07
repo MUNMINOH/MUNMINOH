@@ -1,0 +1,268 @@
+import { Hono } from "hono";
+import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
+import { requireBroker } from "../lib/auth";
+import { type AppEnv, type C, body, clientIp, fail, int, oneOf, rateLimit, sha256, str } from "../lib/util";
+
+const r = new Hono<AppEnv>();
+
+// 성과 리포트용 하루 집계 (한국 날짜)
+function bumpDaily(c: C, id: number, col: "views" | "calls" | "inquiries") {
+  const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  return c.env.DB.prepare(
+    `INSERT INTO listing_daily (listing_id, d, ${col}) VALUES (?, ?, 1)
+     ON CONFLICT(listing_id, d) DO UPDATE SET ${col} = ${col} + 1`,
+  ).bind(id, d);
+}
+
+const LIST_COLS = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+  l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.created_at`;
+
+function csv(v: string | undefined) {
+  return (v || "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+// 지도 화면의 매물 목록. 지도에 보이는 영역(bbox) 안에서 필터에 맞는 것만.
+r.get("/", async (c) => {
+  const q = c.req.query();
+  const where = ["l.status = 'active'"];
+  const args: (string | number)[] = [];
+  if (q.bbox) {
+    const [s, w, n, e] = q.bbox.split(",").map(Number);
+    if ([s, w, n, e].every(Number.isFinite)) {
+      where.push("l.lat BETWEEN ? AND ? AND l.lng BETWEEN ? AND ?");
+      args.push(s, n, w, e);
+    }
+  }
+  const types = csv(q.type).filter((t) => PROPERTY_TYPES.some((p) => p.id === t));
+  if (types.length) {
+    where.push(`l.property_type IN (${types.map(() => "?").join(",")})`);
+    args.push(...types);
+  }
+  const deals = csv(q.deal).filter((t) => DEAL_TYPES.some((p) => p.id === t));
+  if (deals.length) {
+    where.push(`l.deal_type IN (${deals.map(() => "?").join(",")})`);
+    args.push(...deals);
+  }
+  const numFilter = (key: string, sql: string) => {
+    const v = Number(q[key]);
+    if (q[key] !== undefined && q[key] !== "" && Number.isFinite(v)) {
+      where.push(sql);
+      args.push(v);
+    }
+  };
+  numFilter("priceMin", "l.price >= ?");
+  numFilter("priceMax", "l.price <= ?");
+  numFilter("areaMin", "COALESCE(l.floor_area, l.land_area) >= ?");
+  numFilter("areaMax", "COALESCE(l.floor_area, l.land_area) <= ?");
+  numFilter("landMin", "l.land_area >= ?");
+  numFilter("approvalFrom", "CAST(substr(l.approval_date, 1, 4) AS INTEGER) >= ?");
+  if (q.stay === "1") where.push("l.is_stay = 1");
+  const zonings = csv(q.zoning).filter((z) => (ZONINGS as readonly string[]).includes(z));
+  if (zonings.length) {
+    where.push(`l.zoning IN (${zonings.map(() => "?").join(",")})`);
+    args.push(...zonings);
+  }
+  const order = q.sort === "price_asc" ? "l.price ASC" : q.sort === "price_desc" ? "l.price DESC" : "l.created_at DESC";
+  const limit = Math.min(Number(q.limit) || 300, 500);
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${LIST_COLS}, u.broker_office FROM listings l JOIN users u ON u.id = l.broker_id
+     WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ${limit}`,
+  )
+    .bind(...args)
+    .all();
+  return c.json({ items: results });
+});
+
+r.get("/mine", async (c) => {
+  const u = requireBroker(c);
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${LIST_COLS}, l.views, l.call_clicks,
+       (SELECT COUNT(*) FROM inquiries i WHERE i.listing_id = l.id) AS inquiry_count,
+       (SELECT COUNT(*) FROM inquiries i WHERE i.listing_id = l.id AND i.read_at IS NULL) AS unread_count
+     FROM listings l WHERE l.broker_id = ? ORDER BY l.created_at DESC`,
+  )
+    .bind(u.id)
+    .all();
+  return c.json({ items: results });
+});
+
+// 중개사 성과 리포트: 최근 N일 매물별·날짜별 조회·전화·문의
+r.get("/report", async (c) => {
+  const u = requireBroker(c);
+  const days = Math.min(Math.max(Number(c.req.query("days")) || 30, 7), 90);
+  const since = new Date(Date.now() + 9 * 3600e3 - (days - 1) * 86400e3).toISOString().slice(0, 10);
+  const [daily, per] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT d.d, SUM(d.views) AS views, SUM(d.calls) AS calls, SUM(d.inquiries) AS inquiries
+       FROM listing_daily d JOIN listings l ON l.id = d.listing_id
+       WHERE l.broker_id = ? AND d.d >= ? GROUP BY d.d ORDER BY d.d`,
+    ).bind(u.id, since).all(),
+    c.env.DB.prepare(
+      `SELECT l.id, l.title, l.status, l.deal_type, l.price, l.monthly_rent,
+         COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(d.calls), 0) AS calls, COALESCE(SUM(d.inquiries), 0) AS inquiries
+       FROM listings l LEFT JOIN listing_daily d ON d.listing_id = l.id AND d.d >= ?
+       WHERE l.broker_id = ? GROUP BY l.id ORDER BY views DESC`,
+    ).bind(since, u.id).all(),
+  ]);
+  return c.json({ days, since, daily: daily.results, listings: per.results });
+});
+
+r.get("/inquiries", async (c) => {
+  const u = requireBroker(c);
+  const { results } = await c.env.DB.prepare(
+    `SELECT i.id, i.listing_id, l.title AS listing_title, i.name, i.phone, i.message, i.read_at, i.created_at
+     FROM inquiries i JOIN listings l ON l.id = i.listing_id WHERE l.broker_id = ? ORDER BY i.id DESC LIMIT 200`,
+  )
+    .bind(u.id)
+    .all();
+  return c.json({ items: results });
+});
+
+r.post("/inquiries/:id/read", async (c) => {
+  const u = requireBroker(c);
+  await c.env.DB.prepare(
+    `UPDATE inquiries SET read_at = datetime('now') WHERE id = ? AND read_at IS NULL
+     AND listing_id IN (SELECT id FROM listings WHERE broker_id = ?)`,
+  )
+    .bind(Number(c.req.param("id")), u.id)
+    .run();
+  return c.json({ ok: true });
+});
+
+r.get("/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  const u = c.get("user");
+  const row = await c.env.DB.prepare(
+    `SELECT l.*, u.broker_office, u.broker_reg_no, u.broker_name, u.broker_phone, u.broker_address
+     FROM listings l JOIN users u ON u.id = l.broker_id WHERE l.id = ?`,
+  )
+    .bind(id)
+    .first<Record<string, unknown>>();
+  if (!row) fail(404, "not_found", "매물을 찾을 수 없어요");
+  const mine = u && (u.id === row!.broker_id || u.role === "admin");
+  if (row!.status === "hidden" && !mine) fail(404, "not_found", "비공개 처리된 매물이에요");
+  if (!mine && row!.status === "active") {
+    c.executionCtx.waitUntil(c.env.DB.batch([c.env.DB.prepare("UPDATE listings SET views = views + 1 WHERE id = ?").bind(id), bumpDaily(c, id, "views")]));
+  }
+  const { call_clicks, views, ...pub } = row!;
+  return c.json({ item: mine ? row : pub, mine: !!mine });
+});
+
+function readListing(b: Record<string, unknown>) {
+  const deal = oneOf(b.deal_type, DEAL_TYPES, "거래 유형");
+  const lat = int(b.lat, { min: 33, max: 39, required: true, name: "위치" })!;
+  const lng = int(b.lng, { min: 124, max: 132, required: true, name: "위치" })!;
+  const approval = str(b.approval_date, 10);
+  if (approval && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(approval)) fail(400, "bad_date", "사용승인일은 2015-03-01 처럼 써 주세요");
+  const zoning = str(b.zoning, 30);
+  if (zoning && !(ZONINGS as readonly string[]).includes(zoning)) fail(400, "bad_zoning", "용도지역을 목록에서 골라 주세요");
+  return {
+    title: str(b.title, 60, { required: true, name: "제목" }),
+    property_type: oneOf(b.property_type, PROPERTY_TYPES, "매물 유형"),
+    deal_type: deal,
+    price: int(b.price, { min: 0, max: 100_000_000, required: true, name: deal === "sale" ? "매매가" : "보증금" }),
+    monthly_rent: deal === "monthly" ? int(b.monthly_rent, { min: 0, max: 10_000_000, required: true, name: "월세" }) : null,
+    land_area: int(b.land_area, { min: 0, max: 10_000_000, name: "대지면적" }),
+    floor_area: int(b.floor_area, { min: 0, max: 10_000_000, name: "연면적" }),
+    floors_above: int(b.floors_above, { min: 0, max: 200, name: "지상 층수" }),
+    floors_below: int(b.floors_below, { min: 0, max: 30, name: "지하 층수" }),
+    approval_date: approval || null,
+    zoning: zoning || null,
+    road: str(b.road, 40) || null,
+    address: str(b.address, 120, { required: true, name: "소재지" }),
+    lat,
+    lng,
+    pnu: /^\d{19}$/.test(String(b.pnu || "")) ? String(b.pnu) : null,
+    is_stay: b.is_stay ? 1 : 0,
+    description: str(b.description, 4000),
+  };
+}
+
+// 매물 등록: 개업공인중개사 인증을 마친 사람만 (공인중개사법 제18조의2). 운영자가 대신 올리는 경로는 없습니다.
+r.post("/", async (c) => {
+  const u = requireBroker(c);
+  if (u.role === "admin") fail(403, "operator_no_listings", "운영자 계정으로는 매물을 올릴 수 없어요. 중개사 계정은 따로 만들어 주세요");
+  await rateLimit(c, "listing_create", String(u.id), 50, 60 * 24);
+  const b = await body(c);
+  if (b.confirmTruth !== true) fail(400, "confirm_required", "실제 의뢰받은 매물인지 확인해 주세요");
+  const l = readListing(b);
+  const row = await c.env.DB.prepare(
+    `INSERT INTO listings (broker_id, title, property_type, deal_type, price, monthly_rent, land_area, floor_area,
+       floors_above, floors_below, approval_date, zoning, road, address, lat, lng, pnu, is_stay, description)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+  )
+    .bind(u.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+      l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description)
+    .first<{ id: number }>();
+  return c.json({ id: row!.id });
+});
+
+async function ownListing(c: C, id: number) {
+  const u = requireBroker(c);
+  const row = await c.env.DB.prepare("SELECT id, status FROM listings WHERE id = ? AND broker_id = ?").bind(id, u.id).first<{ status: string }>();
+  if (!row) fail(404, "not_found", "내 매물이 아니에요");
+  return row!;
+}
+
+r.put("/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  await ownListing(c, id);
+  const l = readListing(await body(c));
+  await c.env.DB.prepare(
+    `UPDATE listings SET title=?, property_type=?, deal_type=?, price=?, monthly_rent=?, land_area=?, floor_area=?,
+       floors_above=?, floors_below=?, approval_date=?, zoning=?, road=?, address=?, lat=?, lng=?, pnu=?, is_stay=?, description=?,
+       updated_at=datetime('now') WHERE id = ?`,
+  )
+    .bind(l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+      l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description, id)
+    .run();
+  return c.json({ ok: true });
+});
+
+// 거래 완료·다시 공개. 신고로 비공개된(hidden) 매물은 중개사가 직접 되살릴 수 없습니다.
+r.post("/:id/status", async (c) => {
+  const id = Number(c.req.param("id"));
+  const cur = await ownListing(c, id);
+  const b = await body(c);
+  const status = oneOf(b.status, ["active", "closed"] as const, "상태");
+  if (cur.status === "hidden") fail(403, "hidden_by_report", "신고 확인 결과 비공개된 매물이에요. 운영자에게 문의해 주세요");
+  await c.env.DB.prepare("UPDATE listings SET status = ?, updated_at = datetime('now') WHERE id = ?").bind(status, id).run();
+  return c.json({ ok: true });
+});
+
+// 매수자 문의: 중개사에게 바로 전달됩니다. 운영자는 거래를 알선하지 않아요.
+r.post("/:id/inquiries", async (c) => {
+  const id = Number(c.req.param("id"));
+  const ipKey = await sha256(clientIp(c));
+  await rateLimit(c, "inquiry", ipKey, 10, 60);
+  const b = await body(c);
+  if (b.agreePrivacy !== true) fail(400, "agree_required", "연락처를 중개사에게 전달하는 데 동의해 주세요");
+  const name = str(b.name, 30, { required: true, name: "이름" });
+  const phone = str(b.phone, 20, { required: true, name: "연락처" });
+  if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678 처럼 써 주세요");
+  const message = str(b.message, 1000, { required: true, name: "문의 내용" });
+  const l = await c.env.DB.prepare("SELECT id FROM listings WHERE id = ? AND status = 'active'").bind(id).first();
+  if (!l) fail(404, "not_found", "문의할 수 없는 매물이에요");
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO inquiries (listing_id, user_id, name, phone, message) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, c.get("user")?.id ?? null, name, phone, message),
+    bumpDaily(c, id, "inquiries"),
+  ]);
+  return c.json({ ok: true });
+});
+
+// 전화 버튼을 누른 횟수 (중개사 성과 리포트용)
+r.post("/:id/call", async (c) => {
+  const id = Number(c.req.param("id"));
+  await rateLimit(c, "call", (await sha256(clientIp(c))) + ":" + id, 3, 60);
+  const l = await c.env.DB.prepare("SELECT id FROM listings WHERE id = ? AND status = 'active'").bind(id).first();
+  if (l) {
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE listings SET call_clicks = call_clicks + 1 WHERE id = ?").bind(id),
+      bumpDaily(c, id, "calls"),
+    ]);
+  }
+  return c.json({ ok: true });
+});
+
+export default r;

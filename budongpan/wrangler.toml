@@ -1,0 +1,32 @@
+# 부동판 웹 서비스: Cloudflare Worker 하나가 화면(dist/)과 API(/api/*)를 같이 냅니다.
+name = "budongpan"
+main = "worker/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# 처음 배포 전에 `npx wrangler d1 create budongpan` 으로 만든 database_id 로 바꿉니다.
+[[d1_databases]]
+binding = "DB"
+database_name = "budongpan"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# 인증 서류(명함·재직증명·사업자등록증) 임시 보관. 확인이 끝나면 바로 지웁니다.
+[[r2_buckets]]
+binding = "DOCS"
+bucket_name = "budongpan-verify-docs"
+
+# 매일 03:23 (한국 시간): 오래된 인증 서류·세션 정리
+[triggers]
+crons = ["23 18 * * *"]
+
+[vars]
+APP_NAME = "부동판"
+# 1 이면 라운지 글을 로그인 없이 읽을 수 있고, 쓰기·댓글만 인증이 필요합니다.
+LOUNGE_PUBLIC_READ = "1"

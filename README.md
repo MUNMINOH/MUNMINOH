@@ -1,16 +1,18 @@
 # MUNMINOH 프로젝트 모음
 
-이 저장소에는 서로 관계없는 프로젝트 세 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
+이 저장소에는 서로 관계없는 프로젝트 네 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
 
 | 프로젝트 | 폴더 | 무엇 | 시작하기 |
 |---|---|---|---|
 | **스마트스토어 구매대행 자동화** | [`shop/`](shop/README.md) | 라이징 상품 소싱, 상품명·옵션 정리, 상세페이지 기획, 지재권 검수, CS 답변, 판매가 계산, 대량 등록 엑셀, 주문 → 발주, 판매 성과 현황판 | [shop/README.md](shop/README.md) · 할 일 보드 `shop/todo.html` |
 | **쇼츠 자동 생성기** | [`shorts/`](shorts/README.md) | 주제 하나로 대본 → 음성 → 자막 → 세로 쇼츠 영상(mp4) | [shorts/README.md](shorts/README.md) |
+| **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
 
 ## 폴더 구조
 
 ```
+budongpan/               부동판 웹 서비스 (화면 src/, 서버 worker/, DB migrations/)
 shop/                    스마트스토어 구매대행 자동화
   shop.py                  모든 명령 (source, listing, check, cs, price, export, orders, report, dashboard …)
   settings.json            환율·배송비·수수료·부가세 방식·월 목표
@@ -22,7 +24,7 @@ shorts/                  쇼츠 자동 생성기
   examples/
 magazine/                CADENCE 매거진 사이트 (GitHub Actions 로 자동 배포)
 workers/cadence-inquiry/ CADENCE 의뢰서 접수 Worker (magazine 의 일부)
-.github/workflows/       CADENCE 매거진 배포·데이터 점검 (GitHub 규칙상 맨 위에 있어야 함)
+.github/workflows/       CADENCE 매거진 배포·데이터 점검, 부동판 빌드 점검 (GitHub 규칙상 맨 위에 있어야 함)
 ```
 
 ## 받는 법

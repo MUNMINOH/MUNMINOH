@@ -1,0 +1,30 @@
+# 부동판 코드를 바꾸면 타입 검사와 빌드가 되는지 확인합니다. 배포는 하지 않습니다.
+name: 부동판 빌드 점검
+
+on:
+  push:
+    paths:
+      - "budongpan/**"
+      - ".github/workflows/budongpan-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: budongpan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: budongpan/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build

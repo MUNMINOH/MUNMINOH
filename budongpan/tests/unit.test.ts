@@ -1,0 +1,42 @@
+// 서버 로직 단위 점검: npm run test:unit
+import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
+import { validBizNo } from "../worker/routes/verify";
+import { findNameMentions } from "../shared/names";
+
+let fail = 0;
+const eq = (name: string, got: unknown, want: unknown) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) fail++;
+  console.log(ok ? "✓" : "✗", name, ok ? "" : `\n    got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
+};
+
+// 국토부 상업업무용 매매 응답 형태 (영문 필드)
+const xml = `<?xml version="1.0" encoding="UTF-8"?><response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header><body><items>
+<item><buildYear>1997</buildYear><buildingAr>1820.5</buildingAr><buildingType>일반</buildingType><buildingUse>업무</buildingUse><cdealType> </cdealType><dealAmount>   98,000</dealAmount><dealDay>4</dealDay><dealMonth>10</dealMonth><dealYear>2026</dealYear><floor> </floor><jibun>7**</jibun><landUse>일반상업</landUse><plottageAr>412.1</plottageAr><sggCd>11680</sggCd><umdNm>역삼동</umdNm></item>
+<item><buildYear>2001</buildYear><buildingAr>310</buildingAr><buildingType>일반</buildingType><buildingUse>제1종근린생활</buildingUse><cdealType>O</cdealType><dealAmount>25,500</dealAmount><dealDay>9</dealDay><dealMonth>9</dealMonth><dealYear>2026</dealYear><jibun>1**</jibun><landUse>제2종일반주거</landUse><plottageAr>132.2</plottageAr><umdNm>역삼동</umdNm></item>
+</items><numOfRows>1000</numOfRows><pageNo>1</pageNo><totalCount>2</totalCount></body></response>`;
+const d = parseDealsXml(xml);
+eq("해제 거래는 빼고 1건", d.length, 1);
+eq("금액·날짜·면적", [d[0].amount, d[0].date, d[0].landArea, d[0].dong, d[0].jibun], [98000, "2026-10-04", 412.1, "역삼동", "7**"]);
+// 한글 필드(구버전)
+const old = `<response><header><resultCode>00</resultCode></header><body><items><item><거래금액>12,000</거래금액><년>2025</년><월>1</월><일>2</일><법정동>명동2가</법정동><지번>3*</지번></item></items></body></response>`;
+eq("구버전 한글 필드", parseDealsXml(old).map((x) => [x.amount, x.dong, x.date]), [[12000, "명동2가", "2025-01-02"]]);
+let err = "";
+try { parseDealsXml("<OpenAPI_ServiceResponse><cmmMsgHeader><errMsg>SERVICE ERROR</errMsg><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></cmmMsgHeader></OpenAPI_ServiceResponse>"); } catch (e) { err = (e as Error).message; }
+eq("게이트웨이 오류는 0건이 아니라 오류", err.startsWith("실거래 API 오류"), true);
+
+eq("7** ↔ 737", jibunMatches("7**", 737, 0), true);
+eq("7** ↔ 1737 아님", jibunMatches("7**", 1737, 0), false);
+eq("7** ↔ 81 아님", jibunMatches("7**", 81, 0), false);
+eq("73*-1 ↔ 735-1", jibunMatches("73*-1", 735, 1), true);
+eq("73*-1 ↔ 735-2 아님", jibunMatches("73*-1", 735, 2), false);
+eq("빈 지번", jibunMatches("", 737, 0), false);
+
+eq("사업자번호 체크섬 통과", validBizNo("220-81-62517"), "220-81-62517");
+eq("사업자번호 틀림", validBizNo("123-45-67890"), null);
+
+eq("회사·사람 이름 경고", findNameMentions("젠스타메이트 김철수 팀장 말로는").map((h) => h.kind), ["company", "person"]);
+eq("평범한 문장은 경고 없음", findNameMentions("요즘 매수 문의가 많이 줄었어요").length, 0);
+
+console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
+process.exit(fail ? 1 : 0);
