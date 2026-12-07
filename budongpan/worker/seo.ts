@@ -1,6 +1,6 @@
 // 화면 페이지를 처음 열 때(검색 로봇·카카오톡/문자 링크 미리보기 포함) HTML 의 제목·설명·공유 정보를
 // 페이지에 맞게 바꿔서 내보냅니다. 화면 자체는 그대로 SPA 라서, 여기서는 <head> 만 고칩니다.
-import { DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../shared/constants";
+import { DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, loungeGroup, pyeong } from "../shared/constants";
 import { DEFAULT_DESC, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
 import type { Env } from "./lib/util";
 
@@ -31,12 +31,14 @@ async function listingMeta(env: Env, id: number): Promise<PageMeta> {
 }
 
 async function postMeta(env: Env, id: number): Promise<PageMeta> {
-  if (env.LOUNGE_PUBLIC_READ !== "1") return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
   const p = await env.DB.prepare("SELECT lounge, title, body FROM posts WHERE id = ? AND status = 'visible'")
     .bind(id)
     .first<{ lounge: string; title: string; body: string }>();
-  if (!p) return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
-  return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} 라운지 | ${SITE_NAME}`, desc: clip(p.body) };
+  if (!p) return { title: `커뮤니티 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  const open = loungeGroup(p.lounge) === "open";
+  // 업계 라운지 글은 공개 읽기를 켠 경우에만 검색에 올려요. 모임 글은 언제나 공개
+  if (!open && env.LOUNGE_PUBLIC_READ !== "1") return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} ${open ? "모임" : "라운지"} | ${SITE_NAME}`, desc: clip(p.body) };
 }
 
 async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
@@ -47,7 +49,8 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
   if ((m = path.match(/^\/lounge\/post\/(\d{1,10})\/?$/))) return postMeta(env, Number(m[1]));
   if ((m = path.match(/^\/lounge\/([a-z]+)\/?$/))) {
     const l = LOUNGES.find((x) => x.id === m![1]);
-    if (l) return { title: `${l.label} 라운지 · 부동산 업계 익명 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 업종·연차만 보이는 익명 라운지예요.` };
+    if (l?.group === "open") return { title: `${l.label} 모임 · 건물주·임차인 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 이름 없이 역할만 보이는 모임이에요.` };
+    if (l) return { title: `${l.label} 라운지 · 부동산 업계 블라인드 | ${SITE_NAME}`, desc: `${l.desc}. 업계 인증한 사람만 쓰고, 업종·연차만 보이는 익명 라운지예요.` };
   }
   // 글쓰기·수정 같은 화면은 검색에 올리지 않아요
   if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|signup\/kakao)\/?$/.test(path)) {

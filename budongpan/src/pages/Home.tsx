@@ -1,15 +1,16 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../../shared/constants";
+import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
 import { PromoBanner } from "../components/PromoBanner";
-import { Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
+import { AuthorTag, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
+import { StaySection } from "../components/StaySection";
 
 const HomeMap = lazy(() => import("../components/HomeMap"));
 
-type HomeData = { hot: PostSummary[]; latest: PostSummary[]; listings: ListingSummary[]; jobs: JobSummary[] };
+type HomeData = { hot: PostSummary[]; open: PostSummary[]; listings: ListingSummary[]; stays: ListingSummary[]; stayCount: number; jobs: JobSummary[] };
 
 export function priceText(l: Pick<ListingSummary, "deal_type" | "price" | "monthly_rent">) {
   if (l.deal_type === "monthly") return `${formatManwon(l.price)} / ${formatManwon(l.monthly_rent)}`;
@@ -24,7 +25,7 @@ export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_
       <i className="sep" />
       <span>{labelOf(DEAL_TYPES, l.deal_type)}</span>
       {l.seller_kind === "owner" && <><i className="sep" /><span className="owner-tag">소유자 직접</span></>}
-      {!!l.is_stay && <><i className="sep" /><span className="stay-tag">호스텔·숙박</span></>}
+      {!!l.is_stay && <><i className="sep" /><span className="stay-tag"><Icon name="flame" size={12} />숙박</span></>}
     </div>
   );
 }
@@ -48,23 +49,56 @@ const DATA_ITEMS: { label: string; value: string; sub: string; icon: string }[] 
   { label: "주변 실거래가", value: "82억 · 3개월 전", sub: "같은 동 상업용 건물 · 최근 24개월", icon: "chart" },
 ];
 
+export function ListingCard({ l }: { l: ListingSummary }) {
+  return (
+    <Link to={`/listings/${l.id}`} className="lcard">
+      <MapThumb lat={l.lat} lng={l.lng} halfW={170} halfH={70} />
+      <div className="lcard-body">
+        <Kicker l={l} />
+        <div className="price">{priceText(l)}</div>
+        <div className="t">{l.title}</div>
+        <div className="addr">{l.address}</div>
+        <div className="specs">
+          {l.land_area ? <span>대지 {pyeong(l.land_area)}</span> : null}
+          {l.floor_area ? <span>연면적 {pyeong(l.floor_area)}</span> : null}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function PostRows({ items, empty }: { items: PostSummary[]; empty: string }) {
+  if (!items.length) return <div className="empty">{empty}</div>;
+  return (
+    <>
+      {items.map((p) => (
+        <Link key={p.id} to={`/lounge/post/${p.id}`} className="row-link">
+          <div className="rl-t">{p.title}</div>
+          <div className="rl-m">
+            <AuthorTag industry={p.author_industry} years={p.author_years} />
+            <span>{labelOf(LOUNGES, p.lounge)}{p.area ? ` · ${p.area}` : ""} · 댓글 {p.comment_count} · {timeAgo(p.created_at)}</span>
+          </div>
+        </Link>
+      ))}
+    </>
+  );
+}
+
 export default function Home() {
   const { me, config } = useAuth();
   const jobsOpen = !!config?.jobsOpen;
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const { data, loading } = useAsync(() => api.get<HomeData>("/home"), []);
-  const hotEnough = !!data && data.hot.length >= 3;
-  const posts = data ? (hotEnough ? data.hot : data.latest).slice(0, 4) : [];
 
   return (
     <main className="home">
       <section className="home-hero">
         <div className="home-hero-inner">
           <div>
-            <span className="eyebrow">누구나 무료 · 가입하면 제한 없이</span>
-            <h1>토지·건물, 사기 전에<br /><em>지도에서 먼저 봐요</em></h1>
-            <p className="lede">주소만 넣으면 용도지역·공시지가·건축물대장·주변 실거래가가 한 번에 나와요. 마음에 드는 매물은 올린 분에게 바로 물어보세요.</p>
+            <span className="eyebrow">빌딩·토지·상가 매물 지도</span>
+            <h1>빌딩 매물과 시세,<br /><em>지도 한 장에</em></h1>
+            <p className="lede">인증한 중개사가 올린 매물과 건물주 직거래 매물을 지도에서 보세요. 필지를 누르면 용도지역·공시지가·건축물대장·주변 실거래가까지 바로 나와요.</p>
             <form
               className="hero-search"
               role="search"
@@ -78,17 +112,17 @@ export default function Home() {
               <button className="btn primary">찾기</button>
             </form>
             <div className="hero-links">
-              <Link to="/map"><Icon name="map" size={16} /> 지도 둘러보기</Link>
-              <Link to="/map?stay=1"><Icon name="bed" size={16} /> 호스텔·숙박 매물</Link>
-              <Link to="/sell"><Icon name="home" size={16} /> 내 건물 내놓기</Link>
+              <Link to="/map"><Icon name="map" size={16} /> 매물 지도</Link>
+              <Link to="/map?stay=1" className="hot-link"><Icon name="flame" size={16} /> 숙박 매물 HOT</Link>
+              <Link to="/lounge"><Icon name="chat" size={16} /> 커뮤니티</Link>
             </div>
           </div>
           <Link to="/map" className="hero-visual" aria-label="지도 열기">
             <Suspense fallback={null}>{data && <HomeMap listings={data.listings} />}</Suspense>
             <div className="hv-cta">
               <div>
-                <b>{data?.listings.length ? `새로 올라온 매물 ${data.listings.length}개` : "토지·건물 데이터 지도"}</b>
-                <span>필지를 누르면 토지·건물 정보가 나와요</span>
+                <b>{data?.listings.length ? `새로 올라온 매물 ${data.listings.length}개` : "빌딩·토지 매물 지도"}</b>
+                <span>필지를 누르면 시세와 건물 정보가 나와요</span>
               </div>
               <span className="btn brand sm">지도 열기</span>
             </div>
@@ -98,69 +132,46 @@ export default function Home() {
 
       <div className="home-body">
         <div className="home-sec promo-wrap"><PromoBanner /></div>
-        {!loading && data && !data.listings.length ? (
-        <section className="home-sec">
-          <div className="sec-head">
-            <div>
-              <h2>동네별로 둘러보기</h2>
-              <p>누르면 그 동네 지도가 열려요. 필지를 누르면 토지·건물 정보와 실거래가가 나와요</p>
-            </div>
-            <Link to="/map">지도 열기 ›</Link>
-          </div>
-          <div className="area-grid">
-            {AREAS.map((a) => (
-              <Link key={a.name} to="/map" className="area" onClick={() => openArea(a.c)}>
-                <b>{a.name}</b>
-                <span>{a.sub}</span>
-              </Link>
-            ))}
-          </div>
-          <div className="sell-band">
-            <div>
-              <b>매물을 올려 주세요, 지금은 등록이 무료예요</b>
-              <span>건물주는 등기부등본으로, 중개사는 등록번호로 인증하면 올릴 수 있어요. 건물주 매물은 앞으로도 무료예요.</span>
-            </div>
-            <Link className="btn brand" to="/sell">매물 내놓기</Link>
-          </div>
-        </section>
-        ) : (
+
         <section className="home-sec">
           <div className="sec-head">
             <div>
               <h2>새 매물</h2>
-              <p>인증한 중개사와 건물주가 직접 올린 매물이에요</p>
+              <p>인증한 중개사 매물과 건물주 직거래 매물이에요</p>
             </div>
             <Link to="/map">지도에서 보기 ›</Link>
           </div>
           {loading ? (
             <div className="listing-rail">{[0, 1, 2, 3].map((i) => <div key={i} className="lcard"><div className="map-thumb" /><div className="lcard-body"><Skeleton lines={3} /></div></div>)}</div>
           ) : data?.listings.length ? (
-            <div className="listing-rail">
-              {data.listings.slice(0, 8).map((l) => (
-                <Link key={l.id} to={`/listings/${l.id}`} className="lcard">
-                  <MapThumb lat={l.lat} lng={l.lng} halfW={170} halfH={70} />
-                  <div className="lcard-body">
-                    <Kicker l={l} />
-                    <div className="price">{priceText(l)}</div>
-                    <div className="t">{l.title}</div>
-                    <div className="addr">{l.address}</div>
-                    <div className="specs">
-                      {l.land_area ? <span>대지 {pyeong(l.land_area)}</span> : null}
-                      {l.floor_area ? <span>연면적 {pyeong(l.floor_area)}</span> : null}
-                    </div>
-                  </div>
+            <div className="listing-rail">{data.listings.slice(0, 8).map((l) => <ListingCard key={l.id} l={l} />)}</div>
+          ) : (
+            <div className="area-grid">
+              {AREAS.map((a) => (
+                <Link key={a.name} to="/map" className="area" onClick={() => openArea(a.c)}>
+                  <b>{a.name}</b>
+                  <span>{a.sub}</span>
                 </Link>
               ))}
             </div>
-          ) : (
-            <div className="listing-rail">
-              <div className="lcard empty-card">아직 등록된 매물이 없어요.</div>
-            </div>
           )}
+          <div className="sell-duo">
+            <Link to="/sell" className="sell-card broker">
+              <span className="sc-k">중개사님</span>
+              <b>매물 올리고 문의 받기</b>
+              <span>등록번호로 인증하면 바로 올려요. 매물별 조회·문의 리포트도 드려요.</span>
+            </Link>
+            <Link to="/sell" className="sell-card owner">
+              <span className="sc-k">건물주님</span>
+              <b>내 건물 직거래로 내놓기</b>
+              <span>등기부로 소유를 확인하면 '소유자 직접' 매물로 올라가요. 건물주 등록은 계속 무료예요.</span>
+            </Link>
+          </div>
         </section>
-        )}
 
-        <section className="home-sec" style={{ marginTop: 48 }}>
+        <StaySection stays={data?.stays ?? []} count={data?.stayCount ?? 0} loading={loading} />
+
+        <section className="home-sec" style={{ marginTop: 56 }}>
           <div className="sec-head">
             <div>
               <h2>필지 하나 누르면 이만큼 나와요</h2>
@@ -180,45 +191,46 @@ export default function Home() {
           <p className="tiny muted" style={{ marginTop: 10 }}>위 숫자는 예시예요. 지도에서 필지를 누르면 그 땅의 실제 공공데이터가 나와요.</p>
         </section>
 
-        <section className="home-sec" style={{ marginTop: 48 }}>
-          <div className="pro">
-            <div>
-              <h2>부동산 업계에서 일하세요?</h2>
-              <p className="lede">업계 인증을 하면 회사명 없이 업종·연차만 보이는 익명 라운지에서 이야기할 수 있어요. {jobsOpen ? "중개사는 매물을, 회사는 채용 공고를 올릴 수 있어요." : "인증한 중개사는 매물을 바로 올릴 수 있어요."}</p>
-              <div className="row wrap">
-                {!me?.lounge && <Link className="btn brand" to="/verify">업계 인증하기</Link>}
-                <Link className="btn" to="/lounge">업계 라운지</Link>
-                {!me?.broker && <Link className="btn" to="/sell">매물 내놓기</Link>}
-              </div>
+        <section className="home-sec community-duo" style={{ marginTop: 56 }}>
+          <div className="cd-card industry">
+            <span className="cd-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
+            <h2>{LOUNGE_GROUPS.industry.label}</h2>
+            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어와요. 회사명 없이 업종·연차만 보여서, 업계 이야기를 편하게 해요.</p>
+            <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).slice(0, 4)} empty="인증하고 첫 글을 남겨 주세요." />}</div>
+            <div className="row wrap">
+              {!me?.lounge && <Link className="btn brand" to="/verify?type=lounge">업계 인증하고 입장</Link>}
+              <Link className="btn ghost-light" to="/lounge">라운지 둘러보기</Link>
+              {jobsOpen && <Link className="btn ghost-light" to="/jobs">업계 채용</Link>}
             </div>
-            <div className="pro-cols">
-              <div className="pro-col">
-                <div className="section-title">
-                  <h3>{hotEnough ? "업계 라운지 인기글" : "업계 라운지 새 글"}</h3>
-                  <Link to="/lounge">전체 ›</Link>
-                </div>
-                {loading ? null : posts.length ? posts.map((p) => (
-                  <Link key={p.id} to={`/lounge/post/${p.id}`} className="row-link">
-                    <div className="rl-t">{p.title}</div>
-                    <div className="rl-m">{labelOf(LOUNGES, p.lounge)} · 댓글 {p.comment_count} · {timeAgo(p.created_at)}</div>
-                  </Link>
-                )) : <div className="empty">아직 글이 없어요.</div>}
-              </div>
-              <div className="pro-col">
-                <div className="section-title">
-                  <h3>업계 채용 공고</h3>
-                  {jobsOpen && <Link to="/jobs">전체 ›</Link>}
-                </div>
-                {loading ? null : data?.jobs.length ? data.jobs.slice(0, 4).map((j) => (
-                  <Link key={j.id} to={`/jobs/${j.id}`} className="row-link">
-                    <div className="rl-t">{j.title}</div>
-                    <div className="rl-m">{j.company_name} · {labelOf(EMPLOYMENT_TYPES, j.employment_type)}{j.location ? ` · ${j.location}` : ""}</div>
-                  </Link>
-                )) : <div className="empty">{jobsOpen ? "아직 공고가 없어요." : "채용 게시판은 준비 중이에요."}</div>}
-              </div>
+          </div>
+          <div className="cd-card open">
+            <span className="cd-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
+            <h2>{LOUNGE_GROUPS.open.label}</h2>
+            <p>공실·임대료·권리금 고민, 동네 상권 소식. 건물주와 임차인이 이름 없이 역할만 보이게 이야기하고 동네별로 모여요.</p>
+            <div className="chips wrap">
+              {LOUNGES.filter((l) => l.group === "open").map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
+            </div>
+            <div className="cd-list">{!loading && <PostRows items={(data?.open ?? []).slice(0, 4)} empty="첫 이야기를 시작해 주세요." />}</div>
+            <div className="row wrap">
+              <Link className="btn primary" to="/lounge/write?lounge=owners">글쓰기</Link>
+              <Link className="btn" to="/lounge/owners">모임 둘러보기</Link>
             </div>
           </div>
         </section>
+
+        {jobsOpen && data?.jobs.length ? (
+          <section className="home-sec" style={{ marginTop: 40 }}>
+            <div className="sec-head"><div><h2>업계 채용 공고</h2></div><Link to="/jobs">전체 ›</Link></div>
+            <div className="card">
+              {data.jobs.slice(0, 4).map((j) => (
+                <Link key={j.id} to={`/jobs/${j.id}`} className="row-link">
+                  <div className="rl-t">{j.title}</div>
+                  <div className="rl-m">{j.company_name} · {labelOf(EMPLOYMENT_TYPES, j.employment_type)}{j.location ? ` · ${j.location}` : ""}</div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   );

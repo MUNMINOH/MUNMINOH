@@ -86,7 +86,7 @@ export default function MapPage() {
     let dead = false;
     const saved = sessionStorage.getItem("bp_map_view");
     const view = saved ? (JSON.parse(saved) as { c: LatLng; z: number }) : { c: SEOUL, z: 15 };
-    createBaseMap(mapEl.current, config, { center: view.c, zoom: view.z }).then((map) => {
+    createBaseMap(mapEl.current, config, { center: view.c, zoom: view.z, cadastreToggle: true }).then((map) => {
       if (dead) return map.destroy();
       mapRef.current = map;
       const update = () => {
@@ -217,7 +217,7 @@ export default function MapPage() {
           <button className="mobile-toggle" aria-label="목록 펼치기" onClick={() => setSheet(sheet === "collapsed" ? "half" : sheet === "half" ? "expanded" : "collapsed")} />
           <div className="filter-row">
             <button className={`chip stay ${filters.stay ? "on" : ""}`} onClick={() => setFilters({ ...filters, stay: !filters.stay })}>
-              <Icon name="bed" size={15} /> 호스텔·숙박
+              <Icon name="flame" size={15} /> 숙박 HOT
             </button>
             {DEAL_TYPES.map((d) => (
               <button key={d.id} className={`chip ${filters.deal.includes(d.id) ? "on" : ""}`} onClick={() => setFilters({ ...filters, deal: toggle(filters.deal, d.id) })}>

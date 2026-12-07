@@ -1,15 +1,41 @@
 import { Hono } from "hono";
-import { LOUNGES } from "../../shared/constants";
+import { LOUNGES, MEMBER_ROLES, OWNER_VERIFIED_TAG, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { requireLounge, requireUser } from "../lib/auth";
-import { type AppEnv, type C, HttpError, body, fail, oneOf, rateLimit, str } from "../lib/util";
+import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
 const PAGE = 20;
 
-function canRead(c: C) {
-  if (c.env.LOUNGE_PUBLIC_READ === "1") return;
+// 업계 라운지는 설정에 따라 읽기를 막을 수 있고, 건물주·임차인 모임은 언제나 누구나 읽어요
+const publicRead = (c: C) => c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at;
+function canRead(c: C, lounge: string) {
+  if (loungeGroup(lounge) === "open" || publicRead(c)) return;
   requireLounge(c);
+}
+
+// 글쓴이 표시: 업계 라운지는 업종·연차, 모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
+function authorFor(c: C, lounge: string, role: unknown): { u: User; industry: string; years: string } {
+  if (loungeGroup(lounge) !== "open") {
+    const u = requireLounge(c);
+    return { u, industry: u.lounge_industry!, years: u.lounge_years! };
+  }
+  const u = requireUser(c);
+  if (role === "industry") {
+    if (!u.lounge_verified_at) fail(403, "lounge_verification_required", "업계 인증 후에 업종·연차로 쓸 수 있어요");
+    return { u, industry: u.lounge_industry!, years: u.lounge_years! };
+  }
+  const id = oneOf(role, MEMBER_ROLES, "보일 역할");
+  // 등기부로 확인한 건물주는 '등기 확인' 표시
+  const tag = id === "owner" && u.owner_verified_at ? OWNER_VERIFIED_TAG : id;
+  return { u, industry: `m:${tag}`, years: "" };
+}
+
+function areaOf(v: unknown): string | null {
+  if (v == null || v === "") return null;
+  const a = String(v).trim().replace(/\s+/g, " ").slice(0, 12);
+  if (!/^[가-힣A-Za-z0-9 ·]+$/.test(a)) fail(400, "bad_area", "동네는 한글·영문·숫자로 12자까지 적어 주세요 (예: 성수동)");
+  return a;
 }
 
 // 실명이 들어 있으면 글쓴이가 확인(ackNames)해야 올라갑니다
@@ -25,20 +51,38 @@ r.get("/", async (c) => {
     `SELECT lounge, COUNT(*) AS posts, MAX(created_at) AS last_at FROM posts WHERE status = 'visible' GROUP BY lounge`,
   ).all<{ lounge: string; posts: number; last_at: string }>();
   const by = Object.fromEntries(results.map((x) => [x.lounge, x]));
-  return c.json({ items: LOUNGES.map((l) => ({ ...l, posts: by[l.id]?.posts ?? 0, lastAt: by[l.id]?.last_at ?? null })) });
+  const { results: areas } = await c.env.DB.prepare(
+    `SELECT area, COUNT(*) AS n FROM posts WHERE status = 'visible' AND area IS NOT NULL GROUP BY area ORDER BY n DESC LIMIT 12`,
+  ).all<{ area: string; n: number }>();
+  return c.json({ items: LOUNGES.map((l) => ({ ...l, posts: by[l.id]?.posts ?? 0, lastAt: by[l.id]?.last_at ?? null })), areas });
 });
 
 const POST_LIST_COLS = `p.id, p.lounge, p.title, substr(p.body, 1, 120) AS excerpt, p.author_industry, p.author_years,
-  p.views, p.comment_count, p.like_count, p.created_at`;
+  p.views, p.comment_count, p.like_count, p.created_at, p.area`;
 
 r.get("/posts", async (c) => {
-  canRead(c);
   const q = c.req.query();
   const where = ["p.status = 'visible'"];
   const args: (string | number)[] = [];
+  const inGroup = (g: string) => {
+    const ids = LOUNGES.filter((l) => l.group === g).map((l) => l.id);
+    where.push(`p.lounge IN (${ids.map(() => "?").join(",")})`);
+    args.push(...ids);
+  };
   if (q.lounge) {
+    const lounge = oneOf(q.lounge, LOUNGES, "라운지");
+    canRead(c, lounge);
     where.push("p.lounge = ?");
-    args.push(oneOf(q.lounge, LOUNGES, "라운지"));
+    args.push(lounge);
+  } else if (q.group === "open" || q.group === "industry") {
+    if (q.group === "industry") canRead(c, "free");
+    inGroup(q.group);
+  } else if (!publicRead(c)) {
+    inGroup("open"); // 업계 라운지를 못 읽는 사람에게는 모임 글만
+  }
+  if (q.area) {
+    where.push("p.area = ?");
+    args.push(areaOf(q.area)!);
   }
   if (q.q) {
     where.push("(p.title LIKE ? OR p.body LIKE ?)");
@@ -60,16 +104,16 @@ r.get("/posts", async (c) => {
 });
 
 r.get("/posts/:id", async (c) => {
-  canRead(c);
   const id = Number(c.req.param("id"));
   const u = c.get("user");
   const p = await c.env.DB.prepare(
-    `SELECT id, lounge, user_id, author_industry, author_years, title, body, status, views, comment_count, like_count, created_at, updated_at
+    `SELECT id, lounge, user_id, author_industry, author_years, title, body, status, views, comment_count, like_count, created_at, updated_at, area
      FROM posts WHERE id = ? AND status != 'deleted'`,
   )
     .bind(id)
     .first<Record<string, unknown> & { user_id: number; status: string }>();
   if (!p) fail(404, "not_found", "글을 찾을 수 없어요");
+  canRead(c, p!.lounge as string);
   const mine = !!u && u.id === p!.user_id;
   const admin = u?.role === "admin";
   if (p!.status === "removed" && !admin) fail(404, "not_found", "운영 정책에 따라 삭제된 글이에요");
@@ -99,17 +143,19 @@ r.get("/posts/:id", async (c) => {
 });
 
 r.post("/posts", async (c) => {
-  const u = requireLounge(c);
-  await rateLimit(c, "post", String(u.id), 20, 60 * 24);
   const b = await body(c);
   const lounge = oneOf(b.lounge, LOUNGES, "라운지");
+  const a = authorFor(c, lounge, b.role);
+  const u = a.u;
+  await rateLimit(c, "post", String(u.id), 20, 60 * 24);
+  const area = loungeGroup(lounge) === "open" ? areaOf(b.area) : null;
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);
   const row = await c.env.DB.prepare(
-    "INSERT INTO posts (lounge, user_id, author_industry, author_years, title, body) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO posts (lounge, user_id, author_industry, author_years, title, body, area) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
   )
-    .bind(lounge, u.id, u.lounge_industry, u.lounge_years, title, text)
+    .bind(lounge, u.id, a.industry, a.years, title, text, area)
     .first<{ id: number }>();
   return c.json({ id: row!.id });
 });
@@ -141,17 +187,18 @@ r.delete("/posts/:id", async (c) => {
 });
 
 r.post("/posts/:id/comments", async (c) => {
-  const u = requireLounge(c);
-  await rateLimit(c, "comment", String(u.id), 200, 60 * 24);
   const id = Number(c.req.param("id"));
+  const p = await c.env.DB.prepare("SELECT id, lounge FROM posts WHERE id = ? AND status = 'visible'").bind(id).first<{ lounge: string }>();
+  if (!p) fail(404, "not_found", "댓글을 달 수 없는 글이에요");
   const b = await body(c);
+  const a = authorFor(c, p!.lounge, b.role);
+  const u = a.u;
+  await rateLimit(c, "comment", String(u.id), 200, 60 * 24);
   const text = str(b.body, 2000, { required: true, name: "댓글" });
   checkNames(text, b.ackNames);
-  const p = await c.env.DB.prepare("SELECT id FROM posts WHERE id = ? AND status = 'visible'").bind(id).first();
-  if (!p) fail(404, "not_found", "댓글을 달 수 없는 글이에요");
   await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (?, ?, ?, ?, ?)")
-      .bind(id, u.id, u.lounge_industry, u.lounge_years, text),
+      .bind(id, u.id, a.industry, a.years, text),
     c.env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?").bind(id),
   ]);
   return c.json({ ok: true });
@@ -170,8 +217,10 @@ r.delete("/comments/:id", async (c) => {
 });
 
 r.post("/posts/:id/like", async (c) => {
-  const u = requireLounge(c);
   const id = Number(c.req.param("id"));
+  const p = await c.env.DB.prepare("SELECT lounge FROM posts WHERE id = ? AND status = 'visible'").bind(id).first<{ lounge: string }>();
+  if (!p) fail(404, "not_found", "글을 찾을 수 없어요");
+  const u = loungeGroup(p!.lounge) === "open" ? requireUser(c) : requireLounge(c);
   const had = await c.env.DB.prepare("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?").bind(id, u.id).first();
   if (had) {
     await c.env.DB.batch([

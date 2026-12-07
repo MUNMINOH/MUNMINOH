@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
-import { INDUSTRIES, REPORT_REASONS, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { INDUSTRIES, REPORT_REASONS, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { KakaoButton } from "./KakaoButton";
@@ -28,6 +28,9 @@ const paths: Record<string, string> = {
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   chevron: "m9 6 6 6-6 6",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15h3a5 5 0 0 0-4-5",
+  flame: "M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5.5 1-8.5z",
+  spark: "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6",
   pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof paths | string; size?: number; color?: string }) {
@@ -51,11 +54,12 @@ export function timeAgo(s: string) {
 }
 
 export function AuthorTag({ industry, years, op }: { industry: string; years: string; op?: boolean }) {
-  const ind = labelOf(INDUSTRIES, industry);
+  const role = memberRoleLabel(industry);
+  const ind = role ?? labelOf(INDUSTRIES, industry);
   return (
-    <span className="author">
+    <span className={`author${role ? " member" : ""}${industry === "m:owner_v" ? " verified" : ""}`}>
       <span className="dot">{ind.slice(0, 1)}</span>
-      {ind} · {labelOf(YEARS_BANDS, years)}
+      {role ? ind : <>{ind} · {labelOf(YEARS_BANDS, years)}</>}
       {op && <span className="badge blue">글쓴이</span>}
     </span>
   );

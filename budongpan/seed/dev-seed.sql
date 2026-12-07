@@ -1,5 +1,7 @@
 -- 자동 생성: node seed/make-seed.mjs (로컬 개발용 예시 데이터, 모두 가상)
 PRAGMA foreign_keys = OFF;
+DELETE FROM favorites;
+DELETE FROM oauth_pending;
 DELETE FROM listing_daily;
 DELETE FROM deal_cache;
 DELETE FROM rate_limits;
@@ -58,6 +60,10 @@ INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, 
 INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, created_at) VALUES (3, 'development', 'development', 'y4', 'PF 브릿지 금리 요즘 어느 정도 받으세요?', '지방은 거의 막혔고 서울도 9% 아래는 보기 힘들다는 얘기가 많네요. 신탁사 책준 조건도 까다로워졌고요.', 5, 65, datetime('now', '-44 hours'));
 INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, created_at) VALUES (6, 'am', 'am', 'y10', '리츠 공모 시장 내년 전망', '금리 인하 사이클이면 배당 리츠 수요가 다시 붙을 거라 보지만, 오피스 공실률이 관건이에요. 강남권은 여전히 3%대라 괜찮은 편입니다.', 9, 117, datetime('now', '-51 hours'));
 INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, created_at) VALUES (2, 'free', 'building', 'y7', '중개 10년차인데 요즘 신입 교육이 제일 힘드네요', '실무는 결국 현장에서 배워야 하는데 요즘 친구들은 매뉴얼부터 원하더라고요. 다들 신입 교육 자료 어떻게 만드세요?', 3, 39, datetime('now', '-58 hours'));
+INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (3, 'owners', 'm:owner', '', '2층 공실 6개월째인데 임대료 내려야 할까요', '역 도보 7분 근생 2층 40평이에요. 렌트프리 2개월 주는 게 나을지, 임대료를 10% 내리는 게 나을지 고민입니다. 비슷한 경험 있으신 분?', 9, 117, '성수동', datetime('now', '-3 hours'));
+INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (4, 'tenants', 'm:tenant', '', '권리금 계약서 쓸 때 꼭 넣어야 하는 조항', '다음 달에 가게를 넘기는데 권리금 계약서에 원상복구 범위랑 시설 목록을 어디까지 적어야 할지 모르겠어요. 먼저 해 보신 사장님들 조언 부탁드려요.', 12, 156, '연남동', datetime('now', '-8 hours'));
+INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (5, 'town', 'm:local', '', '연무장길 요즘 1층 공실 많이 보이네요', '팝업 끝난 자리들이 꽤 비어 있어요. 다들 체감하시나요? 임대료가 너무 올라서 그런 건지 궁금합니다.', 5, 65, '성수동', datetime('now', '-13 hours'));
+INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (2, 'owners', 'building', 'y7', '[중개사] 공실 길어질 때 건물주님들이 먼저 볼 것', '임대료보다 먼저 보는 게 간판 자리·화장실·전기 용량이에요. 들어올 수 있는 업종 조건인지부터 확인해 보세요.', 17, 221, NULL, datetime('now', '-18 hours'));
 INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (1, 3, 'development', 'y4', '저희도 체감상 비슷해요. 매수 대기자는 많은데 다들 가격 조정 기다리는 중.');
 INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (1, 6, 'am', 'y10', '법인 매수자는 오히려 지금이 기회라고 보는 쪽도 있어요.');
 INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (1, 2, 'building', 'y7', '맞아요, 법인 쪽은 꾸준하더라고요.');

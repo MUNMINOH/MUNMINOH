@@ -26,7 +26,11 @@ export interface BaseMap {
   destroy(): void;
 }
 
-export type MapOpts = { center: LatLng; zoom: number; interactive?: boolean; dragging?: boolean; scrollZoom?: boolean; zoomButtons?: boolean };
+export type MapOpts = {
+  center: LatLng; zoom: number; interactive?: boolean; dragging?: boolean; scrollZoom?: boolean; zoomButtons?: boolean;
+  /** 카카오맵: "지적·용도지역" 켜고 끄는 버튼 (기본은 꺼짐, 마지막 선택을 기억) */
+  cadastreToggle?: boolean;
+};
 
 export const SEOUL: LatLng = [37.5036, 127.03];
 const CADASTRE_ZOOM = 17; // 이보다 가까우면 지적 경계를 겹쳐 보여 줌
@@ -122,18 +126,28 @@ async function kakaoMap(el: HTMLElement, key: string, o: MapOpts): Promise<BaseM
   el.classList.add("bm-kakao");
   if (interactive && o.zoomButtons !== false) zoomButtons(el, (d) => map.setLevel(map.getLevel() - d, { animate: true }));
 
-  // 지적편집도: 가까이 봤을 때만
-  let cadOn = false;
-  const cad = () => {
-    const want = toZoom(map.getLevel()) >= CADASTRE_ZOOM;
-    if (want === cadOn) return;
-    cadOn = want;
-    if (want) map.addOverlayMapTypeId(km.MapTypeId.USE_DISTRICT);
-    else map.removeOverlayMapTypeId(km.MapTypeId.USE_DISTRICT);
-  };
-  if (interactive) {
-    km.event.addListener(map, "zoom_changed", cad);
-    cad();
+  // 지적편집도(필지 경계 + 용도지역 색): 버튼으로 켜고 끔. 색이 진해서 기본은 꺼 둠
+  if (interactive && o.cadastreToggle) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "layer-btn";
+    btn.innerHTML = '<span class="sw" aria-hidden="true"></span>지적·용도지역';
+    const set = (onNow: boolean) => {
+      btn.classList.toggle("on", onNow);
+      btn.setAttribute("aria-pressed", String(onNow));
+      if (onNow) map.addOverlayMapTypeId(km.MapTypeId.USE_DISTRICT);
+      else map.removeOverlayMapTypeId(km.MapTypeId.USE_DISTRICT);
+      try { localStorage.setItem("bp_cadastre", onNow ? "1" : "0"); } catch { /* 저장 못 해도 괜찮아요 */ }
+    };
+    for (const ev of ["mousedown", "dblclick", "touchstart"]) btn.addEventListener(ev, (e) => e.stopPropagation());
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      set(!btn.classList.contains("on"));
+    });
+    el.appendChild(btn);
+    let saved = false;
+    try { saved = localStorage.getItem("bp_cadastre") === "1"; } catch { /* 없음 */ }
+    if (saved) set(true);
   }
 
   const listeners: [unknown, string, unknown][] = [];

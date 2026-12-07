@@ -28,18 +28,45 @@ export const YEARS_BANDS = [
 ] as const;
 
 // 업종별 라운지. featured = 처음 3개월 글을 집중해서 채우는 라운지 [제안]
+// 커뮤니티는 두 갈래:
+//  - industry: 업계 라운지 (부동산 업계의 블라인드). 업계 인증한 사람만 쓰고, 업종·연차만 보여요
+//  - open: 건물주·임차인 모임. 가입한 누구나 쓰고, 고른 역할(건물주·임차인 등)만 보여요
 export const LOUNGES = [
-  { id: "building", label: "빌딩중개", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
-  { id: "stay", label: "호스텔·숙박", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
-  { id: "residential", label: "주거중개", featured: false, desc: "아파트·빌라·원룸 중개" },
-  { id: "retail", label: "상가중개", featured: false, desc: "상가·점포·권리금" },
-  { id: "development", label: "시행", featured: false, desc: "토지 매입, 인허가, PF" },
-  { id: "am", label: "자산운용", featured: false, desc: "리츠·펀드·운용사" },
-  { id: "trust", label: "신탁", featured: false, desc: "담보·관리·차입형 신탁" },
-  { id: "pmfm", label: "PM·FM", featured: false, desc: "임대관리·시설관리" },
-  { id: "presale", label: "분양", featured: false, desc: "분양대행·상담" },
-  { id: "free", label: "자유", featured: false, desc: "업종 상관없이 아무 이야기" },
+  { id: "building", label: "빌딩중개", group: "industry", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
+  { id: "stay", label: "호스텔·숙박", group: "industry", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
+  { id: "residential", label: "주거중개", group: "industry", featured: false, desc: "아파트·빌라·원룸 중개" },
+  { id: "retail", label: "상가중개", group: "industry", featured: false, desc: "상가·점포·권리금" },
+  { id: "development", label: "시행", group: "industry", featured: false, desc: "토지 매입, 인허가, PF" },
+  { id: "am", label: "자산운용", group: "industry", featured: false, desc: "리츠·펀드·운용사" },
+  { id: "trust", label: "신탁", group: "industry", featured: false, desc: "담보·관리·차입형 신탁" },
+  { id: "pmfm", label: "PM·FM", group: "industry", featured: false, desc: "임대관리·시설관리" },
+  { id: "presale", label: "분양", group: "industry", featured: false, desc: "분양대행·상담" },
+  { id: "free", label: "자유", group: "industry", featured: false, desc: "업종 상관없이 아무 이야기" },
+  { id: "owners", label: "건물주·임대인", group: "open", featured: true, desc: "공실·임대료·관리·세금, 건물주끼리 묻고 답해요" },
+  { id: "tenants", label: "임차인·사장님", group: "open", featured: true, desc: "상가·사무실 임대차, 권리금, 창업 이야기" },
+  { id: "town", label: "동네 상권", group: "open", featured: false, desc: "우리 동네 상권·공실·새 가게 소식, 동네별로 모여요" },
 ] as const;
+export type LoungeGroup = "industry" | "open";
+export const loungeGroup = (id: string): LoungeGroup | null => LOUNGES.find((l) => l.id === id)?.group ?? null;
+export const LOUNGE_GROUPS = {
+  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 써요. 회사명 없이 업종·연차만 보여요." },
+  open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "가입하면 누구나 써요. 이름 없이 고른 역할만 보여요." },
+} as const;
+
+// 모임 글에 보이는 역할 (업계 인증한 사람은 업종·연차로도 쓸 수 있어요)
+export const MEMBER_ROLES = [
+  { id: "owner", label: "건물주·임대인" },
+  { id: "tenant", label: "임차인·사장님" },
+  { id: "investor", label: "투자·매수 준비" },
+  { id: "local", label: "동네 이웃" },
+] as const;
+export const OWNER_VERIFIED_TAG = "owner_v"; // 등기부로 확인한 건물주
+export function memberRoleLabel(tag: string): string | null {
+  if (!tag.startsWith("m:")) return null;
+  const id = tag.slice(2);
+  if (id === OWNER_VERIFIED_TAG) return "건물주 · 등기 확인";
+  return MEMBER_ROLES.find((r) => r.id === id)?.label ?? "회원";
+}
 
 // 매물 유형: 밸류맵·네이버페이 부동산의 토지·건물·상업용 구성을 따름. 세부 항목은 두 서비스 화면을 보고 확정 [PRD]
 export const PROPERTY_TYPES = [

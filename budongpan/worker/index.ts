@@ -1,3 +1,4 @@
+import { LOUNGES } from "../shared/constants";
 import { Hono } from "hono";
 import { csrf, session } from "./lib/auth";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
@@ -39,23 +40,22 @@ app.get("/config", (c) =>
   }),
 );
 
-// 첫 화면 요약: 라운지 인기글, 새 매물, 새 공고
+// 첫 화면 요약: 업계 라운지 인기글, 모임 새 글, 새 매물, 숙박 매물, 새 공고
 app.get("/home", async (c) => {
   const canReadLounge = c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at;
-  const [hot, latest, listingsRes, jobsRes] = await Promise.all([
+  const inGroup = (g: string) => LOUNGES.filter((l) => l.group === g).map((l) => `'${l.id}'`).join(",");
+  const POST = "id, lounge, title, author_industry, author_years, comment_count, like_count, views, created_at, area";
+  const LISTING = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.address, l.is_stay, l.seller_kind, l.lat, l.lng`;
+  const [hot, open, listingsRes, staysRes, staysCount, jobsRes] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT id, lounge, title, author_industry, author_years, comment_count, like_count, views, created_at FROM posts
-       WHERE status = 'visible' AND created_at > datetime('now', '-7 days')
+      `SELECT ${POST} FROM posts
+       WHERE status = 'visible' AND lounge IN (${inGroup("industry")}) AND created_at > datetime('now', '-14 days')
        ORDER BY (like_count * 3 + comment_count * 2 + views / 20) DESC LIMIT 6`,
     ).all(),
-    c.env.DB.prepare(
-      `SELECT id, lounge, title, author_industry, author_years, comment_count, like_count, views, created_at FROM posts
-       WHERE status = 'visible' ORDER BY id DESC LIMIT 6`,
-    ).all(),
-    c.env.DB.prepare(
-      `SELECT l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.address, l.is_stay, l.seller_kind, l.lat, l.lng
-       FROM listings l WHERE l.status = 'active' ORDER BY l.id DESC LIMIT 8`,
-    ).all(),
+    c.env.DB.prepare(`SELECT ${POST} FROM posts WHERE status = 'visible' AND lounge IN (${inGroup("open")}) ORDER BY id DESC LIMIT 6`).all(),
+    c.env.DB.prepare(`SELECT ${LISTING} FROM listings l WHERE l.status = 'active' ORDER BY l.id DESC LIMIT 8`).all(),
+    c.env.DB.prepare(`SELECT ${LISTING} FROM listings l WHERE l.status = 'active' AND l.is_stay = 1 ORDER BY l.id DESC LIMIT 8`).all(),
+    c.env.DB.prepare(`SELECT COUNT(*) AS n FROM listings WHERE status = 'active' AND is_stay = 1`).first<{ n: number }>(),
     c.env.DB.prepare(
       `SELECT id, company_name, role, employment_type, title, location, deadline, created_at FROM jobs
        WHERE status = 'open' AND (deadline IS NULL OR deadline >= date('now', '+9 hours')) ORDER BY id DESC LIMIT 6`,
@@ -63,8 +63,10 @@ app.get("/home", async (c) => {
   ]);
   return c.json({
     hot: canReadLounge ? hot.results : [],
-    latest: canReadLounge ? latest.results : [],
+    open: open.results,
     listings: listingsRes.results,
+    stays: staysRes.results,
+    stayCount: staysCount?.n ?? 0,
     jobs: c.env.JOBS_OPEN === "1" ? jobsRes.results : [],
   });
 });
@@ -130,8 +132,12 @@ async function sitemap(env: Env) {
   const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
     .all<{ id: number; t: string }>();
   for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
-  if (env.LOUNGE_PUBLIC_READ === "1") {
-    const ps = await env.DB.prepare("SELECT id, created_at AS t FROM posts WHERE status = 'visible' ORDER BY id DESC LIMIT 5000")
+  {
+    // 모임 글은 언제나, 업계 라운지 글은 공개 읽기를 켠 경우에만
+    const groups = env.LOUNGE_PUBLIC_READ === "1" ? LOUNGES : LOUNGES.filter((x) => x.group === "open");
+    const ps = await env.DB.prepare(
+      `SELECT id, created_at AS t FROM posts WHERE status = 'visible' AND lounge IN (${groups.map((x) => `'${x.id}'`).join(",")}) ORDER BY id DESC LIMIT 5000`,
+    )
       .all<{ id: number; t: string }>();
     for (const r of ps.results) urls.push({ loc: `${base}/lounge/post/${r.id}`, lastmod: r.t?.slice(0, 10) });
   }
