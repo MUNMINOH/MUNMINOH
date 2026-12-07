@@ -129,6 +129,7 @@ export type Parcel = {
   dong?: string;
   jimok?: string | null;
   area?: number | null;
+  areaApprox?: boolean; // 경계 좌표로 계산한 대략의 면적
   zoning?: string | null;
   zoning2?: string | null;
   road?: string | null;

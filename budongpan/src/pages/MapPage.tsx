@@ -7,6 +7,7 @@ import { api, qs, type ListingSummary, type Parcel } from "../api";
 import { useAuth } from "../auth";
 import { SEOUL, createMap } from "../components/mapbase";
 import { DealsNearby } from "../components/Deals";
+import { fetchParcel, geocode } from "../vworld";
 import { Icon } from "../components/ui";
 import { priceText } from "./Home";
 
@@ -113,7 +114,7 @@ export default function MapPage() {
     setParcel({ lat, lng, data: null });
     parcelLayerRef.current?.remove();
     try {
-      const data = await api.get<Parcel>(`/parcel${qs({ lat: lat.toFixed(7), lng: lng.toFixed(7) })}`);
+      const data = await fetchParcel(config, lat, lng);
       setParcel({ lat, lng, data });
       if (data.geometry && mapRef.current) {
         parcelLayerRef.current = L.geoJSON(data.geometry as GeoJsonObject, {
@@ -124,7 +125,7 @@ export default function MapPage() {
     } catch (e) {
       setParcel({ lat, lng, data: null, error: (e as Error).message });
     }
-  }, []);
+  }, [config]);
 
   // 매물 불러오기 (지도를 옮기거나 필터를 바꿀 때)
   useEffect(() => {
@@ -180,9 +181,11 @@ export default function MapPage() {
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
     if (q.trim().length < 2) return;
-    const r = await api.get<{ items: { label: string; lat: number; lng: number }[]; configured?: boolean }>(`/geocode${qs({ q })}`);
-    setResults(r.items);
-    if (r.configured === false) setResults([]);
+    try {
+      setResults(await geocode(config, q.trim()));
+    } catch {
+      setResults([]);
+    }
   };
   const goTo = (lat: number, lng: number) => {
     mapRef.current?.setView([lat, lng], 18);
@@ -364,7 +367,7 @@ export default function MapPage() {
                   <dl className="kv">
                     <dt>용도지역</dt><dd>{parcel.data.zoning || "-"}{parcel.data.zoning2 ? ` · ${parcel.data.zoning2}` : ""}</dd>
                     <dt>접한 도로</dt><dd>{parcel.data.road || "-"}</dd>
-                    <dt>토지면적</dt><dd>{parcel.data.area ? `${parcel.data.area.toLocaleString()}㎡ (${pyeong(parcel.data.area)})` : "-"}</dd>
+                    <dt>토지면적</dt><dd>{parcel.data.area ? `${parcel.data.areaApprox ? "약 " : ""}${parcel.data.area.toLocaleString()}㎡ (${pyeong(parcel.data.area)})` : "-"}</dd>
                     <dt>지목</dt><dd>{parcel.data.jimok || "-"}</dd>
                     <dt>이용상황</dt><dd>{parcel.data.landUse || "-"}</dd>
                     <dt>공시지가</dt><dd>{parcel.data.officialPrice ? `${parcel.data.officialPrice.toLocaleString()}원/㎡ (${parcel.data.officialYear})` : "-"}</dd>
