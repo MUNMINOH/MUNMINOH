@@ -1,10 +1,9 @@
-import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
 import { api, qs, type Listing, type Parcel } from "../api";
 import { useAuth } from "../auth";
-import { SEOUL, createMap } from "../components/mapbase";
+import { type BaseMap, type Handle, type LatLng, SEOUL, createBaseMap } from "../components/basemap";
 import { ErrorBox, Gate, Loading, useToast } from "../components/ui";
 import { fetchParcel, geocode } from "../vworld";
 
@@ -16,18 +15,19 @@ const EMPTY: F = {
   is_stay: false, description: "",
 };
 
+const DOT = { color: "#ff5c1b", weight: 3, fillOpacity: 0.3 };
+
 function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) {
   const { config } = useAuth();
   const el = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.CircleMarker | null>(null);
+  const mapRef = useRef<BaseMap | null>(null);
+  const markerRef = useRef<Handle | null>(null);
   const [msg, setMsg] = useState("");
   const [q, setQ] = useState("");
 
   const place = async (lat: number, lng: number) => {
-    const map = mapRef.current!;
     markerRef.current?.remove();
-    markerRef.current = L.circleMarker([lat, lng], { radius: 10, color: "#ff5c1b", weight: 3, fillOpacity: 0.3 }).addTo(map);
+    markerRef.current = mapRef.current?.addCircle([lat, lng], 10, DOT) ?? null;
     setF((f) => ({ ...f, lat: lat.toFixed(7), lng: lng.toFixed(7) }));
     setMsg("필지 정보를 불러오는 중…");
     try {
@@ -52,16 +52,22 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
       setMsg("위치를 정했어요.");
     }
   };
+  const placeRef = useRef(place);
+  placeRef.current = place;
 
   useEffect(() => {
     if (!el.current || mapRef.current || !config) return;
-    const start: L.LatLngTuple = f.lat ? [Number(f.lat), Number(f.lng)] : SEOUL;
-    const map = createMap(el.current, config).setView(start, f.lat ? 17 : 14);
-    mapRef.current = map;
-    if (f.lat) markerRef.current = L.circleMarker(start, { radius: 10, color: "#ff5c1b", weight: 3, fillOpacity: 0.3 }).addTo(map);
-    map.on("click", (e: L.LeafletMouseEvent) => place(e.latlng.lat, e.latlng.lng));
+    let dead = false;
+    const start: LatLng = f.lat ? [Number(f.lat), Number(f.lng)] : SEOUL;
+    createBaseMap(el.current, config, { center: start, zoom: f.lat ? 17 : 14 }).then((map) => {
+      if (dead) return map.destroy();
+      mapRef.current = map;
+      if (f.lat) markerRef.current = map.addCircle(start, 10, DOT);
+      map.onClick((lat, lng) => placeRef.current(lat, lng));
+    });
     return () => {
-      map.remove();
+      dead = true;
+      mapRef.current?.destroy();
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

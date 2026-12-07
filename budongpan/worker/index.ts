@@ -35,6 +35,7 @@ app.get("/config", (c) =>
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
+    kakaoMapKey: c.env.KAKAO_JS_KEY || null, // 카카오맵 배경 (JavaScript 키: 원래 화면에 드러나는 키, 등록한 도메인에서만 동작)
   }),
 );
 

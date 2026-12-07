@@ -58,7 +58,7 @@ export type Me = {
   hasPassword?: boolean;
 };
 
-export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean; kakaoLogin?: boolean };
+export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean; kakaoLogin?: boolean; kakaoMapKey?: string | null };
 
 export type ListingSummary = {
   id: number;

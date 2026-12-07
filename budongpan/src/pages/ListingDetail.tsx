@@ -1,10 +1,9 @@
-import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { pyeong } from "../../shared/constants";
 import { api, type Listing } from "../api";
 import { useAuth } from "../auth";
-import { createMap } from "../components/mapbase";
+import { type BaseMap, createBaseMap } from "../components/basemap";
 import { ErrorBox, Icon, Loading, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 
@@ -13,10 +12,17 @@ function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!el.current || !config) return;
-    const map = createMap(el.current, config, { scrollWheelZoom: false, dragging: !L.Browser.mobile }).setView([lat, lng], 17);
-    L.circleMarker([lat, lng], { radius: 11, color: "#ff5c1b", weight: 3, fillColor: "#ff5c1b", fillOpacity: 0.25 }).addTo(map);
+    let map: BaseMap | null = null;
+    let dead = false;
+    const touch = window.matchMedia("(pointer: coarse)").matches; // 휴대폰에선 화면 스크롤이 지도에 걸리지 않게
+    createBaseMap(el.current, config, { center: [lat, lng], zoom: 17, scrollZoom: false, dragging: !touch }).then((m) => {
+      if (dead) return m.destroy();
+      map = m;
+      m.addCircle([lat, lng], 11, { color: "#ff5c1b", weight: 3, fillOpacity: 0.25 });
+    });
     return () => {
-      map.remove();
+      dead = true;
+      map?.destroy();
     };
   }, [lat, lng, config]);
   return <div ref={el} className="mini-map" />;

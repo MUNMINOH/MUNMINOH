@@ -18,6 +18,7 @@ export type Env = {
   MAIL_FROM?: string;
   KAKAO_REST_KEY?: string;
   KAKAO_CLIENT_SECRET?: string;
+  KAKAO_JS_KEY?: string; // 카카오맵 (JavaScript 키)
   KAKAO_AUTH_BASE?: string; // 개발 모드에서만: 가짜 카카오 서버 (e2e)
   KAKAO_API_BASE?: string;
 };

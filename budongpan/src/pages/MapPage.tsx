@@ -1,11 +1,10 @@
-import L from "leaflet";
-import type { GeoJsonObject } from "geojson";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, pyeong } from "../../shared/constants";
 import { api, qs, type ListingSummary, type Parcel } from "../api";
 import { useAuth } from "../auth";
-import { SEOUL, createMap, pinHtml } from "../components/mapbase";
+import { pinHtml } from "../components/mapbase";
+import { type BaseMap, type Handle, type LatLng, SEOUL, createBaseMap } from "../components/basemap";
 import { DealsNearby } from "../components/Deals";
 import { fetchParcel, geocode } from "../vworld";
 import { GUEST_PARCELS_PER_DAY, guestParcelsLeft, takeGuestParcel } from "../guest";
@@ -66,9 +65,10 @@ export default function MapPage() {
   const setFilters = (f: Filters) => setSp(writeFilters(f), { replace: true });
 
   const mapEl = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.LayerGroup | null>(null);
-  const parcelLayerRef = useRef<L.GeoJSON | null>(null);
+  const mapRef = useRef<BaseMap | null>(null);
+  const pinsRef = useRef<Handle[]>([]);
+  const parcelLayerRef = useRef<Handle | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const [bbox, setBbox] = useState<string>("");
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,24 +83,29 @@ export default function MapPage() {
   // 지도 만들기 (설정을 받은 뒤 한 번)
   useEffect(() => {
     if (!mapEl.current || mapRef.current || !config) return;
+    let dead = false;
     const saved = sessionStorage.getItem("bp_map_view");
-    const view = saved ? (JSON.parse(saved) as { c: L.LatLngTuple; z: number }) : { c: SEOUL, z: 15 };
-    const map = createMap(mapEl.current, config).setView(view.c, view.z);
-    mapRef.current = map;
-    markersRef.current = L.layerGroup().addTo(map);
-    const update = () => {
-      const b = map.getBounds();
-      setBbox([b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map((x) => x.toFixed(5)).join(","));
-      const c = map.getCenter();
-      sessionStorage.setItem("bp_map_view", JSON.stringify({ c: [c.lat, c.lng], z: map.getZoom() }));
-    };
-    map.on("moveend", update);
-    // 지도는 한 번만 만들기 때문에, 로그인 상태가 바뀌어도 최신 openParcel 을 부르도록 ref 로
-    map.on("click", (e: L.LeafletMouseEvent) => openParcelRef.current(e.latlng.lat, e.latlng.lng));
-    update();
+    const view = saved ? (JSON.parse(saved) as { c: LatLng; z: number }) : { c: SEOUL, z: 15 };
+    createBaseMap(mapEl.current, config, { center: view.c, zoom: view.z }).then((map) => {
+      if (dead) return map.destroy();
+      mapRef.current = map;
+      const update = () => {
+        const b = map.bounds();
+        setBbox([b.s, b.w, b.n, b.e].map((x) => x.toFixed(5)).join(","));
+        sessionStorage.setItem("bp_map_view", JSON.stringify({ c: map.center(), z: map.zoom() }));
+      };
+      map.onMoveEnd(update);
+      // 지도는 한 번만 만들기 때문에, 로그인 상태가 바뀌어도 최신 openParcel 을 부르도록 ref 로
+      map.onClick((lat, lng) => openParcelRef.current(lat, lng));
+      update();
+      setMapReady(true);
+    });
     return () => {
-      map.remove();
+      dead = true;
+      mapRef.current?.destroy();
       mapRef.current = null;
+      pinsRef.current = [];
+      setMapReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
@@ -119,10 +124,7 @@ export default function MapPage() {
       const data = await fetchParcel(config, lat, lng);
       setParcel({ lat, lng, data });
       if (data.geometry && mapRef.current) {
-        parcelLayerRef.current = L.geoJSON(data.geometry as GeoJsonObject, {
-          style: { color: "#ff5c1b", weight: 3, fillColor: "#ff5c1b", fillOpacity: 0.15 },
-          interactive: false,
-        }).addTo(mapRef.current);
+        parcelLayerRef.current = mapRef.current.addGeoJSON(data.geometry, { color: "#ff5c1b", weight: 3, fillOpacity: 0.15 });
       }
     } catch (e) {
       setParcel({ lat, lng, data: null, error: (e as Error).message });
@@ -133,14 +135,14 @@ export default function MapPage() {
   // 첫 화면 검색창에서 넘어온 주소 (?q=)
   useEffect(() => {
     const q0 = sp.get("q");
-    if (!q0 || !config || !mapRef.current) return;
+    if (!q0 || !config || !mapReady) return;
     setQ(q0);
     setSp(writeFilters(filters), { replace: true });
     geocode(config, q0)
       .then((r) => (r.length === 1 ? goTo(r[0].lat, r[0].lng) : setResults(r)))
       .catch(() => setResults([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config]);
+  }, [config, mapReady]);
 
   // 매물 불러오기 (지도를 옮기거나 필터를 바꿀 때)
   useEffect(() => {
@@ -172,26 +174,22 @@ export default function MapPage() {
 
   // 가격 핀
   useEffect(() => {
-    const g = markersRef.current;
-    if (!g) return;
-    g.clearLayers();
-    for (const l of items) {
+    const map = mapRef.current;
+    if (!map) return;
+    pinsRef.current.forEach((h) => h.remove());
+    pinsRef.current = items.map((l) => {
       const on = selected?.id === l.id;
-      L.marker([l.lat, l.lng], {
-        icon: L.divIcon({ className: "pin-icon", html: pinHtml(l, on), iconSize: [0, 0] }),
-        zIndexOffset: on ? 1000 : l.is_stay ? 100 : 0,
-        keyboard: true,
+      return map.addHtml([l.lat, l.lng], pinHtml(l, on), {
+        z: on ? 10 : l.is_stay ? 2 : 1,
         title: l.title,
-      })
-        .on("click", (e) => {
-          L.DomEvent.stopPropagation(e);
+        onClick: () => {
           setParcel(null);
           parcelLayerRef.current?.remove();
           setSelected(l);
-        })
-        .addTo(g);
-    }
-  }, [items, selected]);
+        },
+      });
+    });
+  }, [items, selected, mapReady]);
 
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
