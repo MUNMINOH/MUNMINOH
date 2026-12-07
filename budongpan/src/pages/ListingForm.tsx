@@ -27,7 +27,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
   const place = async (lat: number, lng: number) => {
     const map = mapRef.current!;
     markerRef.current?.remove();
-    markerRef.current = L.circleMarker([lat, lng], { radius: 10, color: "#ff6b2c", weight: 3, fillOpacity: 0.3 }).addTo(map);
+    markerRef.current = L.circleMarker([lat, lng], { radius: 10, color: "#ff5c1b", weight: 3, fillOpacity: 0.3 }).addTo(map);
     setF((f) => ({ ...f, lat: lat.toFixed(7), lng: lng.toFixed(7) }));
     setMsg("필지 정보를 불러오는 중…");
     try {
@@ -58,7 +58,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
     const start: L.LatLngTuple = f.lat ? [Number(f.lat), Number(f.lng)] : SEOUL;
     const map = createMap(el.current, config).setView(start, f.lat ? 17 : 14);
     mapRef.current = map;
-    if (f.lat) markerRef.current = L.circleMarker(start, { radius: 10, color: "#ff6b2c", weight: 3, fillOpacity: 0.3 }).addTo(map);
+    if (f.lat) markerRef.current = L.circleMarker(start, { radius: 10, color: "#ff5c1b", weight: 3, fillOpacity: 0.3 }).addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => place(e.latlng.lat, e.latlng.lng));
     return () => {
       map.remove();

@@ -39,13 +39,13 @@ export default function LoungeBoard() {
             <button className={`chip ${sort === "hot" ? "on" : ""}`} onClick={() => { setSort("hot"); setPage(1); }}>이번 주 인기</button>
           </div>
           <form className="row" onSubmit={(e) => { e.preventDefault(); setQuery(q); setPage(1); }}>
-            <input className="input" style={{ minHeight: 36, width: 200 }} placeholder="라운지 안 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input" style={{ minHeight: 38, width: 200, padding: "6px 14px", borderRadius: 999 }} placeholder="라운지 안 검색" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
         </div>
         <section className="card">
           <ErrorBox error={error} />
           {loading ? <Loading /> : <PostList items={data?.items ?? []} />}
-          <div className="row between" style={{ marginTop: 12 }}>
+          <div className="pager">
             <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>이전</button>
             <span className="small muted">{page}쪽</span>
             <button className="btn sm" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>다음</button>

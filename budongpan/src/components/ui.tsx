@@ -24,6 +24,8 @@ const paths: Record<string, string> = {
   check: "m5 12 5 5L20 7",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  chevron: "m9 6 6 6-6 6",
+  pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof paths | string; size?: number; color?: string }) {
   return (
@@ -62,8 +64,21 @@ export function ErrorBox({ error }: { error: unknown }) {
   return <div className="error" role="alert">{msg}</div>;
 }
 
+export function Skeleton({ lines = 3 }: { lines?: number }) {
+  const w = ["w80", "", "w60", "w40"];
+  return (
+    <div className="skeleton" aria-hidden>
+      {Array.from({ length: lines }, (_, i) => <div key={i} className={`sk-line ${w[i % w.length]}`} />)}
+    </div>
+  );
+}
+
 export function Loading() {
-  return <div className="empty">불러오는 중…</div>;
+  return (
+    <div role="status" aria-label="불러오는 중" style={{ padding: "8px 0" }}>
+      <Skeleton lines={4} />
+    </div>
+  );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -109,12 +124,12 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
   const next = encodeURIComponent(loc.pathname + loc.search);
   if (!me) {
     return (
-      <div className="card stack" style={{ maxWidth: 480, margin: "40px auto", textAlign: "center" }}>
+      <div className="card stack" style={{ maxWidth: 440, margin: "40px auto", textAlign: "center", padding: 32 }}>
         <h2>로그인이 필요해요</h2>
         <p className="muted">가입은 이메일만 있으면 1분이면 끝나요.</p>
-        <div className="row" style={{ justifyContent: "center" }}>
-          <Link className="btn primary" to={`/login?next=${next}`}>로그인</Link>
-          <Link className="btn" to={`/signup?next=${next}`}>가입하기</Link>
+        <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+          <Link className="btn primary lg block" to={`/login?next=${next}`}>로그인</Link>
+          <Link className="btn lg block" to={`/signup?next=${next}`}>처음이에요, 가입할게요</Link>
         </div>
       </div>
     );
@@ -130,13 +145,11 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
       login: ["", ""],
     }[need];
     return (
-      <div className="card stack" style={{ maxWidth: 520, margin: "40px auto", textAlign: "center" }}>
+      <div className="card stack" style={{ maxWidth: 480, margin: "40px auto", textAlign: "center", padding: 32 }}>
         <h2>{text[0]}</h2>
         {text[1] && <p className="muted">{text[1]}</p>}
         {need !== "admin" && (
-          <div className="row" style={{ justifyContent: "center" }}>
-            <Link className="btn primary" to={`/verify?type=${need}&next=${next}`}>인증하러 가기</Link>
-          </div>
+          <Link className="btn primary lg block" style={{ marginTop: 8 }} to={`/verify?type=${need}&next=${next}`}>인증하러 가기</Link>
         )}
       </div>
     );
