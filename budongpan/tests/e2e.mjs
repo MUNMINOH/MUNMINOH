@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 // playwright 는 이 폴더에 설치하지 않고, 컴퓨터에 깔린 것을 씁니다 (없으면: npm i -D playwright && npx playwright install chromium)
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
 const OUT = new URL("./output/", import.meta.url).pathname;
@@ -24,6 +25,26 @@ async function step(name, fn) {
     console.log("✗", name, "\n   ", String(e.message || e).split("\n")[0]);
   }
 }
+
+// 가짜 카카오 서버 (.dev.vars 의 KAKAO_AUTH_BASE·KAKAO_API_BASE 가 여기를 가리킴)
+const kakaoId = Date.now();
+const kakao = createServer((req, res) => {
+  const u = new URL(req.url, "http://localhost");
+  if (u.pathname === "/oauth/authorize") {
+    const back = new URL(u.searchParams.get("redirect_uri"));
+    back.searchParams.set("code", "test-code");
+    back.searchParams.set("state", u.searchParams.get("state"));
+    res.writeHead(302, { Location: back.toString() }).end();
+  } else if (u.pathname === "/oauth/token") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ access_token: "test-token" }));
+  } else if (u.pathname === "/v2/user/me") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
+      id: kakaoId,
+      kakao_account: { email: `kakao-${stamp}@example.com`, is_email_valid: true, is_email_verified: true, profile: { nickname: "카카오테스트" } },
+    }));
+  } else res.writeHead(404).end();
+});
+await new Promise((ok) => kakao.listen(8799, ok));
 
 const browser = await chromium.launch();
 const errors = [];
@@ -80,10 +101,27 @@ await step("지도: 필지를 누르면 필지 정보 패널이 열린다 (개�
   await guest.waitForTimeout(600);
   await shot(guest, "03-map-parcel");
 });
+await step("비회원: 실거래는 3건만, 필지는 하루 3곳까지 보고 그다음엔 가입 안내", async () => {
+  if ((await guest.locator(".deal").count()) > 3) throw new Error("비회원에게 실거래가 3건 넘게 보임");
+  await guest.getByText(/건 중 3건만 보여요/).waitFor();
+  // 앞 단계에서 쓴 횟수를 지우고 처음부터 셈
+  await guest.evaluate(() => localStorage.removeItem("bp_guest_parcels"));
+  const box = await guest.locator(".map").boundingBox();
+  await guest.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.75);
+  await guest.getByText(/비회원 무료 조회 오늘 2번 남았어요/).waitFor();
+  for (const [x, y] of [[0.45, 0.85], [0.15, 0.9]]) {
+    await guest.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await guest.getByText("개발용 예시 값이에요").waitFor();
+  }
+  await guest.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.65);
+  await guest.getByText("오늘 무료로 볼 수 있는 필지를 다 봤어요").waitFor();
+  await guest.getByText("카카오로 3초 만에 시작").first().waitFor();
+  await shot(guest, "03b-map-guest-limit");
+});
 let listingId;
 await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)", async () => {
   await guest.goto(`${BASE}/map`);
-  await guest.locator(".listing-card").first().click();
+  await guest.locator(".listing-card").filter({ hasNotText: "소유자 직접" }).first().click();
   await guest.getByRole("link", { name: "자세히 보기 · 문의" }).click();
   await guest.getByText("등록번호").waitFor();
   listingId = guest.url().split("/").pop();
@@ -353,6 +391,66 @@ await step("사이트맵에 공개 매물과 고정 페이지가 들어간다", 
 });
 
 // 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
+await step("관심 매물: 비회원은 로그인으로, 회원은 담고 내 정보에서 본다", async () => {
+  const fan = await newPage();
+  await fan.goto(`${BASE}/listings/${listingId}`);
+  await fan.getByRole("button", { name: /관심/ }).click();
+  await fan.waitForURL(/\/login/);
+  await fan.goto(`${BASE}/signup?next=${encodeURIComponent(`/listings/${listingId}`)}`);
+  await fan.getByLabel("이메일").fill(`fan-${stamp}@example.com`);
+  await fan.getByLabel("비밀번호").fill(PW);
+  for (const c of await fan.getByRole("checkbox").all()) await c.check();
+  await fan.getByRole("button", { name: "가입", exact: true }).click();
+  await fan.waitForURL(new RegExp(`/listings/${listingId}`));
+  await fan.getByRole("button", { name: /관심/ }).click();
+  await fan.getByText("관심 매물에 담았어요", { exact: false }).waitFor();
+  await fan.reload();
+  await fan.getByRole("button", { name: /관심 매물/ }).waitFor();
+  await fan.goto(`${BASE}/me`);
+  await fan.getByRole("button", { name: "관심 매물" }).waitFor();
+  await fan.locator(`a[href="/listings/${listingId}"]`).waitFor();
+  await shot(fan, "14-favorites");
+});
+
+await step("카카오: 처음엔 약관 동의 후 가입, 다음엔 바로 로그인, 비밀번호 없이 탈퇴", async () => {
+  const k = await newPage();
+  await k.goto(`${BASE}/login?next=%2Fmap`);
+  await k.getByText("카카오로 로그인").click();
+  await k.waitForURL(/\/signup\/kakao/);
+  await k.getByText("카카오테스트").waitFor();
+  await shot(k, "15-kakao-consent");
+  await k.getByText("모두 동의").click();
+  await k.getByRole("button", { name: "가입 완료" }).click();
+  await k.waitForURL(/\/map/);
+  const me1 = await (await k.request.get(`${BASE}/api/auth/me`)).json();
+  if (!me1.user?.kakao || me1.user.hasPassword !== false || me1.user.email !== `kakao-${stamp}@example.com`) throw new Error("카카오 가입 정보 " + JSON.stringify(me1.user));
+  await k.request.post(`${BASE}/api/auth/logout`, { headers: { "X-Requested-With": "budongpan" } });
+  await k.goto(`${BASE}/login`);
+  await k.getByText("카카오로 로그인").click();
+  await k.waitForURL((u) => u.pathname === "/");
+  const me2 = await (await k.request.get(`${BASE}/api/auth/me`)).json();
+  if (me2.user?.id !== me1.user.id) throw new Error("다시 로그인했는데 다른 계정");
+  // 같은 이메일로 이메일 가입·로그인은 막힘
+  const pw = await k.request.post(`${BASE}/api/auth/login`, { headers: { "X-Requested-With": "budongpan" }, data: { email: `kakao-${stamp}@example.com`, password: "whatever123" } });
+  if (pw.status() === 200) throw new Error("카카오 계정에 비밀번호 로그인이 됨");
+  await k.goto(`${BASE}/me`);
+  await k.getByText("카카오 연결됨").waitFor();
+  await k.getByRole("button", { name: "회원 탈퇴" }).click();
+  await k.getByPlaceholder("탈퇴").fill("탈퇴");
+  await k.getByText("위 내용을 확인했고").click();
+  await k.getByRole("button", { name: "탈퇴하기" }).click();
+  await k.waitForURL((u) => u.pathname === "/");
+});
+
+await step("검색: 페이지마다 제목·설명이 다르고, 쓰기 화면은 검색 제외", async () => {
+  const map = await (await guest.request.get(`${BASE}/map`)).text();
+  if (!map.includes("<title>토지·건물 지도")) throw new Error("지도 제목");
+  const ld = await (await guest.request.get(`${BASE}/listings/${listingId}`)).text();
+  if (!/<title>[^<]+ · [^<]+ \| 부동판<\/title>/.test(ld) || !ld.includes(`og:url" content="https://budongpan.com/listings/${listingId}"`)) throw new Error("매물 제목·주소");
+  const nw = await (await guest.request.get(`${BASE}/listings/new`)).text();
+  if (!nw.includes('content="noindex"')) throw new Error("쓰기 화면 noindex 없음");
+});
+
 await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
   const r = await guest.request.post(`${BASE}/api/reports`, { data: { target_type: "post", target_id: 1, reason: "spam" } });
   if (r.status() !== 403) throw new Error("status " + r.status());
@@ -377,6 +475,7 @@ await step("모바일: 첫 화면·지도·라운지", async () => {
 });
 
 await browser.close();
+kakao.close();
 if (errors.length) {
   console.log("\n브라우저 오류:");
   for (const e of [...new Set(errors)]) console.log(" -", e);

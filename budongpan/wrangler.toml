@@ -8,7 +8,12 @@ compatibility_flags = ["nodejs_compat"]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/sitemap.xml"]
+# /api 와 사이트맵, 그리고 검색·공유용 제목을 페이지마다 바꿔 줄 화면 주소는 Worker 가 먼저 받습니다
+run_worker_first = [
+  "/api/*", "/sitemap.xml",
+  "/", "/map", "/sell", "/event", "/login", "/signup", "/signup/*",
+  "/lounge", "/lounge/*", "/listings/*", "/legal/*",
+]
 
 # 처음 배포 전에 `npx wrangler d1 create budongpan` 으로 만든 database_id 로 바꿉니다.
 [[d1_databases]]

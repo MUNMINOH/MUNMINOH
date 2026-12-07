@@ -1,6 +1,6 @@
 // 부동판을 Cloudflare 에 배포합니다 (GitHub Actions '부동판 배포'가 실행).
 // 필요한 환경 변수: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-// 있으면 Worker 시크릿으로 넣는 것: ADMIN_EMAILS, VWORLD_KEY, VWORLD_DOMAIN, DATA_GO_KR_KEY, RESEND_API_KEY, MAIL_FROM
+// 있으면 Worker 시크릿으로 넣는 것: ADMIN_EMAILS, VWORLD_KEY, VWORLD_DOMAIN, DATA_GO_KR_KEY, RESEND_API_KEY, MAIL_FROM, KAKAO_REST_KEY, KAKAO_CLIENT_SECRET
 //
 // 하는 일 (여러 번 실행해도 안전):
 //   1. D1 데이터베이스 budongpan 이 없으면 만들고, wrangler.toml 의 database_id 를 채움 (이 실행 안에서만)
@@ -17,7 +17,7 @@ const WRANGLER = process.env.WRANGLER_BIN || "npx";
 const PRE = process.env.WRANGLER_BIN ? [] : ["wrangler"];
 const DB = "budongpan";
 const BUCKET = "budongpan-verify-docs";
-const SECRETS = ["ADMIN_EMAILS", "VWORLD_KEY", "VWORLD_DOMAIN", "DATA_GO_KR_KEY", "RESEND_API_KEY", "MAIL_FROM"];
+const SECRETS = ["ADMIN_EMAILS", "VWORLD_KEY", "VWORLD_DOMAIN", "DATA_GO_KR_KEY", "RESEND_API_KEY", "MAIL_FROM", "KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET"];
 
 function w(args, { quiet = false, hide = false } = {}) {
   console.log("$ wrangler " + (hide ? args.slice(0, 3).join(" ") + " (내용 생략)" : args.join(" ")));

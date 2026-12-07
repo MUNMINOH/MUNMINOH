@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { Icon, Loading, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
 import { BUSINESS, SITE_URL } from "./site";
+import { staticMeta } from "../shared/seo";
 
 const MapPage = lazy(() => import("./pages/MapPage"));
 const ListingDetail = lazy(() => import("./pages/ListingDetail"));
@@ -17,6 +18,7 @@ const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
 const JobForm = lazy(() => import("./pages/JobForm"));
 const Login = lazy(() => import("./pages/Login"));
+const KakaoSignup = lazy(() => import("./pages/KakaoSignup"));
 const Verify = lazy(() => import("./pages/Verify"));
 const MyPage = lazy(() => import("./pages/MyPage"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -94,7 +96,10 @@ function Canonical() {
       el.rel = "canonical";
       document.head.appendChild(el);
     }
-    el.href = SITE_URL + pathname;
+    el.href = SITE_URL + (pathname.replace(/\/+$/, "") || "/");
+    // 페이지를 옮길 때 탭 제목도 바꿔요 (매물·글 화면은 그 화면이 직접 정해요)
+    const m = staticMeta(pathname);
+    if (m) document.title = m.title;
   }, [pathname]);
   return null;
 }
@@ -141,6 +146,7 @@ export default function App() {
               <Route path="/jobs/:id" element={<JobsGate><JobDetail /></JobsGate>} />
               <Route path="/login" element={<Login mode="login" />} />
               <Route path="/signup" element={<Login mode="signup" />} />
+              <Route path="/signup/kakao" element={<KakaoSignup />} />
               <Route path="/verify" element={<Verify />} />
               <Route path="/me" element={<MyPage />} />
               <Route path="/admin" element={<Admin />} />

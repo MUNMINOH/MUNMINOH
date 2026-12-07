@@ -47,16 +47,18 @@ export function qs(params: Record<string, string | number | boolean | null | und
 // 타입
 export type Me = {
   id: number;
-  email: string;
+  email: string | null; // 카카오가 이메일을 주지 않은 계정은 null
   isAdmin: boolean;
   lounge: { industry: string; years: string } | null;
   broker: { office: string; regNo: string; name: string; phone: string; address: string } | null;
   recruiter: { company: string } | null;
   owner: { property: string } | null;
   earlyBird?: boolean;
+  kakao?: boolean;
+  hasPassword?: boolean;
 };
 
-export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean };
+export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean; kakaoLogin?: boolean };
 
 export type ListingSummary = {
   id: number;

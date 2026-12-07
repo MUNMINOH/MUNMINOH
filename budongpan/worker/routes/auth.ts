@@ -35,10 +35,11 @@ r.post("/login", async (c) => {
   const email = str(b.email, 200, { required: true, name: "이메일" }).toLowerCase();
   const password = typeof b.password === "string" ? b.password : "";
   await rateLimit(c, "login_email", email, 10, 15);
-  const u = await c.env.DB.prepare("SELECT id, pw_hash, pw_salt, role FROM users WHERE email = ?")
+  const u = await c.env.DB.prepare("SELECT id, pw_hash, pw_salt, role FROM users WHERE email = ? AND deleted_at IS NULL")
     .bind(email)
     .first<{ id: number; pw_hash: string; pw_salt: string; role: string }>();
   if (!u) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
+  if (u!.pw_salt === "oauth") fail(400, "kakao_account", "카카오로 가입한 계정이에요. 카카오로 로그인해 주세요");
   const { hash } = await hashPassword(password, u!.pw_salt);
   if (!timingSafeEqual(hash, u!.pw_hash)) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
   // 저장된 역할을 ADMIN_EMAILS 에 맞춰 둡니다 (추가되면 운영자, 빠지면 일반 회원). 권한 판단 자체는 매 요청 roleFor 로 합니다
@@ -53,7 +54,7 @@ r.post("/logout", async (c) => {
   return c.json({ ok: true });
 });
 
-// 회원 탈퇴: 비밀번호를 한 번 더 확인하고 개인정보를 지웁니다.
+// 회원 탈퇴: 비밀번호를 한 번 더 확인하고(카카오로 가입한 계정은 "탈퇴" 입력) 개인정보를 지웁니다.
 // 라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남고, 매물은 비공개·공고는 마감으로 바뀌어요.
 r.post("/withdraw", async (c) => {
   const u = requireUser(c);
@@ -61,8 +62,12 @@ r.post("/withdraw", async (c) => {
   const b = await body(c);
   const password = typeof b.password === "string" ? b.password : "";
   const row = await c.env.DB.prepare("SELECT pw_hash, pw_salt FROM users WHERE id = ?").bind(u.id).first<{ pw_hash: string; pw_salt: string }>();
-  const { hash } = await hashPassword(password, row!.pw_salt);
-  if (!timingSafeEqual(hash, row!.pw_hash)) fail(400, "bad_password", "비밀번호가 맞지 않아요");
+  if (row!.pw_salt === "oauth") {
+    if (b.confirm !== "탈퇴") fail(400, "bad_confirm", "확인 칸에 \"탈퇴\"라고 적어 주세요");
+  } else {
+    const { hash } = await hashPassword(password, row!.pw_salt);
+    if (!timingSafeEqual(hash, row!.pw_hash)) fail(400, "bad_password", "비밀번호가 맞지 않아요");
+  }
 
   const docs = await c.env.DB.prepare("SELECT doc_key FROM verifications WHERE user_id = ? AND doc_key IS NOT NULL")
     .bind(u.id)
@@ -71,13 +76,14 @@ r.post("/withdraw", async (c) => {
   const gone = await hashPassword(randomToken());
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM verifications WHERE user_id = ?").bind(u.id),
+    c.env.DB.prepare("DELETE FROM favorites WHERE user_id = ?").bind(u.id),
     // 내 매물로 들어온 문의(다른 사람의 이름·연락처)는 지웁니다
     c.env.DB.prepare("DELETE FROM inquiries WHERE listing_id IN (SELECT id FROM listings WHERE broker_id = ?)").bind(u.id),
     c.env.DB.prepare("UPDATE inquiries SET user_id = NULL WHERE user_id = ?").bind(u.id),
     c.env.DB.prepare("UPDATE listings SET status = 'hidden' WHERE broker_id = ?").bind(u.id),
     c.env.DB.prepare("UPDATE jobs SET status = 'closed' WHERE company_id = ?").bind(u.id),
     c.env.DB.prepare(
-      `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'),
+      `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'), kakao_id = NULL,
          lounge_industry = NULL, lounge_years = NULL, lounge_verified_at = NULL,
          broker_verified_at = NULL, broker_office = NULL, broker_reg_no = NULL, broker_name = NULL, broker_phone = NULL, broker_address = NULL,
          recruiter_verified_at = NULL, recruiter_company = NULL, recruiter_biz_no = NULL,

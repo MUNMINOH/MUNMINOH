@@ -3,6 +3,7 @@ import { csrf, session } from "./lib/auth";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
 import admin from "./routes/admin";
 import auth from "./routes/auth";
+import kakao from "./routes/kakao";
 import jobs from "./routes/jobs";
 import listings from "./routes/listings";
 import lounge from "./routes/lounge";
@@ -10,6 +11,7 @@ import deals from "./routes/deals";
 import parcel, { geocode } from "./routes/parcel";
 import reports from "./routes/reports";
 import verify from "./routes/verify";
+import { seoPage } from "./seo";
 
 const app = new Hono<AppEnv>().basePath("/api");
 
@@ -32,6 +34,7 @@ app.get("/config", (c) =>
     vworldKey: c.env.VWORLD_KEY || null, // 지도 배경(브이월드 타일)용. 브이월드에 등록한 도메인에서만 동작하는 키
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
+    kakaoLogin: !!c.env.KAKAO_REST_KEY,
   }),
 );
 
@@ -65,6 +68,7 @@ app.get("/home", async (c) => {
   });
 });
 
+app.route("/auth/kakao", kakao);
 app.route("/auth", auth);
 app.route("/verify", verify);
 app.route("/listings", listings);
@@ -138,8 +142,12 @@ async function sitemap(env: Env) {
 
 export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
-    if (new URL(req.url).pathname === "/sitemap.xml") return sitemap(env);
-    return app.fetch(req, env, ctx);
+    const path = new URL(req.url).pathname;
+    if (path === "/sitemap.xml") return sitemap(env);
+    if (path.startsWith("/api/")) return app.fetch(req, env, ctx);
+    // wrangler.toml run_worker_first 에 적은 화면 주소: 페이지별 제목·설명을 넣어 보냄
+    if (req.method === "GET" || req.method === "HEAD") return seoPage(req, env);
+    return env.ASSETS.fetch(req);
   },
   scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(cleanup(env));
