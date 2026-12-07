@@ -3,6 +3,7 @@ import type { Context } from "hono";
 export type Env = {
   DB: D1Database;
   DOCS: R2Bucket;
+  CHAT: DurableObjectNamespace; // 실시간 채팅방 (worker/chat.ts 의 ChatRoom)
   ASSETS: Fetcher;
   APP_NAME: string;
   LOUNGE_PUBLIC_READ?: string;

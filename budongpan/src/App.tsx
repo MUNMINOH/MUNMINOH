@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { type ComponentType, lazy as reactLazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { APP_NAME } from "../shared/constants";
 import { AuthProvider, useAuth } from "./auth";
@@ -6,6 +6,22 @@ import { Icon, Loading, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
 import { BUSINESS, SITE_URL } from "./site";
 import { staticMeta } from "../shared/seo";
+
+// 새로 배포되면 예전 화면 파일 이름이 바뀌어, 열어 둔 창에서 화면을 옮길 때 불러오기가 실패할 수 있어요.
+// 그럴 땐 한 번만 새로고침해서 새 파일을 받아요 (같은 창에서 1분 안에 또 실패하면 그대로 오류를 보여 줘요)
+function lazy<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return reactLazy(() =>
+    load().catch((e) => {
+      const last = Number(sessionStorage.getItem("bp_reload_at") || 0);
+      if (Date.now() - last > 60_000) {
+        sessionStorage.setItem("bp_reload_at", String(Date.now()));
+        location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw e;
+    }),
+  );
+}
 
 const MapPage = lazy(() => import("./pages/MapPage"));
 const ListingDetail = lazy(() => import("./pages/ListingDetail"));
@@ -26,6 +42,8 @@ const Admin = lazy(() => import("./pages/Admin"));
 const Legal = lazy(() => import("./pages/Legal"));
 const Sell = lazy(() => import("./pages/Sell"));
 const Event = lazy(() => import("./pages/Event"));
+const ChatRooms = lazy(() => import("./pages/Chat"));
+const ChatRoom = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatRoomPage })));
 
 // 채용 게시판은 직업정보제공사업 신고 전까지 닫아 둡니다 (서버 JOBS_OPEN).
 function JobsGate({ children }: { children: React.ReactNode }) {
@@ -41,6 +59,7 @@ function JobsGate({ children }: { children: React.ReactNode }) {
 
 function Header() {
   const { me, config } = useAuth();
+  const { pathname } = useLocation();
   return (
     <header className="header">
       <div className="header-inner">
@@ -52,7 +71,8 @@ function Header() {
         </Link>
         <nav className="nav">
           <NavLink to="/map">지도</NavLink>
-          <NavLink to="/lounge">커뮤니티</NavLink>
+          <NavLink to="/lounge" className={() => (pathname.startsWith("/lounge") && !pathname.startsWith("/lounge/chat") ? "active" : "")}>커뮤니티</NavLink>
+          <NavLink to="/lounge/chat" className={({ isActive }) => `nav-chat${isActive ? " active" : ""}`}>채팅<span className="nav-live" aria-hidden /></NavLink>
           {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
           <NavLink to="/sell">매물 내놓기</NavLink>
         </nav>
@@ -107,7 +127,7 @@ function Canonical() {
 
 function Footer() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/map")) return null;
+  if (pathname.startsWith("/map") || /^\/lounge\/chat\/./.test(pathname)) return null;
   return (
     <footer className="footer">
       <span>© {new Date().getFullYear()} {APP_NAME}</span>
@@ -141,6 +161,8 @@ export default function App() {
               <Route path="/lounge/post/:id" element={<PostDetail />} />
               <Route path="/lounge/post/:id/edit" element={<PostWrite />} />
               <Route path="/lounge/area/:area" element={<LoungeArea />} />
+              <Route path="/lounge/chat" element={<ChatRooms />} />
+              <Route path="/lounge/chat/:room" element={<ChatRoom />} />
               <Route path="/lounge/:slug" element={<LoungeBoard />} />
               <Route path="/jobs" element={<JobsGate><Jobs /></JobsGate>} />
               <Route path="/jobs/new" element={<JobsGate><JobForm /></JobsGate>} />

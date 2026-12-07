@@ -27,6 +27,15 @@ migrations_dir = "migrations"
 binding = "DOCS"
 bucket_name = "budongpan-verify-docs"
 
+# 실시간 채팅방: 방마다 연결을 붙잡고 메시지를 바로 나눠 주는 Durable Object (worker/chat.ts)
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1-chat"
+new_sqlite_classes = ["ChatRoom"]
+
 # 매일 03:23 (한국 시간): 오래된 인증 서류·세션 정리
 [triggers]
 crons = ["23 18 * * *"]

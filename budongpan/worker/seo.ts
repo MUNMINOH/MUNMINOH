@@ -1,6 +1,6 @@
 // 화면 페이지를 처음 열 때(검색 로봇·카카오톡/문자 링크 미리보기 포함) HTML 의 제목·설명·공유 정보를
 // 페이지에 맞게 바꿔서 내보냅니다. 화면 자체는 그대로 SPA 라서, 여기서는 <head> 만 고칩니다.
-import { DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, loungeGroup, pyeong } from "../shared/constants";
+import { CHAT_ROOMS, DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, loungeGroup, pyeong } from "../shared/constants";
 import { DEFAULT_DESC, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
 import type { Env } from "./lib/util";
 
@@ -56,6 +56,13 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
     }
     if (!/^[가-힣A-Za-z0-9 ·]+$/.test(area)) return null;
     return { title: `${area} 이야기 · 상권·공실·임대료 동네 커뮤니티 | ${SITE_NAME}`, desc: `${area} 건물주·임차인·이웃이 나누는 상권·공실·임대료 이야기를 모았어요.` };
+  }
+  if (/^\/lounge\/chat\/?$/.test(path)) {
+    return { title: `실시간 채팅방 · 부동산 수다방·업계인 라운지·건물주·임차인 | ${SITE_NAME}`, desc: "방에 들어가면 바로 대화해요. 이름 없이 업종·연차나 역할만 보이는 부동산 실시간 채팅." };
+  }
+  if ((m = path.match(/^\/lounge\/chat\/([a-z]+)\/?$/))) {
+    const r = CHAT_ROOMS.find((x) => x.id === m![1]);
+    if (r) return { title: `${r.label} · 실시간 채팅 | ${SITE_NAME}`, desc: `${r.desc}. 이름 없이 업종·연차나 역할만 보여요.` };
   }
   if ((m = path.match(/^\/lounge\/([a-z]+)\/?$/))) {
     const l = LOUNGES.find((x) => x.id === m![1]);

@@ -7,16 +7,17 @@ import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../
 
 type Stats = Record<string, number>;
 type VItem = { id: number; kind: string; payload: Record<string, string>; doc_type: string; has_doc: number; created_at: string; email: string };
-type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number } | null; strikes: number; suggest: string };
+type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number; room?: string } | null; strikes: number; suggest: string };
 type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
 
 const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사", owner: "건물주" };
-const TARGET: Record<string, string> = { listing: "매물", post: "글", comment: "댓글", job: "공고" };
+const TARGET: Record<string, string> = { listing: "매물", post: "글", comment: "댓글", job: "공고", chat: "채팅" };
 
 function targetLink(r: RItem) {
   if (r.target_type === "listing") return `/listings/${r.target_id}`;
   if (r.target_type === "job") return `/jobs/${r.target_id}`;
   if (r.target_type === "post") return `/lounge/post/${r.target_id}`;
+  if (r.target_type === "chat") return `/lounge/chat/${r.target?.room ?? ""}`;
   return `/lounge/post/${r.target?.post_id}`;
 }
 
@@ -93,7 +94,7 @@ function ReportRow({ r, onDone }: { r: RItem; onDone: () => void }) {
           </select>
           {level && <input className="input" placeholder="작성자에게 보일 사유 (예: 특정인 비방)" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} aria-label="제재 사유" />}
           <div className="nowrap">
-            <button className="btn sm danger" disabled={busy} onClick={() => act("hide")}>{r.target_type === "post" || r.target_type === "comment" ? "삭제" : "비공개"}{level ? "·조치" : ""}</button>{" "}
+            <button className="btn sm danger" disabled={busy} onClick={() => act("hide")}>{r.target_type === "post" || r.target_type === "comment" || r.target_type === "chat" ? "삭제" : "비공개"}{level ? "·조치" : ""}</button>{" "}
             <button className="btn sm" disabled={busy} onClick={() => act("restore")}>공개</button>{" "}
             <button className="btn sm ghost" disabled={busy} onClick={() => act("dismiss")}>기각</button>
           </div>

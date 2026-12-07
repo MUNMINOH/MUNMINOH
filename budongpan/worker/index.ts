@@ -13,6 +13,9 @@ import parcel, { geocode } from "./routes/parcel";
 import reports from "./routes/reports";
 import verify from "./routes/verify";
 import { seoPage } from "./seo";
+import { chat } from "./chat";
+
+export { ChatRoom } from "./chat";
 
 const app = new Hono<AppEnv>().basePath("/api");
 
@@ -78,6 +81,7 @@ app.route("/auth", auth);
 app.route("/verify", verify);
 app.route("/listings", listings);
 app.route("/lounge", lounge);
+app.route("/chat", chat);
 // 직업정보제공사업 신고 전에는 채용 게시판을 닫아 둡니다.
 app.use("/jobs/*", async (c, next) => {
   if (c.env.JOBS_OPEN !== "1") return c.json({ error: "jobs_closed", message: "채용 게시판은 준비 중이에요" }, 404);
@@ -126,6 +130,11 @@ async function cleanup(env: Env) {
       `UPDATE comments SET status = 'removed' WHERE status = 'temp_hidden' AND hidden_at < datetime('now', '-30 days')
          AND id NOT IN (SELECT target_id FROM objections WHERE target_type = 'comment' AND status = 'open')`,
     ),
+    // 채팅 메시지는 30일 보관 (신고 처리 중인 것은 처리 뒤에)
+    env.DB.prepare(
+      `DELETE FROM chat_messages WHERE created_at < datetime('now', '-30 days')
+         AND id NOT IN (SELECT target_id FROM reports WHERE target_type = 'chat' AND status = 'open')`,
+    ),
     // 탈퇴한 회원의 제재 기록은 탈퇴 1년 뒤 삭제
     env.DB.prepare("DELETE FROM sanctions WHERE user_id IN (SELECT id FROM users WHERE deleted_at < datetime('now', '-1 year'))"),
     env.DB.prepare("DELETE FROM rate_limits WHERE CAST(window AS INTEGER) < ?").bind(Math.floor(Date.now() / 60_000) - 2 * 1440),
@@ -139,7 +148,7 @@ async function cleanup(env: Env) {
 // 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
 async function sitemap(env: Env) {
   const base = (env.SITE_URL || "https://budongpan.com").replace(/\/$/, "");
-  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/event", "/lounge", "/legal/terms", "/legal/privacy", "/legal/policy"]
+  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/event", "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
   const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
