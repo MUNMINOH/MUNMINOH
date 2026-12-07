@@ -74,6 +74,7 @@ npm run dev                           # http://localhost:8787
    | `RESEND_API_KEY` | Secret | resend.com 키 | 인증번호 메일이 안 나감 (서류 인증만 가능) |
    | `KAKAO_REST_KEY` | Secret | 카카오 디벨로퍼스 → 앱 → 앱 키 → REST API 키 | 카카오 로그인 버튼이 안 보임 |
    | `KAKAO_CLIENT_SECRET` | Secret | 카카오 디벨로퍼스 → 카카오 로그인 → 보안 → Client Secret | (코드 사용을 "사용 안 함"으로 두면 없어도 됨) |
+   | `KAKAO_JS_KEY` | Secret | 카카오 디벨로퍼스 → 앱 → 앱 키 → JavaScript 키 (JavaScript SDK 도메인에 사이트 주소 등록, 카카오맵 사용 설정 켜기) | 지도가 브이월드 배경으로 보임 |
    | `BUDONGPAN_MAIL_FROM` | Variable | 보내는 주소 예: `부동판 <no-reply@도메인>`. 이 도메인을 Resend 에서 인증해야 함 | `no-reply@budongpan.com` 으로 보냄 |
 
 3. 기본 브랜치에 `budongpan/` 변경이 들어가면 자동 배포. 또는 Actions → **부동판 배포** → *Run workflow*.

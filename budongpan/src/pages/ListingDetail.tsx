@@ -1,10 +1,9 @@
-import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { pyeong } from "../../shared/constants";
 import { api, type Listing } from "../api";
 import { useAuth } from "../auth";
-import { createMap } from "../components/mapbase";
+import { type BaseMap, createBaseMap } from "../components/basemap";
 import { ErrorBox, Icon, Loading, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 
@@ -13,10 +12,17 @@ function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!el.current || !config) return;
-    const map = createMap(el.current, config, { scrollWheelZoom: false, dragging: !L.Browser.mobile }).setView([lat, lng], 17);
-    L.circleMarker([lat, lng], { radius: 11, color: "#ff5c1b", weight: 3, fillColor: "#ff5c1b", fillOpacity: 0.25 }).addTo(map);
+    let map: BaseMap | null = null;
+    let dead = false;
+    const touch = window.matchMedia("(pointer: coarse)").matches; // 휴대폰에선 화면 스크롤이 지도에 걸리지 않게
+    createBaseMap(el.current, config, { center: [lat, lng], zoom: 17, scrollZoom: false, dragging: !touch }).then((m) => {
+      if (dead) return m.destroy();
+      map = m;
+      m.addCircle([lat, lng], 11, { color: "#ff5c1b", weight: 3, fillOpacity: 0.25 });
+    });
     return () => {
-      map.remove();
+      dead = true;
+      map?.destroy();
     };
   }, [lat, lng, config]);
   return <div ref={el} className="mini-map" />;
@@ -210,7 +216,7 @@ export default function ListingDetail() {
           </section>
           )}
           {l.status === "active" && !data.mine && (
-            <section className="card stack">
+            <section className="card stack" id="inquiry">
               <h2>문의 남기기</h2>
               <InquiryForm id={l.id} owner={owner} />
             </section>
@@ -220,6 +226,19 @@ export default function ListingDetail() {
           </div>
         </aside>
       </div>
+      {/* 휴대폰: 아래에 늘 떠 있는 문의 바 */}
+      {l.status === "active" && !data.mine && (
+        <div className="ld-cta">
+          <div className="ld-cta-price">
+            <span>{owner ? "소유자 직접" : l.broker_office}</span>
+            <b>{priceText(l)}</b>
+          </div>
+          {!owner && l.broker_phone && (
+            <a className="btn lg" href={`tel:${l.broker_phone}`} onClick={call} aria-label="전화하기"><Icon name="phone" size={18} /></a>
+          )}
+          <button className="btn brand lg" onClick={() => document.getElementById("inquiry")?.scrollIntoView({ behavior: "smooth", block: "start" })}>문의하기</button>
+        </div>
+      )}
     </main>
   );
 }

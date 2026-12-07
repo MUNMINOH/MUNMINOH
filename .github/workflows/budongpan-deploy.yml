@@ -65,3 +65,4 @@ jobs:
           MAIL_FROM: ${{ vars.BUDONGPAN_MAIL_FROM }}
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
           KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
