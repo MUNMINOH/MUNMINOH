@@ -55,7 +55,7 @@ export type Me = {
   owner: { property: string } | null;
 };
 
-export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean };
+export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean };
 
 export type ListingSummary = {
   id: number;

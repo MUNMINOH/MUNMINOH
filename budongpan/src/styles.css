@@ -510,3 +510,4 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .faq details[open] summary::after { content: "−"; }
 .faq details p { margin-top: 10px; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
 @media (max-width: 760px) { .sell-hero h1 { font-size: 28px; } .paths { grid-template-columns: minmax(0, 1fr); } .path { padding: 22px 20px; } }
+.footer .biz { flex-basis: 100%; line-height: 1.6; }

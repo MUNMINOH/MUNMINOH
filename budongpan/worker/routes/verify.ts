@@ -125,6 +125,7 @@ r.post("/doc", async (c) => {
   await rateLimit(c, "verify_doc", String(u.id), 10, 60 * 24);
   const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
   const kind = oneOf(form.get("kind"), ["lounge", "broker", "recruiter", "owner"] as const, "인증 종류");
+  if (kind === "recruiter" && c.env.JOBS_OPEN !== "1") fail(400, "jobs_closed", "채용 게시판은 준비 중이라 구인 회사 인증을 받지 않아요");
   if (await hasPending(c, u.id, kind)) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) fail(400, "file_required", "서류 사진이나 PDF를 올려 주세요");

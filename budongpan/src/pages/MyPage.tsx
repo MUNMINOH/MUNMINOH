@@ -4,7 +4,7 @@ import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, YEARS_BANDS, labelOf } from
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
 import { BrokerReport } from "../components/Report";
-import { Empty, Gate, Loading, timeAgo, useAsync } from "../components/ui";
+import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 import { priceText } from "./Home";
 
 type MyListing = ListingSummary & { views: number; call_clicks: number; inquiry_count: number; unread_count: number };
@@ -91,7 +91,7 @@ function MyJobs() {
 }
 
 function Body() {
-  const { me, logout } = useAuth();
+  const { me, logout, config } = useAuth();
   const nav = useNavigate();
   const tabs = [
     { id: "posts", label: "내 라운지 글", show: true },
@@ -115,7 +115,7 @@ function Body() {
           {me.lounge ? <span className="badge green">업계 인증 · {labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}</span> : <Link className="badge" to="/verify?type=lounge">업계 인증 안 함 →</Link>}
           {me.broker ? <span className="badge brand">중개사 · {me.broker.office}</span> : <Link className="badge" to="/verify?type=broker">중개사 인증 →</Link>}
           {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
-          {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
+          {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : config?.jobsOpen && <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
           {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
       </section>
@@ -126,7 +126,59 @@ function Body() {
         {tab === "report" && (me.broker || me.owner) && <BrokerReport />}
         {tab === "jobs" && me.recruiter && <MyJobs />}
       </section>
+      <section className="card"><Withdraw /></section>
     </div>
+  );
+}
+
+function Withdraw() {
+  const { setMe } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [ok, setOk] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  if (!open) {
+    return (
+      <div className="row between wrap small muted">
+        <span>더 이상 쓰지 않으시나요?</span>
+        <button className="btn ghost sm" onClick={() => setOpen(true)}>회원 탈퇴</button>
+      </div>
+    );
+  }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.post("/auth/withdraw", { password: pw });
+      setMe(null);
+      toast("탈퇴했어요. 그동안 고마웠어요");
+      nav("/");
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="stack" onSubmit={submit}>
+      <h2>회원 탈퇴</h2>
+      <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+        <li>이메일·인증 정보·인증 서류는 바로 지워져요. 같은 이메일로 다시 가입할 수 있어요.</li>
+        <li>올린 매물은 비공개로, 채용 공고는 마감으로 바뀌고, 매물로 받은 문의도 지워져요.</li>
+        <li>라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남아요. 지우고 싶으면 탈퇴 전에 지워 주세요.</li>
+      </ul>
+      <ErrorBox error={err} />
+      <label className="field"><span>비밀번호 확인</span><input className="input" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+      <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>위 내용을 확인했고, 탈퇴할게요.</span></label>
+      <div className="row">
+        <button className="btn" type="button" onClick={() => setOpen(false)}>취소</button>
+        <button className="btn danger" disabled={!ok || !pw || busy}>탈퇴하기</button>
+      </div>
+    </form>
   );
 }
 

@@ -46,7 +46,8 @@ const DATA_ITEMS = [
 ];
 
 export default function Home() {
-  const { me } = useAuth();
+  const { me, config } = useAuth();
+  const jobsOpen = !!config?.jobsOpen;
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const { data, loading } = useAsync(() => api.get<HomeData>("/home"), []);
@@ -169,7 +170,7 @@ export default function Home() {
           <div className="pro">
             <div>
               <h2>부동산 업계에서 일하세요?</h2>
-              <p className="lede">업계 인증을 하면 회사명 없이 업종·연차만 보이는 익명 라운지에서 이야기할 수 있어요. 중개사는 매물을, 회사는 채용 공고를 올릴 수 있어요.</p>
+              <p className="lede">업계 인증을 하면 회사명 없이 업종·연차만 보이는 익명 라운지에서 이야기할 수 있어요. {jobsOpen ? "중개사는 매물을, 회사는 채용 공고를 올릴 수 있어요." : "인증한 중개사는 매물을 바로 올릴 수 있어요."}</p>
               <div className="row wrap">
                 {!me?.lounge && <Link className="btn brand" to="/verify">업계 인증하기</Link>}
                 <Link className="btn" to="/lounge">업계 라운지</Link>
@@ -192,14 +193,14 @@ export default function Home() {
               <div className="pro-col">
                 <div className="section-title">
                   <h3>업계 채용 공고</h3>
-                  <Link to="/jobs">전체 ›</Link>
+                  {jobsOpen && <Link to="/jobs">전체 ›</Link>}
                 </div>
                 {loading ? null : data?.jobs.length ? data.jobs.slice(0, 4).map((j) => (
                   <Link key={j.id} to={`/jobs/${j.id}`} className="row-link">
                     <div className="rl-t">{j.title}</div>
                     <div className="rl-m">{j.company_name} · {labelOf(EMPLOYMENT_TYPES, j.employment_type)}{j.location ? ` · ${j.location}` : ""}</div>
                   </Link>
-                )) : <div className="empty">아직 공고가 없어요.</div>}
+                )) : <div className="empty">{jobsOpen ? "아직 공고가 없어요." : "채용 게시판은 준비 중이에요."}</div>}
               </div>
             </div>
           </div>

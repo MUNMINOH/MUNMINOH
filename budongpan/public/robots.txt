@@ -2,3 +2,5 @@ User-agent: *
 Disallow: /admin
 Disallow: /me
 Disallow: /api/
+
+Sitemap: https://budongpan.com/sitemap.xml

@@ -7,3 +7,5 @@ ADMIN_EMAILS=admin@budongpan.test
 # VWORLD_DOMAIN=localhost
 # DATA_GO_KR_KEY=
 # RESEND_API_KEY=
+# 로컬에서는 채용 게시판을 열어 둡니다 (운영은 wrangler.toml 의 JOBS_OPEN).
+JOBS_OPEN=1

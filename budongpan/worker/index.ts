@@ -31,6 +31,7 @@ app.get("/config", (c) =>
     loungePublicRead: c.env.LOUNGE_PUBLIC_READ === "1",
     vworldKey: c.env.VWORLD_KEY || null, // 지도 배경(브이월드 타일)용. 브이월드에 등록한 도메인에서만 동작하는 키
     devMode: c.env.DEV_MODE === "1",
+    jobsOpen: c.env.JOBS_OPEN === "1",
   }),
 );
 
@@ -60,7 +61,7 @@ app.get("/home", async (c) => {
     hot: canReadLounge ? hot.results : [],
     latest: canReadLounge ? latest.results : [],
     listings: listingsRes.results,
-    jobs: jobsRes.results,
+    jobs: c.env.JOBS_OPEN === "1" ? jobsRes.results : [],
   });
 });
 
@@ -68,6 +69,11 @@ app.route("/auth", auth);
 app.route("/verify", verify);
 app.route("/listings", listings);
 app.route("/lounge", lounge);
+// 직업정보제공사업 신고 전에는 채용 게시판을 닫아 둡니다.
+app.use("/jobs/*", async (c, next) => {
+  if (c.env.JOBS_OPEN !== "1") return c.json({ error: "jobs_closed", message: "채용 게시판은 준비 중이에요" }, 404);
+  await next();
+});
 app.route("/jobs", jobs);
 app.route("/reports", reports);
 app.route("/parcel", parcel);
@@ -110,8 +116,31 @@ async function cleanup(env: Env) {
   console.log(`정리: 오래된 인증 신청 ${results.length}건`);
 }
 
+// 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
+async function sitemap(env: Env) {
+  const base = (env.SITE_URL || "https://budongpan.com").replace(/\/$/, "");
+  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/lounge", "/legal/terms", "/legal/privacy", "/legal/policy"]
+    .map((p) => ({ loc: base + p }));
+  if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
+  const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
+    .all<{ id: number; t: string }>();
+  for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  if (env.LOUNGE_PUBLIC_READ === "1") {
+    const ps = await env.DB.prepare("SELECT id, created_at AS t FROM posts WHERE status = 'visible' ORDER BY id DESC LIMIT 5000")
+      .all<{ id: number; t: string }>();
+    for (const r of ps.results) urls.push({ loc: `${base}/lounge/post/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  }
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((u) => `<url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`)
+    .join("\n")}\n</urlset>\n`;
+  return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
+
 export default {
-  fetch: app.fetch,
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    if (new URL(req.url).pathname === "/sitemap.xml") return sitemap(env);
+    return app.fetch(req, env, ctx);
+  },
   scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(cleanup(env));
   },

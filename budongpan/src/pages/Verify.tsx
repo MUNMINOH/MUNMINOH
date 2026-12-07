@@ -199,7 +199,7 @@ function RecruiterForm({ done }: { done: () => void }) {
 }
 
 function Body() {
-  const { me } = useAuth();
+  const { me, config } = useAuth();
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const initial = (["lounge", "broker", "recruiter", "owner"].includes(sp.get("type") || "") ? sp.get("type") : null) as Kind | null;
@@ -214,19 +214,19 @@ function Body() {
   const has = (k: Kind) => (k === "lounge" ? !!me?.lounge : k === "broker" ? !!me?.broker : k === "owner" ? !!me?.owner : !!me?.recruiter);
   const pending = (k: Kind) => mine.data?.items.some((v) => v.kind === k && v.status === "pending" && v.method === "doc");
 
-  const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = [
+  const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = ([
     { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "라운지 글·댓글. 회사 이메일이나 명함·재직증명. 글에는 업종·연차만 보여요." },
     { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓기. 등기부등본으로 소유자 확인, 수수료 없음." },
     { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물 등록·광고. 중개사무소 등록번호와 사업자등록 확인." },
     { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고 등록. 사업자등록증명원 확인 (법적 의무)." },
-  ];
+  ] as { k: Kind; icon: string; bg: string; color: string; desc: string }[]).filter((o) => o.k !== "recruiter" || !!config?.jobsOpen);
 
   return (
     <div className="stack lg">
       <div className="page-head">
         <div>
           <h1>{sp.get("welcome") ? "가입을 환영해요" : "인증"}</h1>
-          <p className="muted">지도·매물·채용은 인증 없이 볼 수 있어요. 필요한 것만 인증하세요.</p>
+          <p className="muted">지도·매물{config?.jobsOpen ? "·채용" : ""}은 인증 없이 볼 수 있어요. 필요한 것만 인증하세요.</p>
         </div>
         {sp.get("welcome") && <Link className="btn" to="/">나중에 할게요</Link>}
       </div>
