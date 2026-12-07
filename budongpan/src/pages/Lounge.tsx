@@ -1,13 +1,16 @@
-import { Link } from "react-router-dom";
-import { LOUNGES, LOUNGE_GROUPS, type LoungeGroup, labelOf } from "../../shared/constants";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { LOUNGES, LOUNGE_GROUPS, LOUNGE_SECTIONS, type LoungeGroup, type LoungeSection, labelOf } from "../../shared/constants";
 import { api, qs, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, Empty, Icon, Loading, timeAgo, useAsync } from "../components/ui";
 
-type LoungeInfo = { id: string; label: string; group: LoungeGroup; featured: boolean; desc: string; posts: number; lastAt: string | null };
+type LoungeInfo = { id: string; label: string; group: LoungeGroup; section: LoungeSection; featured: boolean; desc: string; posts: number; lastAt: string | null };
 
-export function PostList({ items, showLounge }: { items: PostSummary[]; showLounge?: boolean }) {
-  if (!items.length) return <Empty>아직 글이 없어요. 첫 글을 남겨 주세요.</Empty>;
+export const areaUrl = (a: string) => `/lounge/area/${encodeURIComponent(a)}`;
+
+export function PostList({ items, showLounge, empty }: { items: PostSummary[]; showLounge?: boolean; empty?: string }) {
+  if (!items.length) return <Empty>{empty ?? "아직 글이 없어요. 첫 글을 남겨 주세요."}</Empty>;
   return (
     <div className="list">
       {items.map((p) => (
@@ -18,7 +21,11 @@ export function PostList({ items, showLounge }: { items: PostSummary[]; showLoun
               {p.area && <span className="area-tag"><Icon name="pin" size={12} />{p.area}</span>}
             </div>
           )}
-          <div className="li-title">{p.title}</div>
+          <div className="li-title">
+            {p.tag && <span className="post-tag">{p.tag}</span>}
+            {!!p.solved && <span className="solved-tag"><Icon name="check" size={12} /> 해결</span>}
+            {p.title}
+          </div>
           {p.excerpt && <div className="li-excerpt">{p.excerpt}</div>}
           <div className="li-meta">
             <AuthorTag industry={p.author_industry} years={p.author_years} />
@@ -70,13 +77,48 @@ function Tiles({ items }: { items: LoungeInfo[] }) {
   );
 }
 
+function Sections({ group, items }: { group: LoungeGroup; items: LoungeInfo[] }) {
+  return (
+    <>
+      {LOUNGE_SECTIONS.filter((s) => s.group === group).map((s) => (
+        <div key={s.id} className="cs-sub">
+          <div className="cs-sub-head"><h3>{s.label}</h3><span className="muted small">{s.desc}</span></div>
+          <Tiles items={items.filter((l) => l.section === s.id)} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+// 동네 찾기: 동네 이름을 넣으면 그 동네 이야기를 게시판 상관없이 모아 봐요 (호갱노노식 장소별 이야기)
+export function AreaFinder({ areas }: { areas: { area: string; n: number }[] }) {
+  const nav = useNavigate();
+  const [v, setV] = useState("");
+  return (
+    <div className="area-finder">
+      <form className="row" onSubmit={(e) => { e.preventDefault(); const a = v.trim(); if (a) nav(areaUrl(a)); }}>
+        <Icon name="pin" size={16} />
+        <input className="input pill-input" placeholder="우리 동네 찾기 (예: 성수동)" maxLength={12} value={v} onChange={(e) => setV(e.target.value)} />
+        <button className="btn sm">보기</button>
+      </form>
+      {areas.length > 0 && (
+        <div className="chips wrap">
+          {areas.map((a) => (
+            <Link key={a.area} className="chip" to={areaUrl(a.area)}>{a.area} <span className="muted">{a.n}</span></Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Lounge() {
   const { me } = useAuth();
   const lounges = useAsync(() => api.get<{ items: LoungeInfo[]; areas: { area: string; n: number }[] }>("/lounge"), []);
   const hot = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ sort: "hot" })}`), []);
   const latest = useAsync(() => api.get<{ items: PostSummary[] }>("/lounge/posts"), []);
+  const waiting = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ unanswered: "1" })}`), []);
   const of = (g: LoungeGroup) => lounges.data?.items.filter((l) => l.group === g) ?? [];
-  const areas = lounges.data?.areas ?? [];
   return (
     <main className="page">
       <div className="page-head">
@@ -88,30 +130,30 @@ export default function Lounge() {
       </div>
       {lounges.loading ? <Loading /> : (
         <div className="stack lg">
+          {(waiting.data?.items.length ?? 0) > 0 && (
+            <section className="card waiting">
+              <div className="section-title"><h2><Icon name="chat" size={18} /> 답을 기다리는 질문</h2><span className="small muted">겪어 본 이야기로 답해 주세요</span></div>
+              <PostList items={waiting.data!.items.slice(0, 5)} showLounge />
+            </section>
+          )}
           <section className="community-sec industry">
             <div className="cs-head">
               <span className="cs-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
               <h2>{LOUNGE_GROUPS.industry.label}</h2>
-              <p className="muted">중개·시행·자산운용·신탁·PM 업계 사람끼리 하는 진짜 이야기.</p>
+              <p className="muted">중개·시행·자산운용·신탁·PM 업계 사람끼리. 연봉·수수료 이야기부터 공동중개 상대 찾기까지.</p>
             </div>
             <LoungeIntro />
-            <Tiles items={of("industry")} />
+            <Sections group="industry" items={of("industry")} />
           </section>
           <section className="community-sec open">
             <div className="cs-head">
               <span className="cs-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
               <h2>{LOUNGE_GROUPS.open.label}</h2>
-              <p className="muted">공실·임대료·권리금 고민을 나누고, 동네별로 모여요.</p>
+              <p className="muted">공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고, 동네별로 모여요.</p>
             </div>
             <LoungeIntro group="open" />
-            <Tiles items={of("open")} />
-            {areas.length > 0 && (
-              <div className="chips wrap">
-                {areas.map((a) => (
-                  <Link key={a.area} className="chip" to={`/lounge/town?area=${encodeURIComponent(a.area)}`}><Icon name="pin" size={13} /> {a.area} <span className="muted">{a.n}</span></Link>
-                ))}
-              </div>
-            )}
+            <AreaFinder areas={lounges.data?.areas ?? []} />
+            <Sections group="open" items={of("open")} />
           </section>
           <div className="grid c2" style={{ alignItems: "start" }}>
             <section className="card">

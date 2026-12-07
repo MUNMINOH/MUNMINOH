@@ -77,6 +77,25 @@ OPEN.forEach((p, i) => {
   const years = p[2] === "building" ? "y7" : "";
   out.push(`INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (${[p[0], p[1], p[2], years, p[3], p[4], p[5], p[5] * 13, p[6]].map(q).join(", ")}, datetime('now', '-${i * 5 + 3} hours'));`);
 });
+// 말머리·새 게시판 글 (가상). [user, lounge, industry, years, title, body, likes, area, tag]
+const EXTRA = [
+  [2, "coop", "building", "y7", "[성수동] 근생 꼬마빌딩 매도 의뢰, 공동중개 구해요", "대지 50평대, 연면적 150평, 4층 근생이에요. 매도 희망가 80억대, 임대 만실. 매수 손님 있으신 분 댓글 주세요.", 4, "성수동", "물건 있어요"],
+  [3, "coop", "development", "y4", "강남권 사옥용 50억대 매수 손님 있어요", "법인 사옥용, 대지 40평 이상·엘리베이터 필수, 명도 가능하면 좋아요. 물건 있으신 중개사님 연락 주세요.", 3, "강남구", "손님 찾아요"],
+  [5, "qna", "stay", "y1", "임대차 특약에 원상복구 범위 어떻게 쓰세요?", "인테리어를 크게 하는 임차인이라 원상복구 범위로 나중에 다툼이 날 것 같아요. 다들 특약을 어떻게 쓰시는지 궁금합니다.", 2, null, "질문"],
+  [6, "pay", "am", "y10", "운용사 AM 연차별 연봉, 대략 이 정도예요", "회사마다 다르지만 체감상 3년차 6천, 5년차 8천, 10년차 1억 2천 언저리에 성과급 별도예요. 다른 운용사 분들은 어떠세요?", 15, null, "연봉"],
+  [4, "deals", "m:investor", "", "성수동 대지 40평 근생 35억, 괜찮을까요?", "역 도보 10분, 2종일반, 1990년 준공 3층이에요. 보증금 2억·월세 900만 원 받고 있어요. 이 가격이면 사도 될지 의견 부탁드려요.", 6, "성수동", "매수 검토"],
+  [3, "invest", "m:investor", "", "첫 꼬마빌딩, 대출은 어디까지 보세요?", "자기자본 15억으로 40억대를 보고 있어요. 임대료로 이자 감당이 되는지 계산하는 방법을 배우고 싶어요.", 8, null, "공부"],
+  [5, "meetup", "m:owner", "", "[성수동] 건물주 모임, 12월 셋째 주 저녁", "성수동에 건물 가진 분들끼리 공실·관리업체 정보 나눠요. 6명 정도 모이려고 해요. 댓글로 신청해 주세요.", 5, "성수동", "모집 중"],
+];
+EXTRA.forEach((p, i) => {
+  out.push(`INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, tag, created_at) VALUES (${[p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[6] * 11, p[7], p[8]].map(q).join(", ")}, datetime('now', '-${i * 4 + 1} hours'));`);
+});
+// 앞의 글에 말머리 붙이기 (id 순서: 라운지 1~9, 모임 10~13)
+out.push(`UPDATE posts SET tag = '질문' WHERE id IN (4, 5, 7, 10, 11);`);
+out.push(`UPDATE posts SET tag = '정보' WHERE id IN (1, 6, 8, 13);`);
+out.push(`UPDATE posts SET tag = '잡담' WHERE id IN (9);`);
+out.push(`UPDATE posts SET tag = '사례' WHERE id IN (2, 3);`);
+out.push(`UPDATE posts SET tag = '공실' WHERE id IN (12);`);
 const C = [
   [1, 3, "development", "y4", "저희도 체감상 비슷해요. 매수 대기자는 많은데 다들 가격 조정 기다리는 중."],
   [1, 6, "am", "y10", "법인 매수자는 오히려 지금이 기회라고 보는 쪽도 있어요."],

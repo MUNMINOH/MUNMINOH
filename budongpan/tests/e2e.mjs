@@ -190,7 +190,7 @@ await step("댓글 달기", async () => {
   await shot(member, "06-post");
 });
 
-await step("건물주·임차인 모임: 업계 인증 없이 가입만 하면 역할·동네로 글을 쓴다", async () => {
+await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동네로 글을 쓰고, 답을 채택한다", async () => {
   const nb = await newPage();
   await nb.goto(`${BASE}/signup`);
   await nb.getByLabel("이메일").fill(`town-${stamp}@budongpan.test`);
@@ -203,6 +203,8 @@ await step("건물주·임차인 모임: 업계 인증 없이 가입만 하면 �
   await nb.getByText("업계 인증이 필요해요").waitFor();
   await nb.goto(`${BASE}/lounge/write?lounge=tenants`);
   await nb.getByRole("radio", { name: "임차인·사장님" }).click();
+  await nb.getByRole("button", { name: "질문", exact: true }).click();
+  await nb.getByText("가장 도움 된 댓글을 '채택'할 수 있어요").waitFor();
   await nb.getByLabel("동네 (선택)").fill("성수동");
   await nb.getByLabel("제목").fill("모임 글 " + stamp);
   await nb.getByLabel("내용").fill("1층 카페 임대료 재계약 앞두고 있어요. 요즘 인상 폭이 어느 정도인가요?");
@@ -210,6 +212,7 @@ await step("건물주·임차인 모임: 업계 인증 없이 가입만 하면 �
   await nb.waitForURL(/\/lounge\/post\/\d+/);
   await nb.locator(".author", { hasText: "임차인·사장님" }).first().waitFor();
   await nb.locator(".badge.area", { hasText: "성수동" }).waitFor();
+  await nb.locator(".badge.tagb", { hasText: "질문" }).waitFor();
   const url = nb.url();
   // 업계 인증한 회원은 모임에서 업종·연차로 댓글을 달 수 있어요
   await member.goto(url);
@@ -217,9 +220,18 @@ await step("건물주·임차인 모임: 업계 인증 없이 가입만 하면 �
   await member.getByPlaceholder("댓글은 고른 역할로만 보여요").fill("요즘은 5% 안팎이 많아요");
   await member.getByRole("button", { name: "댓글 달기" }).click();
   await member.getByText("요즘은 5% 안팎이 많아요").waitFor();
-  // 비회원도 읽을 수 있고, 동네로 모아 볼 수 있어요
-  await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}`);
+  if (await member.getByRole("button", { name: "이 답변 채택" }).count()) throw new Error("글쓴이가 아닌데 채택 버튼이 보임");
+  // 글쓴이가 답변을 채택
+  await nb.reload();
+  await nb.getByRole("button", { name: "이 답변 채택" }).click();
+  await nb.getByText("글쓴이가 채택한 답변").waitFor();
+  await nb.locator(".badge.green", { hasText: "해결" }).waitFor();
+  // 비회원도 읽을 수 있고, 말머리·동네로 모아 볼 수 있어요
+  await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}&tag=${encodeURIComponent("질문")}`);
   await guest.getByText("모임 글 " + stamp).waitFor();
+  await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
+  await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
+  await guest.locator(".list-item", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
   await shot(nb, "06b-open-board");
   await nb.close();
   await member.goto(postUrl); // 다음 단계(신고·이의)는 처음 쓴 라운지 글에서 이어져요

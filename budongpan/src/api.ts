@@ -103,6 +103,8 @@ export type PostSummary = {
   id: number;
   lounge: string;
   area?: string | null;
+  tag?: string | null;
+  solved?: number | boolean;
   title: string;
   excerpt?: string;
   author_industry: string;

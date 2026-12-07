@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { LOUNGES, MEMBER_ROLES, OWNER_VERIFIED_TAG, loungeGroup } from "../../shared/constants";
+import { LOUNGES, MEMBER_ROLES, ASK_TAGS, OWNER_VERIFIED_TAG, boardTags, isAskTag, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { requireLounge, requireUser } from "../lib/auth";
 import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
@@ -38,6 +38,13 @@ function areaOf(v: unknown): string | null {
   return a;
 }
 
+// 말머리: 게시판마다 정해진 것 중 하나 (안 고르면 없음)
+function tagOf(lounge: string, v: unknown): string | null {
+  if (v == null || v === "") return null;
+  if (typeof v !== "string" || !boardTags(lounge).includes(v)) fail(400, "bad_tag", "말머리를 다시 골라 주세요");
+  return v as string;
+}
+
 // 실명이 들어 있으면 글쓴이가 확인(ackNames)해야 올라갑니다
 function checkNames(text: string, ack: unknown) {
   const hits = findNameMentions(text);
@@ -52,13 +59,13 @@ r.get("/", async (c) => {
   ).all<{ lounge: string; posts: number; last_at: string }>();
   const by = Object.fromEntries(results.map((x) => [x.lounge, x]));
   const { results: areas } = await c.env.DB.prepare(
-    `SELECT area, COUNT(*) AS n FROM posts WHERE status = 'visible' AND area IS NOT NULL GROUP BY area ORDER BY n DESC LIMIT 12`,
+    `SELECT area, COUNT(*) AS n FROM posts WHERE status = 'visible' AND area IS NOT NULL GROUP BY area ORDER BY n DESC LIMIT 16`,
   ).all<{ area: string; n: number }>();
   return c.json({ items: LOUNGES.map((l) => ({ ...l, posts: by[l.id]?.posts ?? 0, lastAt: by[l.id]?.last_at ?? null })), areas });
 });
 
 const POST_LIST_COLS = `p.id, p.lounge, p.title, substr(p.body, 1, 120) AS excerpt, p.author_industry, p.author_years,
-  p.views, p.comment_count, p.like_count, p.created_at, p.area`;
+  p.views, p.comment_count, p.like_count, p.created_at, p.area, p.tag, (p.solved_comment_id IS NOT NULL) AS solved`;
 
 r.get("/posts", async (c) => {
   const q = c.req.query();
@@ -79,6 +86,15 @@ r.get("/posts", async (c) => {
     inGroup(q.group);
   } else if (!publicRead(c)) {
     inGroup("open"); // 업계 라운지를 못 읽는 사람에게는 모임 글만
+  }
+  if (q.tag && q.lounge) {
+    where.push("p.tag = ?");
+    args.push(tagOf(q.lounge, q.tag)!);
+  }
+  // 답을 기다리는 질문: 질문 말머리인데 아직 댓글이 없는 글
+  if (q.unanswered === "1") {
+    where.push(`p.tag IN (${ASK_TAGS.map(() => "?").join(",")}) AND p.comment_count = 0 AND p.solved_comment_id IS NULL`);
+    args.push(...ASK_TAGS);
   }
   if (q.area) {
     where.push("p.area = ?");
@@ -107,7 +123,7 @@ r.get("/posts/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const u = c.get("user");
   const p = await c.env.DB.prepare(
-    `SELECT id, lounge, user_id, author_industry, author_years, title, body, status, views, comment_count, like_count, created_at, updated_at, area
+    `SELECT id, lounge, user_id, author_industry, author_years, title, body, status, views, comment_count, like_count, created_at, updated_at, area, tag, solved_comment_id
      FROM posts WHERE id = ? AND status != 'deleted'`,
   )
     .bind(id)
@@ -148,21 +164,24 @@ r.post("/posts", async (c) => {
   const a = authorFor(c, lounge, b.role);
   const u = a.u;
   await rateLimit(c, "post", String(u.id), 20, 60 * 24);
-  const area = loungeGroup(lounge) === "open" ? areaOf(b.area) : null;
+  const area = areaOf(b.area);
+  const tag = tagOf(lounge, b.tag);
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);
   const row = await c.env.DB.prepare(
-    "INSERT INTO posts (lounge, user_id, author_industry, author_years, title, body, area) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO posts (lounge, user_id, author_industry, author_years, title, body, area, tag) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
   )
-    .bind(lounge, u.id, a.industry, a.years, title, text, area)
+    .bind(lounge, u.id, a.industry, a.years, title, text, area, tag)
     .first<{ id: number }>();
   return c.json({ id: row!.id });
 });
 
 async function ownPost(c: C, id: number) {
   const u = requireUser(c);
-  const p = await c.env.DB.prepare("SELECT id, status FROM posts WHERE id = ? AND user_id = ? AND status != 'deleted'").bind(id, u.id).first<{ status: string }>();
+  const p = await c.env.DB.prepare("SELECT id, status, lounge, tag FROM posts WHERE id = ? AND user_id = ? AND status != 'deleted'")
+    .bind(id, u.id)
+    .first<{ status: string; lounge: string; tag: string | null }>();
   if (!p) fail(404, "not_found", "내 글이 아니에요");
   return p!;
 }
@@ -175,8 +194,35 @@ r.put("/posts/:id", async (c) => {
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);
-  await c.env.DB.prepare("UPDATE posts SET title = ?, body = ?, updated_at = datetime('now') WHERE id = ?").bind(title, text, id).run();
+  const tag = "tag" in b ? tagOf(p.lounge, b.tag) : p.tag;
+  const area = "area" in b ? areaOf(b.area) : undefined;
+  await c.env.DB.prepare(
+    `UPDATE posts SET title = ?, body = ?, tag = ?${area !== undefined ? ", area = ?" : ""}, updated_at = datetime('now') WHERE id = ?`,
+  )
+    .bind(title, text, tag, ...(area !== undefined ? [area] : []), id)
+    .run();
   return c.json({ ok: true });
+});
+
+// 답변 채택: 질문 글을 쓴 사람이 가장 도움 된 댓글 하나를 고르거나(같은 댓글을 다시 누르면) 취소해요
+r.post("/posts/:id/solve", async (c) => {
+  const id = Number(c.req.param("id"));
+  const u = requireUser(c);
+  const p = await c.env.DB.prepare("SELECT user_id, tag, status, solved_comment_id FROM posts WHERE id = ? AND status = 'visible'")
+    .bind(id)
+    .first<{ user_id: number; tag: string | null; solved_comment_id: number | null }>();
+  if (!p || p.user_id !== u.id) fail(404, "not_found", "내 글이 아니에요");
+  if (!isAskTag(p!.tag)) fail(400, "not_question", "질문 말머리 글에서만 답을 채택할 수 있어요");
+  const b = await body(c);
+  const cid = Number(b.commentId);
+  const cm = await c.env.DB.prepare("SELECT user_id FROM comments WHERE id = ? AND post_id = ? AND status = 'visible'")
+    .bind(cid, id)
+    .first<{ user_id: number }>();
+  if (!cm) fail(404, "not_found", "채택할 댓글을 찾을 수 없어요");
+  if (cm!.user_id === u.id) fail(400, "own_comment", "내 댓글은 채택할 수 없어요");
+  const next = p!.solved_comment_id === cid ? null : cid;
+  await c.env.DB.prepare("UPDATE posts SET solved_comment_id = ? WHERE id = ?").bind(next, id).run();
+  return c.json({ solvedCommentId: next });
 });
 
 r.delete("/posts/:id", async (c) => {
@@ -253,7 +299,7 @@ r.post("/posts/:id/objection", async (c) => {
 r.get("/mine", async (c) => {
   const u = requireUser(c);
   const { results } = await c.env.DB.prepare(
-    `SELECT id, lounge, title, status, comment_count, like_count, views, created_at FROM posts
+    `SELECT id, lounge, title, status, comment_count, like_count, views, created_at, tag FROM posts
      WHERE user_id = ? AND status != 'deleted' ORDER BY id DESC LIMIT 100`,
   )
     .bind(u.id)

@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { type BaseMap, createBaseMap } from "../components/basemap";
 import { ErrorBox, Icon, Loading, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
+import { AreaTalk } from "../components/AreaTalk";
 
 function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const { config } = useAuth();
@@ -182,6 +183,8 @@ export default function ListingDetail() {
               <div className="notice">숙박업 영업이 가능한지는 부동판이 판단하지 않아요. 용도지역·건축물 용도·인허가는 관할 관청과 중개사에게 꼭 확인하세요.</div>
             )}
           </section>
+
+          <AreaTalk address={l.address} />
         </div>
 
         <aside className="ld-side">
