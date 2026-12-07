@@ -62,7 +62,8 @@ export default function PostDetail() {
   const p = data.post;
   const hidden = p.status === "temp_hidden";
   const open = loungeGroup(p.lounge) === "open";
-  const canComment = open ? !!me : !!me?.lounge;
+  const team = !!me?.isAdmin;
+  const canComment = open || team ? !!me : !!me?.lounge;
 
   const sendComment = async (ack = false) => {
     setErr(null);
@@ -72,7 +73,7 @@ export default function PostDetail() {
     }
     setBusy(true);
     try {
-      await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open ? { role } : {}) });
+      await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open && !team ? { role } : {}) });
       setComment("");
       setWarn(null);
       reload();
@@ -166,8 +167,8 @@ export default function PostDetail() {
           </div>
           {!hidden && (canComment ? (
             <div className="stack" style={{ marginTop: 12 }}>
-              {open && <RolePicker value={role} onChange={setRole} compact />}
-              <textarea className="textarea" style={{ minHeight: 80 }} placeholder={open ? "댓글은 고른 역할로만 보여요" : "댓글은 업종·연차로만 보여요"} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
+              {open && !team && <RolePicker value={role} onChange={setRole} compact />}
+              <textarea className="textarea" style={{ minHeight: 80 }} placeholder={team ? "댓글은 부동판 운영팀으로 보여요" : open ? "댓글은 고른 역할로만 보여요" : "댓글은 업종·연차로만 보여요"} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
               <ErrorBox error={err} />
               <div className="row" style={{ justifyContent: "flex-end" }}>
                 <button className="btn primary" disabled={busy || !comment.trim()} onClick={() => sendComment()}>댓글 달기</button>

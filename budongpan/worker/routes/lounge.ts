@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { LOUNGES, MEMBER_ROLES, ASK_TAGS, OWNER_VERIFIED_TAG, boardTags, isAskTag, loungeGroup } from "../../shared/constants";
+import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { requireLounge, requireUser } from "../lib/auth";
 import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
@@ -8,14 +8,17 @@ const r = new Hono<AppEnv>();
 const PAGE = 20;
 
 // 업계 라운지는 설정에 따라 읽기를 막을 수 있고, 건물주·임차인 모임은 언제나 누구나 읽어요
-const publicRead = (c: C) => c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at;
+const publicRead = (c: C) => c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at || c.get("user")?.role === "admin";
 function canRead(c: C, lounge: string) {
   if (loungeGroup(lounge) === "open" || publicRead(c)) return;
   requireLounge(c);
 }
 
 // 글쓴이 표시: 업계 라운지는 업종·연차, 모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
+// 운영자는 어느 게시판이든 '부동판 운영팀'으로만 써요
 function authorFor(c: C, lounge: string, role: unknown): { u: User; industry: string; years: string } {
+  const cur = c.get("user");
+  if (cur?.role === "admin") return { u: cur, industry: TEAM_TAG, years: "" };
   if (loungeGroup(lounge) !== "open") {
     const u = requireLounge(c);
     return { u, industry: u.lounge_industry!, years: u.lounge_years! };
@@ -39,8 +42,9 @@ function areaOf(v: unknown): string | null {
 }
 
 // 말머리: 게시판마다 정해진 것 중 하나 (안 고르면 없음)
-function tagOf(lounge: string, v: unknown): string | null {
+function tagOf(lounge: string, v: unknown, admin = false): string | null {
   if (v == null || v === "") return null;
+  if (admin && v === NOTICE_TAG) return NOTICE_TAG;
   if (typeof v !== "string" || !boardTags(lounge).includes(v)) fail(400, "bad_tag", "말머리를 다시 골라 주세요");
   return v as string;
 }
@@ -89,7 +93,7 @@ r.get("/posts", async (c) => {
   }
   if (q.tag && q.lounge) {
     where.push("p.tag = ?");
-    args.push(tagOf(q.lounge, q.tag)!);
+    args.push(tagOf(q.lounge, q.tag, true)!);
   }
   // 답을 기다리는 질문: 질문 말머리인데 아직 댓글이 없는 글
   if (q.unanswered === "1") {
@@ -165,7 +169,7 @@ r.post("/posts", async (c) => {
   const u = a.u;
   await rateLimit(c, "post", String(u.id), 20, 60 * 24);
   const area = areaOf(b.area);
-  const tag = tagOf(lounge, b.tag);
+  const tag = tagOf(lounge, b.tag, u.role === "admin");
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);
@@ -194,7 +198,7 @@ r.put("/posts/:id", async (c) => {
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);
-  const tag = "tag" in b ? tagOf(p.lounge, b.tag) : p.tag;
+  const tag = "tag" in b ? tagOf(p.lounge, b.tag, c.get("user")?.role === "admin") : p.tag;
   const area = "area" in b ? areaOf(b.area) : undefined;
   await c.env.DB.prepare(
     `UPDATE posts SET title = ?, body = ?, tag = ?${area !== undefined ? ", area = ?" : ""}, updated_at = datetime('now') WHERE id = ?`,
@@ -266,7 +270,7 @@ r.post("/posts/:id/like", async (c) => {
   const id = Number(c.req.param("id"));
   const p = await c.env.DB.prepare("SELECT lounge FROM posts WHERE id = ? AND status = 'visible'").bind(id).first<{ lounge: string }>();
   if (!p) fail(404, "not_found", "글을 찾을 수 없어요");
-  const u = loungeGroup(p!.lounge) === "open" ? requireUser(c) : requireLounge(c);
+  const u = loungeGroup(p!.lounge) === "open" || c.get("user")?.role === "admin" ? requireUser(c) : requireLounge(c);
   const had = await c.env.DB.prepare("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?").bind(id, u.id).first();
   if (had) {
     await c.env.DB.batch([

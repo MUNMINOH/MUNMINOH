@@ -3,7 +3,8 @@ import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { adminEmails, roleFor } from "../worker/lib/auth";
-import { LOUNGES, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
+import { FIRST_POSTS } from "../src/pages/firstPosts";
+import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -24,6 +25,11 @@ eq("게시판 id 중복 없음", new Set(LOUNGES.map((l) => l.id)).size, LOUNGES
 eq("공동중개 말머리", boardTags("coop").includes("손님 찾아요"), true);
 eq("기본 말머리", boardTags("free"), ["질문", "정보", "잡담", "사례"]);
 eq("질문은 채택 가능", [isAskTag("질문"), isAskTag("매수 검토"), isAskTag("잡담"), isAskTag(null)], [true, true, false, false]);
+// 운영팀 첫 글 초안: 게시판마다 하나, 말머리 맞고, 실명 경고에 걸리지 않음
+eq("첫 글이 모든 게시판에 하나씩", FIRST_POSTS.map((p) => p.lounge).sort(), LOUNGES.map((l) => l.id).sort());
+eq("첫 글 말머리", FIRST_POSTS.filter((p) => p.tag !== NOTICE_TAG && !boardTags(p.lounge).includes(p.tag)).map((p) => p.lounge), []);
+eq("첫 글 제목 80자 이내", FIRST_POSTS.filter((p) => p.title.length > 80).map((p) => p.lounge), []);
+eq("첫 글 실명 경고 없음", FIRST_POSTS.filter((p) => findNameMentions(p.title + "\n" + p.body).length).map((p) => [p.lounge, findNameMentions(p.title + "\n" + p.body)]), []);
 
 // 국토부 상업업무용 매매 응답 형태 (영문 필드)
 const xml = `<?xml version="1.0" encoding="UTF-8"?><response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header><body><items>

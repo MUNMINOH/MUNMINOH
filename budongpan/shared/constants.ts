@@ -115,6 +115,11 @@ export const MEMBER_ROLES = [
   { id: "local", label: "동네 이웃" },
 ] as const;
 export const OWNER_VERIFIED_TAG = "owner_v"; // 등기부로 확인한 건물주
+// 운영자가 쓴 글·댓글은 숨기지 않고 '부동판 운영팀'으로 보여요 (가짜 회원 글로 채우지 않아요)
+export const TEAM_TAG = "team";
+export const TEAM_LABEL = "부동판 운영팀";
+// 운영팀만 쓰는 말머리 (게시판 쓰는 법·안내)
+export const NOTICE_TAG = "공지";
 export function memberRoleLabel(tag: string): string | null {
   if (!tag.startsWith("m:")) return null;
   const id = tag.slice(2);
