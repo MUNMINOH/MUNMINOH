@@ -102,6 +102,7 @@ export type Listing = ListingSummary & {
 export type PostSummary = {
   id: number;
   lounge: string;
+  area?: string | null;
   title: string;
   excerpt?: string;
   author_industry: string;

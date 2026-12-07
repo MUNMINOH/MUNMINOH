@@ -2,9 +2,9 @@
 import { PROMO } from "./constants";
 
 export const SITE_NAME = "부동판";
-export const DEFAULT_TITLE = "부동판 · 토지·건물 데이터 지도";
+export const DEFAULT_TITLE = "부동판 · 빌딩·토지 매물 지도와 부동산 업계 커뮤니티";
 export const DEFAULT_DESC =
-  "주소만 넣으면 용도지역·공시지가·건축물대장·주변 실거래가가 한 번에. 중개사와 건물주가 직접 올린 토지·건물 매물을 지도에서 보세요.";
+  "인증한 중개사 매물과 건물주 직거래 매물을 지도에서. 필지를 누르면 용도지역·공시지가·건축물대장·실거래가가 나와요. 숙박 매물관, 부동산 업계 익명 라운지, 건물주·임차인 모임까지.";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -33,8 +33,8 @@ export function staticMeta(path: string): Meta | null {
       };
     case "/lounge":
       return {
-        title: "업계 라운지 · 부동산 업계 익명 커뮤니티 | 부동판",
-        desc: "중개·빌딩·시행·감정평가·PM 업계 사람들이 회사명 없이 업종·연차만 보이게 이야기하는 익명 라운지예요.",
+        title: "커뮤니티 · 부동산 업계 블라인드 라운지와 건물주·임차인 모임 | 부동판",
+        desc: "업계 인증한 사람만 쓰는 익명 라운지(업종·연차만 표시)와, 건물주·임대인·임차인 누구나 역할만 보이게 이야기하는 동네별 모임이에요.",
       };
     case "/login":
       return { title: "로그인 | 부동판", desc: DEFAULT_DESC };

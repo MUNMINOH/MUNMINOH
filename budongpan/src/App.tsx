@@ -51,7 +51,7 @@ function Header() {
         </Link>
         <nav className="nav">
           <NavLink to="/map">지도</NavLink>
-          <NavLink to="/lounge">라운지</NavLink>
+          <NavLink to="/lounge">커뮤니티</NavLink>
           {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
           <NavLink to="/sell">매물 내놓기</NavLink>
         </nav>
@@ -77,7 +77,7 @@ function TabBar() {
     <nav className="tabbar" aria-label="주요 메뉴">
       <NavLink to="/" end><Icon name="home" />홈</NavLink>
       <NavLink to="/map"><Icon name="map" />지도</NavLink>
-      <NavLink to="/lounge"><Icon name="chat" />라운지</NavLink>
+      <NavLink to="/lounge"><Icon name="chat" />커뮤니티</NavLink>
       {config?.jobsOpen
         ? <NavLink to="/jobs"><Icon name="work" />채용</NavLink>
         : <NavLink to="/sell"><Icon name="pin" />내놓기</NavLink>}

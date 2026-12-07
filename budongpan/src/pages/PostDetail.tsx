@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { LOUNGES, labelOf } from "../../shared/constants";
+import { LOUNGES, labelOf, loungeGroup } from "../../shared/constants";
+import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -9,6 +10,7 @@ import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, t
 type Post = {
   id: number; lounge: string; author_industry: string; author_years: string; title: string; body: string; status: string;
   views: number; comment_count: number; like_count: number; created_at: string; updated_at: string; mine: boolean; liked: boolean;
+  area?: string | null;
 };
 type Comment = { id: number; author_industry: string; author_years: string; body: string; status: string; created_at: string; isAuthor: boolean; mine: boolean };
 
@@ -52,11 +54,14 @@ export default function PostDetail() {
   const [warn, setWarn] = useState<NameHit[] | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [role, setRole] = useState(() => savedRole(!!me?.lounge));
 
   if (loading) return <Loading />;
   if (error || !data) return <main className="page narrow"><ErrorBox error={error} /></main>;
   const p = data.post;
   const hidden = p.status === "temp_hidden";
+  const open = loungeGroup(p.lounge) === "open";
+  const canComment = open ? !!me : !!me?.lounge;
 
   const sendComment = async (ack = false) => {
     setErr(null);
@@ -66,7 +71,7 @@ export default function PostDetail() {
     }
     setBusy(true);
     try {
-      await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack });
+      await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open ? { role } : {}) });
       setComment("");
       setWarn(null);
       reload();
@@ -88,7 +93,7 @@ export default function PostDetail() {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} 라운지</Link></div>
+        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {open ? "모임" : "라운지"}</Link>{p.area && <Link className="badge area" to={`/lounge/town?area=${encodeURIComponent(p.area)}`}>{p.area}</Link>}</div>
         {hidden && (
           <div className="notice row between wrap">
             <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보여요." : ""}</span>
@@ -142,9 +147,10 @@ export default function PostDetail() {
               </div>
             ))}
           </div>
-          {!hidden && (me?.lounge ? (
+          {!hidden && (canComment ? (
             <div className="stack" style={{ marginTop: 12 }}>
-              <textarea className="textarea" style={{ minHeight: 80 }} placeholder="댓글은 업종·연차로만 보여요" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
+              {open && <RolePicker value={role} onChange={setRole} compact />}
+              <textarea className="textarea" style={{ minHeight: 80 }} placeholder={open ? "댓글은 고른 역할로만 보여요" : "댓글은 업종·연차로만 보여요"} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
               <ErrorBox error={err} />
               <div className="row" style={{ justifyContent: "flex-end" }}>
                 <button className="btn primary" disabled={busy || !comment.trim()} onClick={() => sendComment()}>댓글 달기</button>
@@ -152,7 +158,8 @@ export default function PostDetail() {
             </div>
           ) : (
             <div className="info" style={{ marginTop: 12 }}>
-              댓글은 업계 인증 후에 달 수 있어요. <Link className="link" to={me ? "/verify?type=lounge" : `/login?next=/lounge/post/${p.id}`}>{me ? "업계 인증하기" : "로그인"}</Link>
+              {open ? "댓글은 로그인하면 달 수 있어요." : "댓글은 업계 인증 후에 달 수 있어요."}{" "}
+              <Link className="link" to={me ? "/verify?type=lounge" : `/login?next=/lounge/post/${p.id}`}>{me ? "업계 인증하기" : "로그인"}</Link>
             </div>
           ))}
         </section>

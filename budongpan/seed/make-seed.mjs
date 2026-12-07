@@ -18,7 +18,7 @@ const users = [
 ];
 
 const out = ["-- 자동 생성: node seed/make-seed.mjs (로컬 개발용 예시 데이터, 모두 가상)", "PRAGMA foreign_keys = OFF;"];
-for (const t of ["listing_daily", "deal_cache", "rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
+for (const t of ["favorites", "oauth_pending", "listing_daily", "deal_cache", "rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
 out.push("DELETE FROM sqlite_sequence;");
 
 for (const u of users) {
@@ -65,6 +65,17 @@ const P = [
 ];
 P.forEach((p, i) => {
   out.push(`INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, created_at) VALUES (${[p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[6] * 13].map(q).join(", ")}, datetime('now', '-${i * 7 + 2} hours'));`);
+});
+// 건물주·임차인 모임 (가입만 하면 누구나, 고른 역할만 표시)
+const OPEN = [
+  [3, "owners", "m:owner", "2층 공실 6개월째인데 임대료 내려야 할까요", "역 도보 7분 근생 2층 40평이에요. 렌트프리 2개월 주는 게 나을지, 임대료를 10% 내리는 게 나을지 고민입니다. 비슷한 경험 있으신 분?", 9, "성수동"],
+  [4, "tenants", "m:tenant", "권리금 계약서 쓸 때 꼭 넣어야 하는 조항", "다음 달에 가게를 넘기는데 권리금 계약서에 원상복구 범위랑 시설 목록을 어디까지 적어야 할지 모르겠어요. 먼저 해 보신 사장님들 조언 부탁드려요.", 12, "연남동"],
+  [5, "town", "m:local", "연무장길 요즘 1층 공실 많이 보이네요", "팝업 끝난 자리들이 꽤 비어 있어요. 다들 체감하시나요? 임대료가 너무 올라서 그런 건지 궁금합니다.", 5, "성수동"],
+  [2, "owners", "building", "[중개사] 공실 길어질 때 건물주님들이 먼저 볼 것", "임대료보다 먼저 보는 게 간판 자리·화장실·전기 용량이에요. 들어올 수 있는 업종 조건인지부터 확인해 보세요.", 17, null],
+];
+OPEN.forEach((p, i) => {
+  const years = p[2] === "building" ? "y7" : "";
+  out.push(`INSERT INTO posts (user_id, lounge, author_industry, author_years, title, body, like_count, views, area, created_at) VALUES (${[p[0], p[1], p[2], years, p[3], p[4], p[5], p[5] * 13, p[6]].map(q).join(", ")}, datetime('now', '-${i * 5 + 3} hours'));`);
 });
 const C = [
   [1, 3, "development", "y4", "저희도 체감상 비슷해요. 매수 대기자는 많은데 다들 가격 조정 기다리는 중."],

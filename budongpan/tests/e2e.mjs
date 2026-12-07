@@ -67,10 +67,13 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면: 누구나 보는 지도·매물이 먼저, 업계 라운지·채용은 아래", async () => {
+await step("첫 화면: 매물 지도가 먼저, 숙박 매물관과 커뮤니티 두 갈래가 이어진다", async () => {
   await guest.goto(BASE);
-  await guest.getByText("지도에서 먼저 봐요").waitFor();
-  await guest.getByText("부동산 업계에서 일하세요?").waitFor();
+  await guest.getByText("지도 한 장에").waitFor();
+  await guest.getByText("지금 뜨는 숙박 매물").waitFor();
+  await guest.locator(".stay-card").first().waitFor();
+  await guest.getByText("부동산 업계의 블라인드").first().waitFor();
+  await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
   await guest.getByText("새 매물").waitFor();
   await guest.locator('a[href^="/listings/"]').first().waitFor();
   await shot(guest, "01-home");
@@ -84,7 +87,7 @@ await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔
   await guest.waitForTimeout(800);
   const n = await guest.locator(".listing-card").count();
   if (n < 3) throw new Error(`숙박 매물이 ${n}개뿐`);
-  const notStay = await guest.locator(".listing-card").filter({ hasNotText: "호스텔·숙박" }).count();
+  const notStay = await guest.locator(".listing-card").filter({ hasNotText: "숙박" }).count();
   if (notStay) throw new Error("숙박이 아닌 매물이 섞임");
   await guest.waitForTimeout(1200);
   await shot(guest, "02-map-stay");
@@ -185,6 +188,41 @@ await step("댓글 달기", async () => {
   await member.getByText("테스트 댓글입니다").waitFor();
   await member.getByText("글쓴이").first().waitFor();
   await shot(member, "06-post");
+});
+
+await step("건물주·임차인 모임: 업계 인증 없이 가입만 하면 역할·동네로 글을 쓴다", async () => {
+  const nb = await newPage();
+  await nb.goto(`${BASE}/signup`);
+  await nb.getByLabel("이메일").fill(`town-${stamp}@budongpan.test`);
+  await nb.getByLabel("비밀번호").fill(PW);
+  for (const c of await nb.getByRole("checkbox").all()) await c.check();
+  await nb.getByRole("button", { name: "가입", exact: true }).click();
+  await nb.getByText("가입을 환영해요").waitFor();
+  // 업계 라운지 글쓰기는 막힘
+  await nb.goto(`${BASE}/lounge/write?lounge=building`);
+  await nb.getByText("업계 인증이 필요해요").waitFor();
+  await nb.goto(`${BASE}/lounge/write?lounge=tenants`);
+  await nb.getByRole("radio", { name: "임차인·사장님" }).click();
+  await nb.getByLabel("동네 (선택)").fill("성수동");
+  await nb.getByLabel("제목").fill("모임 글 " + stamp);
+  await nb.getByLabel("내용").fill("1층 카페 임대료 재계약 앞두고 있어요. 요즘 인상 폭이 어느 정도인가요?");
+  await nb.getByRole("button", { name: "올리기" }).click();
+  await nb.waitForURL(/\/lounge\/post\/\d+/);
+  await nb.locator(".author", { hasText: "임차인·사장님" }).first().waitFor();
+  await nb.locator(".badge.area", { hasText: "성수동" }).waitFor();
+  const url = nb.url();
+  // 업계 인증한 회원은 모임에서 업종·연차로 댓글을 달 수 있어요
+  await member.goto(url);
+  await member.getByRole("radio", { name: "빌딩중개 · 4~6년" }).click();
+  await member.getByPlaceholder("댓글은 고른 역할로만 보여요").fill("요즘은 5% 안팎이 많아요");
+  await member.getByRole("button", { name: "댓글 달기" }).click();
+  await member.getByText("요즘은 5% 안팎이 많아요").waitFor();
+  // 비회원도 읽을 수 있고, 동네로 모아 볼 수 있어요
+  await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}`);
+  await guest.getByText("모임 글 " + stamp).waitFor();
+  await shot(nb, "06b-open-board");
+  await nb.close();
+  await member.goto(postUrl); // 다음 단계(신고·이의)는 처음 쓴 라운지 글에서 이어져요
 });
 
 // 3. 권리침해 신고 → 바로 임시 비공개 → 글쓴이 이의 → 운영자 다시 공개
