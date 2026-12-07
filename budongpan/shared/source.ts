@@ -24,6 +24,7 @@ const FROM: Record<string, string> = {
   threads: "스레드", tiktok: "틱톡", x: "X(트위터)",
   kakao: "카카오톡", openchat: "카카오 오픈채팅", band: "밴드",
   blog: "블로그", cafe: "카페", naver: "네이버",
+  pwa: "홈 화면 앱", android: "안드로이드 앱",
   friend: "지인 소개", invite: "지인 소개", email: "메일", qr: "QR 코드", offline: "오프라인",
 };
 

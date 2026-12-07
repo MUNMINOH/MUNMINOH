@@ -9,6 +9,7 @@ import { BrokerReport } from "../components/Report";
 import { Empty, ErrorBox, Gate, Icon, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 import { FavHeart } from "../components/FavHeart";
+import { AppSettings } from "../components/AppSettings";
 
 type MyListing = ListingSummary & { views: number; call_clicks: number; inquiry_count: number; unread_count: number };
 type Inquiry = { id: number; listing_id: number; listing_title: string; name: string; phone: string; message: string; read_at: string | null; created_at: string };
@@ -289,6 +290,7 @@ function Body() {
         {tab === "jobs" && me.recruiter && <MyJobs />}
       </section>
 
+      <AppSettings />
       <Verifications />
       <LoginMethods />
 

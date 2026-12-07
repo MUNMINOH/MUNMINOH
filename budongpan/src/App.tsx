@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { Icon, Loading, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
 import { BUSINESS, SITE_URL } from "./site";
+import { useUnread } from "./pwa";
 import { staticMeta } from "../shared/seo";
 
 // 새로 배포되면 예전 화면 파일 이름이 바뀌어, 열어 둔 창에서 화면을 옮길 때 불러오기가 실패할 수 있어요.
@@ -46,6 +47,8 @@ const ChatRooms = lazy(() => import("./pages/Chat"));
 const ChatRoom = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatRoomPage })));
 const GroupPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.GroupPage })));
 const GroupForm = lazy(() => import("./pages/Chat").then((m) => ({ default: m.GroupForm })));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const AppPage = lazy(() => import("./pages/AppPage"));
 
 // 채용 게시판은 직업정보제공사업 신고 전까지 닫아 둡니다 (서버 JOBS_OPEN).
 function JobsGate({ children }: { children: React.ReactNode }) {
@@ -62,6 +65,7 @@ function JobsGate({ children }: { children: React.ReactNode }) {
 function Header() {
   const { me, config } = useAuth();
   const { pathname } = useLocation();
+  const unread = useUnread(!!me);
   return (
     <header className="header">
       <div className="header-inner">
@@ -80,8 +84,14 @@ function Header() {
         </nav>
         <div className="header-right">
           {me?.isAdmin && <NavLink className="btn ghost sm hide-sm" to="/admin">운영</NavLink>}
+          {me && (
+            <NavLink className="bell" to="/notifications" aria-label={unread ? `알림 ${unread}개` : "알림"}>
+              <Icon name="bell" size={21} />
+              {unread > 0 && <span className="bell-dot">{unread > 99 ? "99+" : unread}</span>}
+            </NavLink>
+          )}
           {me ? (
-            <NavLink className="btn ghost sm" to="/me"><Icon name="user" size={17} /> 내 정보</NavLink>
+            <NavLink className="btn ghost sm hide-sm" to="/me"><Icon name="user" size={17} /> 내 정보</NavLink>
           ) : (
             <>
               <Link className="btn ghost sm" to="/login">로그인</Link>
@@ -137,6 +147,7 @@ function Footer() {
       <Link to="/legal/terms">이용약관</Link>
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
+      <Link to="/app">앱으로 쓰기</Link>
       <span>{APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.</span>
       <span className="biz">
         {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
@@ -180,6 +191,8 @@ export default function App() {
               <Route path="/signup/google" element={<OAuthSignup key="google" provider="google" />} />
               <Route path="/verify" element={<Verify />} />
               <Route path="/me" element={<MyPage />} />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/app" element={<AppPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/legal/:doc" element={<Legal />} />
               <Route path="/sell" element={<Sell />} />

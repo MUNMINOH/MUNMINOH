@@ -7,6 +7,7 @@ import { findNameMentions, type NameHit } from "../../shared/names";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
+import { PushNudge } from "../components/PushNudge";
 
 type Post = {
   id: number; lounge: string; author_industry: string; author_years: string; title: string; body: string; status: string;
@@ -56,6 +57,7 @@ export default function PostDetail() {
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [role, setRole] = useState(() => savedRole(!!me?.lounge));
+  const [commented, setCommented] = useState(false);
 
   if (loading) return <Loading />;
   if (error || !data) return <main className="page narrow"><ErrorBox error={error} /></main>;
@@ -77,6 +79,7 @@ export default function PostDetail() {
       await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open && !team ? { role } : {}) });
       setComment("");
       setWarn(null);
+      setCommented(true);
       reload();
     } catch (e) {
       setErr(e);
@@ -139,6 +142,8 @@ export default function PostDetail() {
             </div>
           </div>
         </article>
+
+        {me && (p.mine || commented) && !hidden && <PushNudge text={p.mine ? "이 글에 댓글이 달리면 바로 알려 드릴까요?" : "이 글에 새 댓글이 달리면 알려 드릴까요?"} />}
 
         <section className="card">
           <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>

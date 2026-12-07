@@ -9,6 +9,7 @@ import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../componen
 import { ChatStrip, Composer, HotRank, LiveFeed, useIndustryReadable } from "../components/Community";
 import { StaySection } from "../components/StaySection";
 import { FavHeart } from "../components/FavHeart";
+import { AppBanner } from "../components/AppBanner";
 
 const HomeMap = lazy(() => import("../components/HomeMap"));
 
@@ -99,6 +100,7 @@ export default function Home() {
 
   return (
     <main className="home">
+      <AppBanner />
       <section className="home-top">
         <div className="home-top-inner">
           <div>

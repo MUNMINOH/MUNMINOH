@@ -15,6 +15,7 @@ import verify from "./routes/verify";
 import { seoPage } from "./seo";
 import { chat } from "./chat";
 import { groups } from "./groups";
+import { notifications, push } from "./routes/notify";
 
 export { ChatRoom } from "./chat";
 
@@ -41,6 +42,7 @@ app.get("/config", (c) =>
     jobsOpen: c.env.JOBS_OPEN === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
     googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
+    androidAppUrl: c.env.ANDROID_APP_URL || null, // Play 스토어 주소 (나오면 wrangler.toml vars 에)
     kakaoMapKey: c.env.KAKAO_JS_KEY || null, // 카카오맵 배경 (JavaScript 키: 원래 화면에 드러나는 키, 등록한 도메인에서만 동작)
   }),
 );
@@ -95,6 +97,8 @@ app.route("/parcel", parcel);
 app.route("/deals", deals);
 app.route("/geocode", geocode);
 app.route("/admin", admin);
+app.route("/notifications", notifications);
+app.route("/push", push);
 
 app.notFound((c) => c.json({ error: "not_found", message: "없는 주소예요" }, 404));
 
@@ -139,12 +143,25 @@ async function cleanup(env: Env) {
     ),
     // 탈퇴한 회원의 제재 기록은 탈퇴 1년 뒤 삭제
     env.DB.prepare("DELETE FROM sanctions WHERE user_id IN (SELECT id FROM users WHERE deleted_at < datetime('now', '-1 year'))"),
+    // 알림은 90일 보관, 계속 실패하는 푸시 기기는 정리
+    env.DB.prepare("DELETE FROM notifications WHERE created_at < datetime('now', '-90 days')"),
+    env.DB.prepare("DELETE FROM push_subs WHERE fails >= 5"),
     env.DB.prepare("DELETE FROM rate_limits WHERE CAST(window AS INTEGER) < ?").bind(Math.floor(Date.now() / 60_000) - 2 * 1440),
     env.DB.prepare(
       "UPDATE verifications SET email_code_hash = NULL, payload = '{}', status = 'expired' WHERE method = 'email' AND status IN ('pending', 'expired') AND email_code_expires < datetime('now', '-1 day') AND (email_code_hash IS NOT NULL OR payload <> '{}')",
     ),
   ]);
   console.log(`정리: 오래된 인증 신청 ${results.length}건`);
+}
+
+// 안드로이드 앱(TWA)이 주소창 없이 열리도록, 앱 서명 지문을 이 도메인이 보증해요.
+// 지문은 Play Console → 앱 무결성 → 앱 서명 키의 SHA-256 (GitHub 변수 ANDROID_CERT_SHA256, 여러 개면 쉼표로)
+function assetLinks(env: Env) {
+  const fps = (env.ANDROID_CERT_SHA256 || "").split(/[\s,]+/).map((s) => s.trim().toUpperCase()).filter((s) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));
+  const body = fps.length
+    ? [{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: env.ANDROID_PACKAGE || "com.budongpan.app", sha256_cert_fingerprints: fps } }]
+    : [];
+  return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 }
 
 // 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
@@ -185,6 +202,7 @@ export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const path = new URL(req.url).pathname;
     if (path === "/sitemap.xml") return sitemap(env);
+    if (path === "/.well-known/assetlinks.json") return assetLinks(env);
     if (path.startsWith("/api/")) return app.fetch(req, env, ctx);
     // wrangler.toml run_worker_first 에 적은 화면 주소: 페이지별 제목·설명을 넣어 보냄
     if (req.method === "GET" || req.method === "HEAD") return seoPage(req, env);

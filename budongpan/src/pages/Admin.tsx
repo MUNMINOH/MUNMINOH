@@ -326,7 +326,7 @@ function Body() {
       <h1>운영</h1>
       {s && (
         <div className="stats">
-          {[["이번 주 글·댓글 쓴 사람", s.weekWriters], ["이번 주 새 글", s.weekPosts], ["이번 주 가입", s.weekUsers], ["매물 올린 중개사무소", s.listingOffices]].map(([k, v]) => (
+          {[["이번 주 글·댓글 쓴 사람", s.weekWriters], ["이번 주 새 글", s.weekPosts], ["이번 주 가입", s.weekUsers], ["매물 올린 중개사무소", s.listingOffices], ["알림 켠 기기", s.pushDevices]].map(([k, v]) => (
             <div key={k} className="stat"><span className="small muted">{k}</span><b>{v}</b></div>
           ))}
         </div>

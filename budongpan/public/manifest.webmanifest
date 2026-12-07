@@ -1,9 +1,27 @@
 {
-  "name": "부동판",
+  "id": "/",
+  "name": "부동판 · 부동산 익명 커뮤니티",
   "short_name": "부동판",
-  "start_url": "/",
+  "description": "건물주·중개사·업계 사람들이 익명으로 이야기하는 부동산 커뮤니티. 빌딩·토지 매물은 지도에서.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/?from=pwa",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "categories": ["social", "business", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "실시간 채팅", "url": "/lounge/chat", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "글쓰기", "url": "/lounge/write", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "매물 지도", "url": "/map", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "알림", "url": "/notifications", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
 }

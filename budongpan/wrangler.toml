@@ -10,7 +10,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 # /api 와 사이트맵, 그리고 검색·공유용 제목을 페이지마다 바꿔 줄 화면 주소는 Worker 가 먼저 받습니다
 run_worker_first = [
-  "/api/*", "/sitemap.xml",
+  "/api/*", "/sitemap.xml", "/.well-known/assetlinks.json",
   "/", "/map", "/sell", "/event", "/login", "/signup", "/signup/*",
   "/lounge", "/lounge/*", "/listings/*", "/legal/*",
 ]

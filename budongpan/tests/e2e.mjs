@@ -225,6 +225,49 @@ await step("댓글 달기", async () => {
   await member.getByText("글쓴이").first().waitFor();
   await shot(member, "06-post");
 });
+await step("알림: 다른 회원이 댓글을 달면 글쓴이 알림 종에 숫자가 뜨고, 알림함에서 글로 간다", async () => {
+  // 헤드리스 크롬은 알림 권한을 늘 '거부'로 보여서, 처음 쓰는 브라우저처럼 '아직 안 물음'으로 둬요
+  const askable = () => Object.defineProperty(Notification, "permission", { get: () => "default" });
+  const b2 = await newPage();
+  await b2.context().addInitScript(askable);
+  await member.context().addInitScript(askable);
+  await login(b2, "broker@budongpan.test");
+  await b2.goto(postUrl);
+  await b2.getByPlaceholder("댓글은 업종·연차로만 보여요").fill("알림 테스트 댓글");
+  await b2.getByRole("button", { name: "댓글 달기" }).click();
+  await b2.getByText("알림 테스트 댓글").waitFor();
+  await b2.getByText("이 글에 새 댓글이 달리면 알려 드릴까요?").waitFor(); // 댓글 단 사람에게 알림 받기 안내
+  await member.goto(BASE);
+  await member.locator(".bell .bell-dot", { hasText: "1" }).waitFor();
+  await member.locator(".bell").click();
+  await member.getByText("내 글에 새 댓글").waitFor();
+  await member.getByText("알림 테스트 댓글").waitFor();
+  await shot(member, "06b-notifications");
+  await member.getByText("내 글에 새 댓글").click();
+  await member.waitForURL(postUrl);
+  await member.getByText("이 글에 댓글이 달리면 바로 알려 드릴까요?").waitFor(); // 글쓴이에게 알림 받기 안내
+  await member.goto(BASE);
+  await member.locator(".bell").waitFor();
+  await member.waitForTimeout(800);
+  if (await member.locator(".bell .bell-dot").count()) throw new Error("읽은 뒤에도 알림 숫자가 남음");
+  // 글쓴이 자신의 댓글은 알림을 만들지 않아요 (앞 단계의 '테스트 댓글입니다')
+  const n = await member.evaluate(() => fetch("/api/notifications").then((r) => r.json()));
+  if (n.items.length !== 1) throw new Error("알림 개수 " + n.items.length);
+  await b2.context().close();
+});
+await step("앱: 앱으로 쓰기 안내, 매니페스트·서비스 워커·앱 링크 파일이 있다", async () => {
+  await guest.goto(`${BASE}/app`);
+  await guest.getByRole("heading", { name: "부동판을 앱으로" }).waitFor();
+  await guest.getByText("댓글·채택 알림").waitFor();
+  const r = await guest.evaluate(async () => {
+    const m = await fetch("/manifest.webmanifest").then((x) => x.json());
+    const sw = await fetch("/sw.js");
+    const al = await fetch("/.well-known/assetlinks.json");
+    const reg = await navigator.serviceWorker.getRegistration();
+    return { icons: m.icons.length, start: m.start_url, sw: sw.status, al: al.status, alType: al.headers.get("content-type"), alBody: await al.text(), reg: !!reg };
+  });
+  if (r.icons < 3 || r.start !== "/?from=pwa" || r.sw !== 200 || r.al !== 200 || !r.alType?.includes("json") || r.alBody !== "[]" || !r.reg) throw new Error(JSON.stringify(r));
+});
 
 await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동네로 글을 쓰고, 답을 채택한다", async () => {
   const nb = await newPage();

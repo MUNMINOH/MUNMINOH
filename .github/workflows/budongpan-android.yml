@@ -1,0 +1,53 @@
+# 부동판 안드로이드 앱(TWA) 빌드
+# - 언제나: 시험용 APK (debug 서명) → 실행 결과의 Artifacts 에서 받기
+# - 업로드 키 시크릿이 있으면: Play Console 에 올릴 AAB (release)
+#   ANDROID_UPLOAD_KEYSTORE (keystore 파일 base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: budongpan-android
+
+on:
+  push:
+    paths:
+      - "budongpan/android/**"
+      - ".github/workflows/budongpan-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: budongpan/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 업로드 키 준비 (시크릿이 있을 때만)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          fi
+      - name: 시험용 APK
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Play 업로드용 AAB
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: budongpan-android-${{ github.run_number }}
+          path: |
+            budongpan/android/app/build/outputs/apk/debug/*.apk
+            budongpan/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
