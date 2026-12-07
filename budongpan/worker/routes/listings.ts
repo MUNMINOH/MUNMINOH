@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
-import { requireBroker } from "../lib/auth";
+import { requireSeller } from "../lib/auth";
 import { type AppEnv, type C, body, clientIp, fail, int, oneOf, rateLimit, sha256, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -15,7 +15,7 @@ function bumpDaily(c: C, id: number, col: "views" | "calls" | "inquiries") {
 }
 
 const LIST_COLS = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
-  l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.created_at`;
+  l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.seller_kind, l.created_at`;
 
 function csv(v: string | undefined) {
   return (v || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -74,9 +74,9 @@ r.get("/", async (c) => {
 });
 
 r.get("/mine", async (c) => {
-  const u = requireBroker(c);
+  const u = requireSeller(c);
   const { results } = await c.env.DB.prepare(
-    `SELECT ${LIST_COLS}, l.views, l.call_clicks,
+    `SELECT ${LIST_COLS}, l.views, l.call_clicks, l.review_note,
        (SELECT COUNT(*) FROM inquiries i WHERE i.listing_id = l.id) AS inquiry_count,
        (SELECT COUNT(*) FROM inquiries i WHERE i.listing_id = l.id AND i.read_at IS NULL) AS unread_count
      FROM listings l WHERE l.broker_id = ? ORDER BY l.created_at DESC`,
@@ -88,7 +88,7 @@ r.get("/mine", async (c) => {
 
 // 중개사 성과 리포트: 최근 N일 매물별·날짜별 조회·전화·문의
 r.get("/report", async (c) => {
-  const u = requireBroker(c);
+  const u = requireSeller(c);
   const days = Math.min(Math.max(Number(c.req.query("days")) || 30, 7), 90);
   const since = new Date(Date.now() + 9 * 3600e3 - (days - 1) * 86400e3).toISOString().slice(0, 10);
   const [daily, per] = await Promise.all([
@@ -108,7 +108,7 @@ r.get("/report", async (c) => {
 });
 
 r.get("/inquiries", async (c) => {
-  const u = requireBroker(c);
+  const u = requireSeller(c);
   const { results } = await c.env.DB.prepare(
     `SELECT i.id, i.listing_id, l.title AS listing_title, i.name, i.phone, i.message, i.read_at, i.created_at
      FROM inquiries i JOIN listings l ON l.id = i.listing_id WHERE l.broker_id = ? ORDER BY i.id DESC LIMIT 200`,
@@ -119,7 +119,7 @@ r.get("/inquiries", async (c) => {
 });
 
 r.post("/inquiries/:id/read", async (c) => {
-  const u = requireBroker(c);
+  const u = requireSeller(c);
   await c.env.DB.prepare(
     `UPDATE inquiries SET read_at = datetime('now') WHERE id = ? AND read_at IS NULL
      AND listing_id IN (SELECT id FROM listings WHERE broker_id = ?)`,
@@ -133,7 +133,7 @@ r.get("/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const u = c.get("user");
   const row = await c.env.DB.prepare(
-    `SELECT l.*, u.broker_office, u.broker_reg_no, u.broker_name, u.broker_phone, u.broker_address
+    `SELECT l.*, u.broker_office, u.broker_reg_no, u.broker_name, u.broker_phone, u.broker_address, u.owner_verified_at
      FROM listings l JOIN users u ON u.id = l.broker_id WHERE l.id = ?`,
   )
     .bind(id)
@@ -141,10 +141,11 @@ r.get("/:id", async (c) => {
   if (!row) fail(404, "not_found", "매물을 찾을 수 없어요");
   const mine = u && (u.id === row!.broker_id || u.role === "admin");
   if (row!.status === "hidden" && !mine) fail(404, "not_found", "비공개 처리된 매물이에요");
+  if ((row!.status === "review" || row!.status === "rejected") && !mine) fail(404, "not_found", "아직 공개되지 않은 매물이에요");
   if (!mine && row!.status === "active") {
     c.executionCtx.waitUntil(c.env.DB.batch([c.env.DB.prepare("UPDATE listings SET views = views + 1 WHERE id = ?").bind(id), bumpDaily(c, id, "views")]));
   }
-  const { call_clicks, views, ...pub } = row!;
+  const { call_clicks, views, review_note, ...pub } = row!;
   return c.json({ item: mine ? row : pub, mine: !!mine });
 });
 
@@ -178,45 +179,59 @@ function readListing(b: Record<string, unknown>) {
   };
 }
 
-// 매물 등록: 개업공인중개사 인증을 마친 사람만 (공인중개사법 제18조의2). 운영자가 대신 올리는 경로는 없습니다.
+// 매물 등록
+//  - 개업공인중개사: 바로 공개 (공인중개사법 제18조의2 표시·광고 명시사항은 사무소 정보로 함께 표시)
+//  - 건물주(소유자): 자기 부동산을 직접 내놓는 것(중개 아님). 운영자가 인증한 부동산과 같은지 검수한 뒤 공개
+//  운영자가 대신 올리는 경로는 없습니다.
 r.post("/", async (c) => {
-  const u = requireBroker(c);
+  const u = requireSeller(c);
   if (u.role === "admin") fail(403, "operator_no_listings", "운영자 계정으로는 매물을 올릴 수 없어요. 중개사 계정은 따로 만들어 주세요");
   await rateLimit(c, "listing_create", String(u.id), 50, 60 * 24);
   const b = await body(c);
-  if (b.confirmTruth !== true) fail(400, "confirm_required", "실제 의뢰받은 매물인지 확인해 주세요");
+  const seller = u.broker_verified_at ? "broker" : "owner";
+  if (b.confirmTruth !== true) fail(400, "confirm_required", seller === "broker" ? "실제 의뢰받은 매물인지 확인해 주세요" : "본인 소유 부동산인지 확인해 주세요");
+  if (seller === "owner") {
+    const open = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM listings WHERE broker_id = ? AND status IN ('active', 'review')")
+      .bind(u.id)
+      .first<{ n: number }>();
+    if ((open?.n ?? 0) >= 3) fail(400, "owner_limit", "건물주 직접 매물은 한 번에 3개까지 올릴 수 있어요");
+  }
   const l = readListing(b);
   const row = await c.env.DB.prepare(
-    `INSERT INTO listings (broker_id, title, property_type, deal_type, price, monthly_rent, land_area, floor_area,
+    `INSERT INTO listings (broker_id, seller_kind, status, title, property_type, deal_type, price, monthly_rent, land_area, floor_area,
        floors_above, floors_below, approval_date, zoning, road, address, lat, lng, pnu, is_stay, description)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
-    .bind(u.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+    .bind(u.id, seller, seller === "owner" ? "review" : "active", l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description)
     .first<{ id: number }>();
-  return c.json({ id: row!.id });
+  return c.json({ id: row!.id, review: seller === "owner" });
 });
 
 async function ownListing(c: C, id: number) {
-  const u = requireBroker(c);
-  const row = await c.env.DB.prepare("SELECT id, status FROM listings WHERE id = ? AND broker_id = ?").bind(id, u.id).first<{ status: string }>();
+  const u = requireSeller(c);
+  const row = await c.env.DB.prepare("SELECT id, status, seller_kind FROM listings WHERE id = ? AND broker_id = ?")
+    .bind(id, u.id)
+    .first<{ status: string; seller_kind: string }>();
   if (!row) fail(404, "not_found", "내 매물이 아니에요");
   return row!;
 }
 
 r.put("/:id", async (c) => {
   const id = Number(c.req.param("id"));
-  await ownListing(c, id);
+  const cur = await ownListing(c, id);
   const l = readListing(await body(c));
+  // 건물주 매물은 고치면 다시 검수 (공개 뒤 다른 부동산으로 바꿔치기 막기)
+  const nextStatus = cur.seller_kind === "owner" && cur.status !== "hidden" && cur.status !== "closed" ? "review" : cur.status;
   await c.env.DB.prepare(
-    `UPDATE listings SET title=?, property_type=?, deal_type=?, price=?, monthly_rent=?, land_area=?, floor_area=?,
+    `UPDATE listings SET status=?, title=?, property_type=?, deal_type=?, price=?, monthly_rent=?, land_area=?, floor_area=?,
        floors_above=?, floors_below=?, approval_date=?, zoning=?, road=?, address=?, lat=?, lng=?, pnu=?, is_stay=?, description=?,
        updated_at=datetime('now') WHERE id = ?`,
   )
-    .bind(l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+    .bind(nextStatus, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description, id)
     .run();
-  return c.json({ ok: true });
+  return c.json({ ok: true, review: nextStatus === "review" });
 });
 
 // 거래 완료·다시 공개. 신고로 비공개된(hidden) 매물은 중개사가 직접 되살릴 수 없습니다.
@@ -226,17 +241,18 @@ r.post("/:id/status", async (c) => {
   const b = await body(c);
   const status = oneOf(b.status, ["active", "closed"] as const, "상태");
   if (cur.status === "hidden") fail(403, "hidden_by_report", "신고 확인 결과 비공개된 매물이에요. 운영자에게 문의해 주세요");
+  if (cur.status === "review" || cur.status === "rejected") fail(403, "under_review", "운영자 검수가 끝나야 공개할 수 있어요");
   await c.env.DB.prepare("UPDATE listings SET status = ?, updated_at = datetime('now') WHERE id = ?").bind(status, id).run();
   return c.json({ ok: true });
 });
 
-// 매수자 문의: 중개사에게 바로 전달됩니다. 운영자는 거래를 알선하지 않아요.
+// 매수자 문의: 매물을 올린 중개사·건물주에게 바로 전달됩니다. 운영자는 거래를 알선하지 않아요.
 r.post("/:id/inquiries", async (c) => {
   const id = Number(c.req.param("id"));
   const ipKey = await sha256(clientIp(c));
   await rateLimit(c, "inquiry", ipKey, 10, 60);
   const b = await body(c);
-  if (b.agreePrivacy !== true) fail(400, "agree_required", "연락처를 중개사에게 전달하는 데 동의해 주세요");
+  if (b.agreePrivacy !== true) fail(400, "agree_required", "연락처를 매물을 올린 분에게 전달하는 데 동의해 주세요");
   const name = str(b.name, 30, { required: true, name: "이름" });
   const phone = str(b.phone, 20, { required: true, name: "연락처" });
   if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678 처럼 써 주세요");

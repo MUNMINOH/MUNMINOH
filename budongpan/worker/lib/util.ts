@@ -31,6 +31,8 @@ export type User = {
   recruiter_verified_at: string | null;
   recruiter_company: string | null;
   recruiter_biz_no: string | null;
+  owner_verified_at: string | null;
+  owner_property: string | null;
 };
 
 export type AppEnv = { Bindings: Env; Variables: { user: User | null } };

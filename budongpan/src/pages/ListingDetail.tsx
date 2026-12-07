@@ -22,13 +22,13 @@ function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   return <div ref={el} className="mini-map" />;
 }
 
-function InquiryForm({ id }: { id: number }) {
+function InquiryForm({ id, owner }: { id: number; owner?: boolean }) {
   const toast = useToast();
   const [f, setF] = useState({ name: "", phone: "", message: "이 매물 아직 거래 가능한가요? 자료 받아 볼 수 있을까요?", agreePrivacy: false });
   const [err, setErr] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (done) return <div className="ok">문의를 중개사님께 보냈어요. 남겨 주신 연락처로 연락이 갈 거예요.</div>;
+  if (done) return <div className="ok">{owner ? "문의를 소유자에게 보냈어요" : "문의를 중개사님께 보냈어요"}. 남겨 주신 연락처로 연락이 갈 거예요.</div>;
   return (
     <form
       className="stack"
@@ -54,10 +54,10 @@ function InquiryForm({ id }: { id: number }) {
       </div>
       <label className="check small">
         <input type="checkbox" checked={f.agreePrivacy} onChange={(e) => setF({ ...f, agreePrivacy: e.target.checked })} />
-        <span>이름·연락처·문의 내용을 이 매물을 올린 중개사에게 전달하는 데 동의해요. (문의 응대 목적, 문의 후 1년 보관)</span>
+        <span>이름·연락처·문의 내용을 이 매물을 올린 {owner ? "소유자" : "중개사"}에게 전달하는 데 동의해요. (문의 응대 목적, 문의 후 1년 보관)</span>
       </label>
       <ErrorBox error={err} />
-      <button className="btn brand lg block" disabled={busy || !f.agreePrivacy}>중개사에게 문의 보내기</button>
+      <button className="btn brand lg block" disabled={busy || !f.agreePrivacy}>{owner ? "소유자에게 문의 보내기" : "중개사에게 문의 보내기"}</button>
     </form>
   );
 }
@@ -77,6 +77,7 @@ export default function ListingDetail() {
     toast(status === "closed" ? "거래 완료로 바꿨어요" : "다시 공개했어요");
     reload();
   };
+  const owner = l.seller_kind === "owner";
   const facts: [string, string, string?][] = [
     ["대지면적", l.land_area ? pyeong(l.land_area) : "-", l.land_area ? `${l.land_area.toLocaleString()}㎡` : undefined],
     ["연면적", l.floor_area ? pyeong(l.floor_area) : "-", l.floor_area ? `${l.floor_area.toLocaleString()}㎡` : undefined],
@@ -95,6 +96,8 @@ export default function ListingDetail() {
               <div className="row">
                 {l.status === "closed" && <span className="badge">거래 완료</span>}
                 {l.status === "hidden" && <span className="badge red">신고 확인 후 비공개</span>}
+                {l.status === "review" && <span className="badge blue">검수 중</span>}
+                {l.status === "rejected" && <span className="badge red">반려</span>}
               </div>
             </div>
             <div className="price">{priceText(l)}</div>
@@ -102,6 +105,12 @@ export default function ListingDetail() {
             <div className="addr">{l.address} · 등록 {timeAgo(l.created_at!)}</div>
           </section>
 
+          {data.mine && l.status === "review" && (
+            <div className="info">운영자가 인증한 부동산과 같은 매물인지 확인하고 있어요. 확인이 끝나면 지도에 공개돼요 (보통 하루 안).</div>
+          )}
+          {data.mine && l.status === "rejected" && (
+            <div className="error">공개되지 않았어요{l.review_note ? `: ${l.review_note}` : ""}. 내용을 고쳐 저장하면 다시 확인해요.</div>
+          )}
           {data.mine && (
             <div className="card pad-sm row wrap between">
               <span className="small">조회 <b>{l.views ?? 0}</b> · 전화 버튼 <b>{l.call_clicks ?? 0}</b></span>
@@ -134,6 +143,21 @@ export default function ListingDetail() {
         </div>
 
         <aside className="ld-side">
+          {owner ? (
+            <section className="card stack contact">
+              <div>
+                <div className="kicker">판매자</div>
+                <div className="office" style={{ marginTop: 4 }}>소유자 직접</div>
+              </div>
+              <div className="row" style={{ gap: 6, alignItems: "flex-start" }}>
+                <Icon name="check" size={18} color="#04794e" />
+                <span className="small">등기사항증명서로 소유자를 확인했어요{l.owner_verified_at ? ` (${l.owner_verified_at.slice(0, 7).replace("-", ".")})` : ""}. 중개사 없이 소유자와 직접 이야기해요.</span>
+              </div>
+              <div className="notice small">
+                직거래는 권리관계를 직접 확인해야 해요. 계약 전에 등기부등본을 새로 떼어 소유자·근저당·임차인을 확인하고, 필요하면 중개사나 법무사의 도움을 받으세요. 부동판은 거래를 중개하거나 보증하지 않아요.
+              </div>
+            </section>
+          ) : (
           <section className="card stack contact">
             <div>
               <div className="kicker">중개사무소</div>
@@ -148,10 +172,11 @@ export default function ListingDetail() {
             <a className="btn primary lg block" href={`tel:${l.broker_phone}`} onClick={call}><Icon name="phone" size={18} /> 전화하기</a>
             <p className="tiny muted">이 매물은 위 개업공인중개사가 직접 등록했어요. 부동판은 거래를 중개하지 않아요.</p>
           </section>
+          )}
           {l.status === "active" && !data.mine && (
             <section className="card stack">
               <h2>문의 남기기</h2>
-              <InquiryForm id={l.id} />
+              <InquiryForm id={l.id} owner={owner} />
             </section>
           )}
           <div className="row" style={{ justifyContent: "flex-end" }}>

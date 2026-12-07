@@ -52,6 +52,7 @@ export type Me = {
   lounge: { industry: string; years: string } | null;
   broker: { office: string; regNo: string; name: string; phone: string; address: string } | null;
   recruiter: { company: string } | null;
+  owner: { property: string } | null;
 };
 
 export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean };
@@ -73,6 +74,7 @@ export type ListingSummary = {
   lat: number;
   lng: number;
   is_stay: number;
+  seller_kind?: "broker" | "owner";
   status?: string;
   broker_office?: string;
   created_at?: string;
@@ -87,6 +89,8 @@ export type Listing = ListingSummary & {
   broker_name: string;
   broker_phone: string;
   broker_address: string;
+  owner_verified_at?: string | null;
+  review_note?: string | null;
   views?: number;
   call_clicks?: number;
   updated_at: string;

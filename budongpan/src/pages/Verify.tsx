@@ -5,10 +5,10 @@ import { api, type Me } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBox, Gate, Icon, timeAgo, useAsync, useToast } from "../components/ui";
 
-type Kind = "lounge" | "broker" | "recruiter";
+type Kind = "lounge" | "broker" | "recruiter" | "owner";
 type V = { id: number; kind: Kind; method: string; status: string; reject_reason: string | null; created_at: string };
 
-const KIND_LABEL: Record<Kind, string> = { lounge: "업계 인증 (라운지)", broker: "개업공인중개사", recruiter: "구인 회사" };
+const KIND_LABEL: Record<Kind, string> = { lounge: "업계 인증 (라운지)", broker: "개업공인중개사", recruiter: "구인 회사", owner: "건물주 (소유자 직접 매물)" };
 const STATUS: Record<string, [string, string]> = {
   pending: ["확인 중", "blue"], approved: ["승인", "green"], rejected: ["반려", "red"], expired: ["만료", ""],
 };
@@ -132,6 +132,41 @@ function BrokerForm({ done }: { done: () => void }) {
   );
 }
 
+function OwnerForm({ done }: { done: () => void }) {
+  const toast = useToast();
+  const [f, setF] = useState({ name: "", phone: "", property: "" });
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form className="stack" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true); setErr(null);
+      try {
+        const fd = new FormData();
+        fd.set("kind", "owner");
+        for (const [k, v] of Object.entries(f)) fd.set(k, v);
+        if (file) fd.set("file", file);
+        await api.post("/verify/doc", fd);
+        toast("신청을 받았어요. 등기부를 확인한 뒤 알려 드릴게요");
+        done();
+      } catch (e) { setErr(e); } finally { setBusy(false); }
+    }}>
+      <div className="info small">중개사 없이 <b>내 건물·토지를 직접 내놓는</b> 분을 위한 인증이에요. 수수료는 없고, 매수 문의는 남겨 주신 연락처가 아니라 부동판 문의함으로 받아요.</div>
+      <div className="form-grid">
+        <label className="field"><span>소유자 이름 <span className="hint">등기부에 적힌 이름 (공개 안 됨)</span></span><input className="input" required maxLength={30} value={f.name} onChange={set("name")} /></label>
+        <label className="field"><span>연락처 <span className="hint">확인용 (공개 안 됨)</span></span><input className="input" required inputMode="tel" placeholder="010-1234-5678" value={f.phone} onChange={set("phone")} /></label>
+        <label className="field full"><span>내놓을 부동산 소재지</span><input className="input" required maxLength={120} placeholder="서울 마포구 연남동 000-00" value={f.property} onChange={set("property")} /></label>
+      </div>
+      <FileField label="등기사항전부증명서 (등기부등본)" hint="발급 1개월 이내, 인터넷등기소에서 발급 · JPG·PNG·PDF" onFile={setFile} />
+      <p className="tiny muted">운영자가 소유자 이름과 소재지만 확인하고 서류는 바로 지워요. 공동 소유라면 대표 한 분이 신청하고, 다른 소유자의 동의를 받아 두세요. 매물은 운영자가 이 부동산과 같은지 확인한 뒤 공개돼요.</p>
+      <ErrorBox error={err} />
+      <button className="btn primary" disabled={busy || !file}>신청하기</button>
+    </form>
+  );
+}
+
 function RecruiterForm({ done }: { done: () => void }) {
   const toast = useToast();
   const [company, setCompany] = useState("");
@@ -167,7 +202,7 @@ function Body() {
   const { me } = useAuth();
   const [sp] = useSearchParams();
   const nav = useNavigate();
-  const initial = (["lounge", "broker", "recruiter"].includes(sp.get("type") || "") ? sp.get("type") : null) as Kind | null;
+  const initial = (["lounge", "broker", "recruiter", "owner"].includes(sp.get("type") || "") ? sp.get("type") : null) as Kind | null;
   const [kind, setKind] = useState<Kind | null>(initial);
   const mine = useAsync(() => api.get<{ items: V[] }>("/verify/mine"), []);
   const next = sp.get("next");
@@ -176,11 +211,12 @@ function Body() {
     setKind(null);
     if (next && next.startsWith("/") && !next.startsWith("//")) nav(next);
   };
-  const has = (k: Kind) => (k === "lounge" ? !!me?.lounge : k === "broker" ? !!me?.broker : !!me?.recruiter);
+  const has = (k: Kind) => (k === "lounge" ? !!me?.lounge : k === "broker" ? !!me?.broker : k === "owner" ? !!me?.owner : !!me?.recruiter);
   const pending = (k: Kind) => mine.data?.items.some((v) => v.kind === k && v.status === "pending" && v.method === "doc");
 
   const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = [
     { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "라운지 글·댓글. 회사 이메일이나 명함·재직증명. 글에는 업종·연차만 보여요." },
+    { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓기. 등기부등본으로 소유자 확인, 수수료 없음." },
     { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물 등록·광고. 중개사무소 등록번호와 사업자등록 확인." },
     { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고 등록. 사업자등록증명원 확인 (법적 의무)." },
   ];
@@ -218,6 +254,7 @@ function Body() {
           {kind === "lounge" && <LoungeForm done={done} />}
           {kind === "broker" && <BrokerForm done={done} />}
           {kind === "recruiter" && <RecruiterForm done={done} />}
+          {kind === "owner" && <OwnerForm done={done} />}
         </section>
       )}
       {!!mine.data?.items.length && (
