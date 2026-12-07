@@ -121,7 +121,7 @@ budongpan/
   migrations/        DB 구조
   seed/              로컬 예시 데이터 생성기
   scripts/           배포 스크립트 (cf-deploy.mjs)
-  tests/             e2e.mjs 브라우저로 주요 흐름 19개, unit.test.ts 규칙 점검
+  tests/             e2e.mjs 브라우저로 주요 흐름 30여 개, unit.test.ts 규칙 점검
 ```
 
 ## 앱으로 넘어갈 때

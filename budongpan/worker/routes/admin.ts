@@ -12,7 +12,9 @@ r.use("*", async (c, next) => {
 
 r.get("/stats", async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
-  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds] = await Promise.all([
+  // 이번 주(최근 7일) 숫자: 운영팀 글·댓글은 빼고 세요
+  const WEEK = "datetime('now', '-7 days')";
+  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices] = await Promise.all([
     q("SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL"),
     q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
@@ -26,8 +28,13 @@ r.get("/stats", async (c) => {
     q("SELECT COUNT(*) n FROM users WHERE owner_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM listings WHERE status = 'review'"),
     q("SELECT COUNT(*) n FROM users WHERE early_bird_at IS NOT NULL AND deleted_at IS NULL"),
+    q(`SELECT COUNT(*) n FROM (SELECT user_id FROM posts WHERE created_at > ${WEEK} AND author_industry != 'team'
+       UNION SELECT user_id FROM comments WHERE created_at > ${WEEK} AND author_industry != 'team')`),
+    q(`SELECT COUNT(*) n FROM posts WHERE created_at > ${WEEK} AND author_industry != 'team' AND status != 'deleted'`),
+    q(`SELECT COUNT(*) n FROM users WHERE created_at > ${WEEK} AND deleted_at IS NULL`),
+    q("SELECT COUNT(DISTINCT broker_id) n FROM listings WHERE status = 'active' AND seller_kind != 'owner'"),
   ]);
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds });
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices });
 });
 
 // ── 인증 서류 확인 ──
