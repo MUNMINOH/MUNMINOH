@@ -1,0 +1,279 @@
+// 주요 흐름을 실제 브라우저로 확인합니다. 먼저 `npm run dev` 로 서버(8787)를 띄우고 예시 데이터를 넣어 두세요.
+//   node seed/make-seed.mjs && npm run db:seed && npm run e2e
+// 스크린샷은 tests/output/ 에 남습니다.
+import { createRequire } from "node:module";
+// playwright 는 이 폴더에 설치하지 않고, 컴퓨터에 깔린 것을 씁니다 (없으면: npm i -D playwright && npx playwright install chromium)
+const { chromium } = createRequire(import.meta.url)("playwright");
+import { mkdirSync } from "node:fs";
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
+const OUT = new URL("./output/", import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const PW = "test1234!";
+const stamp = Date.now().toString(36);
+
+let failures = 0;
+const pages = [];
+async function step(name, fn) {
+  try {
+    await fn();
+    console.log("✓", name);
+  } catch (e) {
+    failures++;
+    for (const [i, p] of pages.entries()) await p.screenshot({ path: `${OUT}fail-${failures}-${i}.png` }).catch(() => {});
+    console.log("✗", name, "\n   ", String(e.message || e).split("\n")[0]);
+  }
+}
+
+const browser = await chromium.launch();
+const errors = [];
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "ko-KR", ...opts });
+  const page = await ctx.newPage();
+  pages.push(page);
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !/tile|Failed to load resource/.test(m.text()) && errors.push(`console: ${m.text()}`));
+  return page;
+}
+async function login(page, email) {
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("이메일").fill(email);
+  await page.getByLabel("비밀번호").fill(PW);
+  await page.getByRole("button", { name: "로그인", exact: true }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+}
+const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPage: false });
+
+// 1. 첫 화면, 지도 (로그인 없이)
+const guest = await newPage();
+await step("첫 화면에 라운지 글·매물·공고가 보인다", async () => {
+  await guest.goto(BASE);
+  await guest.getByText("부동산 업계 사람들이").waitFor();
+  await guest.getByText("새 매물").waitFor();
+  await guest.locator('a[href^="/listings/"]').first().waitFor();
+  await shot(guest, "01-home");
+});
+await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔·숙박 필터가 된다", async () => {
+  await guest.goto(`${BASE}/map`);
+  await guest.locator(".price-pin").first().waitFor();
+  await guest.evaluate(() => sessionStorage.setItem("bp_map_view", JSON.stringify({ c: [37.555, 126.97], z: 13 })));
+  await guest.goto(`${BASE}/map?stay=1`);
+  await guest.getByText("중개사가 호스텔·숙박 매물로 등록한 것만").waitFor();
+  await guest.waitForTimeout(800);
+  const n = await guest.locator(".listing-card").count();
+  if (n < 3) throw new Error(`숙박 매물이 ${n}개뿐`);
+  const notStay = await guest.locator(".listing-card").filter({ hasNotText: "호스텔·숙박" }).count();
+  if (notStay) throw new Error("숙박이 아닌 매물이 섞임");
+  await guest.waitForTimeout(1200);
+  await shot(guest, "02-map-stay");
+});
+await step("지도: 필지를 누르면 필지 정보 패널이 열린다 (개발 모드 예시 값)", async () => {
+  await guest.goto(`${BASE}/map`);
+  await guest.locator(".price-pin").first().waitFor();
+  const box = await guest.locator(".map").boundingBox();
+  await guest.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.75);
+  await guest.getByText("용도지역").first().waitFor();
+  await guest.getByText("개발용 예시 값이에요").waitFor();
+  await guest.waitForTimeout(600);
+  await shot(guest, "03-map-parcel");
+});
+let listingId;
+await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)", async () => {
+  await guest.goto(`${BASE}/map`);
+  await guest.locator(".listing-card").first().click();
+  await guest.getByRole("link", { name: "자세히 보기 · 문의" }).click();
+  await guest.getByText("등록번호").waitFor();
+  listingId = guest.url().split("/").pop();
+  await guest.getByLabel("이름", { exact: true }).fill("홍길동");
+  await guest.getByLabel("연락처", { exact: true }).fill("010-1234-5678");
+  await guest.getByRole("checkbox").check();
+  await shot(guest, "04-listing-detail");
+  await guest.getByRole("button", { name: "중개사에게 문의 보내기" }).click();
+  await guest.getByText("문의를 중개사님께 보냈어요").waitFor();
+});
+await step("비회원은 라운지 글은 읽고, 댓글은 못 단다", async () => {
+  await guest.goto(`${BASE}/lounge/building`);
+  await guest.locator(".list-item").first().click();
+  await guest.getByText("댓글은 업계 인증 후에 달 수 있어요").waitFor();
+});
+await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
+  await guest.goto(`${BASE}/listings/new`);
+  await guest.getByText("로그인이 필요해요").waitFor();
+});
+
+// 2. 새 회원: 가입 → 회사 이메일 인증 → 글쓰기(실명 경고) → 댓글
+const member = await newPage();
+const email = `new-${stamp}@budongpan.test`;
+let postUrl;
+await step("가입 후 회사 이메일로 업계 인증", async () => {
+  await member.goto(`${BASE}/signup`);
+  await member.getByLabel("이메일").fill(email);
+  await member.getByLabel("비밀번호").fill(PW);
+  for (const c of await member.getByRole("checkbox").all()) await c.check();
+  await member.getByRole("button", { name: "가입", exact: true }).click();
+  await member.getByText("가입을 환영해요").waitFor();
+  await member.getByRole("button", { name: /업계 인증 \(라운지\)/ }).click();
+  await member.locator("select").nth(0).selectOption("building");
+  await member.locator("select").nth(1).selectOption("y4");
+  await member.getByPlaceholder("name@company.co.kr").fill("me@gmail.com");
+  await member.getByRole("button", { name: "인증번호 받기" }).click();
+  await member.getByText("개인 메일(네이버·지메일 등)은 쓸 수 없어요").waitFor();
+  await member.getByPlaceholder("name@company.co.kr").fill("me@samplecompany.co.kr");
+  await member.getByRole("button", { name: "인증번호 받기" }).click();
+  const code = (await member.locator(".notice b").innerText()).trim();
+  await member.getByPlaceholder("인증번호 6자리").fill(code);
+  await member.getByRole("button", { name: "확인", exact: true }).click();
+  await member.getByText("업계 인증이 끝났어요").waitFor();
+});
+await step("글쓰기: 실명이 있으면 경고 후 올라가고, 업종·연차만 보인다", async () => {
+  await member.goto(`${BASE}/lounge/write?lounge=building`);
+  await member.getByLabel("제목").fill("테스트 글 " + stamp);
+  await member.getByLabel("내용").fill("젠스타메이트 김철수 팀장님이 그러던데 요즘 매수 문의가 많대요.");
+  await member.getByRole("button", { name: "올리기" }).click();
+  await member.getByText("실명이 들어 있는 것 같아요").waitFor();
+  await shot(member, "05-name-warning");
+  await member.getByRole("button", { name: "그래도 올리기" }).click();
+  await member.waitForURL(/\/lounge\/post\/\d+/);
+  postUrl = member.url();
+  await member.getByText("빌딩중개 · 4~6년").first().waitFor();
+  if (await member.getByText(email).count()) throw new Error("이메일이 보임");
+});
+await step("댓글 달기", async () => {
+  await member.getByPlaceholder("댓글은 업종·연차로만 보여요").fill("테스트 댓글입니다");
+  await member.getByRole("button", { name: "댓글 달기" }).click();
+  await member.getByText("테스트 댓글입니다").waitFor();
+  await member.getByText("글쓴이").first().waitFor();
+  await shot(member, "06-post");
+});
+
+// 3. 권리침해 신고 → 바로 임시 비공개 → 글쓴이 이의 → 운영자 다시 공개
+await step("권리침해 신고 시 바로 임시 비공개", async () => {
+  const other = await newPage();
+  await other.goto(postUrl);
+  await other.getByRole("button", { name: "신고" }).first().click();
+  await other.getByText("명예훼손·사생활 침해 (권리침해)").click();
+  await other.getByLabel(/연락처/).fill("victim@example.com");
+  await other.locator(".modal").getByRole("button", { name: "신고", exact: true }).click();
+  await other.getByText("임시로 가려 둘게요").waitFor();
+  await other.reload();
+  await other.getByText("임시 비공개된 글").first().waitFor();
+  if (await other.getByText("젠스타메이트").count()) throw new Error("가려진 글 내용이 보임");
+  if (await other.getByText("테스트 댓글입니다").count()) throw new Error("가려진 글의 댓글이 보임");
+});
+await step("글쓴이는 이의 제기를 할 수 있다", async () => {
+  await member.reload();
+  await member.getByRole("button", { name: /이의 제기/ }).click();
+  await member.locator(".modal textarea").fill("사실에 근거한 글입니다");
+  await member.getByRole("button", { name: "보내기" }).click();
+  await member.getByText("이의를 접수했어요").waitFor();
+});
+
+// 4. 중개사: 매물 등록 → 받은 문의 확인
+const broker = await newPage();
+await step("중개사: 지도에서 위치를 눌러 매물 등록", async () => {
+  await login(broker, "broker@budongpan.test");
+  await broker.goto(`${BASE}/listings/new`);
+  await broker.locator(".mini-map").waitFor();
+  await broker.waitForTimeout(500);
+  const box = await broker.locator(".mini-map").boundingBox();
+  await broker.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await broker.getByText(/위치를 정했어요|빈칸을 채웠어요/).waitFor();
+  await broker.getByLabel(/소재지/).fill("서울 강남구 역삼동 테스트");
+  await broker.getByLabel("제목").fill("E2E 테스트 매물 " + stamp);
+  await broker.getByLabel(/매매가/).fill("350000");
+  await broker.getByText("실제로 중개 의뢰를 받은 매물이고").click();
+  await shot(broker, "07-listing-form");
+  await broker.getByRole("button", { name: "매물 올리기" }).click();
+  await broker.waitForURL(/\/listings\/\d+$/);
+  await broker.getByText("E2E 테스트 매물 " + stamp).waitFor();
+});
+await step("중개사: 내 정보에서 받은 문의가 보인다", async () => {
+  await broker.goto(`${BASE}/me`);
+  await broker.getByText("010-1234-5678").first().waitFor();
+  await shot(broker, "08-broker-me");
+});
+
+// 5. 구인 회사: 서류 인증 신청 → 운영자 승인 → 공고 등록
+const company = await newPage();
+await step("구인 회사 인증 서류 신청", async () => {
+  await company.goto(`${BASE}/signup`);
+  await company.getByLabel("이메일").fill(`hr-${stamp}@budongpan.test`);
+  await company.getByLabel("비밀번호").fill(PW);
+  for (const c of await company.getByRole("checkbox").all()) await c.check();
+  await company.getByRole("button", { name: "가입", exact: true }).click();
+  await company.getByRole("button", { name: /구인 회사/ }).click();
+  await company.getByLabel(/회사 이름/).fill("테스트부동산중개법인");
+  await company.getByLabel("사업자등록번호").fill("123-45-67891");
+  await company.locator('input[type="file"]').setInputFiles({ name: "biz.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
+  await company.getByRole("button", { name: "신청하기" }).click();
+  await company.getByText(/사업자등록번호가 맞지 않아요|신청을 받았어요/).waitFor();
+  if (await company.getByText("사업자등록번호가 맞지 않아요").count()) {
+    await company.getByLabel("사업자등록번호").fill("220-81-62517");
+    await company.getByRole("button", { name: "신청하기" }).click();
+    await company.getByText("신청을 받았어요").waitFor();
+  }
+});
+const admin = await newPage();
+await step("운영자: 서류 확인 후 승인 (서류 삭제), 이의 제기 처리", async () => {
+  await login(admin, "admin@budongpan.test");
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByText("테스트부동산중개법인").waitFor();
+  await shot(admin, "09-admin");
+  const row = admin.locator("tr", { hasText: "테스트부동산중개법인" });
+  const docHref = await row.getByRole("link", { name: "서류 보기" }).getAttribute("href");
+  await row.getByRole("button", { name: "승인" }).click();
+  await admin.getByText("승인했어요").waitFor();
+  const res = await admin.request.get(BASE + docHref);
+  if (res.status() !== 404) throw new Error("승인 후에도 서류가 남아 있음: " + res.status());
+  await admin.getByRole("button", { name: /이의 제기/ }).click();
+  await admin.getByRole("button", { name: "다시 공개" }).first().click();
+  await admin.waitForTimeout(500);
+  const pr = await admin.request.get(BASE + "/api/lounge/posts/" + postUrl.split("/").pop());
+  if ((await pr.json()).post.status !== "visible") throw new Error("다시 공개되지 않음");
+});
+await step("운영자 계정은 매물을 올릴 수 없다 (API)", async () => {
+  const r = await admin.request.post(`${BASE}/api/listings`, { headers: { "X-Requested-With": "budongpan" }, data: {} });
+  if (r.status() !== 403) throw new Error("status " + r.status());
+});
+await step("구인 회사: 승인 후 공고 등록", async () => {
+  await company.goto(`${BASE}/jobs/new`);
+  await company.getByLabel("공고 제목").fill("테스트 컨설턴트 채용 " + stamp);
+  await company.getByLabel("상세 내용").fill("테스트 공고입니다");
+  await company.getByLabel("지원 이메일").fill("jobs@example.com");
+  await company.getByText("실제로 채용하는 자리이고").click();
+  await company.getByRole("button", { name: "공고 올리기" }).click();
+  await company.waitForURL(/\/jobs\/\d+$/);
+  await company.getByText("테스트부동산중개법인").first().waitFor();
+});
+
+// 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
+await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
+  const r = await guest.request.post(`${BASE}/api/reports`, { data: { target_type: "post", target_id: 1, reason: "spam" } });
+  if (r.status() !== 403) throw new Error("status " + r.status());
+});
+
+// 7. 모바일 화면
+const mobile = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+await step("모바일: 첫 화면·지도·라운지", async () => {
+  await mobile.goto(BASE);
+  await mobile.locator(".tabbar").waitFor();
+  await shot(mobile, "10-mobile-home");
+  await mobile.goto(`${BASE}/map`);
+  await mobile.locator(".price-pin").first().waitFor();
+  await mobile.waitForTimeout(1200);
+  await shot(mobile, "11-mobile-map");
+  await mobile.goto(`${BASE}/lounge`);
+  await mobile.getByText("이번 주 인기").waitFor();
+  await shot(mobile, "12-mobile-lounge");
+  await mobile.goto(`${BASE}/jobs`);
+  await mobile.locator(".list-item").first().waitFor();
+  await shot(mobile, "13-mobile-jobs");
+});
+
+await browser.close();
+if (errors.length) {
+  console.log("\n브라우저 오류:");
+  for (const e of [...new Set(errors)]) console.log(" -", e);
+}
+console.log(failures ? `\n실패 ${failures}개` : "\n모두 통과");
+process.exit(failures || errors.length ? 1 : 0);

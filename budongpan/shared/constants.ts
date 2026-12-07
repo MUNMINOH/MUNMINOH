@@ -1,0 +1,141 @@
+// 화면과 API가 함께 쓰는 목록. 여기만 고치면 양쪽이 같이 바뀝니다.
+
+export const APP_NAME = "부동판";
+
+// 업종 (인증 때 고르고, 라운지 글에 "업종 · 연차"로만 보입니다. 회사명은 보이지 않아요.)
+export const INDUSTRIES = [
+  { id: "building", label: "빌딩중개" },
+  { id: "residential", label: "주거중개" },
+  { id: "retail", label: "상가중개" },
+  { id: "development", label: "시행" },
+  { id: "am", label: "자산운용" },
+  { id: "trust", label: "신탁" },
+  { id: "pmfm", label: "PM·FM" },
+  { id: "presale", label: "분양대행" },
+  { id: "appraisal", label: "감정평가" },
+  { id: "finance", label: "부동산금융" },
+  { id: "construction", label: "건설" },
+  { id: "stay", label: "호스텔·숙박" },
+  { id: "etc", label: "기타 부동산" },
+] as const;
+
+export const YEARS_BANDS = [
+  { id: "y0", label: "1년 미만" },
+  { id: "y1", label: "1~3년" },
+  { id: "y4", label: "4~6년" },
+  { id: "y7", label: "7~10년" },
+  { id: "y10", label: "10년 이상" },
+] as const;
+
+// 업종별 라운지. featured = 처음 3개월 글을 집중해서 채우는 라운지 [제안]
+export const LOUNGES = [
+  { id: "building", label: "빌딩중개", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
+  { id: "stay", label: "호스텔·숙박", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
+  { id: "residential", label: "주거중개", featured: false, desc: "아파트·빌라·원룸 중개" },
+  { id: "retail", label: "상가중개", featured: false, desc: "상가·점포·권리금" },
+  { id: "development", label: "시행", featured: false, desc: "토지 매입, 인허가, PF" },
+  { id: "am", label: "자산운용", featured: false, desc: "리츠·펀드·운용사" },
+  { id: "trust", label: "신탁", featured: false, desc: "담보·관리·차입형 신탁" },
+  { id: "pmfm", label: "PM·FM", featured: false, desc: "임대관리·시설관리" },
+  { id: "presale", label: "분양", featured: false, desc: "분양대행·상담" },
+  { id: "free", label: "자유", featured: false, desc: "업종 상관없이 아무 이야기" },
+] as const;
+
+// 매물 유형: 밸류맵·네이버페이 부동산의 토지·건물·상업용 구성을 따름. 세부 항목은 두 서비스 화면을 보고 확정 [PRD]
+export const PROPERTY_TYPES = [
+  { id: "land", label: "토지" },
+  { id: "house", label: "단독·다가구" },
+  { id: "mixed", label: "상가주택" },
+  { id: "building", label: "빌딩·근린생활" },
+  { id: "retail", label: "상가·점포" },
+  { id: "office", label: "사무실" },
+  { id: "factory", label: "공장·창고" },
+  { id: "stay", label: "숙박시설" },
+] as const;
+
+export const DEAL_TYPES = [
+  { id: "sale", label: "매매" },
+  { id: "jeonse", label: "전세" },
+  { id: "monthly", label: "월세" },
+] as const;
+
+export const ZONINGS = [
+  "제1종전용주거지역", "제2종전용주거지역", "제1종일반주거지역", "제2종일반주거지역", "제3종일반주거지역", "준주거지역",
+  "중심상업지역", "일반상업지역", "근린상업지역", "유통상업지역",
+  "전용공업지역", "일반공업지역", "준공업지역",
+  "보전녹지지역", "생산녹지지역", "자연녹지지역",
+  "계획관리지역", "생산관리지역", "보전관리지역", "농림지역", "자연환경보전지역",
+] as const;
+
+export const JOB_ROLES = [
+  { id: "broker", label: "중개 컨설턴트" },
+  { id: "assistant", label: "중개보조원" },
+  { id: "dev_pm", label: "시행 PM·사업관리" },
+  { id: "am", label: "자산운용역(AM)" },
+  { id: "fund", label: "펀드·투자" },
+  { id: "pm", label: "PM·임대관리" },
+  { id: "fm", label: "FM·시설관리" },
+  { id: "leasing", label: "리싱" },
+  { id: "presale", label: "분양 상담" },
+  { id: "appraisal", label: "감정평가" },
+  { id: "research", label: "리서치" },
+  { id: "stay_ops", label: "숙박 운영" },
+  { id: "office", label: "사무·경영지원" },
+  { id: "etc", label: "기타" },
+] as const;
+
+export const EMPLOYMENT_TYPES = [
+  { id: "full", label: "정규직" },
+  { id: "contract", label: "계약직" },
+  { id: "commission", label: "위촉·프리랜서" },
+  { id: "intern", label: "인턴" },
+] as const;
+
+export const REPORT_REASONS = {
+  listing: [
+    { id: "fake", label: "허위매물 (없는 매물·가격 다름·이미 거래됨)" },
+    { id: "not_broker", label: "중개사가 아닌 사람이 올린 매물" },
+    { id: "etc", label: "기타" },
+  ],
+  post: [
+    { id: "rights", label: "명예훼손·사생활 침해 (권리침해)" },
+    { id: "abuse", label: "욕설·혐오" },
+    { id: "spam", label: "광고·도배" },
+    { id: "etc", label: "기타" },
+  ],
+  job: [
+    { id: "fake_job", label: "거짓 구인 광고" },
+    { id: "discrimination", label: "차별적인 조건" },
+    { id: "etc", label: "기타" },
+  ],
+} as const;
+
+// 이 사유로 신고되면 확인 전이라도 바로 임시 비공개 (정보통신망법 임시조치)
+export const IMMEDIATE_HIDE_REASONS = ["rights"];
+// 그 밖의 사유는 서로 다른 사람의 신고가 이만큼 쌓이면 임시 비공개
+export const AUTO_HIDE_REPORT_COUNT = 5;
+
+export const FREE_EMAIL_DOMAINS = [
+  "gmail.com", "naver.com", "daum.net", "hanmail.net", "kakao.com", "nate.com", "hotmail.com", "outlook.com",
+  "yahoo.com", "yahoo.co.kr", "icloud.com", "me.com", "live.com", "msn.com", "korea.com", "empas.com", "paran.com",
+  "dreamwiz.com", "lycos.co.kr", "chol.com", "freechal.com", "hanmir.com", "proton.me", "protonmail.com",
+];
+
+export function labelOf(list: readonly { id: string; label: string }[], id: string | null | undefined): string {
+  return list.find((x) => x.id === id)?.label ?? "";
+}
+
+// 만원 단위 금액 → "12억 3,000만"
+export function formatManwon(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return "-";
+  const eok = Math.floor(v / 10000);
+  const man = Math.round(v % 10000);
+  if (eok && man) return `${eok.toLocaleString()}억 ${man.toLocaleString()}만`;
+  if (eok) return `${eok.toLocaleString()}억`;
+  return `${man.toLocaleString()}만`;
+}
+
+export function pyeong(m2: number | null | undefined): string {
+  if (m2 == null || !Number.isFinite(m2)) return "-";
+  return `${(m2 / 3.305785).toFixed(1)}평`;
+}

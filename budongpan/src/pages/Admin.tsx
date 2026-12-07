@@ -1,0 +1,146 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { INDUSTRIES, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { api } from "../api";
+import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
+
+type Stats = Record<string, number>;
+type VItem = { id: number; kind: string; payload: Record<string, string>; doc_type: string; has_doc: number; created_at: string; email: string };
+type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number } | null };
+type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
+
+const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사" };
+const TARGET: Record<string, string> = { listing: "매물", post: "글", comment: "댓글", job: "공고" };
+
+function targetLink(r: RItem) {
+  if (r.target_type === "listing") return `/listings/${r.target_id}`;
+  if (r.target_type === "job") return `/jobs/${r.target_id}`;
+  if (r.target_type === "post") return `/lounge/post/${r.target_id}`;
+  return `/lounge/post/${r.target?.post_id}`;
+}
+
+function Verifications({ onChange }: { onChange: () => void }) {
+  const toast = useToast();
+  const { data, loading, error, reload } = useAsync(() => api.get<{ items: VItem[] }>("/admin/verifications"), []);
+  const act = async (v: VItem, approve: boolean) => {
+    const reason = approve ? null : prompt("반려 사유 (신청자에게 보여요)", "서류에서 정보를 확인할 수 없어요");
+    if (!approve && !reason) return;
+    await api.post(`/admin/verifications/${v.id}/${approve ? "approve" : "reject"}`, approve ? {} : { reason });
+    toast(approve ? "승인했어요. 서류는 지웠어요" : "반려했어요. 서류는 지웠어요");
+    reload();
+    onChange();
+  };
+  if (loading) return <Loading />;
+  return (
+    <div className="stack">
+      <ErrorBox error={error} />
+      <p className="small muted">서류를 보고 승인·반려하면 서류 파일은 바로 지워져요. 14일 넘게 처리하지 않은 서류도 자동으로 지워져요.</p>
+      {!data?.items.length ? <Empty>확인할 서류가 없어요.</Empty> : (
+        <table className="table">
+          <thead><tr><th>종류</th><th>신청 내용</th><th>서류</th><th></th></tr></thead>
+          <tbody>
+            {data.items.map((v) => (
+              <tr key={v.id}>
+                <td><b>{KIND[v.kind]}</b><div className="tiny muted">{v.email}<br />{timeAgo(v.created_at)}</div></td>
+                <td className="small">
+                  {v.kind === "lounge" && <>{labelOf(INDUSTRIES, v.payload.industry)} · {labelOf(YEARS_BANDS, v.payload.years)}</>}
+                  {v.kind === "broker" && <>{v.payload.office} / 대표 {v.payload.name}<br />등록번호 {v.payload.regNo} · 사업자 {v.payload.bizNo}<br />{v.payload.address} · {v.payload.phone}</>}
+                  {v.kind === "recruiter" && <>{v.payload.company}<br />사업자 {v.payload.bizNo}</>}
+                </td>
+                <td>{v.has_doc ? <a className="link" href={`/api/admin/verifications/${v.id}/doc`} target="_blank" rel="noreferrer">서류 보기</a> : "-"}</td>
+                <td className="nowrap"><button className="btn sm primary" onClick={() => act(v, true)}>승인</button> <button className="btn sm" onClick={() => act(v, false)}>반려</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="info small">중개사 인증은 <a className="link" href="https://www.vworld.kr/dtld/broker/dtld_list_s001.do" target="_blank" rel="noreferrer">브이월드 부동산중개업 조회</a>에서 등록번호·대표자를 대조하세요. 사업자번호는 국세청 휴·폐업 조회로 확인할 수 있어요.</div>
+    </div>
+  );
+}
+
+function Reports({ onChange }: { onChange: () => void }) {
+  const toast = useToast();
+  const { data, loading, reload } = useAsync(() => api.get<{ items: RItem[] }>("/admin/reports"), []);
+  const act = async (r: RItem, action: "hide" | "restore" | "dismiss") => {
+    await api.post("/admin/reports/resolve", { target_type: r.target_type, target_id: r.target_id, action });
+    toast("처리했어요");
+    reload();
+    onChange();
+  };
+  if (loading) return <Loading />;
+  if (!data?.items.length) return <Empty>열린 신고가 없어요.</Empty>;
+  return (
+    <table className="table">
+      <thead><tr><th>대상</th><th>사유</th><th>상태</th><th>처리</th></tr></thead>
+      <tbody>
+        {data.items.map((r) => (
+          <tr key={`${r.target_type}${r.target_id}`}>
+            <td><b>{TARGET[r.target_type]}</b> <Link className="link" to={targetLink(r)} target="_blank">{r.target?.summary || `#${r.target_id}`}</Link><div className="tiny muted">신고 {r.n}건 · {timeAgo(r.first_at)}</div></td>
+            <td className="small">{r.reasons}{r.details ? <div className="tiny muted">{r.details}</div> : null}{r.contacts ? <div className="tiny">연락처: {r.contacts}</div> : null}</td>
+            <td><span className="badge">{r.target?.status}</span></td>
+            <td className="nowrap">
+              <button className="btn sm danger" onClick={() => act(r, "hide")}>{r.target_type === "post" || r.target_type === "comment" ? "삭제" : "비공개"}</button>{" "}
+              <button className="btn sm" onClick={() => act(r, "restore")}>공개</button>{" "}
+              <button className="btn sm ghost" onClick={() => act(r, "dismiss")}>기각</button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Objections({ onChange }: { onChange: () => void }) {
+  const { data, loading, reload } = useAsync(() => api.get<{ items: OItem[] }>("/admin/objections"), []);
+  if (loading) return <Loading />;
+  if (!data?.items.length) return <Empty>열린 이의 제기가 없어요.</Empty>;
+  return (
+    <div className="stack">
+      {data.items.map((o) => (
+        <div key={o.id} className="card pad-sm stack">
+          <div><Link className="link" to={`/lounge/post/${o.target_id}`} target="_blank">{o.title}</Link> <span className="tiny muted">{timeAgo(o.created_at)}</span></div>
+          <div className="small muted pre">{o.post_body}</div>
+          <div className="info small pre">이의 내용: {o.body}</div>
+          <div className="row">
+            <button className="btn sm primary" onClick={async () => { await api.post(`/admin/objections/${o.id}`, { decision: "restore" }); reload(); onChange(); }}>다시 공개</button>
+            <button className="btn sm" onClick={async () => { await api.post(`/admin/objections/${o.id}`, { decision: "keep_hidden" }); reload(); onChange(); }}>비공개 유지</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Body() {
+  const stats = useAsync(() => api.get<Stats>("/admin/stats"), []);
+  const [tab, setTab] = useState<"v" | "r" | "o">("v");
+  const s = stats.data;
+  return (
+    <div className="stack lg">
+      <h1>운영</h1>
+      {s && (
+        <div className="stats">
+          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
+            <div key={k} className="stat"><span className="small muted">{k}</span><b>{v}</b></div>
+          ))}
+        </div>
+      )}
+      <section className="card">
+        <div className="tabs">
+          <button className={tab === "v" ? "on" : ""} onClick={() => setTab("v")}>인증 서류 {s?.pendingV ? `(${s.pendingV})` : ""}</button>
+          <button className={tab === "r" ? "on" : ""} onClick={() => setTab("r")}>신고 {s?.openReports ? `(${s.openReports})` : ""}</button>
+          <button className={tab === "o" ? "on" : ""} onClick={() => setTab("o")}>이의 제기 {s?.openObj ? `(${s.openObj})` : ""}</button>
+        </div>
+        {tab === "v" && <Verifications onChange={stats.reload} />}
+        {tab === "r" && <Reports onChange={stats.reload} />}
+        {tab === "o" && <Objections onChange={stats.reload} />}
+      </section>
+      <p className="tiny muted">운영자는 매물을 대신 올리지 않아요 (공인중개사법). 운영자 계정에는 매물 등록 기능이 없어요.</p>
+    </div>
+  );
+}
+
+export default function Admin() {
+  return <main className="page"><Gate need="admin"><Body /></Gate></main>;
+}
