@@ -6,6 +6,7 @@ import auth from "./routes/auth";
 import jobs from "./routes/jobs";
 import listings from "./routes/listings";
 import lounge from "./routes/lounge";
+import deals from "./routes/deals";
 import parcel, { geocode } from "./routes/parcel";
 import reports from "./routes/reports";
 import verify from "./routes/verify";
@@ -70,6 +71,7 @@ app.route("/lounge", lounge);
 app.route("/jobs", jobs);
 app.route("/reports", reports);
 app.route("/parcel", parcel);
+app.route("/deals", deals);
 app.route("/geocode", geocode);
 app.route("/admin", admin);
 

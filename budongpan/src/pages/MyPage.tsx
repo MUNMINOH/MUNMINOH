@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
+import { BrokerReport } from "../components/Report";
 import { Empty, Gate, Loading, timeAgo, useAsync } from "../components/ui";
 import { priceText } from "./Home";
 
@@ -95,6 +96,7 @@ function Body() {
   const tabs = [
     { id: "posts", label: "내 라운지 글", show: true },
     { id: "listings", label: "매물·문의", show: !!me?.broker },
+    { id: "report", label: "성과 리포트", show: !!me?.broker },
     { id: "jobs", label: "채용 공고", show: !!me?.recruiter },
   ].filter((t) => t.show);
   const [tab, setTab] = useState(me?.broker ? "listings" : "posts");
@@ -120,6 +122,7 @@ function Body() {
         <div className="tabs">{tabs.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
         {tab === "posts" && <Posts />}
         {tab === "listings" && me.broker && <Listings />}
+        {tab === "report" && me.broker && <BrokerReport />}
         {tab === "jobs" && me.recruiter && <MyJobs />}
       </section>
     </div>

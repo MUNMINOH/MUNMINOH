@@ -5,6 +5,15 @@ import { type AppEnv, type C, body, clientIp, fail, int, oneOf, rateLimit, sha25
 
 const r = new Hono<AppEnv>();
 
+// 성과 리포트용 하루 집계 (한국 날짜)
+function bumpDaily(c: C, id: number, col: "views" | "calls" | "inquiries") {
+  const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  return c.env.DB.prepare(
+    `INSERT INTO listing_daily (listing_id, d, ${col}) VALUES (?, ?, 1)
+     ON CONFLICT(listing_id, d) DO UPDATE SET ${col} = ${col} + 1`,
+  ).bind(id, d);
+}
+
 const LIST_COLS = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
   l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.created_at`;
 
@@ -77,6 +86,27 @@ r.get("/mine", async (c) => {
   return c.json({ items: results });
 });
 
+// 중개사 성과 리포트: 최근 N일 매물별·날짜별 조회·전화·문의
+r.get("/report", async (c) => {
+  const u = requireBroker(c);
+  const days = Math.min(Math.max(Number(c.req.query("days")) || 30, 7), 90);
+  const since = new Date(Date.now() + 9 * 3600e3 - (days - 1) * 86400e3).toISOString().slice(0, 10);
+  const [daily, per] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT d.d, SUM(d.views) AS views, SUM(d.calls) AS calls, SUM(d.inquiries) AS inquiries
+       FROM listing_daily d JOIN listings l ON l.id = d.listing_id
+       WHERE l.broker_id = ? AND d.d >= ? GROUP BY d.d ORDER BY d.d`,
+    ).bind(u.id, since).all(),
+    c.env.DB.prepare(
+      `SELECT l.id, l.title, l.status, l.deal_type, l.price, l.monthly_rent,
+         COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(d.calls), 0) AS calls, COALESCE(SUM(d.inquiries), 0) AS inquiries
+       FROM listings l LEFT JOIN listing_daily d ON d.listing_id = l.id AND d.d >= ?
+       WHERE l.broker_id = ? GROUP BY l.id ORDER BY views DESC`,
+    ).bind(since, u.id).all(),
+  ]);
+  return c.json({ days, since, daily: daily.results, listings: per.results });
+});
+
 r.get("/inquiries", async (c) => {
   const u = requireBroker(c);
   const { results } = await c.env.DB.prepare(
@@ -111,7 +141,9 @@ r.get("/:id", async (c) => {
   if (!row) fail(404, "not_found", "매물을 찾을 수 없어요");
   const mine = u && (u.id === row!.broker_id || u.role === "admin");
   if (row!.status === "hidden" && !mine) fail(404, "not_found", "비공개 처리된 매물이에요");
-  if (!mine) c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE listings SET views = views + 1 WHERE id = ?").bind(id).run());
+  if (!mine && row!.status === "active") {
+    c.executionCtx.waitUntil(c.env.DB.batch([c.env.DB.prepare("UPDATE listings SET views = views + 1 WHERE id = ?").bind(id), bumpDaily(c, id, "views")]));
+  }
   const { call_clicks, views, ...pub } = row!;
   return c.json({ item: mine ? row : pub, mine: !!mine });
 });
@@ -211,9 +243,11 @@ r.post("/:id/inquiries", async (c) => {
   const message = str(b.message, 1000, { required: true, name: "문의 내용" });
   const l = await c.env.DB.prepare("SELECT id FROM listings WHERE id = ? AND status = 'active'").bind(id).first();
   if (!l) fail(404, "not_found", "문의할 수 없는 매물이에요");
-  await c.env.DB.prepare("INSERT INTO inquiries (listing_id, user_id, name, phone, message) VALUES (?, ?, ?, ?, ?)")
-    .bind(id, c.get("user")?.id ?? null, name, phone, message)
-    .run();
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO inquiries (listing_id, user_id, name, phone, message) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, c.get("user")?.id ?? null, name, phone, message),
+    bumpDaily(c, id, "inquiries"),
+  ]);
   return c.json({ ok: true });
 });
 
@@ -221,7 +255,13 @@ r.post("/:id/inquiries", async (c) => {
 r.post("/:id/call", async (c) => {
   const id = Number(c.req.param("id"));
   await rateLimit(c, "call", (await sha256(clientIp(c))) + ":" + id, 3, 60);
-  await c.env.DB.prepare("UPDATE listings SET call_clicks = call_clicks + 1 WHERE id = ? AND status = 'active'").bind(id).run();
+  const l = await c.env.DB.prepare("SELECT id FROM listings WHERE id = ? AND status = 'active'").bind(id).first();
+  if (l) {
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE listings SET call_clicks = call_clicks + 1 WHERE id = ?").bind(id),
+      bumpDaily(c, id, "calls"),
+    ]);
+  }
   return c.json({ ok: true });
 });
 

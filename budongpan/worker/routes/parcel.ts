@@ -19,6 +19,7 @@ type Parcel = {
   demo?: boolean;
   pnu?: string;
   address?: string;
+  dong?: string;
   jimok?: string | null;
   area?: number | null;
   zoning?: string | null;
@@ -88,6 +89,7 @@ function demoParcel(lat: number, lng: number): Parcel {
     demo: true,
     pnu: "1168010100107370000",
     address: "예시) 서울특별시 강남구 역삼동 737",
+    dong: "역삼동",
     jimok: "대",
     area: 661.2,
     zoning: "일반상업지역",
@@ -122,6 +124,9 @@ r.get("/", async (c) => {
   const pnu = f.properties.pnu;
   out.pnu = pnu;
   out.address = f.properties.addr;
+  // "서울특별시 강남구 역삼동 737-1" → 역삼동 (실거래 자료의 법정동 이름과 맞추기)
+  const toks = (f.properties.addr || "").split(/\s+/);
+  out.dong = toks.length >= 2 ? toks[toks.length - 2] : undefined;
   out.geometry = f.geometry;
   out.officialPrice = num(f.properties.jiga);
   out.officialYear = f.properties.gosi_year || null;

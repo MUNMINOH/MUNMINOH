@@ -126,6 +126,7 @@ export type Parcel = {
   notFound?: boolean;
   pnu?: string;
   address?: string;
+  dong?: string;
   jimok?: string | null;
   area?: number | null;
   zoning?: string | null;
@@ -137,4 +138,9 @@ export type Parcel = {
   buildings?: { name: string; use: string; totalArea: number | null; floorsAbove: number | null; floorsBelow: number | null; approved: string }[];
   geometry?: Geometry;
   errors?: string[];
+};
+
+export type Deal = {
+  date: string; dong: string; jibun: string; amount: number; landArea: number | null; buildingArea: number | null;
+  use: string; zone: string; built: string; floor: string; type: string; maybeThis: boolean;
 };

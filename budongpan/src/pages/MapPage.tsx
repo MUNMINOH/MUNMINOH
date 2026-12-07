@@ -6,6 +6,7 @@ import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, formatManwon, labelOf, pyeong } fr
 import { api, qs, type ListingSummary, type Parcel } from "../api";
 import { useAuth } from "../auth";
 import { SEOUL, createMap } from "../components/mapbase";
+import { DealsNearby } from "../components/Deals";
 import { Icon } from "../components/ui";
 import { priceText } from "./Home";
 
@@ -385,6 +386,7 @@ export default function MapPage() {
                     <div className="small muted">건축물대장에 등록된 건물이 없어요{parcel.data.errors?.length ? " (또는 조회 실패)" : ""}.</div>
                   )}
                   <div className="tiny muted">출처: 국토교통부 브이월드(토지특성), 건축HUB(건축물대장). 공적 장부와 다를 수 있으니 거래 전 원본을 확인하세요.</div>
+                  {parcel.data.dong && <><div className="divider" /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} /></>}
                 </>
               )}
             </div>

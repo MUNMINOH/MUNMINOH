@@ -259,3 +259,17 @@ main.page.mid { max-width: 920px; }
 .verify-option:hover { border-color: var(--ink-2); }
 .verify-option .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; }
 .mini-map { height: 260px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+
+/* ── 실거래 목록 ── */
+.deal { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.deal:last-child { border-bottom: 0; }
+.deal.maybe { background: #fff7f2; margin: 0 -16px; padding: 10px 16px; }
+.deal .amt { font-weight: 800; font-size: 15px; }
+
+/* ── 성과 리포트 막대 (한 계열: 하루 조회수) ── */
+.bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; padding-top: 8px; border-bottom: 1px solid var(--line); }
+.bars .bar-hit { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.bars .bar { width: 100%; background: var(--blue); border-radius: 4px 4px 0 0; min-height: 0; }
+.bars .bar-hit:hover .bar { background: #1b3d99; }
+.bars-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.bar-tip { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--ink); color: #fff; font-size: 12px; padding: 6px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 5; }

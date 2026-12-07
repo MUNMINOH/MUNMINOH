@@ -18,7 +18,7 @@ const users = [
 ];
 
 const out = ["-- 자동 생성: node seed/make-seed.mjs (로컬 개발용 예시 데이터, 모두 가상)", "PRAGMA foreign_keys = OFF;"];
-for (const t of ["rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
+for (const t of ["listing_daily", "deal_cache", "rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
 out.push("DELETE FROM sqlite_sequence;");
 
 for (const u of users) {
@@ -86,6 +86,15 @@ const J = [
 ];
 for (const j of J) {
   out.push(`INSERT INTO jobs (company_id, company_name, industry, role, employment_type, title, location, salary, experience, description, apply_email) VALUES (4, '예시중개법인 주식회사', ${j.map(q).join(", ")}, 'recruit@example.com');`);
+}
+// 성과 리포트용 하루 기록 (중개사 2번의 매물 1~7, 최근 30일, 가상)
+for (let id = 1; id <= 7; id++) {
+  for (let n = 0; n < 30; n++) {
+    const v = ((id * 7 + n * 13) % 17) + (n < 7 ? 6 : 0);
+    const calls = (id + n) % 9 === 0 ? 1 : 0;
+    const inq = (id * 3 + n) % 11 === 0 ? 1 : 0;
+    out.push(`INSERT INTO listing_daily (listing_id, d, views, calls, inquiries) VALUES (${id}, date('now', '+9 hours', '-${n} days'), ${v}, ${calls}, ${inq});`);
+  }
 }
 out.push("PRAGMA foreign_keys = ON;");
 writeFileSync(new URL("./dev-seed.sql", import.meta.url), out.join("\n") + "\n");

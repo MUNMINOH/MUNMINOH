@@ -6,7 +6,7 @@ PRD(2026-12-07)를 따라 만든 첫 웹 버전입니다. **데이터 지도 · 
 - 서버: Cloudflare Worker 하나가 화면과 API(`/api/*`)를 같이 냅니다. CADENCE와 같은 Cloudflare 계정을 씁니다.
 - 데이터: Cloudflare D1 (SQLite). 인증 서류는 R2에 잠깐 두고 확인이 끝나면 바로 지웁니다.
 
-## 지금 되는 것 (P0)
+## 지금 되는 것 (P0 + P1 일부)
 
 | 기능 | 내용 |
 |---|---|
@@ -23,8 +23,10 @@ PRD(2026-12-07)를 따라 만든 첫 웹 버전입니다. **데이터 지도 · 
 | 구인구직 | 사업자등록증명원 확인한 회사만 공고 등록. 직무·업종·고용형태 필터. 지원은 회사 링크·메일로 바로 (운영자 개입 없음) |
 | 운영자 화면 `/admin` | 인증 서류 승인·반려, 신고 처리, 이의 제기 처리, 기본 통계 |
 | 정리 작업 | 매일 03:23: 14일 넘은 미처리 서류 삭제, 1년 지난 매물 문의 삭제, 만료 세션 삭제 |
+| **실거래 (P1)** | 필지를 누르면 같은 법정동의 최근 24개월 상업업무용 매매 실거래(국토부 신고 자료). 공개 자료는 지번이 일부 가려져(예: `7**`) 정확한 필지를 알 수 없어서, 가려진 지번이 이 필지 본번과 맞을 수 있는 거래에 "이 필지일 수도" 표시. 시군구·월 단위로 D1에 받아 둠(최근 3달 하루, 그 전 30일) |
+| **중개사 성과 리포트 (P1)** | 내 정보 → 성과 리포트: 7·30·90일 조회·전화·문의 합계, 날짜별 조회 막대(마우스 올리면 그날 숫자), 매물별 표(문의율). 본인 조회는 세지 않음 |
 
-나중 단계(P1·P2): 실거래가 필지 매칭, 중개사 성과 리포트(조회·전화·문의 수는 이미 쌓는 중), 유료 결제, 관심 지역 알림, 연봉·평판, 익명 구직 프로필, 휴대폰 본인인증(매물 문의), 카카오 로그인.
+나중 단계(P1·P2): 유료 결제, 관심 지역 알림, 연봉·평판, 익명 구직 프로필, 휴대폰 본인인증(매물 문의), 카카오 로그인, 주거용(아파트·오피스텔) 실거래.
 
 ## 내 컴퓨터에서 띄우기
 
@@ -46,22 +48,30 @@ npm run dev                           # http://localhost:8787
 | hr@budongpan.test | 구인 회사 |
 | member@budongpan.test, am@budongpan.test | 라운지 회원 (시행, 자산운용) |
 
-점검: `npm run typecheck`, 화면 흐름 전체 `npm run e2e` (서버를 띄운 상태에서. 스크린샷은 `tests/output/`).
+점검: `npm run typecheck`, 규칙 단위 점검 `npm run test:unit` (실거래 응답 해석·지번 매칭·사업자번호·실명 경고), 화면 흐름 전체 `npm run e2e` (서버를 띄운 상태에서. 스크린샷은 `tests/output/`).
 
-## 배포 (처음 한 번)
+## 배포
 
-Cloudflare 대시보드에서 하거나, 터미널에서 `npx wrangler login` 후:
+**GitHub Actions 로 자동 배포합니다** (`.github/workflows/budongpan-deploy.yml` → `scripts/cf-deploy.mjs`). 사람이 할 일은 키를 넣는 것뿐입니다.
 
-```bash
-npx wrangler d1 create budongpan                 # 나온 database_id 를 wrangler.toml 에 넣기
-npx wrangler r2 bucket create budongpan-verify-docs
-npm run db:remote                                # 표 만들기
-npx wrangler secret put ADMIN_EMAILS             # 운영자 이메일 (쉼표로 여러 개)
-npx wrangler secret put VWORLD_KEY               # 브이월드 인증키 (필지·지도·주소검색)
-npx wrangler secret put DATA_GO_KR_KEY           # 공공데이터포털 키 (건축물대장, CADENCE 와 같은 키)
-npx wrangler secret put RESEND_API_KEY           # 인증번호 메일 발송 (resend.com)
-npm run deploy
-```
+1. Cloudflare 대시보드 → My Profile → API Tokens → *Create Token* → "Edit Cloudflare Workers" 템플릿에 **D1 편집**, **R2 편집** 권한을 더해 만들기
+2. GitHub 저장소 → Settings → Secrets and variables → Actions 에 넣기
+
+   | 이름 | 종류 | 내용 | 없으면 |
+   |---|---|---|---|
+   | `CLOUDFLARE_API_TOKEN` | Secret | 1번에서 만든 토큰 | 배포 안 함 (건너뜀) |
+   | `CLOUDFLARE_ACCOUNT_ID` | Secret | Cloudflare 대시보드 오른쪽의 Account ID | 배포 안 함 |
+   | `BUDONGPAN_ADMIN_EMAILS` | Secret | 운영자 이메일 (쉼표로 여러 개) | 운영자 화면 못 씀 |
+   | `VWORLD_KEY` | Secret | 브이월드 인증키 | 필지 정보·주소 검색·브이월드 지도 꺼짐 |
+   | `VWORLD_DOMAIN` | Variable | 브이월드에 등록한 서비스 도메인 | |
+   | `DATA_GO_KR_KEY` | Secret | 공공데이터포털 키 (CADENCE 와 같은 키, 이미 있음) | 건축물대장·실거래 꺼짐 |
+   | `RESEND_API_KEY` | Secret | resend.com 키 | 인증번호 메일이 안 나감 (서류 인증만 가능) |
+   | `BUDONGPAN_MAIL_FROM` | Variable | 보내는 주소 예: `부동판 <no-reply@도메인>`. 이 도메인을 Resend 에서 인증해야 함 | `no-reply@budongpan.com` 으로 보냄 |
+
+3. 기본 브랜치에 `budongpan/` 변경이 들어가면 자동 배포. 또는 Actions → **부동판 배포** → *Run workflow*.
+   처음 실행 때 D1 데이터베이스·R2 버킷을 만들고 표를 만든 뒤 배포합니다. 다음부터는 바뀐 표만 반영하고 다시 배포합니다. 로그 끝에 `https://budongpan.<계정>.workers.dev` 주소가 나옵니다.
+
+손으로 할 때는 `npx wrangler login` 후 같은 환경 변수를 넣고 `npm run build && node scripts/cf-deploy.mjs`.
 
 - **`DEV_MODE` 는 운영 서버에 절대 넣지 않습니다.** (넣으면 인증번호가 화면에 그대로 보임)
 - 예시 데이터(`seed/`)는 운영 DB에 넣지 않습니다. 운영자는 매물을 직접 올리지 않는다는 원칙 때문입니다.
@@ -87,7 +97,8 @@ budongpan/
   shared/            화면·서버가 같이 쓰는 목록(업종·라운지·매물 유형…)과 실명 경고 규칙
   migrations/        DB 구조
   seed/              로컬 예시 데이터 생성기
-  tests/e2e.mjs      브라우저로 주요 흐름 19개 점검
+  scripts/           배포 스크립트 (cf-deploy.mjs)
+  tests/             e2e.mjs 브라우저로 주요 흐름 19개, unit.test.ts 규칙 점검
 ```
 
 ## 앱으로 넘어갈 때

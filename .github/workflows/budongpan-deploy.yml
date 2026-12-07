@@ -1,0 +1,65 @@
+# 부동판을 Cloudflare 에 배포합니다.
+#  - 기본 브랜치에 budongpan/ 변경이 들어가면 자동으로, 또는 Actions 탭에서 "Run workflow" 로 직접.
+#  - 저장소 시크릿 CLOUDFLARE_API_TOKEN 이 아직 없으면 아무것도 하지 않고 끝납니다 (실패 아님).
+#  - 실제 작업은 budongpan/scripts/cf-deploy.mjs (D1·R2 만들기 → 표 만들기 → 배포 → 시크릿).
+name: 부동판 배포
+
+on:
+  push:
+    branches: [claude/pensive-ptolemy-ycux69]
+    paths:
+      - "budongpan/**"
+      - ".github/workflows/budongpan-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: budongpan-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: budongpan
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Cloudflare 키 확인
+        id: keys
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice title=부동판 배포 건너뜀::저장소 시크릿 CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID 를 넣으면 배포됩니다."
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == '1'
+      - uses: actions/setup-node@v4
+        if: steps.keys.outputs.ready == '1'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: budongpan/package-lock.json
+      - if: steps.keys.outputs.ready == '1'
+        run: npm ci
+      - if: steps.keys.outputs.ready == '1'
+        run: npm run typecheck && npm run test:unit
+      - if: steps.keys.outputs.ready == '1'
+        run: npm run build
+      - name: 배포
+        if: steps.keys.outputs.ready == '1'
+        run: node scripts/cf-deploy.mjs
+        env:
+          ADMIN_EMAILS: ${{ secrets.BUDONGPAN_ADMIN_EMAILS }}
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          VWORLD_DOMAIN: ${{ vars.VWORLD_DOMAIN }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.BUDONGPAN_MAIL_FROM }}

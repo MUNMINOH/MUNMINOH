@@ -74,6 +74,8 @@ await step("지도: 필지를 누르면 필지 정보 패널이 열린다 (개�
   await guest.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.75);
   await guest.getByText("용도지역").first().waitFor();
   await guest.getByText("개발용 예시 값이에요").waitFor();
+  await guest.getByText(/역삼동 상업용 건물 실거래/).waitFor();
+  if ((await guest.locator(".deal.maybe").count()) < 1) throw new Error("이 필지일 수 있는 거래 표시가 없음");
   await guest.waitForTimeout(600);
   await shot(guest, "03-map-parcel");
 });
@@ -187,10 +189,17 @@ await step("중개사: 지도에서 위치를 눌러 매물 등록", async () =>
   await broker.waitForURL(/\/listings\/\d+$/);
   await broker.getByText("E2E 테스트 매물 " + stamp).waitFor();
 });
-await step("중개사: 내 정보에서 받은 문의가 보인다", async () => {
+await step("중개사: 받은 문의와 성과 리포트(30일 막대)가 보인다", async () => {
   await broker.goto(`${BASE}/me`);
   await broker.getByText("010-1234-5678").first().waitFor();
   await shot(broker, "08-broker-me");
+  await broker.getByRole("button", { name: "성과 리포트" }).click();
+  await broker.locator(".bars .bar").first().waitFor();
+  const n = await broker.locator(".bars .bar-hit").count();
+  if (n !== 30) throw new Error(`막대 ${n}개 (30개여야 함)`);
+  await broker.locator(".bars .bar-hit").nth(29).hover();
+  await broker.locator(".bar-tip").waitFor();
+  await shot(broker, "08b-broker-report");
 });
 
 // 5. 구인 회사: 서류 인증 신청 → 운영자 승인 → 공고 등록

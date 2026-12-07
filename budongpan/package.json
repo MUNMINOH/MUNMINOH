@@ -12,7 +12,8 @@
     "db:seed": "wrangler d1 execute budongpan --local --file=seed/dev-seed.sql",
     "db:remote": "wrangler d1 migrations apply budongpan --remote",
     "deploy": "npm run build && wrangler deploy",
-    "e2e": "node tests/e2e.mjs"
+    "e2e": "node tests/e2e.mjs",
+    "test:unit": "esbuild tests/unit.test.ts --bundle --platform=node --format=esm --outfile=tests/output/unit.mjs --log-level=warning && node tests/output/unit.mjs"
   },
   "dependencies": {
     "hono": "^4.13.23",
@@ -28,6 +29,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "wrangler": "^4.171.0"
