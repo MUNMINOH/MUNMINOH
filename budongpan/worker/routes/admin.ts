@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { chatBroadcast } from "../chat";
 import { INDUSTRIES, PERMANENT_UNTIL, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
@@ -148,8 +149,8 @@ r.post("/listings/:id/review", async (c) => {
 });
 
 // ── 신고 처리 ──
-const TABLE: Record<string, string> = { listing: "listings", post: "posts", comment: "comments", job: "jobs" };
-const AUTHOR: Record<string, string> = { listing: "broker_id", post: "user_id", comment: "user_id", job: "company_id" };
+const TABLE: Record<string, string> = { listing: "listings", post: "posts", comment: "comments", job: "jobs", chat: "chat_messages" };
+const AUTHOR: Record<string, string> = { listing: "broker_id", post: "user_id", comment: "user_id", job: "company_id", chat: "user_id" };
 
 // 최근 1년 처분 횟수 (해제는 빼고). 1년이 지나면 횟수에서 빠져요
 async function strikes(c: C, userId: number) {
@@ -187,9 +188,9 @@ r.get("/reports", async (c) => {
   const items = await Promise.all(
     results.map(async (x) => {
       const t = TABLE[x.target_type];
-      const col = x.target_type === "comment" ? "substr(body, 1, 200)" : "title";
+      const col = x.target_type === "comment" || x.target_type === "chat" ? "substr(body, 1, 200)" : "title";
       const row = await c.env.DB.prepare(
-        `SELECT ${col} AS summary, status, ${AUTHOR[x.target_type]} AS author_id${x.target_type === "comment" ? ", post_id" : ""} FROM ${t} WHERE id = ?`,
+        `SELECT ${col} AS summary, status, ${AUTHOR[x.target_type]} AS author_id${x.target_type === "comment" ? ", post_id" : x.target_type === "chat" ? ", room" : ""} FROM ${t} WHERE id = ?`,
       )
         .bind(x.target_id)
         .first<{ author_id: number }>();
@@ -203,7 +204,7 @@ r.get("/reports", async (c) => {
 // action: hide(비공개 유지·전환) | restore(다시 공개) | dismiss(신고 기각, 상태 그대로)
 r.post("/reports/resolve", async (c) => {
   const b = await body(c);
-  const type = oneOf(b.target_type, ["listing", "post", "comment", "job"] as const, "대상");
+  const type = oneOf(b.target_type, ["listing", "post", "comment", "job", "chat"] as const, "대상");
   const id = Number(b.target_id);
   const action = oneOf(b.action, ["hide", "restore", "dismiss"] as const, "처리");
   const t = TABLE[type];
@@ -216,8 +217,12 @@ r.post("/reports/resolve", async (c) => {
     if (author?.role !== "admin") await sanction(c, row!.author_id, String(b.sanction), reason, `${type}:${id}`);
   }
   if (action === "hide") {
-    const hiddenStatus = type === "post" || type === "comment" ? "removed" : "hidden";
+    const hiddenStatus = type === "post" || type === "comment" || type === "chat" ? "removed" : "hidden";
     await c.env.DB.prepare(`UPDATE ${t} SET status = ? WHERE id = ?`).bind(hiddenStatus, id).run();
+    if (type === "chat") {
+      const m = await c.env.DB.prepare("SELECT room FROM chat_messages WHERE id = ?").bind(id).first<{ room: string }>();
+      if (m) await chatBroadcast(c.env, m.room, { t: "del", id });
+    }
   } else if (action === "restore") {
     const visible = type === "listing" ? "active" : type === "job" ? "open" : "visible";
     await c.env.DB.prepare(`UPDATE ${t} SET status = ? WHERE id = ?`).bind(visible, id).run();

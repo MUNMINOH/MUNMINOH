@@ -191,7 +191,7 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
 }
 
 // ── 신고 버튼 ──
-export function ReportButton({ type, id, label = "신고" }: { type: "listing" | "post" | "comment" | "job"; id: number; label?: string }) {
+export function ReportButton({ type, id, label = "신고", className = "btn ghost sm" }: { type: "listing" | "post" | "comment" | "job" | "chat"; id: number; label?: string; className?: string }) {
   const { me } = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -200,7 +200,7 @@ export function ReportButton({ type, id, label = "신고" }: { type: "listing" |
   const [contact, setContact] = useState("");
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const reasons = type === "comment" ? REPORT_REASONS.post : REPORT_REASONS[type];
+  const reasons = type === "comment" || type === "chat" ? REPORT_REASONS.post : REPORT_REASONS[type];
   const submit = async () => {
     setBusy(true);
     setErr(null);
@@ -216,7 +216,7 @@ export function ReportButton({ type, id, label = "신고" }: { type: "listing" |
   };
   return (
     <>
-      <button className="btn ghost sm" onClick={() => setOpen(true)} type="button">
+      <button className={className} onClick={() => setOpen(true)} type="button">
         <Icon name="flag" size={15} /> {label}
       </button>
       {open && (

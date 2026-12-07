@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { LoungeGroup } from "../../shared/constants";
 import { api, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { type BoardInfo, CHANNELS, ChannelBar, Composer, FeedCard, HotRank, LiveFeed, Rail, WriteFab, areaUrl, channelParams, useIndustryReadable } from "../components/Community";
+import { type BoardInfo, CHANNELS, ChannelBar, ChatStrip, Composer, FeedCard, HotRank, LiveFeed, Rail, WriteFab, areaUrl, channelParams, useIndustryReadable } from "../components/Community";
 import { Empty, Icon, useAsync } from "../components/ui";
 
 export { areaUrl };
@@ -94,6 +94,7 @@ export default function Lounge() {
       <div className="cm-layout">
         <div className="cm-main">
           <Composer />
+          {ch === "" && <ChatStrip />}
           {ch === "" && (
             <section className="hot-strip">
               <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>

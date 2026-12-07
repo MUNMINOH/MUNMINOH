@@ -256,3 +256,16 @@ export function promoPhase(today = kstToday()): "before" | "on" | "after" {
 export function promoDaysLeft(today = kstToday()): number {
   return Math.round((Date.parse(PROMO.end) - Date.parse(today)) / 86_400_000);
 }
+
+// ── 실시간 채팅방 ──
+// access: open = 가입한 누구나 말하고 비회원은 구경만 / industry = 업계 인증한 사람만 보고 말함
+export const CHAT_ROOMS = [
+  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 오늘 본 매물, 사는 이야기. 누구나 편하게" },
+  { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 연봉·수수료·이직·현장 이야기" },
+  { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
+  { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스·생숙 투자와 운영 노하우" },
+] as const;
+export type ChatRoomId = (typeof CHAT_ROOMS)[number]["id"];
+export const CHAT_MAX_LEN = 500;
+// 채팅 메시지 보관 기간 (개인정보처리방침·운영정책과 같은 값). 신고 처리 중인 메시지는 처리 후 지움
+export const CHAT_KEEP_DAYS = 30;

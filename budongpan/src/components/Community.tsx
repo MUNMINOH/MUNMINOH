@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { INDUSTRIES, LOUNGES, LOUNGE_SECTIONS, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { CHAT_ROOMS, INDUSTRIES, LOUNGES, LOUNGE_SECTIONS, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, qs, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, Empty, ErrorBox, Icon, Loading, timeAgo, useAsync } from "./ui";
@@ -226,6 +226,9 @@ export function ChannelBar({ active }: { active: string }) {
             {c.label}
           </Link>
         ))}
+        <Link role="tab" aria-selected={active === "chat"} className={`ch chat${active === "chat" ? " on" : ""}`} to="/lounge/chat">
+          <span className="ch-live" aria-hidden />채팅
+        </Link>
         <span className="ch-sep" aria-hidden />
         {BOARD_ORDER.map((l) => (
           <Link key={l.id} role="tab" aria-selected={active === l.id} className={`ch board ${l.group}${active === l.id ? " on" : ""}`} to={`/lounge/${l.id}`}>
@@ -353,5 +356,41 @@ export function Rail({ boards, active }: { boards: BoardInfo[]; active?: string 
         <Link to="/legal/policy">운영정책</Link> · 글에는 회사명·실명 없이 업종·연차나 역할만 보여요.
       </p>
     </aside>
+  );
+}
+
+// ── 지금 채팅방 (커뮤니티 첫 화면) ──
+type ChatRoomSummary = (typeof CHAT_ROOMS)[number] & { online: number; readable: boolean; lastBody: string | null };
+export function ChatStrip() {
+  const [rooms, setRooms] = useState<ChatRoomSummary[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => api.get<{ items: ChatRoomSummary[] }>("/chat/rooms").then((r) => alive && setRooms(r.items)).catch(() => {});
+    load();
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  const total = rooms?.reduce((n, r) => n + r.online, 0) ?? 0;
+  const list = (rooms ?? CHAT_ROOMS.map((r) => ({ ...r, online: 0, readable: true, lastBody: null }))) as ChatRoomSummary[];
+  return (
+    <section className="chat-strip">
+      <div className="cs-head">
+        <h3><span className="ch-live" aria-hidden /> 실시간 채팅</h3>
+        <span className="tiny muted">{total > 0 ? `지금 ${total}명 대화 중` : "들어가면 바로 대화해요"}</span>
+        <Link className="tiny link" to="/lounge/chat">전체 보기</Link>
+      </div>
+      <div className="cs-rooms">
+        {list.map((r) => (
+          <Link key={r.id} className="cs-room" to={`/lounge/chat/${r.id}`}>
+            <span className="cs-emoji" aria-hidden>{r.emoji}</span>
+            <span className="cs-name">{r.label}</span>
+            <span className={`cs-n${r.online ? " on" : ""}`}>{r.online ? `${r.online}명` : r.access === "industry" ? "인증" : "입장"}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

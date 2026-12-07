@@ -640,6 +640,60 @@ await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
 
 // 7. 모바일 화면
 const mobile = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만, 신고·운영자 삭제는 모두의 화면에서 바로 사라진다", async () => {
+  const apiLogin = async (pg, email) => {
+    const r = await pg.request.post(BASE + "/api/auth/login", { headers: { "X-Requested-With": "budongpan" }, data: { email, password: PW } });
+    if (!r.ok()) throw new Error("로그인 실패 " + email);
+  };
+  const a = await newPage();
+  const g = await newPage();
+  const m = await newPage();
+  const op = await newPage();
+  await apiLogin(a, "hr@budongpan.test");
+  await apiLogin(m, "member@budongpan.test");
+  await apiLogin(op, "admin@budongpan.test");
+  await a.goto(`${BASE}/lounge/chat`);
+  await a.locator(".room-card", { hasText: "부동산 수다방" }).click();
+  await a.getByRole("button", { name: "건물주·임대인" }).click();
+  await a.locator(".cc-input").waitFor();
+  await g.goto(`${BASE}/lounge/chat/talk`);
+  await g.locator(".cc-gate").getByText("가입하기").waitFor();
+  await m.goto(`${BASE}/lounge/chat/talk`);
+  await m.getByRole("button", { name: /업계 ·/ }).click();
+  await m.locator(".cc-input").waitFor();
+  await a.locator(".ch-online", { hasText: "3명" }).waitFor();
+  const hello = `e2e 채팅 ${stamp}`;
+  await a.locator(".cc-input").fill(hello);
+  await a.keyboard.press("Enter");
+  await g.locator(".bubble", { hasText: hello }).waitFor({ timeout: 5000 });
+  await m.locator(".msg", { hasText: hello }).getByText("건물주·임대인").waitFor();
+  // 실명 경고는 채팅에도
+  await m.locator(".cc-input").fill("젠스타메이트 요즘 채용 많이 하나요?");
+  await m.locator(".cc-send").click();
+  await m.getByText("실명이 들어 있는 것 같아요").waitFor();
+  await m.getByRole("button", { name: "그래도 올리기" }).click();
+  await a.locator(".bubble", { hasText: "젠스타메이트" }).waitFor({ timeout: 5000 });
+  // 권리침해 신고 → 바로 가려짐
+  const target = a.locator(".msg", { hasText: "젠스타메이트" });
+  await target.locator(".bubble").click();
+  await target.locator(".msg-act").click();
+  await a.getByLabel(/명예훼손/).check();
+  await a.getByRole("button", { name: "신고", exact: true }).click();
+  await g.locator(".bubble", { hasText: "젠스타메이트" }).waitFor({ state: "detached", timeout: 5000 });
+  // 운영자 삭제
+  await op.goto(`${BASE}/lounge/chat/talk`);
+  op.once("dialog", (d) => d.accept());
+  const mine = op.locator(".msg", { hasText: hello });
+  await mine.locator(".bubble").click();
+  await mine.getByRole("button", { name: "삭제" }).click();
+  await g.locator(".bubble", { hasText: hello }).waitFor({ state: "detached", timeout: 5000 });
+  // 업계인 라운지 방은 업계 인증한 사람만
+  await a.goto(`${BASE}/lounge/chat/industry`);
+  await a.locator(".locked-card").waitFor();
+  await shot(m, "chat-room");
+  for (const x of [a, g, m, op]) await x.context().close();
+});
+
 await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.goto(BASE);
   await mobile.locator(".tabbar").waitFor();

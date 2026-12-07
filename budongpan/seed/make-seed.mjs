@@ -18,7 +18,7 @@ const users = [
 ];
 
 const out = ["-- 자동 생성: node seed/make-seed.mjs (로컬 개발용 예시 데이터, 모두 가상)", "PRAGMA foreign_keys = OFF;"];
-for (const t of ["sanctions", "favorites", "oauth_pending", "listing_daily", "deal_cache", "rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
+for (const t of ["chat_messages", "sanctions", "favorites", "oauth_pending", "listing_daily", "deal_cache", "rate_limits", "comments", "post_likes", "posts", "inquiries", "listings", "jobs", "reports", "objections", "verifications", "sessions", "users"]) out.push(`DELETE FROM ${t};`);
 out.push("DELETE FROM sqlite_sequence;");
 
 for (const u of users) {
