@@ -2,6 +2,7 @@
 import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
+import { adminEmails, roleFor } from "../worker/lib/auth";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -37,6 +38,12 @@ eq("사업자번호 틀림", validBizNo("123-45-67890"), null);
 
 eq("회사·사람 이름 경고", findNameMentions("젠스타메이트 김철수 팀장 말로는").map((h) => h.kind), ["company", "person"]);
 eq("평범한 문장은 경고 없음", findNameMentions("요즘 매수 문의가 많이 줄었어요").length, 0);
+
+// 운영자 이메일 시크릿에 군더더기가 있어도 알아봄
+eq("운영자 이메일: 따옴표·빈칸·대문자", adminEmails(' "Boss@Example.com" \n'), ["boss@example.com"]);
+eq("운영자 이메일: 이름=값, 이름 <메일>", adminEmails("ADMIN_EMAILS=a@b.com; 운영 <c@d.co.kr>"), ["a@b.com", "c@d.co.kr"]);
+eq("운영자 이메일: 전각 @", adminEmails("boss＠example.com"), ["boss@example.com"]);
+eq("운영자 판단", [roleFor({ ADMIN_EMAILS: "a@b.com" }, "A@B.com"), roleFor({ ADMIN_EMAILS: "a@b.com" }, "x@b.com"), roleFor({}, "a@b.com")], ["admin", "user", "user"]);
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
 process.exit(fail ? 1 : 0);

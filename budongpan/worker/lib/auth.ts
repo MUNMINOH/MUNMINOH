@@ -18,8 +18,9 @@ export async function loadUser(c: C, id: number): Promise<User | null> {
 }
 
 // 운영자는 지금 ADMIN_EMAILS 시크릿에 있는 이메일뿐입니다. 목록에서 빼면 다음 요청부터 바로 운영자가 아닙니다.
-export function adminEmails(raw?: string) {
-  return (raw || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+// 값에 따옴표·빈칸·줄바꿈·"이름 <메일>"·"ADMIN_EMAILS=" 같은 군더더기가 있어도 이메일 모양만 골라 씁니다
+export function adminEmails(raw?: string): string[] {
+  return ((raw || "").normalize("NFKC").match(/[^\s"'`<>,;=:()\[\]]+@[^\s"'`<>,;=:()\[\]]+\.[a-z]{2,}/gi) ?? []).map((s) => s.toLowerCase());
 }
 export function roleFor(env: { ADMIN_EMAILS?: string }, email: string) {
   return adminEmails(env.ADMIN_EMAILS).includes(email.toLowerCase()) ? "admin" : "user";
