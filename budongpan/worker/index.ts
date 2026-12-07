@@ -48,7 +48,7 @@ app.get("/home", async (c) => {
        WHERE status = 'visible' ORDER BY id DESC LIMIT 6`,
     ).all(),
     c.env.DB.prepare(
-      `SELECT l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.address, l.is_stay, l.lat, l.lng
+      `SELECT l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.address, l.is_stay, l.seller_kind, l.lat, l.lng
        FROM listings l WHERE l.status = 'active' ORDER BY l.id DESC LIMIT 8`,
     ).all(),
     c.env.DB.prepare(

@@ -43,7 +43,7 @@ function Listings() {
                 <tr key={l.id}>
                   <td><Link className="link" to={`/listings/${l.id}`}>{l.title}</Link><div className="tiny muted">{labelOf(DEAL_TYPES, l.deal_type)} · {l.address}</div></td>
                   <td className="nowrap">{priceText(l)}</td>
-                  <td>{l.status === "active" ? <span className="badge green">공개</span> : l.status === "closed" ? <span className="badge">거래 완료</span> : <span className="badge red">비공개</span>}</td>
+                  <td>{l.status === "active" ? <span className="badge green">공개</span> : l.status === "closed" ? <span className="badge">거래 완료</span> : l.status === "review" ? <span className="badge blue">검수 중</span> : l.status === "rejected" ? <span className="badge red">반려</span> : <span className="badge red">비공개</span>}</td>
                   <td>{l.views}</td><td>{l.call_clicks}</td>
                   <td>{l.inquiry_count}{l.unread_count ? <span className="badge red" style={{ marginLeft: 4 }}>새 {l.unread_count}</span> : null}</td>
                 </tr>
@@ -95,11 +95,11 @@ function Body() {
   const nav = useNavigate();
   const tabs = [
     { id: "posts", label: "내 라운지 글", show: true },
-    { id: "listings", label: "매물·문의", show: !!me?.broker },
-    { id: "report", label: "성과 리포트", show: !!me?.broker },
+    { id: "listings", label: "매물·문의", show: !!(me?.broker || me?.owner) },
+    { id: "report", label: "성과 리포트", show: !!(me?.broker || me?.owner) },
     { id: "jobs", label: "채용 공고", show: !!me?.recruiter },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(me?.broker ? "listings" : "posts");
+  const [tab, setTab] = useState(me?.broker || me?.owner ? "listings" : "posts");
   if (!me) return null;
   return (
     <div className="stack lg">
@@ -114,6 +114,7 @@ function Body() {
         <div className="row wrap">
           {me.lounge ? <span className="badge green">업계 인증 · {labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}</span> : <Link className="badge" to="/verify?type=lounge">업계 인증 안 함 →</Link>}
           {me.broker ? <span className="badge brand">중개사 · {me.broker.office}</span> : <Link className="badge" to="/verify?type=broker">중개사 인증 →</Link>}
+          {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
           {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
           {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
@@ -121,8 +122,8 @@ function Body() {
       <section className="card">
         <div className="tabs">{tabs.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
         {tab === "posts" && <Posts />}
-        {tab === "listings" && me.broker && <Listings />}
-        {tab === "report" && me.broker && <BrokerReport />}
+        {tab === "listings" && (me.broker || me.owner) && <Listings />}
+        {tab === "report" && (me.broker || me.owner) && <BrokerReport />}
         {tab === "jobs" && me.recruiter && <MyJobs />}
       </section>
     </div>

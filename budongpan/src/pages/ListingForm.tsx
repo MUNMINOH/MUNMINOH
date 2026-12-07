@@ -5,7 +5,7 @@ import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS } from "../../shared/constants";
 import { api, qs, type Listing, type Parcel } from "../api";
 import { useAuth } from "../auth";
 import { SEOUL, createMap } from "../components/mapbase";
-import { ErrorBox, Gate, Loading } from "../components/ui";
+import { ErrorBox, Gate, Loading, useToast } from "../components/ui";
 import { fetchParcel, geocode } from "../vworld";
 
 type F = Record<string, string | boolean>;
@@ -90,6 +90,9 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
 }
 
 function FormBody() {
+  const { me } = useAuth();
+  const asOwner = !me?.broker && !!me?.owner;
+  const toast = useToast();
   const { id } = useParams();
   const nav = useNavigate();
   const [f, setFState] = useState<F>(EMPTY);
@@ -124,10 +127,12 @@ function FormBody() {
     try {
       const payload = { ...f, confirmTruth: confirm };
       if (id) {
-        await api.put(`/listings/${id}`, payload);
+        const r = await api.put<{ review?: boolean }>(`/listings/${id}`, payload);
+        if (r.review) toast("고친 내용은 운영자가 확인한 뒤 공개돼요");
         nav(`/listings/${id}`);
       } else {
-        const r = await api.post<{ id: number }>("/listings", payload);
+        const r = await api.post<{ id: number; review?: boolean }>("/listings", payload);
+        if (r.review) toast("올렸어요. 운영자가 확인한 뒤 공개돼요");
         nav(`/listings/${r.id}`);
       }
     } catch (e) {
@@ -143,7 +148,10 @@ function FormBody() {
       <div className="page-head">
         <div>
           <h1>{id ? "매물 수정" : "매물 등록"}</h1>
-          <p className="muted">등록은 무료예요. 공인중개사법 표시·광고 명시사항(소재지·면적·가격·종류·거래형태·층수·사용승인일)을 채워 주세요.</p>
+          <p className="muted">{asOwner
+            ? "건물주 직접 매물이에요. 등록은 무료이고, 운영자가 인증한 부동산과 같은지 확인한 뒤 공개돼요 (보통 하루 안)."
+            : "등록은 무료예요. 공인중개사법 표시·광고 명시사항(소재지·면적·가격·종류·거래형태·층수·사용승인일)을 채워 주세요."}</p>
+          {asOwner && me?.owner?.property && <p className="small" style={{ marginTop: 6 }}>인증한 부동산: <b>{me.owner.property}</b></p>}
         </div>
       </div>
       <ErrorBox error={err} />
@@ -188,7 +196,9 @@ function FormBody() {
       {!id && (
         <label className="check card">
           <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-          <span>실제로 중개 의뢰를 받은 매물이고, 가격·면적 등 표시 내용이 사실과 같아요. 거래가 끝나면 바로 거래 완료로 바꿀게요. (허위·과장 광고는 공인중개사법 위반이에요)</span>
+          {asOwner
+            ? <span>제 소유(등기부상 소유자) 부동산이고, 가격·면적 등 내용이 사실과 같아요. 다른 사람의 매물을 대신 올리거나 중개하지 않아요. 거래가 끝나면 바로 거래 완료로 바꿀게요.</span>
+            : <span>실제로 중개 의뢰를 받은 매물이고, 가격·면적 등 표시 내용이 사실과 같아요. 거래가 끝나면 바로 거래 완료로 바꿀게요. (허위·과장 광고는 공인중개사법 위반이에요)</span>}
         </label>
       )}
       <button className="btn brand lg" disabled={busy || !confirm}>{id ? "저장" : "매물 올리기"}</button>
@@ -199,7 +209,7 @@ function FormBody() {
 export default function ListingForm() {
   return (
     <main className="page mid">
-      <Gate need="broker"><FormBody /></Gate>
+      <Gate need="seller"><FormBody /></Gate>
     </main>
   );
 }

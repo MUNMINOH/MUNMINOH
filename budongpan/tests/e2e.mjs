@@ -256,6 +256,68 @@ await step("구인 회사: 승인 후 공고 등록", async () => {
   await company.getByText("테스트부동산중개법인").first().waitFor();
 });
 
+// 5-2. 건물주(소유자) 직접 매물: 등기부 인증 → 운영자 승인 → 매물 등록(검수 중, 비공개) → 운영자 검수 → 공개
+const owner = await newPage();
+const ownerName = "김건물" + stamp.slice(-3);
+let ownerListing = "";
+await step("건물주: 등기부등본으로 인증 신청", async () => {
+  await owner.goto(`${BASE}/signup`);
+  await owner.getByLabel("이메일").fill(`owner-${stamp}@budongpan.test`);
+  await owner.getByLabel("비밀번호").fill(PW);
+  for (const c of await owner.getByRole("checkbox").all()) await c.check();
+  await owner.getByRole("button", { name: "가입", exact: true }).click();
+  await owner.getByRole("button", { name: /건물주/ }).click();
+  await owner.getByLabel(/소유자 이름/).fill(ownerName);
+  await owner.getByLabel(/연락처/).fill("010-2222-3333");
+  await owner.getByLabel(/부동산 소재지/).fill("서울 마포구 연남동 000-00");
+  await owner.locator('input[type="file"]').setInputFiles({ name: "deed.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") });
+  await owner.getByRole("button", { name: "신청하기" }).click();
+  await owner.getByText("신청을 받았어요").waitFor();
+});
+await step("운영자: 건물주 인증 승인", async () => {
+  await admin.goto(`${BASE}/admin`);
+  const row = admin.locator("tr", { hasText: ownerName });
+  await row.waitFor();
+  await row.getByRole("button", { name: "승인" }).click();
+  await admin.getByText("승인했어요").waitFor();
+});
+await step("건물주: 매물을 올리면 검수 전에는 공개되지 않는다", async () => {
+  await owner.goto(`${BASE}/listings/new`);
+  await owner.getByText("건물주 직접 매물이에요").waitFor();
+  await owner.locator(".mini-map").waitFor();
+  await owner.waitForTimeout(500);
+  const box = await owner.locator(".mini-map").boundingBox();
+  await owner.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await owner.getByText(/위치를 정했어요|빈칸을 채웠어요/).waitFor();
+  await owner.getByLabel(/소재지/).fill("서울 마포구 연남동 000-00");
+  await owner.getByLabel("제목").fill("건물주 직접 매물 " + stamp);
+  await owner.getByLabel(/매매가/).fill("280000");
+  await owner.getByText("제 소유(등기부상 소유자) 부동산이고").click();
+  await owner.getByRole("button", { name: "매물 올리기" }).click();
+  await owner.waitForURL(/\/listings\/\d+$/);
+  ownerListing = owner.url().split("/").pop();
+  await owner.getByText("운영자가 인증한 부동산과 같은 매물인지 확인하고 있어요").waitFor();
+  const r = await guest.request.get(`${BASE}/api/listings/${ownerListing}`);
+  if (r.status() !== 404) throw new Error("검수 전인데 공개됨: " + r.status());
+});
+await step("운영자 검수 후 '소유자 직접' 매물로 공개된다", async () => {
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: /매물 검수/ }).click();
+  await admin.getByText("건물주 직접 매물 " + stamp).waitFor();
+  await admin.getByRole("button", { name: "공개 승인" }).first().click();
+  await admin.waitForTimeout(500);
+  await guest.goto(`${BASE}/listings/${ownerListing}`);
+  await guest.getByText("등기사항증명서로 소유자를 확인했어요").waitFor();
+  await guest.getByRole("button", { name: "소유자에게 문의 보내기" }).waitFor();
+  if (await guest.getByText("010-2222-3333").count()) throw new Error("건물주 연락처가 보임");
+  await shot(guest, "14-owner-listing");
+});
+await step("매물 내놓기 안내 페이지", async () => {
+  await guest.goto(`${BASE}/sell`);
+  await guest.getByText("중개사 없이 직접 내놓기").waitFor();
+  await guest.getByText("중개 매물 무료로 올리기").waitFor();
+});
+
 // 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
 await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
   const r = await guest.request.post(`${BASE}/api/reports`, { data: { target_type: "post", target_id: 1, reason: "spam" } });

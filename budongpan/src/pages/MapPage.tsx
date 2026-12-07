@@ -221,7 +221,7 @@ export default function MapPage() {
           </div>
           <div className="map-count">
             <span className="muted">{loading ? "찾는 중…" : <>이 지역 매물 <b style={{ color: "var(--ink)" }}>{items.length}</b>개</>}</span>
-            {me?.broker ? <Link className="link small" to="/listings/new">+ 매물 등록</Link> : <Link className="link small" to="/verify?type=broker">중개사 매물 등록</Link>}
+            {me?.broker || me?.owner ? <Link className="link small" to="/listings/new">+ 매물 등록</Link> : <Link className="link small" to="/sell">매물 내놓기</Link>}
           </div>
         </div>
         <div className="map-side-body">

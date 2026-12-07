@@ -9,7 +9,7 @@ type VItem = { id: number; kind: string; payload: Record<string, string>; doc_ty
 type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number } | null };
 type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
 
-const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사" };
+const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사", owner: "건물주" };
 const TARGET: Record<string, string> = { listing: "매물", post: "글", comment: "댓글", job: "공고" };
 
 function targetLink(r: RItem) {
@@ -46,6 +46,7 @@ function Verifications({ onChange }: { onChange: () => void }) {
                   {v.kind === "lounge" && <>{labelOf(INDUSTRIES, v.payload.industry)} · {labelOf(YEARS_BANDS, v.payload.years)}</>}
                   {v.kind === "broker" && <>{v.payload.office} / 대표 {v.payload.name}<br />등록번호 {v.payload.regNo} · 사업자 {v.payload.bizNo}<br />{v.payload.address} · {v.payload.phone}</>}
                   {v.kind === "recruiter" && <>{v.payload.company}<br />사업자 {v.payload.bizNo}</>}
+                  {v.kind === "owner" && <>소유자 {v.payload.name} · {v.payload.phone}<br />소재지 {v.payload.property}<br /><span className="tiny muted">등기부의 소유자 이름·소재지가 같은지, 발급일이 1개월 이내인지 확인하세요. 인터넷등기소 발급확인번호로 진위를 볼 수 있어요.</span></>}
                 </td>
                 <td>{v.has_doc ? <a className="link" href={`/api/admin/verifications/${v.id}/doc`} target="_blank" rel="noreferrer">서류 보기</a> : "-"}</td>
                 <td className="nowrap"><button className="btn sm primary" onClick={() => act(v, true)}>승인</button> <button className="btn sm" onClick={() => act(v, false)}>반려</button></td>
@@ -112,16 +113,46 @@ function Objections({ onChange }: { onChange: () => void }) {
   );
 }
 
+type LRItem = { id: number; title: string; address: string; deal_type: string; price: number; monthly_rent: number | null; created_at: string; email: string; owner_name: string; owner_property: string };
+function ListingReview({ onChange }: { onChange: () => void }) {
+  const { data, loading, reload } = useAsync(() => api.get<{ items: LRItem[] }>("/admin/listings/review"), []);
+  const decide = async (id: number, approve: boolean) => {
+    const reason = approve ? "" : window.prompt("반려 사유 (건물주에게 보여요)") || "";
+    if (!approve && !reason) return;
+    await api.post(`/admin/listings/${id}/review`, approve ? { decision: "approve" } : { decision: "reject", reason });
+    reload();
+    onChange();
+  };
+  if (loading) return <Loading />;
+  if (!data?.items.length) return <div className="empty">검수할 건물주 매물이 없어요.</div>;
+  return (
+    <div className="list">
+      {data.items.map((l) => (
+        <div key={l.id} className="list-item stack" style={{ gap: 6 }}>
+          <div><Link className="link" to={`/listings/${l.id}`} target="_blank">{l.title}</Link> <span className="tiny muted">{timeAgo(l.created_at)} · {l.email}</span></div>
+          <div className="small">매물 소재지: <b>{l.address}</b></div>
+          <div className="small">인증한 부동산: <b>{l.owner_property}</b> <span className="muted">(소유자 {l.owner_name})</span></div>
+          <div className="tiny muted">두 주소가 같은 부동산인지, 가격·면적이 상식적인지 보고 공개해 주세요.</div>
+          <div className="row">
+            <button className="btn sm primary" onClick={() => decide(l.id, true)}>공개 승인</button>
+            <button className="btn sm" onClick={() => decide(l.id, false)}>반려</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Body() {
   const stats = useAsync(() => api.get<Stats>("/admin/stats"), []);
-  const [tab, setTab] = useState<"v" | "r" | "o">("v");
+  const [tab, setTab] = useState<"v" | "l" | "r" | "o">("v");
   const s = stats.data;
   return (
     <div className="stack lg">
       <h1>운영</h1>
       {s && (
         <div className="stats">
-          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
+          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["건물주", s.owners], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
             <div key={k} className="stat"><span className="small muted">{k}</span><b>{v}</b></div>
           ))}
         </div>
@@ -129,10 +160,12 @@ function Body() {
       <section className="card">
         <div className="tabs">
           <button className={tab === "v" ? "on" : ""} onClick={() => setTab("v")}>인증 서류 {s?.pendingV ? `(${s.pendingV})` : ""}</button>
+          <button className={tab === "l" ? "on" : ""} onClick={() => setTab("l")}>매물 검수 {s?.reviewListings ? `(${s.reviewListings})` : ""}</button>
           <button className={tab === "r" ? "on" : ""} onClick={() => setTab("r")}>신고 {s?.openReports ? `(${s.openReports})` : ""}</button>
           <button className={tab === "o" ? "on" : ""} onClick={() => setTab("o")}>이의 제기 {s?.openObj ? `(${s.openObj})` : ""}</button>
         </div>
         {tab === "v" && <Verifications onChange={stats.reload} />}
+        {tab === "l" && <ListingReview onChange={stats.reload} />}
         {tab === "r" && <Reports onChange={stats.reload} />}
         {tab === "o" && <Objections onChange={stats.reload} />}
       </section>

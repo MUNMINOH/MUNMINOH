@@ -117,7 +117,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 // ── 로그인·인증이 필요할 때 보여 주는 안내 ──
-export function Gate({ need, children }: { need: "login" | "lounge" | "broker" | "recruiter" | "admin"; children: ReactNode }) {
+export function Gate({ need, children }: { need: "login" | "lounge" | "broker" | "seller" | "recruiter" | "admin"; children: ReactNode }) {
   const { me, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return <Loading />;
@@ -135,13 +135,27 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
     );
   }
   const missing =
-    (need === "lounge" && !me.lounge) || (need === "broker" && !me.broker) || (need === "recruiter" && !me.recruiter) || (need === "admin" && !me.isAdmin);
+    (need === "lounge" && !me.lounge) || (need === "broker" && !me.broker) || (need === "recruiter" && !me.recruiter) || (need === "admin" && !me.isAdmin) ||
+    (need === "seller" && !me.broker && !me.owner);
+  if (missing && need === "seller") {
+    return (
+      <div className="card stack" style={{ maxWidth: 480, margin: "40px auto", textAlign: "center", padding: 32 }}>
+        <h2>매물을 올리려면 인증이 필요해요</h2>
+        <p className="muted">내 건물을 직접 내놓는 건물주라면 등기부등본으로, 중개사라면 중개사무소 등록번호로 인증해요.</p>
+        <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+          <Link className="btn primary lg block" to={`/verify?type=owner&next=${next}`}>건물주 인증 (내 건물 내놓기)</Link>
+          <Link className="btn lg block" to={`/verify?type=broker&next=${next}`}>중개사 인증</Link>
+        </div>
+      </div>
+    );
+  }
   if (missing) {
     const text = {
       lounge: ["업계 인증이 필요해요", "라운지 글쓰기·댓글은 업계 인증을 마친 분만 할 수 있어요. 글에는 회사명 없이 업종과 연차만 보여요."],
       broker: ["개업공인중개사 인증이 필요해요", "매물은 중개사무소 등록번호를 확인한 개업공인중개사만 올릴 수 있어요 (공인중개사법)."],
       recruiter: ["구인 회사 인증이 필요해요", "채용 공고는 사업자등록증명원을 확인한 회사만 올릴 수 있어요 (직업안정법)."],
       admin: ["운영자만 볼 수 있어요", ""],
+      seller: ["", ""],
       login: ["", ""],
     }[need];
     return (

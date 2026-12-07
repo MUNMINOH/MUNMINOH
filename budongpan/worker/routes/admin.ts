@@ -11,7 +11,7 @@ r.use("*", async (c, next) => {
 
 r.get("/stats", async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
-  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj] = await Promise.all([
+  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings] = await Promise.all([
     q("SELECT COUNT(*) n FROM users"),
     q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
@@ -22,8 +22,10 @@ r.get("/stats", async (c) => {
     q("SELECT COUNT(*) n FROM verifications WHERE status = 'pending' AND method = 'doc'"),
     q("SELECT COUNT(*) n FROM reports WHERE status = 'open'"),
     q("SELECT COUNT(*) n FROM objections WHERE status = 'open'"),
+    q("SELECT COUNT(*) n FROM users WHERE owner_verified_at IS NOT NULL"),
+    q("SELECT COUNT(*) n FROM listings WHERE status = 'review'"),
   ]);
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj });
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings });
 });
 
 // ── 인증 서류 확인 ──
@@ -85,6 +87,12 @@ r.post("/verifications/:id/approve", async (c) => {
     )
       .bind(p.office, p.regNo, p.name, p.phone, p.address, v.user_id)
       .run();
+  } else if (v.kind === "owner") {
+    // 운영자가 등기부를 보고 소재지를 고쳐 적을 수 있습니다 (매물 검수 때 이 주소와 비교)
+    const property = b.property ? str(b.property, 120) : p.property;
+    await c.env.DB.prepare("UPDATE users SET owner_verified_at = datetime('now'), owner_name = ?, owner_phone = ?, owner_property = ? WHERE id = ?")
+      .bind(p.name, p.phone, property, v.user_id)
+      .run();
   } else if (v.kind === "recruiter") {
     await c.env.DB.prepare("UPDATE users SET recruiter_verified_at = datetime('now'), recruiter_company = ?, recruiter_biz_no = ? WHERE id = ?")
       .bind(p.company, p.bizNo, v.user_id)
@@ -102,6 +110,31 @@ r.post("/verifications/:id/reject", async (c) => {
   const v = await closeVerification(c, id, "rejected", reason);
   if (v.kind === "lounge") await c.env.DB.prepare("UPDATE verifications SET payload = '{}' WHERE id = ?").bind(id).run();
   await audit(c, "verification_reject", `verification:${id}`, reason);
+  return c.json({ ok: true });
+});
+
+// ── 건물주 직접 매물 검수: 인증한 부동산과 같은 매물인지 확인 후 공개 ──
+r.get("/listings/review", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT l.id, l.title, l.address, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.created_at,
+       u.email, u.owner_name, u.owner_property
+     FROM listings l JOIN users u ON u.id = l.broker_id WHERE l.status = 'review' ORDER BY l.id ASC LIMIT 100`,
+  ).all();
+  return c.json({ items: results });
+});
+
+r.post("/listings/:id/review", async (c) => {
+  const id = Number(c.req.param("id"));
+  const b = await body(c);
+  const decision = oneOf(b.decision, ["approve", "reject"] as const, "결정");
+  const reason = decision === "reject" ? str(b.reason, 200, { required: true, name: "반려 사유" }) : null;
+  const res = await c.env.DB.prepare(
+    "UPDATE listings SET status = ?, review_note = ?, updated_at = datetime('now') WHERE id = ? AND status = 'review'",
+  )
+    .bind(decision === "approve" ? "active" : "rejected", reason, id)
+    .run();
+  if (!res.meta.changes) fail(404, "not_found", "검수할 매물이 없어요");
+  await audit(c, `listing_review_${decision}`, `listing:${id}`, reason ?? undefined);
   return c.json({ ok: true });
 });
 

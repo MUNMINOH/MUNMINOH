@@ -20,6 +20,7 @@ const Verify = lazy(() => import("./pages/Verify"));
 const MyPage = lazy(() => import("./pages/MyPage"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Legal = lazy(() => import("./pages/Legal"));
+const Sell = lazy(() => import("./pages/Sell"));
 
 function Header() {
   const { me } = useAuth();
@@ -36,6 +37,7 @@ function Header() {
           <NavLink to="/map">지도</NavLink>
           <NavLink to="/lounge">라운지</NavLink>
           <NavLink to="/jobs">채용</NavLink>
+          <NavLink to="/sell">매물 내놓기</NavLink>
         </nav>
         <div className="header-right">
           {me?.isAdmin && <NavLink className="btn ghost sm hide-sm" to="/admin">운영</NavLink>}
@@ -75,7 +77,7 @@ function Footer() {
       <Link to="/legal/terms">이용약관</Link>
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
-      <span>{APP_NAME}은 거래·채용을 중개하지 않으며, 매물은 개업공인중개사가 직접 올려요.</span>
+      <span>{APP_NAME}은 거래·채용을 중개하지 않으며, 매물은 개업공인중개사 또는 등기부로 확인한 소유자가 직접 올려요.</span>
       <span>직업정보제공사업 신고번호: 신고 후 기재</span>
     </footer>
   );
@@ -109,6 +111,7 @@ export default function App() {
               <Route path="/me" element={<MyPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/legal/:doc" element={<Legal />} />
+              <Route path="/sell" element={<Sell />} />
               <Route path="*" element={<main className="page narrow"><div className="empty">없는 페이지예요. <Link className="link" to="/">처음으로</Link></div></main>} />
             </Routes>
           </Suspense>

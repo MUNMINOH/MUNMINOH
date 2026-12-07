@@ -9,6 +9,7 @@ const COLS = [
   "id", "email", "role", "lounge_industry", "lounge_years", "lounge_verified_at",
   "broker_verified_at", "broker_office", "broker_reg_no", "broker_name", "broker_phone", "broker_address",
   "recruiter_verified_at", "recruiter_company", "recruiter_biz_no",
+  "owner_verified_at", "owner_property",
 ];
 const USER_COLS = COLS.join(", ");
 const USER_COLS_U = COLS.map((k) => "u." + k).join(", ");
@@ -86,6 +87,14 @@ export function requireBroker(c: C): User {
   if (!u.broker_verified_at) fail(403, "broker_verification_required", "매물은 개업공인중개사 인증 후에 올릴 수 있어요");
   return u;
 }
+// 매물을 올릴 수 있는 사람: 개업공인중개사 또는 등기부로 확인한 소유자
+export function requireSeller(c: C): User {
+  const u = requireUser(c);
+  if (!u.broker_verified_at && !u.owner_verified_at) {
+    fail(403, "seller_verification_required", "매물은 중개사 인증이나 건물주(소유자) 인증 후에 올릴 수 있어요");
+  }
+  return u;
+}
 export function requireRecruiter(c: C): User {
   const u = requireUser(c);
   if (!u.recruiter_verified_at) fail(403, "recruiter_verification_required", "채용 공고는 구인 회사 인증 후에 올릴 수 있어요");
@@ -108,5 +117,6 @@ export function publicUser(u: User | null) {
       ? { office: u.broker_office, regNo: u.broker_reg_no, name: u.broker_name, phone: u.broker_phone, address: u.broker_address }
       : null,
     recruiter: u.recruiter_verified_at ? { company: u.recruiter_company } : null,
+    owner: u.owner_verified_at ? { property: u.owner_property } : null,
   };
 }

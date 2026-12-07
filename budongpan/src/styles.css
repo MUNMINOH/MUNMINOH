@@ -473,3 +473,40 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .bar-tip { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--ink); color: #fff; font-size: 12px; padding: 6px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 5; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.kicker .owner-tag { color: #04794e; }
+
+/* 매물이 아직 없을 때: 동네 바로가기 + 내놓기 안내 */
+.area-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.area { display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 18px; padding: 18px; transition: transform 0.2s var(--ease), box-shadow 0.2s; }
+.area:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.area b { font-size: 16px; letter-spacing: -0.02em; }
+.area span { font-size: 13px; color: var(--muted); }
+.sell-band { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: var(--brand-soft); border-radius: 18px; padding: 18px 20px; }
+.sell-band b { display: block; font-size: 16px; letter-spacing: -0.02em; }
+.sell-band span { font-size: 14px; color: var(--ink-2); }
+@media (max-width: 980px) { .area-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .area-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .area { padding: 14px 16px; } }
+
+/* 매물 내놓기 */
+.sell-hero { text-align: center; padding: 24px 0 8px; }
+.sell-hero h1 { font-size: 38px; letter-spacing: -0.045em; line-height: 1.25; font-weight: 800; }
+.sell-hero p { color: var(--ink-2); font-size: 16.5px; margin-top: 12px; }
+.paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+.path { background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.path h2 { font-size: 22px; letter-spacing: -0.035em; }
+.path .who { font-size: 13px; font-weight: 700; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+.steps li { counter-increment: s; display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
+.steps li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.steps li small { display: block; color: var(--muted); font-size: 13px; }
+.perks { display: flex; flex-wrap: wrap; gap: 6px; }
+.path .btn { margin-top: auto; }
+.faq { margin-top: 40px; }
+.faq details { background: #fff; border-radius: 16px; padding: 18px 20px; }
+.faq details + details { margin-top: 8px; }
+.faq summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--muted); font-weight: 500; font-size: 20px; line-height: 1; }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { margin-top: 10px; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+@media (max-width: 760px) { .sell-hero h1 { font-size: 28px; } .paths { grid-template-columns: minmax(0, 1fr); } .path { padding: 22px 20px; } }

@@ -15,16 +15,28 @@ export function priceText(l: Pick<ListingSummary, "deal_type" | "price" | "month
 }
 
 // "상가건물 · 매매 · 호스텔·숙박" 한 줄 (배지 여러 개 대신)
-export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_type" | "is_stay"> }) {
+export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_type" | "is_stay" | "seller_kind"> }) {
   return (
     <div className="kicker">
       <span>{labelOf(PROPERTY_TYPES, l.property_type)}</span>
       <i className="sep" />
       <span>{labelOf(DEAL_TYPES, l.deal_type)}</span>
+      {l.seller_kind === "owner" && <><i className="sep" /><span className="owner-tag">소유자 직접</span></>}
       {!!l.is_stay && <><i className="sep" /><span className="stay-tag">호스텔·숙박</span></>}
     </div>
   );
 }
+
+// 매물이 아직 없을 때 보여 줄 동네 바로가기 (누르면 그 자리에서 지도가 열려요)
+export const AREAS: { name: string; sub: string; c: [number, number] }[] = [
+  { name: "역삼·테헤란로", sub: "강남 업무지구 빌딩", c: [37.5007, 127.0365] },
+  { name: "성수동", sub: "카페·사옥 꼬마빌딩", c: [37.5446, 127.056] },
+  { name: "을지로·명동", sub: "도심 상가·호스텔", c: [37.5650, 126.9880] },
+  { name: "연남·홍대", sub: "게스트하우스·근생", c: [37.5600, 126.9235] },
+  { name: "한남동", sub: "고급 주거·상가", c: [37.5345, 127.001] },
+  { name: "판교", sub: "테크 오피스", c: [37.3947, 127.1112] },
+];
+export const openArea = (c: [number, number]) => sessionStorage.setItem("bp_map_view", JSON.stringify({ c, z: 16 }));
 
 const DATA_ITEMS = [
   ["용도지역·지목", "어떤 건물을 지을 수 있는 땅인지"],
@@ -48,7 +60,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">로그인 없이 누구나 · 무료</span>
             <h1>토지·건물, 사기 전에<br /><em>지도에서 먼저 봐요</em></h1>
-            <p className="lede">주소만 넣으면 용도지역·공시지가·건축물대장·주변 실거래가가 한 번에 나와요. 마음에 드는 매물은 중개사에게 바로 물어보세요.</p>
+            <p className="lede">주소만 넣으면 용도지역·공시지가·건축물대장·주변 실거래가가 한 번에 나와요. 마음에 드는 매물은 올린 분에게 바로 물어보세요.</p>
             <form
               className="hero-search"
               role="search"
@@ -64,6 +76,7 @@ export default function Home() {
             <div className="hero-links">
               <Link to="/map"><Icon name="map" size={16} /> 지도 둘러보기</Link>
               <Link to="/map?stay=1"><Icon name="bed" size={16} /> 호스텔·숙박 매물</Link>
+              <Link to="/sell"><Icon name="home" size={16} /> 내 건물 내놓기</Link>
             </div>
           </div>
           <Link to="/map" className="hero-visual" aria-label="지도 열기">
@@ -80,11 +93,37 @@ export default function Home() {
       </section>
 
       <div className="home-body">
+        {!loading && data && !data.listings.length ? (
+        <section className="home-sec">
+          <div className="sec-head">
+            <div>
+              <h2>동네별로 둘러보기</h2>
+              <p>누르면 그 동네 지도가 열려요. 필지를 누르면 토지·건물 정보와 실거래가가 나와요</p>
+            </div>
+            <Link to="/map">지도 열기 ›</Link>
+          </div>
+          <div className="area-grid">
+            {AREAS.map((a) => (
+              <Link key={a.name} to="/map" className="area" onClick={() => openArea(a.c)}>
+                <b>{a.name}</b>
+                <span>{a.sub}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="sell-band">
+            <div>
+              <b>매물을 올려 주세요, 등록은 무료예요</b>
+              <span>건물주는 등기부등본으로, 중개사는 등록번호로 인증하면 바로 올릴 수 있어요.</span>
+            </div>
+            <Link className="btn brand" to="/sell">매물 내놓기</Link>
+          </div>
+        </section>
+        ) : (
         <section className="home-sec">
           <div className="sec-head">
             <div>
               <h2>새 매물</h2>
-              <p>인증된 개업공인중개사가 직접 올린 매물이에요</p>
+              <p>인증한 중개사와 건물주가 직접 올린 매물이에요</p>
             </div>
             <Link to="/map">지도에서 보기 ›</Link>
           </div>
@@ -106,10 +145,11 @@ export default function Home() {
             </div>
           ) : (
             <div className="listing-rail">
-              <div className="lcard empty-card">아직 등록된 매물이 없어요.<br />중개사님이라면 첫 매물을 올려 주세요.</div>
+              <div className="lcard empty-card">아직 등록된 매물이 없어요.</div>
             </div>
           )}
         </section>
+        )}
 
         <section className="home-sec" style={{ marginTop: 48 }}>
           <div className="sec-head">
@@ -133,7 +173,7 @@ export default function Home() {
               <div className="row wrap">
                 {!me?.lounge && <Link className="btn brand" to="/verify">업계 인증하기</Link>}
                 <Link className="btn" to="/lounge">업계 라운지</Link>
-                {!me?.broker && <Link className="btn" to="/verify?type=broker">중개사 매물 등록</Link>}
+                {!me?.broker && <Link className="btn" to="/sell">매물 내놓기</Link>}
               </div>
             </div>
             <div className="pro-cols">

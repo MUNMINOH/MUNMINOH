@@ -118,12 +118,13 @@ r.post("/:id/code", async (c) => {
   return c.json({ user: publicUser(await loadUser(c, u.id)) });
 });
 
-// 서류 인증 (라운지: 명함·재직증명 / 중개사: 중개사무소등록증·사업자등록증 / 구인 회사: 사업자등록증명원)
+// 서류 인증 (라운지: 명함·재직증명 / 중개사: 중개사무소등록증·사업자등록증 / 구인 회사: 사업자등록증명원
+//            / 건물주: 등기사항전부증명서, 발급 1개월 이내)
 r.post("/doc", async (c) => {
   const u = requireUser(c);
   await rateLimit(c, "verify_doc", String(u.id), 10, 60 * 24);
   const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
-  const kind = oneOf(form.get("kind"), ["lounge", "broker", "recruiter"] as const, "인증 종류");
+  const kind = oneOf(form.get("kind"), ["lounge", "broker", "recruiter", "owner"] as const, "인증 종류");
   if (await hasPending(c, u.id, kind)) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) fail(400, "file_required", "서류 사진이나 PDF를 올려 주세요");
@@ -150,6 +151,14 @@ r.post("/doc", async (c) => {
       name: str(form.get("name"), 30, { required: true, name: "대표 공인중개사 이름" }),
       phone: str(form.get("phone"), 20, { required: true, name: "사무소 전화번호" }),
       address: str(form.get("address"), 120, { required: true, name: "사무소 소재지" }),
+    };
+  } else if (kind === "owner") {
+    const phone = str(form.get("phone"), 20, { required: true, name: "연락처" });
+    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) fail(400, "bad_phone", "연락처를 010-1234-5678 처럼 써 주세요");
+    payload = {
+      name: str(form.get("name"), 30, { required: true, name: "소유자 이름" }),
+      phone,
+      property: str(form.get("property"), 120, { required: true, name: "부동산 소재지" }),
     };
   } else {
     const bizNo = validBizNo(str(form.get("bizNo"), 20, { required: true, name: "사업자등록번호" }));
