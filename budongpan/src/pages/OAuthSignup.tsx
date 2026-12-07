@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, type Me } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBox } from "../components/ui";
+import { clearSource, signupSource } from "../source";
 
 const LABEL = { kakao: "카카오", google: "구글" } as const;
 
@@ -33,7 +34,8 @@ export default function OAuthSignup({ provider }: { provider: keyof typeof LABEL
           setBusy(true);
           setErr(null);
           try {
-            const r = await api.post<{ user: Me; next: string }>(`/auth/${provider}/complete`, { token, agreeTerms, agreePrivacy });
+            const r = await api.post<{ user: Me; next: string }>(`/auth/${provider}/complete`, { token, agreeTerms, agreePrivacy, src: signupSource() });
+            clearSource();
             setMe(r.user);
             nav(r.next === "/" ? "/verify?welcome=1" : r.next, { replace: true });
           } catch (e) {

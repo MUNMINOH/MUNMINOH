@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { normalizeSource } from "../../shared/source";
 
 export type Env = {
   DB: D1Database;
@@ -169,5 +170,20 @@ export async function body<T = Record<string, unknown>>(c: C): Promise<T> {
     return (await c.req.json()) as T;
   } catch {
     return fail(400, "bad_json", "요청 형식이 잘못됐어요");
+  }
+}
+
+// 가입 경로 숫자 하나 올리기 (회원과 연결하지 않음). 실패해도 가입은 그대로 진행해요.
+export async function recordSignupSource(c: C, raw: unknown) {
+  try {
+    const { source, campaign } = normalizeSource(raw);
+    await c.env.DB.prepare(
+      `INSERT INTO signup_sources (day, source, campaign, n) VALUES (date('now', '+9 hours'), ?, ?, 1)
+       ON CONFLICT (day, source, campaign) DO UPDATE SET n = n + 1`,
+    )
+      .bind(source, campaign)
+      .run();
+  } catch (e) {
+    console.error("signup source", e);
   }
 }

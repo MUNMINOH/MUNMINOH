@@ -9,7 +9,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { loadUser, publicUser, requireUser, roleFor, startSession } from "../lib/auth";
-import { type AppEnv, type C, type Env, body, clientIp, fail, hashPassword, isDev, randomToken, rateLimit, sha256 } from "../lib/util";
+import { type AppEnv, type C, type Env, body, clientIp, fail, hashPassword, isDev, randomToken, rateLimit, recordSignupSource, sha256 } from "../lib/util";
 
 const PENDING_MIN = 10;
 type Profile = { id: string; email: string | null; nickname: string | null };
@@ -240,6 +240,7 @@ function oauthRoutes(p: Provider) {
       .bind(email, gone.hash, row.email ? roleFor(c.env, row.email) : "user", row.provider_id)
       .first<{ id: number }>();
     await c.env.DB.prepare("DELETE FROM oauth_pending WHERE token_hash = ?").bind(await sha256(b.token as string)).run();
+    await recordSignupSource(c, b.src);
     await startSession(c, user!.id);
     return c.json({ user: publicUser(await loadUser(c, user!.id)), next: safeNext(row.next) });
   });

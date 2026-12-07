@@ -34,7 +34,13 @@ r.get("/stats", async (c) => {
     q(`SELECT COUNT(*) n FROM users WHERE created_at > ${WEEK} AND deleted_at IS NULL`),
     q("SELECT COUNT(DISTINCT broker_id) n FROM listings WHERE status = 'active' AND seller_kind != 'owner'"),
   ]);
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices });
+  // 가입 경로 (최근 30일, 한국 시간 날짜 기준)
+  const { results: sources } = await c.env.DB.prepare(
+    `SELECT source, campaign, SUM(n) n, SUM(CASE WHEN day > date('now', '+9 hours', '-7 days') THEN n ELSE 0 END) week
+     FROM signup_sources WHERE day > date('now', '+9 hours', '-30 days')
+     GROUP BY source, campaign ORDER BY n DESC, source LIMIT 50`,
+  ).all<{ source: string; campaign: string; n: number; week: number }>();
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices, sources });
 });
 
 // ── 인증 서류 확인 ──

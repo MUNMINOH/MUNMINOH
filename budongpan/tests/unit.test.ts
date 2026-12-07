@@ -2,6 +2,7 @@
 import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
+import { normalizeSource, sourceLabel } from "../shared/source";
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
 import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
@@ -69,6 +70,14 @@ eq("운영자 판단", [roleFor({ ADMIN_EMAILS: "a@b.com" }, "A@B.com"), roleFor
 eq("이벤트 전·중·후", [promoPhase("2026-12-06"), promoPhase("2026-12-07"), promoPhase("2027-02-28"), promoPhase("2027-03-01")], ["before", "on", "on", "after"]);
 eq("남은 날", [promoDaysLeft("2027-02-28"), promoDaysLeft("2027-02-27"), promoDaysLeft("2026-12-07")], [0, 1, 83]);
 eq("한국 날짜: UTC 15시는 다음 날", kstToday(Date.parse("2026-12-14T15:00:00Z")), "2026-12-15");
+
+// 가입 경로: 링크 값 > 들어온 사이트 > 직접, 이상한 글자는 걸러요
+eq("링크 값", normalizeSource({ s: "Shorts", c: "1208", r: "www.google.com" }), { source: "shorts", campaign: "1208" });
+eq("들어온 사이트", normalizeSource({ r: "m.search.naver.com" }), { source: "ref:search.naver.com", campaign: "" });
+eq("없으면 직접", [normalizeSource(undefined), normalizeSource("x"), normalizeSource({ s: "<>" })].map((x) => x.source), ["direct", "direct", "direct"]);
+eq("길이 제한", normalizeSource({ s: "a".repeat(99) }).source.length, 30);
+eq("경로 이름", [sourceLabel("shorts"), sourceLabel("ref:google.co.kr"), sourceLabel("ref:search.naver.com"), sourceLabel("ref:example.org"), sourceLabel("direct"), sourceLabel("newthing")],
+  ["유튜브 쇼츠", "구글 검색 (링크 없이)", "네이버 (링크 없이)", "example.org", "직접 방문·알 수 없음", "newthing"]);
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
 process.exit(fail ? 1 : 0);
