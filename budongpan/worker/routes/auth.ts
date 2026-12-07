@@ -93,6 +93,12 @@ r.post("/withdraw", async (c) => {
     c.env.DB.prepare("UPDATE inquiries SET user_id = NULL WHERE user_id = ?").bind(u.id),
     c.env.DB.prepare("UPDATE listings SET status = 'hidden' WHERE broker_id = ?").bind(u.id),
     c.env.DB.prepare("UPDATE jobs SET status = 'closed' WHERE company_id = ?").bind(u.id),
+    // 모임: 내가 만든 모임은 닫고, 참여한 모임에서는 빠져요
+    c.env.DB.prepare("UPDATE chat_groups SET status = 'removed' WHERE owner_id = ?").bind(u.id),
+    c.env.DB.prepare(
+      "UPDATE chat_groups SET member_count = member_count - 1 WHERE id IN (SELECT group_id FROM chat_group_members WHERE user_id = ? AND state = 'member')",
+    ).bind(u.id),
+    c.env.DB.prepare("DELETE FROM chat_group_members WHERE user_id = ?").bind(u.id),
     c.env.DB.prepare(
       `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'), kakao_id = NULL, google_id = NULL,
          lounge_industry = NULL, lounge_years = NULL, lounge_verified_at = NULL,

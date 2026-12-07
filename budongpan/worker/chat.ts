@@ -23,11 +23,16 @@ type Who = {
   canWrite: boolean;
   why: string; // 못 쓰는 이유 (화면 안내용)
   admin: boolean;
+  host?: boolean; // 모임 방장
   h?: string; // 익명 꼬리표
 };
 
-type Row = { id: number; user_id: number; author_industry: string; author_years: string; handle: string; body: string; created_at: string };
-const view = (r: Row, me: Who) => ({ id: r.id, ind: r.author_industry, yrs: r.author_years, h: r.handle, body: r.body, at: r.created_at, mine: me.uid > 0 && r.user_id === me.uid });
+type Row = { id: number; user_id: number; author_industry: string; author_years: string; handle: string; body: string; created_at: string; is_host: number };
+const view = (r: Row, me: Who) => ({ id: r.id, ind: r.author_industry, yrs: r.author_years, h: r.handle, body: r.body, at: r.created_at, host: !!r.is_host, mine: me.uid > 0 && r.user_id === me.uid });
+const COLS = "id, user_id, author_industry, author_years, handle, body, created_at, is_host";
+// 방 이름: 정해진 방(talk 등) 또는 모임(g + 번호)
+export const isRoomKey = (k: string) => /^([a-z]{2,20}|g\d{1,10})$/.test(k);
+const groupIdOf = (room: string) => (room.startsWith("g") ? Number(room.slice(1)) : 0);
 
 const HISTORY = 50;
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -47,6 +52,20 @@ export class ChatRoom extends DurableObject<Env> {
     const url = new URL(req.url);
     const room = url.searchParams.get("room") || "";
     if (url.pathname === "/stats") return Response.json({ online: this.online() });
+    // 모임에서 내보내거나 모임이 닫히면 그 사람(또는 모두)의 연결을 끊어요
+    if (url.pathname === "/kick" && req.method === "POST") {
+      const { uid, all, message } = await req.json<{ uid?: number; all?: boolean; message: string }>();
+      for (const ws of this.ctx.getWebSockets()) {
+        const w = ws.deserializeAttachment() as Who | null;
+        if (!all && w?.uid !== uid) continue;
+        try {
+          ws.send(JSON.stringify({ t: "kicked", message }));
+          ws.close(4001, "kicked");
+        } catch {}
+      }
+      this.each(() => ({ t: "online", n: this.online() }));
+      return Response.json({ ok: true });
+    }
     if (url.pathname === "/broadcast" && req.method === "POST") {
       const ev = await req.json<Record<string, unknown>>();
       this.each(() => ev);
@@ -55,7 +74,7 @@ export class ChatRoom extends DurableObject<Env> {
     if (url.pathname !== "/ws" || req.headers.get("Upgrade") !== "websocket") return new Response("not found", { status: 404 });
 
     const who = { ...(JSON.parse(req.headers.get("X-Chat-Who") || "{}") as Who), room };
-    if (!roomOf(room)) return new Response("not found", { status: 404 });
+    if (!isRoomKey(room)) return new Response("not found", { status: 404 });
     if (who.uid > 0 && !who.admin) who.h = await this.handle(who.uid);
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -99,6 +118,16 @@ export class ChatRoom extends DurableObject<Env> {
     const u = await this.env.DB.prepare("SELECT restricted_until, deleted_at FROM users WHERE id = ?").bind(who.uid).first<{ restricted_until: string | null; deleted_at: string | null }>();
     if (!u || u.deleted_at) return err("login_required", "다시 로그인해 주세요");
     if (!who.admin && activeRestriction(u)) return err("restricted", "운영정책 위반으로 지금은 대화에 참여할 수 없어요. 내 정보에서 사유를 확인할 수 있어요");
+    const gid = groupIdOf(room);
+    if (gid && !who.admin) {
+      const g = await this.env.DB.prepare(
+        "SELECT g.status, m.state FROM chat_groups g LEFT JOIN chat_group_members m ON m.group_id = g.id AND m.user_id = ? WHERE g.id = ?",
+      )
+        .bind(who.uid, gid)
+        .first<{ status: string; state: string | null }>();
+      if (g?.status !== "visible") return err("closed", "닫힌 모임이에요");
+      if (g.state !== "owner" && g.state !== "member") return err("not_member", "모임에 참여해야 말할 수 있어요");
+    }
 
     // 도배 막기: 10초에 5개, 같은 말 연달아 금지
     const now = Date.now();
@@ -117,11 +146,12 @@ export class ChatRoom extends DurableObject<Env> {
     times.push(now);
     this.sent.set(who.uid, times);
     const row = await this.env.DB.prepare(
-      `INSERT INTO chat_messages (room, user_id, author_industry, author_years, handle, body) VALUES (?, ?, ?, ?, ?, ?)
-       RETURNING id, user_id, author_industry, author_years, handle, body, created_at`,
+      `INSERT INTO chat_messages (room, user_id, author_industry, author_years, handle, body, is_host) VALUES (?, ?, ?, ?, ?, ?, ?)
+       RETURNING ${COLS}`,
     )
-      .bind(room, who.uid, who.ind, who.yrs, who.h ?? "", text)
+      .bind(room, who.uid, who.ind, who.yrs, who.h ?? "", text, who.host ? 1 : 0)
       .first<Row>();
+    if (gid) await this.env.DB.prepare("UPDATE chat_groups SET last_msg_at = datetime('now') WHERE id = ?").bind(gid).run();
     if (row) this.each((me) => ({ t: "msg", m: view(row, me) }));
   }
 
@@ -157,7 +187,7 @@ export class ChatRoom extends DurableObject<Env> {
 
   private async history(room: string, who: Who, before?: number) {
     const { results } = await this.env.DB.prepare(
-      `SELECT id, user_id, author_industry, author_years, handle, body, created_at FROM chat_messages
+      `SELECT ${COLS} FROM chat_messages
        WHERE room = ? AND status = 'visible' AND created_at > datetime('now', ?) ${before ? "AND id < ?" : ""}
        ORDER BY id DESC LIMIT ${HISTORY + 1}`,
     )
@@ -185,7 +215,7 @@ export class ChatRoom extends DurableObject<Env> {
 const canRead = (room: Room, u: User | null) => room.access === "open" || !!u?.lounge_verified_at || u?.role === "admin";
 
 // 이 사람이 방에서 어떻게 보이고 말할 수 있는지
-function whoFor(room: Room, u: User | null, as: string | undefined, conn: string): Omit<Who, "room"> {
+export function whoFor(room: { access: string }, u: User | null, as: string | undefined, conn: string): Omit<Who, "room"> {
   if (!u) return { k: "g" + conn, uid: 0, ind: "", yrs: "", canWrite: false, why: "login", admin: false };
   const base = { k: "u" + u.id, uid: u.id, admin: u.role === "admin" };
   if (u.role === "admin") return { ...base, ind: TEAM_TAG, yrs: "", canWrite: true, why: "" };
@@ -201,7 +231,7 @@ function whoFor(room: Room, u: User | null, as: string | undefined, conn: string
   return { ...base, ind: `m:${tag}`, yrs: "", canWrite: !restricted, why };
 }
 
-const stub = (c: C, room: string) => c.env.CHAT.get(c.env.CHAT.idFromName(room));
+export const stub = (c: C, room: string) => c.env.CHAT.get(c.env.CHAT.idFromName(room));
 
 // 방에 있는 모두에게 알림 (예: 신고·운영자 삭제로 메시지가 내려감)
 export async function chatBroadcast(env: Env, room: string, ev: Record<string, unknown>) {
@@ -245,22 +275,34 @@ chat.get("/rooms", async (c) => {
   return c.json({ items });
 });
 
-// 방 들어가기 (WebSocket)
-chat.get("/rooms/:id/ws", async (c) => {
-  const room = roomOf(c.req.param("id"));
-  if (!room) fail(404, "not_found", "없는 채팅방이에요");
-  if (c.req.header("Upgrade") !== "websocket") fail(426, "upgrade_required", "채팅 연결이 필요해요");
+// WebSocket 을 방(Durable Object)에 넘겨요
+export async function connect(c: C, room: string, who: Omit<Who, "room">) {
   // 다른 사이트가 로그인 쿠키로 몰래 접속하지 못하게
   const origin = c.req.header("Origin");
   if (origin && new URL(origin).host !== new URL(c.req.url).host && !origin.startsWith("capacitor://")) fail(403, "csrf", "잘못된 요청이에요");
-  const u = c.get("user");
-  if (!canRead(room!, u)) fail(403, "lounge_verification_required", "업계 인증한 사람만 들어갈 수 있어요");
-  const who = whoFor(room!, u, c.req.query("as"), crypto.randomUUID());
-  const res = await stub(c, room!.id).fetch(`https://chat/ws?room=${room!.id}`, {
+  if (c.req.header("Upgrade") !== "websocket") fail(426, "upgrade_required", "채팅 연결이 필요해요");
+  const res = await stub(c, room).fetch(`https://chat/ws?room=${room}`, {
     headers: { Upgrade: "websocket", "X-Chat-Who": JSON.stringify(who) },
   });
   if (res.status !== 101 || !res.webSocket) return new Response(res.body, { status: res.status });
   return new Response(null, { status: 101, webSocket: res.webSocket });
+}
+
+export async function chatKick(env: Env, room: string, opts: { uid?: number; all?: boolean; message: string }) {
+  try {
+    await env.CHAT.get(env.CHAT.idFromName(room)).fetch("https://chat/kick", { method: "POST", body: JSON.stringify(opts) });
+  } catch (e) {
+    console.error("chat kick", e);
+  }
+}
+
+// 방 들어가기 (WebSocket)
+chat.get("/rooms/:id/ws", async (c) => {
+  const room = roomOf(c.req.param("id"));
+  if (!room) fail(404, "not_found", "없는 채팅방이에요");
+  const u = c.get("user");
+  if (!canRead(room!, u)) fail(403, "lounge_verification_required", "업계 인증한 사람만 들어갈 수 있어요");
+  return connect(c, room!.id, whoFor(room!, u, c.req.query("as"), crypto.randomUUID()));
 });
 
 // 운영자: 메시지 내리기 (방에서 바로 사라짐)

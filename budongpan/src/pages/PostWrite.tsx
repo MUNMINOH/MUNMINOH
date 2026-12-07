@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { INDUSTRIES, LOUNGES, NOTICE_TAG, TEAM_LABEL, YEARS_BANDS, boardTags, isAskTag, labelOf, loungeGroup } from "../../shared/constants";
+import { INDUSTRIES, LOUNGES, NOTICE_TAG, TEAM_LABEL, YEARS_BANDS, boardTags, isAskTag, isIndustryBoard, labelOf, loungeGroup } from "../../shared/constants";
 import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { api } from "../api";
@@ -19,8 +19,9 @@ function Body() {
   const [area, setArea] = useState(sp.get("area") || "");
   const [tag, setTag] = useState(sp.get("tag") || "");
   const tags = team ? [NOTICE_TAG, ...boardTags(lounge)] : boardTags(lounge);
-  const open = loungeGroup(lounge) === "open";
-  const boards = LOUNGES.filter((l) => l.group === "open" || industryOk);
+  const g = loungeGroup(lounge);
+  const open = g !== "industry"; // 토픽·모임은 고른 역할로 써요
+  const boards = LOUNGES.filter((l) => l.group !== "industry" || industryOk);
   const [title, setTitle] = useState(sp.get("title") || "");
   const [text, setText] = useState(sp.get("body") || "");
   const [warn, setWarn] = useState<NameHit[] | null>(null);
@@ -72,13 +73,14 @@ function Body() {
               이 글은 <b>{labelOf(INDUSTRIES, me?.lounge?.industry)} · {labelOf(YEARS_BANDS, me?.lounge?.years)}</b>(으)로만 보여요. 회사명·이름은 보이지 않아요.
             </p>
           )}
-          {!team && open && <p className="muted">건물주·임차인 모임 글은 이름 없이 고른 역할만 보여요.</p>}
+          {!team && open && <p className="muted">{g === "topic" ? "토픽" : "건물주·임차인 모임"} 글은 이름 없이 고른 역할만 보여요.</p>}
         </div>
       </div>
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         {!id && (
           <label className="field"><span>게시판</span>
             <select className="select" value={lounge} onChange={(e) => { setLounge(e.target.value); setTag(""); }}>
+              <optgroup label="토픽">{boards.filter((l) => l.group === "topic").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>
               {industryOk && <optgroup label="업계 라운지">{boards.filter((l) => l.group === "industry").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>}
               <optgroup label="건물주·임차인 모임">{boards.filter((l) => l.group === "open").map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>
             </select>
@@ -94,8 +96,8 @@ function Body() {
           </div>
           {isAskTag(tag) && <span className="tiny muted">답을 받으면 가장 도움 된 댓글을 '채택'할 수 있어요.</span>}
         </div>
-        <label className="field"><span>{open ? "동네 (선택)" : "지역 (선택)"}</span>
-          <input className="input" placeholder={open ? "예: 성수동, 연남동 — 같은 동네 글끼리 모여요" : "예: 강남구, 성수동"} maxLength={12} value={area} onChange={(e) => setArea(e.target.value)} />
+        <label className="field"><span>{g === "open" ? "동네 (선택)" : "지역 (선택)"}</span>
+          <input className="input" placeholder={g === "open" ? "예: 성수동, 연남동 — 같은 동네 글끼리 모여요" : "예: 강남구, 성수동"} maxLength={12} value={area} onChange={(e) => setArea(e.target.value)} />
         </label>
         <label className="field"><span>제목</span><input className="input" required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
         <label className="field"><span>내용</span><textarea className="textarea" style={{ minHeight: 260 }} required maxLength={10000} value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -110,7 +112,7 @@ function Body() {
           </div>
         )}
         <div className="notice small">
-          {open ? "임차인·임대인·이웃 등 특정인을 알아볼 수 있게 쓰거나 건물 주소를 적어 비방하면" : "특정 회사나 사람을 알아볼 수 있게 쓰면"} 명예훼손 신고 대상이 될 수 있고, 신고가 들어오면 글이 바로 임시 비공개돼요. {open ? "사람 이름·연락처·정확한 호수는 빼고 써 주세요." : "업계가 좁으니 회사·사람 이름, 알아볼 수 있는 사건은 빼고 써 주세요."}
+          {g === "open" ? "임차인·임대인·이웃 등 특정인을 알아볼 수 있게 쓰거나 건물 주소를 적어 비방하면" : "특정 회사나 사람을 알아볼 수 있게 쓰면"} 명예훼손 신고 대상이 될 수 있고, 신고가 들어오면 글이 바로 임시 비공개돼요. {g === "open" ? "사람 이름·연락처·정확한 호수는 빼고 써 주세요." : "업계가 좁으니 회사·사람 이름, 알아볼 수 있는 사건은 빼고 써 주세요."}
         </div>
         <ErrorBox error={err} />
         <button className="btn primary lg" disabled={busy || !title.trim() || !text.trim()}>{id ? "저장" : "올리기"}</button>
@@ -123,9 +125,9 @@ function Body() {
 export default function PostWrite() {
   const [sp] = useSearchParams();
   const { id } = useParams();
-  // 모임 게시판 글은 가입만 하면 쓸 수 있어요 (수정은 내 글이라 로그인만 확인)
+  // 토픽·모임 게시판 글은 가입만 하면 쓸 수 있어요 (수정은 내 글이라 로그인만 확인)
   const { me } = useAuth();
-  const need = id || me?.isAdmin || loungeGroup(sp.get("lounge") || "") === "open" ? "login" : "lounge";
+  const need = id || me?.isAdmin || !isIndustryBoard(sp.get("lounge") || "owners") ? "login" : "lounge";
   return (
     <main className="page narrow">
       <Gate need={need}><Body /></Gate>

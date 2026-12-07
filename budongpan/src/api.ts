@@ -29,6 +29,7 @@ export const api = {
   get: <T>(path: string) => call<T>("GET", path),
   post: <T>(path: string, data: unknown = {}) => call<T>("POST", path, data),
   put: <T>(path: string, data: unknown) => call<T>("PUT", path, data),
+  patch: <T>(path: string, data: unknown) => call<T>("PATCH", path, data),
   del: <T>(path: string) => call<T>("DELETE", path),
 };
 

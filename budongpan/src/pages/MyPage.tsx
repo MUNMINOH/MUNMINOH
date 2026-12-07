@@ -105,7 +105,7 @@ function Verifications() {
   const { me, config } = useAuth();
   if (!me) return null;
   const rows: { key: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; desc: string; done: string | null; to: string; show: boolean }[] = [
-    { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에 글을 쓰고, 업종·연차로만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
+    { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에 들어가고, 업종·연차로만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
     { key: "broker", icon: "building", title: "중개사 인증", desc: "매물을 올리고 문의·성과 리포트를 받아요", done: me.broker ? me.broker.office : null, to: "/verify?type=broker", show: true },
     { key: "owner", icon: "home", title: "건물주 인증", desc: "등기부로 확인하고 내 건물을 직접 내놓아요", done: me.owner ? me.owner.property : null, to: "/verify?type=owner", show: !me.broker },
     { key: "recruiter", icon: "work", title: "구인 회사 인증", desc: "업계 채용 공고를 올려요", done: me.recruiter ? me.recruiter.company : null, to: "/verify?type=recruiter", show: !!me.recruiter || !!config?.jobsOpen },

@@ -27,23 +27,25 @@ export const YEARS_BANDS = [
   { id: "y10", label: "10년 이상" },
 ] as const;
 
-// 커뮤니티 게시판. 두 갈래로 나뉘어요
-//  - industry: 업계 라운지 (부동산 업계의 블라인드). 업계 인증한 사람만 쓰고, 업종·연차만 보여요
-//      토픽(블라인드식 공통 주제) / 업종 라운지 / 중개 실무(이실장식 공동중개·실무 질문)
+// 커뮤니티 게시판. 세 갈래로 나뉘어요
+//  - topic: 토픽(블라인드식 공통 주제). 가입한 누구나 읽고 써요. 업계 인증한 사람은 업종·연차로, 아니면 고른 역할로 보여요
+//  - industry: 업계 라운지 (부동산 업계의 블라인드). 업계 인증한 사람만 들어가서 읽고 쓰고, 업종·연차만 보여요
+//      업종 라운지 / 중개 실무(이실장식 공동중개·실무 질문)
 //  - open: 건물주·임차인 모임. 가입한 누구나 쓰고, 고른 역할(건물주·임차인 등)만 보여요
 //      묻고 답해요(BiggerPockets 포럼식 주제) / 동네·모임(호갱노노식 장소별 이야기, 오프라인 모임)
 // featured = 처음 3개월 글을 집중해서 채우는 게시판 [제안]
 // tags = 말머리. 없으면 갈래 기본 말머리를 써요
-export type LoungeGroup = "industry" | "open";
+export type LoungeGroup = "topic" | "industry" | "open";
 export type LoungeSection = "topic" | "biz" | "work" | "talk" | "place";
 export type Lounge = {
   id: string; label: string; group: LoungeGroup; section: LoungeSection; featured: boolean; desc: string; tags?: readonly string[];
 };
 export const LOUNGES: readonly Lounge[] = [
-  // 업계 라운지 · 토픽
-  { id: "free", label: "자유", group: "industry", section: "topic", featured: true, desc: "업종 상관없이 업계 사람끼리 아무 이야기" },
-  { id: "pay", label: "연봉·수수료", group: "industry", section: "topic", featured: true, desc: "연봉·인센티브·수수료 배분, 솔직하게 비교해요", tags: ["연봉", "수수료·인센티브", "처우·복지", "질문"] },
-  { id: "career", label: "이직·커리어", group: "industry", section: "topic", featured: false, desc: "이직·개업·자격증, 다음 커리어 고민", tags: ["이직", "개업", "자격증", "질문"] },
+  // 토픽 (누구나)
+  { id: "free", label: "자유", group: "topic", section: "topic", featured: true, desc: "업계 사람·건물주·임차인 누구나, 부동산 아무 이야기", tags: ["잡담", "질문", "정보", "사례", "후기"] },
+  { id: "market", label: "시장·뉴스", group: "topic", section: "topic", featured: true, desc: "금리·정책·시세·오늘의 부동산 뉴스, 같이 읽고 이야기해요", tags: ["뉴스", "시세·거래", "정책·금리", "질문"] },
+  { id: "pay", label: "연봉·수수료", group: "topic", section: "topic", featured: true, desc: "연봉·인센티브·중개수수료, 솔직하게 비교해요", tags: ["연봉", "수수료·인센티브", "처우·복지", "질문"] },
+  { id: "career", label: "이직·커리어", group: "topic", section: "topic", featured: false, desc: "부동산 업계 취업·이직·개업·자격증 고민", tags: ["이직", "취업", "개업", "자격증", "질문"] },
   // 업계 라운지 · 업종 라운지
   { id: "building", label: "빌딩중개", group: "industry", section: "biz", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
   { id: "stay", label: "호스텔·숙박", group: "industry", section: "biz", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
@@ -71,12 +73,15 @@ export const LOUNGES: readonly Lounge[] = [
   { id: "meetup", label: "오프라인 모임", group: "open", section: "place", featured: false, desc: "동네 건물주 모임, 임장 같이 가기, 스터디", tags: ["모집 중", "모집 마감", "모임 후기"] },
 ];
 export const loungeGroup = (id: string): LoungeGroup | null => LOUNGES.find((l) => l.id === id)?.group ?? null;
+// 업계 라운지만 업계 인증이 있어야 들어가요. 토픽·모임은 누구나 읽고, 가입하면 써요
+export const isIndustryBoard = (id: string) => loungeGroup(id) === "industry";
 export const LOUNGE_GROUPS = {
-  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 써요. 회사명 없이 업종·연차만 보여요." },
+  topic: { label: "토픽", tagline: "누구나 같은 주제로", desc: "가입하면 누구나 써요. 업계 인증했다면 업종·연차, 아니면 고른 역할만 보여요." },
+  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 들어가요. 회사명 없이 업종·연차만 보여요." },
   open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "가입하면 누구나 써요. 이름 없이 고른 역할만 보여요." },
 } as const;
 export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; label: string; desc: string }[] = [
-  { id: "topic", group: "industry", label: "토픽", desc: "업종 상관없이 업계 사람 누구나" },
+  { id: "topic", group: "topic", label: "토픽", desc: "업계 사람·건물주·임차인 누구나" },
   { id: "biz", group: "industry", label: "업종 라운지", desc: "같은 업종끼리 더 깊은 이야기" },
   { id: "work", group: "industry", label: "중개 실무", desc: "공동중개 상대 찾기, 실무 질문과 답 채택" },
   { id: "talk", group: "open", label: "묻고 답해요", desc: "공실·임대료·첫 건물·세금, 겪어 본 사람에게 물어요" },
@@ -85,6 +90,7 @@ export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; 
 
 // 말머리
 const DEFAULT_TAGS: Record<LoungeGroup, readonly string[]> = {
+  topic: ["질문", "정보", "잡담", "후기"],
   industry: ["질문", "정보", "잡담", "사례"],
   open: ["질문", "정보", "후기", "잡담"],
 };
@@ -269,3 +275,17 @@ export type ChatRoomId = (typeof CHAT_ROOMS)[number]["id"];
 export const CHAT_MAX_LEN = 500;
 // 채팅 메시지 보관 기간 (개인정보처리방침·운영정책과 같은 값). 신고 처리 중인 메시지는 처리 후 지움
 export const CHAT_KEEP_DAYS = 30;
+
+// ── 회원이 만드는 모임 (채팅) ──
+export const GROUP_TOPICS = [
+  { id: "area", label: "동네·지역", emoji: "📍" },
+  { id: "invest", label: "투자·스터디", emoji: "📈" },
+  { id: "lease", label: "임대 관리", emoji: "🔑" },
+  { id: "stay", label: "숙박·호스텔", emoji: "🛏️" },
+  { id: "broker", label: "중개 실무", emoji: "🤝" },
+  { id: "build", label: "건축·리모델링", emoji: "🏗️" },
+  { id: "etc", label: "그 밖의 모임", emoji: "💬" },
+] as const;
+export type GroupTopic = (typeof GROUP_TOPICS)[number]["id"];
+export const GROUP_MAX_OWNED = 3; // 한 사람이 만들 수 있는 모임 수
+export const GROUP_MAX_MEMBERS = 300;

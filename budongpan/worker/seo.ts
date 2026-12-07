@@ -35,10 +35,10 @@ async function postMeta(env: Env, id: number): Promise<PageMeta> {
     .bind(id)
     .first<{ lounge: string; title: string; body: string }>();
   if (!p) return { title: `커뮤니티 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
-  const open = loungeGroup(p.lounge) === "open";
-  // 업계 라운지 글은 공개 읽기를 켠 경우에만 검색에 올려요. 모임 글은 언제나 공개
-  if (!open && env.LOUNGE_PUBLIC_READ !== "1") return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
-  return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} ${open ? "모임" : "라운지"} | ${SITE_NAME}`, desc: clip(p.body) };
+  const g = loungeGroup(p.lounge);
+  // 업계 라운지 글은 공개 읽기를 켠 경우에만 검색에 올려요. 토픽·모임 글은 언제나 공개
+  if (g === "industry" && env.LOUNGE_PUBLIC_READ !== "1") return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} ${g === "open" ? "모임" : g === "topic" ? "토픽" : "라운지"} | ${SITE_NAME}`, desc: clip(p.body) };
 }
 
 async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
@@ -66,11 +66,12 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
   }
   if ((m = path.match(/^\/lounge\/([a-z]+)\/?$/))) {
     const l = LOUNGES.find((x) => x.id === m![1]);
+    if (l?.group === "topic") return { title: `${l.label} 토픽 · 부동산 익명 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 이름 없이 업종·연차나 역할만 보여요.` };
     if (l?.group === "open") return { title: `${l.label} 모임 · 건물주·임차인 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 이름 없이 역할만 보이는 모임이에요.` };
-    if (l) return { title: `${l.label} 라운지 · 부동산 업계 블라인드 | ${SITE_NAME}`, desc: `${l.desc}. 업계 인증한 사람만 쓰고, 업종·연차만 보이는 익명 라운지예요.` };
+    if (l) return { title: `${l.label} 라운지 · 부동산 업계 블라인드 | ${SITE_NAME}`, desc: `${l.desc}. 업계 인증한 사람만 들어가고, 업종·연차만 보이는 익명 라운지예요.` };
   }
   // 글쓰기·수정 같은 화면은 검색에 올리지 않아요
-  if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|signup\/kakao|signup\/google)\/?$/.test(path)) {
+  if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|lounge\/chat\/new|lounge\/chat\/g\/[a-z0-9]+(?:\/edit)?|signup\/kakao|signup\/google)\/?$/.test(path)) {
     return { title: `${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
   }
   return null;

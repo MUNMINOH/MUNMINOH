@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, loungeGroup } from "../../shared/constants";
+import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, isIndustryBoard, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { assertCanWrite, requireLounge, requireUser } from "../lib/auth";
 import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
@@ -7,23 +7,25 @@ import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit
 const r = new Hono<AppEnv>();
 const PAGE = 20;
 
-// 업계 라운지는 설정에 따라 읽기를 막을 수 있고, 건물주·임차인 모임은 언제나 누구나 읽어요
+// 업계 라운지는 설정에 따라 읽기를 막을 수 있고, 토픽·건물주·임차인 모임은 언제나 누구나 읽어요
 const publicRead = (c: C) => c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at || c.get("user")?.role === "admin";
 function canRead(c: C, lounge: string) {
-  if (loungeGroup(lounge) === "open" || publicRead(c)) return;
+  if (!isIndustryBoard(lounge) || publicRead(c)) return;
   requireLounge(c);
 }
 
-// 글쓴이 표시: 업계 라운지는 업종·연차, 모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
+// 글쓴이 표시: 업계 라운지는 업종·연차, 토픽·모임은 고른 역할 (업계 인증한 사람은 업종·연차도 고를 수 있음)
+// 토픽에서 역할을 안 고르면 업계 인증한 사람은 업종·연차로 보여요
 // 운영자는 어느 게시판이든 '부동판 운영팀'으로만 써요
 function authorFor(c: C, lounge: string, role: unknown): { u: User; industry: string; years: string } {
   const cur = c.get("user");
   if (cur?.role === "admin") return { u: cur, industry: TEAM_TAG, years: "" };
-  if (loungeGroup(lounge) !== "open") {
+  if (isIndustryBoard(lounge)) {
     const u = requireLounge(c);
     return { u, industry: u.lounge_industry!, years: u.lounge_years! };
   }
   const u = requireUser(c);
+  if ((role == null || role === "") && loungeGroup(lounge) === "topic" && u.lounge_verified_at) role = "industry";
   if (role === "industry") {
     if (!u.lounge_verified_at) fail(403, "lounge_verification_required", "업계 인증 후에 업종·연차로 쓸 수 있어요");
     return { u, industry: u.lounge_industry!, years: u.lounge_years! };
@@ -85,11 +87,14 @@ r.get("/posts", async (c) => {
     canRead(c, lounge);
     where.push("p.lounge = ?");
     args.push(lounge);
-  } else if (q.group === "open" || q.group === "industry") {
-    if (q.group === "industry") canRead(c, "free");
+  } else if (q.group === "open" || q.group === "industry" || q.group === "topic") {
+    if (q.group === "industry") canRead(c, "building");
     inGroup(q.group);
   } else if (!publicRead(c)) {
-    inGroup("open"); // 업계 라운지를 못 읽는 사람에게는 모임 글만
+    // 업계 라운지를 못 읽는 사람에게는 토픽·모임 글만
+    const ids = LOUNGES.filter((l) => l.group !== "industry").map((l) => l.id);
+    where.push(`p.lounge IN (${ids.map(() => "?").join(",")})`);
+    args.push(...ids);
   }
   if (q.tag && q.lounge) {
     where.push("p.tag = ?");
@@ -280,7 +285,7 @@ r.post("/posts/:id/like", async (c) => {
   const id = Number(c.req.param("id"));
   const p = await c.env.DB.prepare("SELECT lounge FROM posts WHERE id = ? AND status = 'visible'").bind(id).first<{ lounge: string }>();
   if (!p) fail(404, "not_found", "글을 찾을 수 없어요");
-  const u = loungeGroup(p!.lounge) === "open" || c.get("user")?.role === "admin" ? requireUser(c) : requireLounge(c);
+  const u = !isIndustryBoard(p!.lounge) || c.get("user")?.role === "admin" ? requireUser(c) : requireLounge(c);
   const had = await c.env.DB.prepare("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?").bind(id, u.id).first();
   if (had) {
     await c.env.DB.batch([

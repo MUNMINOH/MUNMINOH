@@ -160,10 +160,14 @@ await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)"
   await guest.getByRole("button", { name: "중개사에게 문의 보내기" }).click();
   await guest.getByText("문의를 중개사님께 보냈어요").waitFor();
 });
-await step("비회원은 라운지 글은 읽고, 댓글은 못 단다", async () => {
+await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 댓글은 로그인 후", async () => {
   await guest.goto(`${BASE}/lounge/building`);
+  await guest.getByText("업계 사람만 보는 라운지예요").waitFor();
+  const api = await guest.request.get(`${BASE}/api/lounge/posts?lounge=building`);
+  if (![401, 403].includes(api.status())) throw new Error("업계 라운지 글이 비회원에게 열려 있어요: " + api.status());
+  await guest.goto(`${BASE}/lounge/free`);
   await guest.locator(".feed-card").first().click();
-  await guest.getByText("댓글은 업계 인증 후에 달 수 있어요").waitFor();
+  await guest.getByText("댓글은 로그인하면 달 수 있어요").waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
   await guest.goto(`${BASE}/listings/new`);
@@ -251,9 +255,22 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   await nb.getByRole("button", { name: "이 답변 채택" }).click();
   await nb.getByText("글쓴이가 채택한 답변").waitFor();
   await nb.locator(".badge.green", { hasText: "해결" }).waitFor();
+  // 토픽은 업계 인증 없이도 쓰고, 업계 라운지는 들어갈 수 없어요
+  await nb.goto(`${BASE}/lounge/write?lounge=market`);
+  await nb.getByRole("radio", { name: "건물주·임대인" }).click();
+  await nb.getByLabel("제목").fill("토픽 글 " + stamp);
+  await nb.getByLabel("내용").fill("금리 내려가면 꼬마빌딩 매수 문의가 다시 늘까요?");
+  await nb.getByRole("button", { name: "올리기" }).click();
+  await nb.waitForURL(/\/lounge\/post\/\d+/);
+  await nb.locator(".badge", { hasText: "시장·뉴스 토픽" }).waitFor();
+  await nb.locator(".author", { hasText: "건물주" }).first().waitFor();
+  await nb.goto(`${BASE}/lounge?ch=industry`);
+  await nb.getByText("업계 사람만 보는 라운지예요").waitFor();
+  await nb.goto(`${BASE}/lounge?ch=topic`);
+  await nb.getByText("토픽 글 " + stamp).waitFor();
   // 비회원도 읽을 수 있고, 말머리·동네로 모아 볼 수 있어요
   await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}&tag=${encodeURIComponent("질문")}`);
-  await guest.getByText("모임 글 " + stamp).waitFor();
+  await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).waitFor();
   await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
   await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
@@ -264,11 +281,12 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
 
 // 3. 권리침해 신고 → 바로 임시 비공개 → 글쓴이 이의 → 운영자 다시 공개
 await step("권리침해 신고 시 바로 임시 비공개", async () => {
+  // 업계 라운지 글은 업계 인증한 회원만 볼 수 있어서, 다른 인증 회원이 신고해요
   const other = await newPage();
+  await login(other, "broker@budongpan.test");
   await other.goto(postUrl);
   await other.getByRole("button", { name: "신고" }).first().click();
   await other.getByText("명예훼손·사생활 침해 (권리침해)").click();
-  await other.getByLabel(/연락처/).fill("victim@example.com");
   await other.locator(".modal").getByRole("button", { name: "신고", exact: true }).click();
   await other.getByText("임시로 가려 둘게요").waitFor();
   await other.reload();
@@ -370,7 +388,9 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
 await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새 글' 알림이 뜨고 채널로 오간다", async () => {
   await guest.goto(`${BASE}/lounge`);
   await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
-  await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "운용사 AM 연차별 연봉" }).waitFor();
+  // 비회원 피드에는 업계 라운지 글이 섞이지 않아요
+  if (await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
   await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
   // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
   const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
@@ -692,6 +712,81 @@ await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만
   await a.locator(".locked-card").waitFor();
   await shot(m, "chat-room");
   for (const x of [a, g, m, op]) await x.context().close();
+});
+
+await step("모임: 회원이 모임을 만들고, 다른 회원이 참여해 대화하고, 승인제·내보내기·닫기가 된다", async () => {
+  const apiLogin = async (pg, email) => {
+    const r = await pg.request.post(BASE + "/api/auth/login", { headers: { "X-Requested-With": "budongpan" }, data: { email, password: PW } });
+    if (!r.ok()) throw new Error("로그인 실패 " + email);
+  };
+  const host = await newPage();
+  const mem = await newPage();
+  const g = await newPage();
+  await apiLogin(host, "hr@budongpan.test");
+  await apiLogin(mem, "member@budongpan.test");
+  for (const p of [host, mem]) p.on("dialog", (d) => d.accept());
+  const name = `망원 건물주 ${stamp}`;
+  await host.goto(`${BASE}/lounge/chat`);
+  await host.getByRole("link", { name: "모임 만들기" }).click();
+  await host.getByLabel("모임 이름").fill(name);
+  await host.getByRole("button", { name: /임대 관리/ }).click();
+  await host.getByLabel(/동네/).fill("망원동");
+  await host.locator(".field", { hasText: "나는 어떻게" }).getByRole("button", { name: "건물주·임대인" }).click();
+  await host.getByRole("button", { name: "모임 만들기" }).click();
+  await host.waitForURL(/\/lounge\/chat\/g\//);
+  const url = host.url();
+  await host.locator(".cc-input").fill("반갑습니다, 망원동 건물주 모임이에요");
+  await host.keyboard.press("Enter");
+  // 비회원은 목록에서 찾아 구경
+  await g.goto(`${BASE}/lounge/chat`);
+  await g.locator(".group-card", { hasText: name }).click();
+  await g.locator(".bubble", { hasText: "반갑습니다" }).waitFor();
+  await g.locator(".cc-gate").getByText("가입하기").waitFor();
+  // 회원 참여 → 대화, 방장 표시
+  await mem.goto(url);
+  await mem.locator(".join-box").getByRole("button", { name: "임차인·사장님" }).click();
+  await mem.getByRole("button", { name: "모임 참여하기" }).click();
+  await mem.locator(".msg", { hasText: "반갑습니다" }).locator(".mw-host").waitFor();
+  await mem.locator(".cc-input").fill("1층 카페 임차인이에요");
+  await mem.keyboard.press("Enter");
+  await g.locator(".bubble", { hasText: "1층 카페" }).waitFor({ timeout: 5000 });
+  // 방장이 내보내면 바로 끊기고 다시 참여 못 함
+  const target = host.locator(".msg", { hasText: "1층 카페" });
+  await target.locator(".bubble").click();
+  await target.getByRole("button", { name: "내보내기" }).click();
+  await mem.locator(".cc-gate", { hasText: "내보냈어요" }).waitFor({ timeout: 5000 });
+  const again = await mem.request.post(`${BASE}/api/chat/groups/${url.split("/").pop()}/join`, { headers: { "X-Requested-With": "budongpan" }, data: { as: "tenant" } });
+  if (again.status() !== 403) throw new Error("내보낸 사람이 다시 참여함");
+  // 승인제·링크로만 모임: 목록에 안 나오고, 승인 전엔 대화가 안 보임
+  await host.goto(`${BASE}/lounge/chat/new`);
+  await host.getByLabel("모임 이름").fill(`비공개 스터디 ${stamp}`);
+  await host.getByRole("button", { name: /투자·스터디/ }).click();
+  await host.getByRole("button", { name: "방장 승인" }).click();
+  await host.getByRole("button", { name: "링크로만" }).click();
+  await host.locator(".field", { hasText: "나는 어떻게" }).getByRole("button", { name: "투자·매수 준비" }).click();
+  await host.getByRole("button", { name: "모임 만들기" }).click();
+  await host.waitForURL(/\/lounge\/chat\/g\//);
+  const url2 = host.url();
+  const list = await (await g.request.get(`${BASE}/api/chat/groups`)).json();
+  if (list.items.some((x) => x.name.startsWith("비공개 스터디"))) throw new Error("링크로만 모임이 목록에 나옴");
+  await mem.goto(url2);
+  await mem.locator(".group-gate").waitFor();
+  await mem.locator(".join-box").getByRole("button", { name: "투자·매수 준비" }).click();
+  await mem.getByPlaceholder(/방장에게 한마디/).fill("성수 꼬마빌딩 보는 중");
+  await mem.getByRole("button", { name: "참여 신청" }).click();
+  await mem.getByText("참여 신청을 보냈어요").waitFor();
+  await host.reload();
+  await host.getByRole("button", { name: "참여 신청 1" }).click();
+  await host.getByRole("button", { name: "승인" }).click();
+  await mem.reload();
+  await mem.locator(".cc-input").waitFor();
+  // 방장이 닫으면 모두 나감
+  await host.keyboard.press("Escape");
+  await host.getByRole("button", { name: "모임 메뉴" }).click();
+  await host.getByRole("button", { name: "모임 닫기" }).click();
+  await mem.locator(".cc-gate", { hasText: "모임이 닫혔어요" }).waitFor({ timeout: 5000 });
+  await shot(g, "group-room");
+  for (const x of [host, mem, g]) await x.context().close();
 });
 
 await step("모바일: 첫 화면·지도·라운지", async () => {

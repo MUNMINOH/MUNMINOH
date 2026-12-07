@@ -1,5 +1,7 @@
 -- 자동 생성: node seed/make-seed.mjs (로컬 개발용 예시 데이터, 모두 가상)
 PRAGMA foreign_keys = OFF;
+DELETE FROM chat_group_members;
+DELETE FROM chat_groups;
 DELETE FROM chat_messages;
 DELETE FROM sanctions;
 DELETE FROM favorites;

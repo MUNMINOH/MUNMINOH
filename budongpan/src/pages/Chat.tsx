@@ -1,20 +1,30 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { CHAT_MAX_LEN, CHAT_ROOMS, INDUSTRIES, MEMBER_ROLES, TEAM_LABEL, TEAM_TAG, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
-import { api } from "../api";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { CHAT_MAX_LEN, CHAT_ROOMS, GROUP_MAX_OWNED, GROUP_TOPICS, INDUSTRIES, MEMBER_ROLES, TEAM_LABEL, TEAM_TAG, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
+import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
 import { ChannelBar } from "../components/Community";
-import { Icon, Loading, NameWarning, ReportButton, timeAgo, useToast } from "../components/ui";
+import { Empty, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useToast } from "../components/ui";
 import { IndustryLocked } from "./Lounge";
 
-// 실시간 채팅방: 방에 들어가면 WebSocket 으로 붙어서, 누가 말하면 모두에게 바로 보여요.
+// 실시간 채팅: 정해진 채팅방 4개 + 회원이 만드는 모임.
+// 방에 들어가면 WebSocket 으로 붙어서, 누가 말하면 모두에게 바로 보여요.
 // 이름 없이 업종·연차(업계 인증) 또는 고른 역할 + 방·날짜마다 바뀌는 꼬리표(#K7Q)만 보여요.
 
 type RoomInfo = (typeof CHAT_ROOMS)[number] & { online: number; readable: boolean; today: number; lastBody: string | null; lastAt: string | null };
-type Msg = { id: number; ind: string; yrs: string; h: string; body: string; at: string; mine: boolean };
+type Msg = { id: number; ind: string; yrs: string; h: string; body: string; at: string; mine: boolean; host?: boolean; notice?: string };
 type Me = { canWrite: boolean; why: string; ind: string; yrs: string; h: string; admin: boolean };
+type GroupSummary = {
+  id: number; code: string; name: string; intro: string; topic: string; area: string | null; visibility: "public" | "link"; joinMode: "open" | "approve";
+  industryOnly: boolean; members: number; lastMsgAt: string | null; createdAt: string; state?: string;
+};
+type GroupDetail = {
+  group: GroupSummary; state: "owner" | "member" | "pending" | "banned" | null; as: string; readable: boolean; isHost: boolean;
+  pending: { uid: number; as: string; note: string; at: string; ind: string | null; yrs: string | null }[];
+};
 
 const AS_KEY = "bp_chat_as";
+const topicOf = (id: string) => GROUP_TOPICS.find((t) => t.id === id) ?? GROUP_TOPICS[GROUP_TOPICS.length - 1];
 
 function whoText(ind: string, yrs: string) {
   if (ind === TEAM_TAG) return TEAM_LABEL;
@@ -22,10 +32,14 @@ function whoText(ind: string, yrs: string) {
   if (role) return role;
   return `${labelOf(INDUSTRIES, ind)} · ${labelOf(YEARS_BANDS, yrs)}`;
 }
+const asText = (as: string, ind?: string | null, yrs?: string | null) =>
+  as === "industry" ? (ind ? whoText(ind, yrs ?? "") : "업계 · 업종·연차") : MEMBER_ROLES.find((r) => r.id === as)?.label ?? "회원";
 
-// ── 방 목록 ──
+// ── 채팅 첫 화면: 채팅방 + 내 모임 + 모임 둘러보기 ──
 export default function ChatRooms() {
+  const { me } = useAuth();
   const [rooms, setRooms] = useState<RoomInfo[] | null>(null);
+  const [mine, setMine] = useState<GroupSummary[]>([]);
   useEffect(() => {
     let alive = true;
     const load = () => api.get<{ items: RoomInfo[] }>("/chat/rooms").then((r) => alive && setRooms(r.items)).catch(() => {});
@@ -36,53 +50,153 @@ export default function ChatRooms() {
       clearInterval(t);
     };
   }, []);
+  useEffect(() => {
+    if (me) api.get<{ items: GroupSummary[] }>("/chat/groups?mine=1").then((r) => setMine(r.items)).catch(() => {});
+    else setMine([]);
+  }, [me]);
   const total = rooms?.reduce((n, r) => n + r.online, 0) ?? 0;
   return (
     <main className="page community">
       <div className="cm-head">
         <h1>실시간 채팅 <span className="live-dot">{total > 0 ? `${total}명 대화 중` : "실시간"}</span></h1>
-        <p className="muted">방에 들어가면 바로 대화해요. 이름 없이 업종·연차나 역할만 보이고, 대화는 30일 뒤 지워져요.</p>
+        <p className="muted">방에 들어가면 바로 대화해요. 마음 맞는 사람끼리 모임도 만들 수 있어요. 이름 없이 업종·연차나 역할만 보이고, 대화는 30일 뒤 지워져요.</p>
       </div>
       <ChannelBar active="chat" />
-      {!rooms ? (
-        <Loading />
-      ) : (
-        <div className="room-grid">
-          {rooms.map((r) => (
-            <Link key={r.id} to={`/lounge/chat/${r.id}`} className={`room-card${r.access === "industry" ? " industry" : ""}`}>
-              <div className="rc-top">
-                <span className="rc-emoji" aria-hidden>{r.emoji}</span>
-                <div className="rc-title">
-                  <h3>{r.label}</h3>
-                  <span className={`rc-online${r.online ? " on" : ""}`}><i />{r.online ? `${r.online}명 접속 중` : "지금은 조용해요"}</span>
+
+      <section className="chat-sec">
+        <div className="sec-head"><h2>채팅방</h2><span className="muted small">누구나 들어와 대화하는 방</span></div>
+        {!rooms ? (
+          <Loading />
+        ) : (
+          <div className="room-grid">
+            {rooms.map((r) => (
+              <Link key={r.id} to={`/lounge/chat/${r.id}`} className={`room-card${r.access === "industry" ? " industry" : ""}`}>
+                <div className="rc-top">
+                  <span className="rc-emoji" aria-hidden>{r.emoji}</span>
+                  <div className="rc-title">
+                    <h3>{r.label}</h3>
+                    <span className={`rc-online${r.online ? " on" : ""}`}><i />{r.online ? `${r.online}명 접속 중` : "지금은 조용해요"}</span>
+                  </div>
+                  {r.access === "industry" && <span className="badge blue"><Icon name="shield" size={12} /> 업계 인증</span>}
                 </div>
-                {r.access === "industry" && <span className="badge blue"><Icon name="shield" size={12} /> 업계 인증</span>}
-              </div>
-              <p className="rc-desc">{r.desc}</p>
-              <div className="rc-last">
-                {r.readable ? (
-                  r.lastBody ? <><span className="rc-quote">“{r.lastBody}”</span><span className="tiny muted">{timeAgo(r.lastAt!)}</span></> : <span className="muted small">첫 마디를 남겨 보세요</span>
-                ) : (
-                  <span className="muted small"><Icon name="shield" size={13} /> 업계 인증하면 대화를 볼 수 있어요</span>
-                )}
-              </div>
-              <div className="rc-foot">
-                <span className="tiny muted">{r.today ? `오늘 메시지 ${r.today}개` : ""}</span>
-                <span className="btn sm primary">들어가기</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                <p className="rc-desc">{r.desc}</p>
+                <div className="rc-last">
+                  {r.readable ? (
+                    r.lastBody ? <><span className="rc-quote">“{r.lastBody}”</span><span className="tiny muted">{timeAgo(r.lastAt!)}</span></> : <span className="muted small">첫 마디를 남겨 보세요</span>
+                  ) : (
+                    <span className="muted small"><Icon name="shield" size={13} /> 업계 인증하면 대화를 볼 수 있어요</span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {mine.length > 0 && (
+        <section className="chat-sec">
+          <div className="sec-head"><h2>내 모임</h2></div>
+          <div className="group-grid">{mine.map((g) => <GroupCard key={g.code} g={g} />)}</div>
+        </section>
       )}
+
+      <GroupBrowser />
+
       <p className="tiny muted" style={{ marginTop: 18 }}>
-        욕설·광고·특정인 비방은 <Link className="link" to="/legal/policy#p5">운영정책</Link>에 따라 바로 지우고 이용을 제한해요. 메시지마다 신고할 수 있어요.
+        욕설·광고·특정인 비방은 <Link className="link" to="/legal/policy#p5">운영정책</Link>에 따라 바로 지우고 이용을 제한해요. 메시지와 모임마다 신고할 수 있어요.
       </p>
     </main>
   );
 }
 
+function GroupCard({ g }: { g: GroupSummary }) {
+  const t = topicOf(g.topic);
+  return (
+    <Link to={`/lounge/chat/g/${g.code}`} className="group-card">
+      <span className="gc-emoji" aria-hidden>{t.emoji}</span>
+      <div className="gc-body">
+        <div className="gc-top">
+          <h3>{g.name}</h3>
+          {g.state === "owner" && <span className="badge brand">방장</span>}
+          {g.state === "pending" && <span className="badge">승인 대기</span>}
+        </div>
+        {g.intro && <p className="gc-intro">{g.intro}</p>}
+        <div className="gc-meta">
+          <span>{t.label}</span>
+          {g.area && <span><Icon name="pin" size={12} />{g.area}</span>}
+          <span><Icon name="users" size={12} />{g.members}명</span>
+          {g.joinMode === "approve" && <span className="gc-flag">승인제</span>}
+          {g.industryOnly && <span className="gc-flag blue">업계 인증</span>}
+          {g.visibility === "link" && <span className="gc-flag">링크로만</span>}
+          <span className="gc-time">{g.lastMsgAt ? `대화 ${timeAgo(g.lastMsgAt)}` : `${timeAgo(g.createdAt)} 생김`}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function GroupBrowser() {
+  const { me } = useAuth();
+  const [sp, setSp] = useSearchParams();
+  const topic = sp.get("topic") || "";
+  const sort = sp.get("sort") || "";
+  const query = sp.get("q") || "";
+  const [q, setQ] = useState(query);
+  const [items, setItems] = useState<GroupSummary[] | null>(null);
+  useEffect(() => {
+    setItems(null);
+    const p = new URLSearchParams();
+    if (topic) p.set("topic", topic);
+    if (sort) p.set("sort", sort);
+    if (query) p.set("q", query);
+    api.get<{ items: GroupSummary[] }>(`/chat/groups?${p}`).then((r) => setItems(r.items)).catch(() => setItems([]));
+  }, [topic, sort, query]);
+  const set = (k: string, v: string) => {
+    const n = new URLSearchParams(sp);
+    if (v) n.set(k, v); else n.delete(k);
+    setSp(n, { replace: true });
+  };
+  return (
+    <section className="chat-sec">
+      <div className="sec-head">
+        <h2>모임</h2>
+        <span className="muted small">동네·투자·임대 관리… 관심사가 같은 사람끼리</span>
+        <Link className="btn sm primary sec-act" to={me ? "/lounge/chat/new" : "/login?next=%2Flounge%2Fchat%2Fnew"}><Icon name="plus" size={15} /> 모임 만들기</Link>
+      </div>
+      <div className="chips tag-chips">
+        <button className={`chip ${!topic ? "on" : ""}`} onClick={() => set("topic", "")}>전체</button>
+        {GROUP_TOPICS.map((t) => (
+          <button key={t.id} className={`chip ${topic === t.id ? "on" : ""}`} onClick={() => set("topic", topic === t.id ? "" : t.id)}>{t.emoji} {t.label}</button>
+        ))}
+      </div>
+      <div className="bf-row" style={{ marginTop: 10 }}>
+        <div className="seg">
+          <button className={!sort ? "on" : ""} onClick={() => set("sort", "")}>대화 많은</button>
+          <button className={sort === "big" ? "on" : ""} onClick={() => set("sort", "big")}>사람 많은</button>
+          <button className={sort === "new" ? "on" : ""} onClick={() => set("sort", "new")}>새로 생긴</button>
+        </div>
+        <form className="bf-search grow" onSubmit={(e) => { e.preventDefault(); set("q", q.trim()); }}>
+          <Icon name="search" size={14} />
+          <input placeholder="모임 이름·동네로 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="모임 찾기" />
+          {query && <button type="button" aria-label="검색 지우기" onClick={() => { setQ(""); set("q", ""); }}>×</button>}
+        </form>
+      </div>
+      {!items ? (
+        <Loading />
+      ) : items.length ? (
+        <div className="group-grid">{items.map((g) => <GroupCard key={g.code} g={g} />)}</div>
+      ) : (
+        <Empty>
+          {query || topic ? "조건에 맞는 모임이 없어요." : "아직 모임이 없어요."}{" "}
+          <Link className="link" to={me ? "/lounge/chat/new" : "/login?next=%2Flounge%2Fchat%2Fnew"}>첫 모임을 만들어 보세요</Link>
+        </Empty>
+      )}
+    </section>
+  );
+}
+
 // ── 연결 ──
-function useChat(room: string, as: string, enabled: boolean) {
+function useChat(url: string | null) {
   const [status, setStatus] = useState<"connecting" | "open" | "closed">("connecting");
   const [me, setMe] = useState<Me | null>(null);
   const [items, setItems] = useState<Msg[]>([]);
@@ -96,7 +210,7 @@ function useChat(room: string, as: string, enabled: boolean) {
   const older = useRef<() => void>(() => {});
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!url) return;
     let stop = false;
     let tries = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -105,7 +219,7 @@ function useChat(room: string, as: string, enabled: boolean) {
       if (stop) return;
       setStatus("connecting");
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      const s = new WebSocket(`${proto}//${location.host}/api/chat/rooms/${room}/ws${as ? `?as=${as}` : ""}`);
+      const s = new WebSocket(`${proto}//${location.host}/api${url}`);
       ws.current = s;
       s.onopen = () => {
         tries = 0;
@@ -128,7 +242,11 @@ function useChat(room: string, as: string, enabled: boolean) {
           older.current();
         } else if (d.t === "del") setItems((xs) => xs.filter((x) => x.id !== d.id));
         else if (d.t === "online") setOnline(d.n);
-        else if (d.t === "err") {
+        else if (d.t === "notice") setItems((xs) => [...xs, { id: -Date.now(), ind: "", yrs: "", h: "", body: "", at: new Date().toISOString().replace("T", " ").slice(0, 19), mine: false, notice: d.message }]);
+        else if (d.t === "kicked") {
+          stop = true;
+          setFatal(d.message);
+        } else if (d.t === "err") {
           if (d.code === "name_warning") setWarn({ hits: d.hits, body: d.body });
           else setError({ code: d.code, message: d.message });
         }
@@ -137,8 +255,7 @@ function useChat(room: string, as: string, enabled: boolean) {
         clearInterval(ping);
         if (ws.current !== s) return;
         setStatus("closed");
-        // 업계 인증이 없거나 없는 방이면 다시 붙지 않아요 (서버가 403·404 로 거절 → 브라우저에선 1006)
-        if (stop) return;
+        if (stop || e.code === 4001) return;
         if (tries >= 6 && e.code === 1006) {
           setFatal("채팅 서버에 연결하지 못했어요. 잠시 뒤 새로고침해 주세요");
           return;
@@ -149,7 +266,7 @@ function useChat(room: string, as: string, enabled: boolean) {
     connect();
     // 화면으로 돌아왔는데 끊겨 있으면 바로 다시 붙어요 (휴대폰 잠금 후)
     const vis = () => {
-      if (document.visibilityState === "visible" && ws.current && ws.current.readyState > 1) {
+      if (!stop && document.visibilityState === "visible" && ws.current && ws.current.readyState > 1) {
         clearTimeout(retry);
         tries = 0;
         connect();
@@ -168,7 +285,7 @@ function useChat(room: string, as: string, enabled: boolean) {
       setMe(null);
       setFatal(null);
     };
-  }, [room, as, enabled]);
+  }, [url]);
 
   const send = useCallback((body: string, ack = false) => {
     const s = ws.current;
@@ -183,19 +300,35 @@ function useChat(room: string, as: string, enabled: boolean) {
 // 날짜 구분선용 (한국 시간)
 const kstDate = (at: string) => new Date(at.replace(" ", "T") + "Z").toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short" });
 const kstTime = (at: string) => new Date(at.replace(" ", "T") + "Z").toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
-const sameAuthor = (a: Msg, b: Msg) => a.ind === b.ind && a.yrs === b.yrs && a.h === b.h && a.mine === b.mine;
+const sameAuthor = (a: Msg, b: Msg) => !a.notice && !b.notice && a.ind === b.ind && a.yrs === b.yrs && a.h === b.h && a.mine === b.mine;
 
-// ── 대화 화면 ──
-export function ChatRoomPage() {
-  const { room: id = "" } = useParams();
-  const room = CHAT_ROOMS.find((r) => r.id === id);
-  const { me: user, ready } = useAuth();
-  const loading = !ready;
-  const loc = useLocation();
+// 역할 고르기 (모임·채팅방에서 이름 대신 보일 것)
+function RolePicker({ onPick, value, industry = true }: { onPick: (r: string) => void; value?: string; industry?: boolean }) {
+  const { me } = useAuth();
+  return (
+    <div className="chips">
+      {industry && me?.lounge && (
+        <button type="button" className={`chip${value === "industry" ? " on" : ""}`} onClick={() => onPick("industry")}>업계 · {labelOf(INDUSTRIES, me.lounge.industry ?? "")}</button>
+      )}
+      {MEMBER_ROLES.map((r) => <button type="button" key={r.id} className={`chip${value === r.id ? " on" : ""}`} onClick={() => onPick(r.id)}>{r.label}</button>)}
+    </div>
+  );
+}
+
+// ── 대화 화면 (채팅방·모임 같이 씀) ──
+function ChatView(props: {
+  url: string | null;
+  emoji: string;
+  title: string;
+  head?: ReactNode; // 오른쪽 위 (메뉴 등)
+  intro: ReactNode;
+  gate: (me: Me | null) => ReactNode | null; // 말할 수 없을 때 입력창 자리에 보일 것
+  asNote?: ReactNode; // "OO 로 보여요" 옆
+  hostKick?: (m: Msg) => void;
+}) {
+  const { me: user } = useAuth();
   const toast = useToast();
-  const [as, setAs] = useState(() => localStorage.getItem(AS_KEY) || "");
-  const readable = !!room && (room.access === "open" || !!user?.lounge || !!user?.isAdmin);
-  const chat = useChat(id, user ? as : "", !!room && !loading && readable);
+  const chat = useChat(props.url);
   const list = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
   const [unseen, setUnseen] = useState(0);
@@ -206,19 +339,16 @@ export function ChatRoomPage() {
   const lastSent = useRef("");
   const [sel, setSel] = useState(0); // 휴대폰: 메시지를 누르면 신고·삭제 버튼이 보여요
 
-  // 새 메시지: 맨 아래를 보고 있으면 따라 내려가고, 위를 보고 있으면 '새 메시지' 알림
   chat.incoming.current = (m) => {
     if (m.mine || atBottom.current) requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }));
     else setUnseen((n) => n + 1);
   };
-  // 예전 대화를 불러오면 보던 자리를 그대로
   chat.older.current = () => {
     requestAnimationFrame(() => {
       const el = list.current;
       if (el) el.scrollTop = el.scrollHeight - prevHeight.current;
     });
   };
-  // 처음 들어오면 맨 아래로
   useLayoutEffect(() => {
     if (chat.me && firstLoad.current && list.current) {
       list.current.scrollTop = list.current.scrollHeight;
@@ -227,11 +357,10 @@ export function ChatRoomPage() {
   }, [chat.me, chat.items]);
   useEffect(() => {
     firstLoad.current = true;
-  }, [id, as]);
+  }, [props.url]);
   useEffect(() => {
     if (chat.error) {
       toast(chat.error.message);
-      // 보내지 못한 말은 입력창에 되돌려 둬요
       if (["slow_down", "too_long", "restricted"].includes(chat.error.code)) setText((t) => t || lastSent.current);
       chat.setError(null);
     }
@@ -244,7 +373,7 @@ export function ChatRoomPage() {
     if (atBottom.current) setUnseen(0);
     if (el.scrollTop < 60 && chat.more && chat.items.length) {
       prevHeight.current = el.scrollHeight;
-      chat.loadOlder(chat.items[0].id);
+      chat.loadOlder(chat.items.find((m) => m.id > 0)!.id);
     }
   };
   const submit = (ack = false, body = text) => {
@@ -257,61 +386,42 @@ export function ChatRoomPage() {
       box.current?.focus();
     } else toast("연결이 끊겼어요. 다시 연결하는 중이에요");
   };
-  const pickRole = (r: string) => {
-    localStorage.setItem(AS_KEY, r);
-    setAs(r);
-  };
   const remove = async (m: Msg) => {
     if (!confirm("이 메시지를 내릴까요?")) return;
     await api.del(`/chat/messages/${m.id}`).catch((e) => toast(e.message));
   };
-
-  if (!room) return <main className="page narrow"><div className="empty">없는 채팅방이에요. <Link className="link" to="/lounge/chat">채팅방 목록</Link></div></main>;
-  if (!loading && !readable) {
-    return (
-      <main className="page narrow">
-        <Link className="small link" to="/lounge/chat">← 채팅방 목록</Link>
-        <div style={{ marginTop: 16 }}><IndustryLocked /></div>
-      </main>
-    );
-  }
-
-  const next = encodeURIComponent(loc.pathname);
+  const gate = props.gate(chat.me);
   const asLabel = chat.me?.ind ? whoText(chat.me.ind, chat.me.yrs) : "";
+
   return (
     <main className="chat-page">
       <header className="chat-head">
-        <Link to="/lounge/chat" className="ch-back" aria-label="채팅방 목록"><Icon name="chevron" size={20} /></Link>
-        <span className="ch-emoji" aria-hidden>{room.emoji}</span>
+        <Link to="/lounge/chat" className="ch-back" aria-label="채팅 목록"><Icon name="chevron" size={20} /></Link>
+        <span className="ch-emoji" aria-hidden>{props.emoji}</span>
         <div className="ch-title">
-          <h1>{room.label}</h1>
+          <h1>{props.title}</h1>
           <span className={`ch-online${chat.status === "open" ? " on" : ""}`}>
             <i />
-            {chat.status === "open" ? `${chat.online}명 대화 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
+            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 대화 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
           </span>
         </div>
-        <Link className="tiny link ch-rule" to="/legal/policy#p5">대화 규칙</Link>
+        {props.head}
       </header>
 
       <div className="chat-list" ref={list} onScroll={onScroll} aria-live="polite">
         <div className="chat-inner">
           {chat.more && <div className="chat-more tiny muted">위로 올리면 예전 대화를 불러와요</div>}
-          {!chat.more && chat.me && (
-            <div className="chat-intro">
-              <span className="ci-emoji">{room.emoji}</span>
-              <b>{room.label}</b>
-              <p>{room.desc}</p>
-              <p className="tiny muted">이름 없이 {room.access === "industry" ? "업종·연차" : "역할"}과 꼬리표(#)만 보여요. 꼬리표는 방·날짜마다 바뀌어요. 대화는 30일 뒤 지워져요.</p>
-            </div>
-          )}
-          {!chat.me && !chat.fatal && <Loading />}
-          {chat.fatal && <div className="empty">{chat.fatal}</div>}
+          {!chat.more && chat.me && <div className="chat-intro">{props.intro}</div>}
+          {!chat.me && !chat.fatal && props.url && <Loading />}
+          {chat.fatal && <div className="empty">{chat.fatal} <Link className="link" to="/lounge/chat">채팅 목록</Link></div>}
           {chat.items.map((m, i) => {
+            if (m.notice) return <div key={m.id} className="chat-day notice"><span>{m.notice}</span></div>;
             const prev = chat.items[i - 1];
             const newDay = !prev || kstDate(prev.at) !== kstDate(m.at);
             const grouped = !newDay && prev && sameAuthor(prev, m) && Date.parse(m.at.replace(" ", "T") + "Z") - Date.parse(prev.at.replace(" ", "T") + "Z") < 180_000;
             const nx = chat.items[i + 1];
             const showTime = !nx || !sameAuthor(nx, m) || kstTime(nx.at) !== kstTime(m.at);
+            const canKick = props.hostKick && !m.mine && m.ind !== TEAM_TAG;
             return (
               <div key={m.id}>
                 {newDay && <div className="chat-day"><span>{kstDate(m.at)}</span></div>}
@@ -321,6 +431,7 @@ export function ChatRoomPage() {
                       <span className="mw-dot">{m.ind === TEAM_TAG ? "부" : whoText(m.ind, m.yrs).slice(0, 1)}</span>
                       <b>{whoText(m.ind, m.yrs)}</b>
                       {m.h && <span className="mw-h">#{m.h}</span>}
+                      {m.host && <span className="mw-host">방장</span>}
                     </div>
                   )}
                   <div className="msg-row">
@@ -333,6 +444,7 @@ export function ChatRoomPage() {
                           ) : (
                             user && <ReportButton type="chat" id={m.id} label="" className="msg-act" />
                           )}
+                          {canKick && <button className="msg-act" onClick={() => props.hostKick!(m)}>내보내기</button>}
                         </span>
                       )}
                       {showTime && <time className="msg-time">{kstTime(m.at)}</time>}
@@ -352,32 +464,15 @@ export function ChatRoomPage() {
       )}
 
       <footer className="chat-compose">
-        {!user ? (
-          <div className="cc-gate">
-            <span>가입하면 바로 대화에 낄 수 있어요. 지금은 구경 중이에요.</span>
-            <span className="row">
-              <Link className="btn sm" to={`/login?next=${next}`}>로그인</Link>
-              <Link className="btn sm primary" to={`/signup?next=${next}`}>가입하기</Link>
-            </span>
-          </div>
-        ) : chat.me?.why === "role" ? (
-          <div className="cc-role">
-            <span className="small"><b>어떻게 보일까요?</b> 이름 대신 이 역할로 보여요</span>
-            <div className="chips">
-              {user.lounge && <button className="chip" onClick={() => pickRole("industry")}>업계 · {labelOf(INDUSTRIES, user.lounge.industry ?? "")}</button>}
-              {MEMBER_ROLES.map((r) => <button key={r.id} className="chip" onClick={() => pickRole(r.id)}>{r.label}</button>)}
-            </div>
-          </div>
-        ) : chat.me?.why === "restricted" ? (
-          <div className="cc-gate"><span>운영정책 위반으로 지금은 대화에 참여할 수 없어요.</span><Link className="btn sm" to="/me">사유 보기</Link></div>
-        ) : chat.me?.why === "verify" ? (
-          <div className="cc-gate"><span>업계 인증한 사람만 말할 수 있어요.</span><Link className="btn sm primary" to="/verify?type=lounge">업계 인증</Link></div>
+        {chat.fatal ? (
+          <div className="cc-gate"><span>{chat.fatal}</span></div>
+        ) : gate ? (
+          gate
         ) : (
           <>
             {chat.me && (
               <div className="cc-as tiny muted">
-                <b>{asLabel}</b>{chat.me.h && <> #{chat.me.h}</>} 로 보여요
-                {room.access === "open" && !chat.me.admin && <button className="link tiny" onClick={() => { localStorage.removeItem(AS_KEY); setAs(""); }}>바꾸기</button>}
+                <b>{asLabel}</b>{chat.me.h && <> #{chat.me.h}</>} 로 보여요{props.asNote}
               </div>
             )}
             <form className="cc-row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -394,7 +489,7 @@ export function ChatRoomPage() {
                   e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
                 }}
                 onKeyDown={(e) => {
-                  // 한글 조합 중 Enter 는 글자 확정이라 보내지 않아요
+                  // 한글 조합 중 Enter 는 글자 확정이라 보내지 않아요. 휴대폰에서는 Enter 가 줄바꿈
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(hover: hover)").matches) {
                     e.preventDefault();
                     submit();
@@ -418,6 +513,391 @@ export function ChatRoomPage() {
           onConfirm={() => { const b = chat.warn!.body; chat.setWarn(null); submit(true, b); }}
         />
       )}
+    </main>
+  );
+}
+
+function LoginGate({ text }: { text: string }) {
+  const loc = useLocation();
+  const next = encodeURIComponent(loc.pathname);
+  return (
+    <div className="cc-gate">
+      <span>{text}</span>
+      <span className="row">
+        <Link className="btn sm" to={`/login?next=${next}`}>로그인</Link>
+        <Link className="btn sm primary" to={`/signup?next=${next}`}>가입하기</Link>
+      </span>
+    </div>
+  );
+}
+function RestrictedGate() {
+  return <div className="cc-gate"><span>운영정책 위반으로 지금은 대화에 참여할 수 없어요.</span><Link className="btn sm" to="/me">사유 보기</Link></div>;
+}
+
+// ── 정해진 채팅방 ──
+export function ChatRoomPage() {
+  const { room: id = "" } = useParams();
+  const room = CHAT_ROOMS.find((r) => r.id === id);
+  const { me: user, ready } = useAuth();
+  const [as, setAs] = useState(() => localStorage.getItem(AS_KEY) || "");
+  const readable = !!room && (room.access === "open" || !!user?.lounge || !!user?.isAdmin);
+  if (!room) return <main className="page narrow"><div className="empty">없는 채팅방이에요. <Link className="link" to="/lounge/chat">채팅 목록</Link></div></main>;
+  if (ready && !readable) {
+    return (
+      <main className="page narrow">
+        <Link className="small link" to="/lounge/chat">← 채팅 목록</Link>
+        <div style={{ marginTop: 16 }}><IndustryLocked /></div>
+      </main>
+    );
+  }
+  const pick = (r: string) => {
+    localStorage.setItem(AS_KEY, r);
+    setAs(r);
+  };
+  const qs = user && as ? `?as=${as}` : "";
+  return (
+    <ChatView
+      url={ready ? `/chat/rooms/${room.id}/ws${qs}` : null}
+      emoji={room.emoji}
+      title={room.label}
+      head={<Link className="tiny link ch-rule" to="/legal/policy#p5">대화 규칙</Link>}
+      intro={
+        <>
+          <span className="ci-emoji">{room.emoji}</span>
+          <b>{room.label}</b>
+          <p>{room.desc}</p>
+          <p className="tiny muted">이름 없이 {room.access === "industry" ? "업종·연차" : "역할"}과 꼬리표(#)만 보여요. 꼬리표는 방·날짜마다 바뀌어요. 대화는 30일 뒤 지워져요.</p>
+        </>
+      }
+      gate={(me) => {
+        if (!user) return <LoginGate text="가입하면 바로 대화에 낄 수 있어요. 지금은 구경 중이에요." />;
+        if (me?.why === "role") {
+          return (
+            <div className="cc-role">
+              <span className="small"><b>어떻게 보일까요?</b> 이름 대신 이 역할로 보여요</span>
+              <RolePicker onPick={pick} />
+            </div>
+          );
+        }
+        if (me?.why === "restricted") return <RestrictedGate />;
+        if (me?.why === "verify") return <div className="cc-gate"><span>업계 인증한 사람만 말할 수 있어요.</span><Link className="btn sm primary" to="/verify?type=lounge">업계 인증</Link></div>;
+        return null;
+      }}
+      asNote={room.access === "open" && !user?.isAdmin && <button className="link tiny" onClick={() => { localStorage.removeItem(AS_KEY); setAs(""); }}>바꾸기</button>}
+    />
+  );
+}
+
+// ── 모임 ──
+export function GroupPage() {
+  const { code = "" } = useParams();
+  const { me: user, ready } = useAuth();
+  const toast = useToast();
+  const nav = useNavigate();
+  const [d, setD] = useState<GroupDetail | null>(null);
+  const [err, setErr] = useState<unknown>(null);
+  const [v, setV] = useState(0); // 참여하면 다시 연결
+  const [menu, setMenu] = useState(false);
+  const [info, setInfo] = useState(false);
+  const [reqs, setReqs] = useState(false);
+  const load = useCallback(() => api.get<GroupDetail>(`/chat/groups/${code}`).then(setD).catch(setErr), [code]);
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, user?.id, load]);
+
+  if (err) return <main className="page narrow"><ErrorBox error={err} /><Link className="link" to="/lounge/chat">채팅 목록</Link></main>;
+  if (!d) return <main className="page narrow"><Loading /></main>;
+  const g = d.group;
+  const t = topicOf(g.topic);
+  const joined = d.state === "owner" || d.state === "member";
+  const refresh = async () => {
+    await load();
+    setV((x) => x + 1);
+  };
+  const leave = async () => {
+    if (!confirm(d.state === "pending" ? "참여 신청을 취소할까요?" : "모임에서 나갈까요?")) return;
+    await api.post(`/chat/groups/${code}/leave`).catch((e) => toast(e.message));
+    setMenu(false);
+    refresh();
+  };
+  const close = async () => {
+    if (!confirm("모임을 닫을까요? 모든 사람이 모임에서 나가고 다시 열 수 없어요.")) return;
+    await api.del(`/chat/groups/${code}`).catch((e) => toast(e.message));
+    nav("/lounge/chat");
+  };
+  const copy = async () => {
+    await navigator.clipboard?.writeText(location.origin + `/lounge/chat/g/${code}`).catch(() => {});
+    toast("모임 주소를 복사했어요");
+    setMenu(false);
+  };
+  const kick = async (m: Msg) => {
+    if (!confirm("이 메시지를 쓴 사람을 모임에서 내보낼까요? 다시 참여할 수 없어요. (누구인지는 방장에게도 알려 주지 않아요)")) return;
+    await api.post(`/chat/groups/${code}/kick`, { messageId: m.id }).then(() => toast("내보냈어요")).catch((e) => toast(e.message));
+  };
+
+  const infoBody = (
+    <>
+      <span className="ci-emoji">{t.emoji}</span>
+      <b>{g.name}</b>
+      {g.intro && <p className="gi-intro">{g.intro}</p>}
+      <div className="gc-meta center">
+        <span>{t.label}</span>
+        {g.area && <span><Icon name="pin" size={12} />{g.area}</span>}
+        <span><Icon name="users" size={12} />{g.members}명</span>
+        {g.joinMode === "approve" && <span className="gc-flag">승인제</span>}
+        {g.industryOnly && <span className="gc-flag blue">업계 인증</span>}
+        {g.visibility === "link" && <span className="gc-flag">링크로만</span>}
+      </div>
+      <p className="tiny muted">회원이 만든 모임이에요. 방장은 운영자가 아니며, 모임 안의 거래·투자 권유·회비 모집은 운영정책상 금지예요.</p>
+    </>
+  );
+
+  // 대화를 볼 수 없는 경우: 모임 소개와 참여 버튼
+  if (!d.readable) {
+    return (
+      <main className="page narrow">
+        <Link className="small link" to="/lounge/chat">← 채팅 목록</Link>
+        <div className="group-gate card">
+          <div className="chat-intro flat">{infoBody}</div>
+          <JoinBox d={d} code={code} onDone={refresh} onLeave={leave} />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <ChatView
+        key={v}
+        url={`/chat/groups/${code}/ws?v=${v}`}
+        emoji={t.emoji}
+        title={g.name}
+        head={
+          <div className="ch-menu">
+            {d.isHost && d.pending.length > 0 && <button className="btn sm" onClick={() => setReqs(true)}>참여 신청 {d.pending.length}</button>}
+            <button className="ch-more" aria-label="모임 메뉴" onClick={() => setMenu(!menu)}>⋯</button>
+            {menu && (
+              <div className="menu-pop" onMouseLeave={() => setMenu(false)}>
+                <button onClick={() => { setInfo(true); setMenu(false); }}>모임 정보</button>
+                <button onClick={copy}>모임 주소 복사</button>
+                {d.isHost && <Link to={`/lounge/chat/g/${code}/edit`}>모임 고치기</Link>}
+                {d.isHost && <button onClick={() => { setReqs(true); setMenu(false); }}>참여 신청 보기</button>}
+                {d.isHost && <button className="danger" onClick={close}>모임 닫기</button>}
+                {(d.state === "member" || d.state === "pending") && <button className="danger" onClick={leave}>모임 나가기</button>}
+                {user?.isAdmin && <button className="danger" onClick={close}>운영자: 모임 닫기</button>}
+                {user && !d.isHost && <ReportButton type="group" id={g.id} label="모임 신고" className="menu-report" />}
+              </div>
+            )}
+          </div>
+        }
+        intro={infoBody}
+        gate={(me) => {
+          if (!user) return <LoginGate text="가입하고 모임에 참여하면 대화할 수 있어요. 지금은 구경 중이에요." />;
+          if (me?.why === "restricted") return <RestrictedGate />;
+          if (!joined && !user.isAdmin) return <JoinBox d={d} code={code} onDone={refresh} onLeave={leave} compact />;
+          return null;
+        }}
+        hostKick={d.isHost ? kick : undefined}
+      />
+      {info && <Modal onClose={() => setInfo(false)}><div className="chat-intro flat">{infoBody}</div><div className="modal-actions"><button className="btn" onClick={() => setInfo(false)}>닫기</button></div></Modal>}
+      {reqs && <Requests d={d} code={code} onClose={() => setReqs(false)} onChange={load} />}
+    </>
+  );
+}
+
+// 참여하기 / 참여 신청
+function JoinBox({ d, code, onDone, onLeave, compact }: { d: GroupDetail; code: string; onDone: () => void; onLeave: () => void; compact?: boolean }) {
+  const { me } = useAuth();
+  const loc = useLocation();
+  const [as, setAs] = useState(d.group.industryOnly ? "industry" : localStorage.getItem(AS_KEY) || "");
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const next = encodeURIComponent(loc.pathname);
+  if (!me) {
+    return (
+      <div className="join-box">
+        <p className="small">모임에 참여하려면 로그인해 주세요.</p>
+        <div className="row"><Link className="btn" to={`/login?next=${next}`}>로그인</Link><Link className="btn primary" to={`/signup?next=${next}`}>가입하기</Link></div>
+      </div>
+    );
+  }
+  if (d.state === "banned") return <div className="join-box"><p className="small muted">방장이 내보낸 모임이라 다시 참여할 수 없어요.</p></div>;
+  if (d.state === "pending") {
+    return (
+      <div className={`join-box${compact ? " compact" : ""}`}>
+        <p className="small"><b>참여 신청을 보냈어요.</b> 방장이 승인하면 대화할 수 있어요.</p>
+        <button className="btn sm" onClick={onLeave}>신청 취소</button>
+      </div>
+    );
+  }
+  if (d.group.industryOnly && !me.lounge) {
+    return <div className="join-box"><p className="small">업계 인증한 회원만 참여하는 모임이에요.</p><Link className="btn primary" to="/verify?type=lounge">업계 인증</Link></div>;
+  }
+  const approve = d.group.joinMode === "approve";
+  const join = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (as !== "industry") localStorage.setItem(AS_KEY, as);
+      await api.post(`/chat/groups/${code}/join`, { as, note });
+      onDone();
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`join-box${compact ? " compact" : ""}`}>
+      {!d.group.industryOnly && (
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small"><b>이 모임에서 어떻게 보일까요?</b> 이름 대신 이 역할로 보여요</span>
+          <RolePicker value={as} onPick={setAs} />
+        </div>
+      )}
+      {approve && (
+        <input className="input" maxLength={100} placeholder="방장에게 한마디 (선택, 예: 마포에서 상가 임대해요)" value={note} onChange={(e) => setNote(e.target.value)} />
+      )}
+      <ErrorBox error={err} />
+      <button className="btn primary block" disabled={!as || busy} onClick={join}>{approve ? "참여 신청" : "모임 참여하기"}</button>
+    </div>
+  );
+}
+
+function Requests({ d, code, onClose, onChange }: { d: GroupDetail; code: string; onClose: () => void; onChange: () => void }) {
+  const toast = useToast();
+  const act = async (uid: number, action: "approve" | "reject") => {
+    await api.post(`/chat/groups/${code}/requests/${uid}`, { action }).catch((e) => toast(e.message));
+    onChange();
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h2>참여 신청</h2>
+      {d.pending.length ? (
+        <div className="stack">
+          {d.pending.map((p) => (
+            <div key={p.uid} className="req-row">
+              <div>
+                <b className="small">{asText(p.as, p.ind, p.yrs)}</b> <span className="tiny muted">{timeAgo(p.at)}</span>
+                {p.note && <p className="small">“{p.note}”</p>}
+              </div>
+              <div className="row">
+                <button className="btn sm" onClick={() => act(p.uid, "reject")}>거절</button>
+                <button className="btn sm primary" onClick={() => act(p.uid, "approve")}>승인</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="muted small">기다리는 신청이 없어요.</p>
+      )}
+      <div className="modal-actions"><button className="btn" onClick={onClose}>닫기</button></div>
+    </Modal>
+  );
+}
+
+// ── 모임 만들기·고치기 ──
+export function GroupForm() {
+  const { code } = useParams();
+  const { me, ready } = useAuth();
+  const nav = useNavigate();
+  const [f, setF] = useState({ name: "", intro: "", topic: "", area: "", visibility: "public", joinMode: "open", industryOnly: false, as: localStorage.getItem(AS_KEY) || "" });
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [warn, setWarn] = useState<{ kind: string; text: string }[] | null>(null);
+  useEffect(() => {
+    if (!code) return;
+    api.get<GroupDetail>(`/chat/groups/${code}`).then((d) => {
+      const g = d.group;
+      setF((x) => ({ ...x, name: g.name, intro: g.intro, topic: g.topic, area: g.area ?? "", visibility: g.visibility, joinMode: g.joinMode, industryOnly: g.industryOnly }));
+    }).catch(setErr);
+  }, [code]);
+  if (ready && !me) return <main className="page narrow"><div className="empty">로그인하면 모임을 만들 수 있어요. <Link className="link" to="/login?next=%2Flounge%2Fchat%2Fnew">로그인</Link></div></main>;
+  const set = (k: keyof typeof f, v: unknown) => setF((x) => ({ ...x, [k]: v }));
+  const save = async (ackNames = false) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (code) {
+        await api.patch(`/chat/groups/${code}`, { ...f, ackNames });
+        nav(`/lounge/chat/g/${code}`);
+      } else {
+        if (!f.industryOnly && f.as !== "industry") localStorage.setItem(AS_KEY, f.as);
+        const r = await api.post<{ code: string }>("/chat/groups", { ...f, as: f.industryOnly ? "industry" : f.as, ackNames });
+        nav(`/lounge/chat/g/${r.code}`);
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "name_warning") setWarn((e.data as { hits: { kind: string; text: string }[] }).hits);
+      else setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ready2 = f.name.trim().length >= 2 && f.topic && (code || f.industryOnly || f.as);
+  return (
+    <main className="page narrow">
+      <Link className="small link" to={code ? `/lounge/chat/g/${code}` : "/lounge/chat"}>← {code ? "모임으로" : "채팅 목록"}</Link>
+      <div className="page-head" style={{ marginTop: 12 }}>
+        <div>
+          <h1>{code ? "모임 고치기" : "모임 만들기"}</h1>
+          {!code && <p className="muted">관심사가 같은 사람끼리 대화하는 채팅 모임이에요. 한 사람이 {GROUP_MAX_OWNED}개까지 만들 수 있어요.</p>}
+        </div>
+      </div>
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <label className="field">
+          <span>모임 이름</span>
+          <input className="input" maxLength={30} placeholder="예: 마포 상가 건물주 모임, 꼬마빌딩 투자 스터디" value={f.name} onChange={(e) => set("name", e.target.value)} />
+        </label>
+        <div className="field">
+          <span>주제</span>
+          <div className="chips">
+            {GROUP_TOPICS.map((t) => <button type="button" key={t.id} className={`chip${f.topic === t.id ? " on" : ""}`} onClick={() => set("topic", t.id)}>{t.emoji} {t.label}</button>)}
+          </div>
+        </div>
+        <label className="field">
+          <span>소개 <span className="hint">(선택) 어떤 사람들이 무슨 이야기를 하는 모임인지</span></span>
+          <textarea className="textarea" maxLength={300} style={{ minHeight: 90 }} value={f.intro} onChange={(e) => set("intro", e.target.value)} />
+        </label>
+        <label className="field">
+          <span>동네 <span className="hint">(선택) 예: 성수동</span></span>
+          <input className="input" maxLength={12} value={f.area} onChange={(e) => set("area", e.target.value)} />
+        </label>
+        <div className="field">
+          <span>참여 방식</span>
+          <div className="seg wide">
+            <button type="button" className={f.joinMode === "open" ? "on" : ""} onClick={() => set("joinMode", "open")}>바로 참여</button>
+            <button type="button" className={f.joinMode === "approve" ? "on" : ""} onClick={() => set("joinMode", "approve")}>방장 승인</button>
+          </div>
+          <span className="hint">{f.joinMode === "open" ? "누구나 바로 참여하고, 참여 전에도 대화를 구경할 수 있어요." : "방장이 승인한 사람만 대화를 보고 말할 수 있어요."}</span>
+        </div>
+        <div className="field">
+          <span>공개 범위</span>
+          <div className="seg wide">
+            <button type="button" className={f.visibility === "public" ? "on" : ""} onClick={() => set("visibility", "public")}>모임 목록에 보이기</button>
+            <button type="button" className={f.visibility === "link" ? "on" : ""} onClick={() => set("visibility", "link")}>링크로만</button>
+          </div>
+          <span className="hint">{f.visibility === "public" ? "채팅 화면의 모임 목록과 검색에 나와요." : "목록에는 안 나오고, 주소를 받은 사람만 찾아와요."}</span>
+        </div>
+        {!code && me?.lounge && (
+          <label className="check">
+            <input type="checkbox" checked={f.industryOnly} onChange={(e) => set("industryOnly", e.target.checked)} />
+            업계 인증한 회원만 참여 (모두 업종·연차로 보여요)
+          </label>
+        )}
+        {!code && !f.industryOnly && (
+          <div className="field">
+            <span>이 모임에서 나는 어떻게 보일까요?</span>
+            <RolePicker value={f.as} onPick={(r) => set("as", r)} />
+          </div>
+        )}
+        <div className="notice small">
+          모임에도 <Link className="link" to="/legal/policy#p5">운영정책</Link>이 그대로 적용돼요. 매물 광고, 투자금·회비 모집, 특정인 비방은 안 돼요. 신고가 들어오면 운영자가 모임을 닫을 수 있어요.
+        </div>
+        <ErrorBox error={err} />
+        <button className="btn primary lg block" disabled={!ready2 || busy}>{code ? "저장" : "모임 만들기"}</button>
+      </form>
+      {warn && <NameWarning hits={warn} onCancel={() => setWarn(null)} onConfirm={() => { setWarn(null); save(true); }} />}
     </main>
   );
 }
