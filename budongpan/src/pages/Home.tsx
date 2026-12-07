@@ -195,7 +195,7 @@ export default function Home() {
           <div className="cd-card industry">
             <span className="cd-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
             <h2>{LOUNGE_GROUPS.industry.label}</h2>
-            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어와요. 회사명 없이 업종·연차만 보여서, 업계 이야기를 편하게 해요.</p>
+            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어와요. 회사명 없이 업종·연차만 보여서 연봉·수수료 이야기도 편하게 하고, 공동중개 상대도 여기서 찾아요.</p>
             <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).slice(0, 4)} empty="인증하고 첫 글을 남겨 주세요." />}</div>
             <div className="row wrap">
               {!me?.lounge && <Link className="btn brand" to="/verify?type=lounge">업계 인증하고 입장</Link>}
@@ -206,9 +206,9 @@ export default function Home() {
           <div className="cd-card open">
             <span className="cd-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
             <h2>{LOUNGE_GROUPS.open.label}</h2>
-            <p>공실·임대료·권리금 고민, 동네 상권 소식. 건물주와 임차인이 이름 없이 역할만 보이게 이야기하고 동네별로 모여요.</p>
+            <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고 답을 채택해요. 이름 없이 역할만 보이고, 동네별로 모여요.</p>
             <div className="chips wrap">
-              {LOUNGES.filter((l) => l.group === "open").map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
+              {LOUNGES.filter((l) => l.group === "open" && l.featured).map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
             </div>
             <div className="cd-list">{!loading && <PostRows items={(data?.open ?? []).slice(0, 4)} empty="첫 이야기를 시작해 주세요." />}</div>
             <div className="row wrap">

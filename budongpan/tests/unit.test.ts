@@ -3,7 +3,7 @@ import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { adminEmails, roleFor } from "../worker/lib/auth";
-import { kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
+import { LOUNGES, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -11,6 +11,19 @@ const eq = (name: string, got: unknown, want: unknown) => {
   if (!ok) fail++;
   console.log(ok ? "✓" : "✗", name, ok ? "" : `\n    got ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`);
 };
+
+// 주소 → 동네 이름 (매물 상세의 '이 동네 이야기')
+eq("성수동2가 → 성수동", areaFromAddress("서울특별시 성동구 성수동2가 289-10"), "성수동");
+eq("상도1동 → 상도동", areaFromAddress("서울 동작구 상도1동 123"), "상도동");
+eq("을지로3가 → 을지로", areaFromAddress("서울 중구 을지로3가 5"), "을지로");
+eq("역삼동 그대로", areaFromAddress("서울 강남구 역삼동 7**"), "역삼동");
+eq("동 없는 도로명 주소", areaFromAddress("서울 강남구 테헤란로 152"), null);
+eq("빈 주소", areaFromAddress(""), null);
+// 게시판 말머리
+eq("게시판 id 중복 없음", new Set(LOUNGES.map((l) => l.id)).size, LOUNGES.length);
+eq("공동중개 말머리", boardTags("coop").includes("손님 찾아요"), true);
+eq("기본 말머리", boardTags("free"), ["질문", "정보", "잡담", "사례"]);
+eq("질문은 채택 가능", [isAskTag("질문"), isAskTag("매수 검토"), isAskTag("잡담"), isAskTag(null)], [true, true, false, false]);
 
 // 국토부 상업업무용 매매 응답 형태 (영문 필드)
 const xml = `<?xml version="1.0" encoding="UTF-8"?><response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header><body><items>

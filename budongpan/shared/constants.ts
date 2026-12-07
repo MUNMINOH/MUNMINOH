@@ -27,31 +27,85 @@ export const YEARS_BANDS = [
   { id: "y10", label: "10년 이상" },
 ] as const;
 
-// 업종별 라운지. featured = 처음 3개월 글을 집중해서 채우는 라운지 [제안]
-// 커뮤니티는 두 갈래:
+// 커뮤니티 게시판. 두 갈래로 나뉘어요
 //  - industry: 업계 라운지 (부동산 업계의 블라인드). 업계 인증한 사람만 쓰고, 업종·연차만 보여요
+//      토픽(블라인드식 공통 주제) / 업종 라운지 / 중개 실무(이실장식 공동중개·실무 질문)
 //  - open: 건물주·임차인 모임. 가입한 누구나 쓰고, 고른 역할(건물주·임차인 등)만 보여요
-export const LOUNGES = [
-  { id: "building", label: "빌딩중개", group: "industry", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
-  { id: "stay", label: "호스텔·숙박", group: "industry", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
-  { id: "residential", label: "주거중개", group: "industry", featured: false, desc: "아파트·빌라·원룸 중개" },
-  { id: "retail", label: "상가중개", group: "industry", featured: false, desc: "상가·점포·권리금" },
-  { id: "development", label: "시행", group: "industry", featured: false, desc: "토지 매입, 인허가, PF" },
-  { id: "am", label: "자산운용", group: "industry", featured: false, desc: "리츠·펀드·운용사" },
-  { id: "trust", label: "신탁", group: "industry", featured: false, desc: "담보·관리·차입형 신탁" },
-  { id: "pmfm", label: "PM·FM", group: "industry", featured: false, desc: "임대관리·시설관리" },
-  { id: "presale", label: "분양", group: "industry", featured: false, desc: "분양대행·상담" },
-  { id: "free", label: "자유", group: "industry", featured: false, desc: "업종 상관없이 아무 이야기" },
-  { id: "owners", label: "건물주·임대인", group: "open", featured: true, desc: "공실·임대료·관리·세금, 건물주끼리 묻고 답해요" },
-  { id: "tenants", label: "임차인·사장님", group: "open", featured: true, desc: "상가·사무실 임대차, 권리금, 창업 이야기" },
-  { id: "town", label: "동네 상권", group: "open", featured: false, desc: "우리 동네 상권·공실·새 가게 소식, 동네별로 모여요" },
-] as const;
+//      묻고 답해요(BiggerPockets 포럼식 주제) / 동네·모임(호갱노노식 장소별 이야기, 오프라인 모임)
+// featured = 처음 3개월 글을 집중해서 채우는 게시판 [제안]
+// tags = 말머리. 없으면 갈래 기본 말머리를 써요
 export type LoungeGroup = "industry" | "open";
+export type LoungeSection = "topic" | "biz" | "work" | "talk" | "place";
+export type Lounge = {
+  id: string; label: string; group: LoungeGroup; section: LoungeSection; featured: boolean; desc: string; tags?: readonly string[];
+};
+export const LOUNGES: readonly Lounge[] = [
+  // 업계 라운지 · 토픽
+  { id: "free", label: "자유", group: "industry", section: "topic", featured: true, desc: "업종 상관없이 업계 사람끼리 아무 이야기" },
+  { id: "pay", label: "연봉·수수료", group: "industry", section: "topic", featured: true, desc: "연봉·인센티브·수수료 배분, 솔직하게 비교해요", tags: ["연봉", "수수료·인센티브", "처우·복지", "질문"] },
+  { id: "career", label: "이직·커리어", group: "industry", section: "topic", featured: false, desc: "이직·개업·자격증, 다음 커리어 고민", tags: ["이직", "개업", "자격증", "질문"] },
+  // 업계 라운지 · 업종 라운지
+  { id: "building", label: "빌딩중개", group: "industry", section: "biz", featured: true, desc: "빌딩·상업용 중개 실무, 매수자·매도자 이야기" },
+  { id: "stay", label: "호스텔·숙박", group: "industry", section: "biz", featured: true, desc: "호스텔·게스트하우스·숙박 매물과 운영 이야기" },
+  { id: "residential", label: "주거중개", group: "industry", section: "biz", featured: false, desc: "아파트·빌라·원룸 중개" },
+  { id: "retail", label: "상가중개", group: "industry", section: "biz", featured: false, desc: "상가·점포·권리금" },
+  { id: "development", label: "시행", group: "industry", section: "biz", featured: false, desc: "토지 매입, 인허가, PF" },
+  { id: "am", label: "자산운용", group: "industry", section: "biz", featured: false, desc: "리츠·펀드·운용사" },
+  { id: "trust", label: "신탁", group: "industry", section: "biz", featured: false, desc: "담보·관리·차입형 신탁" },
+  { id: "pmfm", label: "PM·FM", group: "industry", section: "biz", featured: false, desc: "임대관리·시설관리" },
+  { id: "presale", label: "분양", group: "industry", section: "biz", featured: false, desc: "분양대행·상담" },
+  // 업계 라운지 · 중개 실무
+  { id: "coop", label: "공동중개", group: "industry", section: "work", featured: true, desc: "물건 있어요·손님 찾아요. 인증된 업계 사람끼리 공동중개 상대를 찾아요", tags: ["물건 있어요", "손님 찾아요", "공동중개 완료"] },
+  { id: "qna", label: "실무 Q&A", group: "industry", section: "work", featured: true, desc: "계약서·특약·세금·분쟁, 선배들에게 물어보고 답을 채택해요", tags: ["질문", "계약·특약", "세금", "분쟁·민원", "정보"] },
+  { id: "office", label: "사무소 운영", group: "industry", section: "work", featured: false, desc: "개업·광고·직원 채용·사무소 살림" },
+  // 건물주·임차인 모임 · 묻고 답해요
+  { id: "owners", label: "건물주·임대인", group: "open", section: "talk", featured: true, desc: "공실·임대료·관리·세입자, 건물주끼리 묻고 답해요", tags: ["질문", "공실·임대", "관리·수리", "세입자", "정보"] },
+  { id: "tenants", label: "임차인·사장님", group: "open", section: "talk", featured: true, desc: "상가·사무실 임대차, 권리금, 창업 이야기", tags: ["질문", "계약·갱신", "권리금", "창업", "후기"] },
+  { id: "invest", label: "첫 건물 준비", group: "open", section: "talk", featured: true, desc: "꼬마빌딩·토지 처음 사려는 사람들의 공부방", tags: ["질문", "공부", "정보", "후기"] },
+  { id: "deals", label: "이 건물 어때요?", group: "open", section: "talk", featured: true, desc: "사려는·팔려는 건물을 올리고 의견을 받아요 (주소는 동까지만)", tags: ["매수 검토", "매도 검토", "임차 검토", "후기"] },
+  { id: "money", label: "대출·세금·법", group: "open", section: "talk", featured: false, desc: "대출·양도세·임대차법, 경험담과 정보", tags: ["질문", "대출", "세금", "법·분쟁", "정보"] },
+  { id: "stayops", label: "숙박 운영", group: "open", section: "talk", featured: false, desc: "호스텔·게스트하우스·스테이를 하거나 준비하는 사람들", tags: ["질문", "인허가", "운영 팁", "후기"] },
+  { id: "stories", label: "거래 후기", group: "open", section: "talk", featured: false, desc: "사고·팔고·빌린 이야기, 잘된 것도 아쉬운 것도", tags: ["매수 후기", "매도 후기", "임대차 후기", "리모델링"] },
+  // 건물주·임차인 모임 · 동네·모임
+  { id: "town", label: "동네 상권", group: "open", section: "place", featured: true, desc: "우리 동네 상권·공실·새 가게 소식, 동네별로 모여요", tags: ["상권 소식", "공실", "새 가게", "질문"] },
+  { id: "meetup", label: "오프라인 모임", group: "open", section: "place", featured: false, desc: "동네 건물주 모임, 임장 같이 가기, 스터디", tags: ["모집 중", "모집 마감", "모임 후기"] },
+];
 export const loungeGroup = (id: string): LoungeGroup | null => LOUNGES.find((l) => l.id === id)?.group ?? null;
 export const LOUNGE_GROUPS = {
   industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 써요. 회사명 없이 업종·연차만 보여요." },
   open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "가입하면 누구나 써요. 이름 없이 고른 역할만 보여요." },
 } as const;
+export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; label: string; desc: string }[] = [
+  { id: "topic", group: "industry", label: "토픽", desc: "업종 상관없이 업계 사람 누구나" },
+  { id: "biz", group: "industry", label: "업종 라운지", desc: "같은 업종끼리 더 깊은 이야기" },
+  { id: "work", group: "industry", label: "중개 실무", desc: "공동중개 상대 찾기, 실무 질문과 답 채택" },
+  { id: "talk", group: "open", label: "묻고 답해요", desc: "공실·임대료·첫 건물·세금, 겪어 본 사람에게 물어요" },
+  { id: "place", group: "open", label: "동네·모임", desc: "동네별 이야기와 오프라인 모임" },
+];
+
+// 말머리
+const DEFAULT_TAGS: Record<LoungeGroup, readonly string[]> = {
+  industry: ["질문", "정보", "잡담", "사례"],
+  open: ["질문", "정보", "후기", "잡담"],
+};
+export function boardTags(id: string): readonly string[] {
+  const l = LOUNGES.find((x) => x.id === id);
+  return l ? l.tags ?? DEFAULT_TAGS[l.group] : [];
+}
+// 이 말머리로 쓴 글은 글쓴이가 가장 도움 된 댓글을 '채택'할 수 있어요
+export const ASK_TAGS = ["질문", "매수 검토", "매도 검토", "임차 검토", "손님 찾아요"];
+export const isAskTag = (t: string | null | undefined) => !!t && ASK_TAGS.includes(t);
+
+// 주소에서 동네 이름을 뽑아요: "서울 성동구 성수동2가 289" → "성수동", "상도1동" → "상도동", "을지로3가" → "을지로"
+export function areaFromAddress(addr: string | null | undefined): string | null {
+  if (!addr) return null;
+  for (const t of addr.trim().split(/\s+/)) {
+    if (!/^[가-힣]+\d*(동|가|리)$/.test(t) || /(시|군|구)$/.test(t)) continue;
+    const a = t.replace(/\d+가$/, "").replace(/\d+동$/, "동");
+    if (a.length >= 2) return a.slice(0, 12);
+  }
+  return null;
+}
 
 // 모임 글에 보이는 역할 (업계 인증한 사람은 업종·연차로도 쓸 수 있어요)
 export const MEMBER_ROLES = [

@@ -141,6 +141,16 @@ async function sitemap(env: Env) {
       .all<{ id: number; t: string }>();
     for (const r of ps.results) urls.push({ loc: `${base}/lounge/post/${r.id}`, lastmod: r.t?.slice(0, 10) });
   }
+  {
+    // 글이 3개 이상 모인 동네 이야기 페이지
+    const ar = await env.DB.prepare(
+      `SELECT area, MAX(created_at) AS t FROM posts WHERE status = 'visible' AND area IS NOT NULL
+       AND lounge IN (${LOUNGES.filter((x) => x.group === "open").map((x) => `'${x.id}'`).join(",")})
+       GROUP BY area HAVING COUNT(*) >= 3 ORDER BY COUNT(*) DESC LIMIT 500`,
+    )
+      .all<{ area: string; t: string }>();
+    for (const r of ar.results) urls.push({ loc: `${base}/lounge/area/${encodeURIComponent(r.area)}`, lastmod: r.t?.slice(0, 10) });
+  }
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((u) => `<url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`)
     .join("\n")}\n</urlset>\n`;

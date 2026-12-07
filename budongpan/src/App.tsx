@@ -12,6 +12,7 @@ const ListingDetail = lazy(() => import("./pages/ListingDetail"));
 const ListingForm = lazy(() => import("./pages/ListingForm"));
 const Lounge = lazy(() => import("./pages/Lounge"));
 const LoungeBoard = lazy(() => import("./pages/LoungeBoard"));
+const LoungeArea = lazy(() => import("./pages/LoungeArea"));
 const PostDetail = lazy(() => import("./pages/PostDetail"));
 const PostWrite = lazy(() => import("./pages/PostWrite"));
 const Jobs = lazy(() => import("./pages/Jobs"));
@@ -139,6 +140,7 @@ export default function App() {
               <Route path="/lounge/write" element={<PostWrite />} />
               <Route path="/lounge/post/:id" element={<PostDetail />} />
               <Route path="/lounge/post/:id/edit" element={<PostWrite />} />
+              <Route path="/lounge/area/:area" element={<LoungeArea />} />
               <Route path="/lounge/:slug" element={<LoungeBoard />} />
               <Route path="/jobs" element={<JobsGate><Jobs /></JobsGate>} />
               <Route path="/jobs/new" element={<JobsGate><JobForm /></JobsGate>} />

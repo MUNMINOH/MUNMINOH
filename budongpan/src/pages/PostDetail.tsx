@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { LOUNGES, labelOf, loungeGroup } from "../../shared/constants";
+import { LOUNGES, isAskTag, labelOf, loungeGroup } from "../../shared/constants";
+import { areaUrl } from "./Lounge";
 import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { api } from "../api";
@@ -10,7 +11,7 @@ import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, t
 type Post = {
   id: number; lounge: string; author_industry: string; author_years: string; title: string; body: string; status: string;
   views: number; comment_count: number; like_count: number; created_at: string; updated_at: string; mine: boolean; liked: boolean;
-  area?: string | null;
+  area?: string | null; tag?: string | null; solved_comment_id?: number | null;
 };
 type Comment = { id: number; author_industry: string; author_years: string; body: string; status: string; created_at: string; isAuthor: boolean; mine: boolean };
 
@@ -81,6 +82,16 @@ export default function PostDetail() {
       setBusy(false);
     }
   };
+  const askable = isAskTag(p.tag) && p.mine && !hidden;
+  const solve = async (commentId: number) => {
+    try {
+      const r = await api.post<{ solvedCommentId: number | null }>(`/lounge/posts/${p.id}/solve`, { commentId });
+      setData({ ...data, post: { ...p, solved_comment_id: r.solvedCommentId } });
+      toast(r.solvedCommentId ? "답변을 채택했어요" : "채택을 취소했어요");
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   const like = async () => {
     try {
       const r = await api.post<{ liked: boolean }>(`/lounge/posts/${p.id}/like`);
@@ -93,7 +104,7 @@ export default function PostDetail() {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {open ? "모임" : "라운지"}</Link>{p.area && <Link className="badge area" to={`/lounge/town?area=${encodeURIComponent(p.area)}`}>{p.area}</Link>}</div>
+        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {open ? "모임" : "라운지"}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
         {hidden && (
           <div className="notice row between wrap">
             <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보여요." : ""}</span>
@@ -131,7 +142,8 @@ export default function PostDetail() {
           <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>
           <div>
             {data.comments.map((c) => (
-              <div key={c.id} className={`comment ${c.isAuthor ? "op" : ""}`}>
+              <div key={c.id} className={`comment ${c.isAuthor ? "op" : ""} ${p.solved_comment_id === c.id ? "solved" : ""}`}>
+                {p.solved_comment_id === c.id && <div className="solved-label"><Icon name="check" size={13} /> 글쓴이가 채택한 답변</div>}
                 <div className="row between">
                   <AuthorTag industry={c.author_industry} years={c.author_years} op={c.isAuthor} />
                   <span className="tiny muted">{timeAgo(c.created_at)}</span>
@@ -140,6 +152,11 @@ export default function PostDetail() {
                   {c.status === "visible" || c.body ? c.body : <span className="muted">신고로 임시 비공개된 댓글이에요.</span>}
                 </div>
                 <div className="row" style={{ justifyContent: "flex-end" }}>
+                  {askable && !c.mine && c.status === "visible" && (
+                    <button className={`btn sm ${p.solved_comment_id === c.id ? "" : "ghost"}`} onClick={() => solve(c.id)}>
+                      {p.solved_comment_id === c.id ? "채택 취소" : "이 답변 채택"}
+                    </button>
+                  )}
                   {c.mine ? (
                     <button className="btn ghost sm danger" onClick={async () => { await api.del(`/lounge/comments/${c.id}`); reload(); }}>삭제</button>
                   ) : c.status === "visible" ? <ReportButton type="comment" id={c.id} /> : null}

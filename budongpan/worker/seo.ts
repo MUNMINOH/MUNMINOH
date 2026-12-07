@@ -47,6 +47,16 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/listings\/(\d{1,10})\/?$/))) return listingMeta(env, Number(m[1]));
   if ((m = path.match(/^\/lounge\/post\/(\d{1,10})\/?$/))) return postMeta(env, Number(m[1]));
+  if ((m = path.match(/^\/lounge\/area\/([^/]{1,80})\/?$/))) {
+    let area = "";
+    try {
+      area = decodeURIComponent(m[1]).trim().slice(0, 12);
+    } catch {
+      return null;
+    }
+    if (!/^[가-힣A-Za-z0-9 ·]+$/.test(area)) return null;
+    return { title: `${area} 이야기 · 상권·공실·임대료 동네 커뮤니티 | ${SITE_NAME}`, desc: `${area} 건물주·임차인·이웃이 나누는 상권·공실·임대료 이야기를 모았어요.` };
+  }
   if ((m = path.match(/^\/lounge\/([a-z]+)\/?$/))) {
     const l = LOUNGES.find((x) => x.id === m![1]);
     if (l?.group === "open") return { title: `${l.label} 모임 · 건물주·임차인 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 이름 없이 역할만 보이는 모임이에요.` };
