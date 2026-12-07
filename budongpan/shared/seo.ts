@@ -2,9 +2,9 @@
 import { PROMO } from "./constants";
 
 export const SITE_NAME = "부동판";
-export const DEFAULT_TITLE = "부동판 · 빌딩·토지·상가 매물 지도와 부동산 커뮤니티";
+export const DEFAULT_TITLE = "부동판 · 건물주와 업계 사람의 익명 부동산 커뮤니티, 매물 지도";
 export const DEFAULT_DESC =
-  "인증한 중개사와 건물주가 직접 올린 빌딩·토지·상가 매물을 지도에서 봐요. 필지를 누르면 용도지역·공시지가·건축물대장·실거래가가 나와요. 숙박 매물 모음, 누구나 보는 토픽과 건물주·임차인 모임, 업계 인증 라운지도 있어요.";
+  "건물주·임차인과 중개·시행·자산운용 업계 사람이 이름 없이 이야기하는 부동산 커뮤니티예요. 연봉·수수료·공실·권리금 이야기는 토픽과 모임에서, 업계 이야기는 인증한 사람끼리 라운지에서 나눠요. 빌딩·토지·상가 매물과 필지 정보는 지도에서 봐요.";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 

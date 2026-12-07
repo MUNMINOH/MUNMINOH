@@ -77,7 +77,7 @@ export const loungeGroup = (id: string): LoungeGroup | null => LOUNGES.find((l) 
 export const isIndustryBoard = (id: string) => loungeGroup(id) === "industry";
 export const LOUNGE_GROUPS = {
   topic: { label: "토픽", tagline: "누구나 같은 주제로", desc: "누구나 읽고, 가입하면 써요. 업계 인증한 사람은 업종·연차, 아니면 고른 역할만 보여요." },
-  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 들어가 읽고 써요. 회사명·이름 없이 업종·연차만 보여요." },
+  industry: { label: "업계 라운지", tagline: "인증한 업계 사람만", desc: "업계 인증한 사람만 들어가 읽고 써요. 회사명·이름 없이 업종·연차만 보여요." },
   open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "누구나 읽고, 가입하면 써요. 이름 없이 고른 역할만 보여요." },
 } as const;
 export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; label: string; desc: string }[] = [

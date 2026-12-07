@@ -46,7 +46,8 @@ export function FeedCard({ p, showBoard = true, fresh }: { p: PostSummary; showB
 type Params = Record<string, string | number | undefined>;
 const POLL_MS = 15_000;
 
-export function LiveFeed({ params, showBoard = true, empty, live = true }: { params: Params; showBoard?: boolean; empty?: React.ReactNode; live?: boolean }) {
+// limit을 주면 그만큼만 보여 주고, 끝에 '더 보기' 대신 moreTo 링크를 달아요 (첫 화면용)
+export function LiveFeed({ params, showBoard = true, empty, live = true, limit, moreTo }: { params: Params; showBoard?: boolean; empty?: React.ReactNode; live?: boolean; limit?: number; moreTo?: string }) {
   const key = JSON.stringify(params);
   const [items, setItems] = useState<PostSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -173,9 +174,12 @@ export function LiveFeed({ params, showBoard = true, empty, live = true }: { par
       {!items.length ? (
         <div className="feed-empty">{empty ?? <Empty>아직 글이 없어요. 첫 글을 남겨 주세요.</Empty>}</div>
       ) : (
-        items.map((p) => <FeedCard key={p.id} p={p} showBoard={showBoard} fresh={fresh.has(p.id)} />)
+        (limit ? items.slice(0, limit) : items).map((p) => <FeedCard key={p.id} p={p} showBoard={showBoard} fresh={fresh.has(p.id)} />)
       )}
-      {hasMore && (
+      {limit && moreTo && items.length > 0 && (
+        <div className="feed-more"><Link className="btn sm" to={moreTo}>커뮤니티에서 더 보기</Link></div>
+      )}
+      {!limit && hasMore && (
         <div ref={sentinel} className="feed-more">
           <button className="btn sm" disabled={more} onClick={loadMore}>{more ? "불러오는 중…" : "더 보기"}</button>
         </div>

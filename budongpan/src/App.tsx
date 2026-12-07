@@ -72,9 +72,9 @@ function Header() {
           {APP_NAME}
         </Link>
         <nav className="nav">
-          <NavLink to="/map">지도</NavLink>
           <NavLink to="/lounge" className={() => (pathname.startsWith("/lounge") && !pathname.startsWith("/lounge/chat") ? "active" : "")}>커뮤니티</NavLink>
           <NavLink to="/lounge/chat" className={({ isActive }) => `nav-chat${isActive ? " active" : ""}`}>채팅<span className="nav-live" aria-hidden /></NavLink>
+          <NavLink to="/map">지도</NavLink>
           {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
           <NavLink to="/sell">매물 내놓기</NavLink>
         </nav>
@@ -94,16 +94,17 @@ function Header() {
   );
 }
 
+// 휴대폰 아래 탭: 커뮤니티가 먼저예요. 첫 화면(/)이 곧 커뮤니티 피드라서 커뮤니티 탭은 첫 화면과 커뮤니티 화면 모두에서 켜져요.
 function TabBar() {
   const { me, config } = useAuth();
+  const { pathname } = useLocation();
+  const inCommunity = pathname === "/" || (pathname.startsWith("/lounge") && !pathname.startsWith("/lounge/chat"));
   return (
     <nav className="tabbar" aria-label="주요 메뉴">
-      <NavLink to="/" end><Icon name="home" />홈</NavLink>
+      <NavLink to="/" end className={() => (inCommunity ? "active" : "")}><Icon name="users" />커뮤니티</NavLink>
+      <NavLink to="/lounge/chat"><Icon name="chat" />채팅</NavLink>
       <NavLink to="/map"><Icon name="map" />지도</NavLink>
-      <NavLink to="/lounge"><Icon name="chat" />커뮤니티</NavLink>
-      {config?.jobsOpen
-        ? <NavLink to="/jobs"><Icon name="work" />채용</NavLink>
-        : <NavLink to="/sell"><Icon name="pin" />내놓기</NavLink>}
+      {config?.jobsOpen && <NavLink to="/jobs"><Icon name="work" />채용</NavLink>}
       <NavLink to={me ? "/me" : "/login"}><Icon name="user" />{me ? "내 정보" : "로그인"}</NavLink>
     </nav>
   );
