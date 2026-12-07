@@ -52,7 +52,12 @@ async function features(key: string, layer: string, lat: number, lng: number, ge
   const j = await jsonp<DataRes>(dataUrl(key, layer, lat, lng, geometry, size));
   const st = j.response?.status;
   if (st === "NOT_FOUND") return [];
-  if (st !== "OK") throw new Error("브이월드: " + (j.response?.error?.text || st || "응답 오류"));
+  if (st !== "OK") {
+    const t = j.response?.error?.text || st || "응답 오류";
+    console.error("브이월드:", t);
+    // 키·도메인 설정 문제는 이용자가 고칠 수 없으니 안내만
+    throw new Error(/인증키|KEY|DOMAIN/i.test(t) ? "필지 정보 서비스를 점검하고 있어요. 잠시 뒤 다시 눌러 주세요." : "브이월드: " + t);
+  }
   return j.response?.result?.featureCollection?.features ?? [];
 }
 

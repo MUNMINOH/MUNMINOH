@@ -1,15 +1,54 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
 import { BrokerReport } from "../components/Report";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
-import { priceText } from "./Home";
+import { Kicker, priceText } from "./Home";
 
 type MyListing = ListingSummary & { views: number; call_clicks: number; inquiry_count: number; unread_count: number };
 type Inquiry = { id: number; listing_id: number; listing_title: string; name: string; phone: string; message: string; read_at: string | null; created_at: string };
 type MyPost = { id: number; lounge: string; title: string; status: string; comment_count: number; like_count: number; views: number; created_at: string };
+
+// 관심 매물 (매물 화면의 하트)
+function Favorites() {
+  const { data, loading } = useAsync(() => api.get<{ items: ListingSummary[] }>("/listings/favorites"), []);
+  if (loading) return <Loading />;
+  if (!data?.items.length) return <Empty>담은 매물이 없어요. 매물 화면에서 ♡를 누르면 여기 모여요. <Link className="link" to="/map">지도에서 찾기</Link></Empty>;
+  return (
+    <div className="list">
+      {data.items.map((l) => (
+        <Link key={l.id} to={`/listings/${l.id}`} className="list-item">
+          <Kicker l={l} />
+          <div className="li-title" style={{ marginTop: 4 }}>{priceText(l)} · {l.title}{l.status === "closed" && <span className="badge" style={{ marginLeft: 6 }}>거래 완료</span>}</div>
+          <div className="li-meta"><span>{l.address}</span></div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+// 카카오 연결·해제
+function KakaoLink() {
+  const { me, config, refresh } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!me || !config?.kakaoLogin) return null;
+  if (!me.kakao) return <a className="badge" href="/api/auth/kakao/start?link=1&next=%2Fme">카카오 연결 →</a>;
+  return (
+    <span className="badge kakao-badge">
+      카카오 연결됨
+      {me.hasPassword && (
+        <button className="link tiny" disabled={busy} style={{ marginLeft: 6 }} onClick={async () => {
+          if (!confirm("카카오 연결을 끊을까요? 이메일·비밀번호로는 계속 로그인할 수 있어요.")) return;
+          setBusy(true);
+          try { await api.post("/auth/kakao/unlink"); await refresh(); toast("카카오 연결을 끊었어요"); } finally { setBusy(false); }
+        }}>끊기</button>
+      )}
+    </span>
+  );
+}
 
 function Posts() {
   const { data, loading } = useAsync(() => api.get<{ items: MyPost[] }>("/lounge/mine"), []);
@@ -93,13 +132,21 @@ function MyJobs() {
 function Body() {
   const { me, logout, config } = useAuth();
   const nav = useNavigate();
+  const [sp, setSp] = useSearchParams();
+  const toast = useToast();
+  useEffect(() => {
+    if (sp.get("kakao") === "linked") toast("카카오를 연결했어요. 이제 카카오로도 로그인할 수 있어요");
+    if (sp.get("error") === "kakao_taken") toast("그 카카오 계정은 이미 다른 회원에 연결돼 있어요");
+    if (sp.has("kakao") || sp.has("error")) setSp({}, { replace: true });
+  }, [sp, setSp, toast]);
   const tabs = [
+    { id: "favorites", label: "관심 매물", show: true },
     { id: "posts", label: "내 라운지 글", show: true },
     { id: "listings", label: "매물·문의", show: !!(me?.broker || me?.owner) },
     { id: "report", label: "성과 리포트", show: !!(me?.broker || me?.owner) },
     { id: "jobs", label: "채용 공고", show: !!me?.recruiter },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(me?.broker || me?.owner ? "listings" : "posts");
+  const [tab, setTab] = useState(me?.broker || me?.owner ? "listings" : "favorites");
   if (!me) return null;
   return (
     <div className="stack lg">
@@ -107,7 +154,7 @@ function Body() {
         <div className="row between wrap">
           <div>
             <h1>내 정보</h1>
-            <p className="muted small">{me.email}</p>
+            <p className="muted small">{me.email || "카카오 계정으로 로그인"}</p>
           </div>
           <button className="btn sm" onClick={async () => { await logout(); nav("/"); }}>로그아웃</button>
         </div>
@@ -117,11 +164,13 @@ function Body() {
           {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
           {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : config?.jobsOpen && <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
           {me.earlyBird && <Link className="badge brand" to="/event">얼리버드 · 유료 전환 뒤 3개월 무료</Link>}
+          <KakaoLink />
           {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
       </section>
       <section className="card">
         <div className="tabs">{tabs.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
+        {tab === "favorites" && <Favorites />}
         {tab === "posts" && <Posts />}
         {tab === "listings" && (me.broker || me.owner) && <Listings />}
         {tab === "report" && (me.broker || me.owner) && <BrokerReport />}
@@ -133,7 +182,8 @@ function Body() {
 }
 
 function Withdraw() {
-  const { setMe } = useAuth();
+  const { setMe, me } = useAuth();
+  const noPw = me?.hasPassword === false; // 카카오로 가입해 비밀번호가 없는 계정
   const nav = useNavigate();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -154,7 +204,7 @@ function Withdraw() {
     setBusy(true);
     setErr(null);
     try {
-      await api.post("/auth/withdraw", { password: pw });
+      await api.post("/auth/withdraw", noPw ? { confirm: pw } : { password: pw });
       setMe(null);
       toast("탈퇴했어요. 그동안 고마웠어요");
       nav("/");
@@ -168,12 +218,16 @@ function Withdraw() {
     <form className="stack" onSubmit={submit}>
       <h2>회원 탈퇴</h2>
       <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-        <li>이메일·인증 정보·인증 서류는 바로 지워져요. 같은 이메일로 다시 가입할 수 있어요.</li>
+        <li>이메일·카카오 연결·인증 정보·인증 서류·관심 매물은 바로 지워져요. 같은 이메일(카카오)로 다시 가입할 수 있어요.</li>
         <li>올린 매물은 비공개로, 채용 공고는 마감으로 바뀌고, 매물로 받은 문의도 지워져요.</li>
         <li>라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남아요. 지우고 싶으면 탈퇴 전에 지워 주세요.</li>
       </ul>
       <ErrorBox error={err} />
-      <label className="field"><span>비밀번호 확인</span><input className="input" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+      {noPw ? (
+        <label className="field"><span>확인을 위해 <b>탈퇴</b>라고 적어 주세요</span><input className="input" required value={pw} onChange={(e) => setPw(e.target.value)} placeholder="탈퇴" /></label>
+      ) : (
+        <label className="field"><span>비밀번호 확인</span><input className="input" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+      )}
       <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>위 내용을 확인했고, 탈퇴할게요.</span></label>
       <div className="row">
         <button className="btn" type="button" onClick={() => setOpen(false)}>취소</button>

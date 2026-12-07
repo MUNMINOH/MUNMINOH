@@ -60,7 +60,7 @@ export default function Home() {
       <section className="home-hero">
         <div className="home-hero-inner">
           <div>
-            <span className="eyebrow">로그인 없이 누구나 · 무료</span>
+            <span className="eyebrow">누구나 무료 · 가입하면 제한 없이</span>
             <h1>토지·건물, 사기 전에<br /><em>지도에서 먼저 봐요</em></h1>
             <p className="lede">주소만 넣으면 용도지역·공시지가·건축물대장·주변 실거래가가 한 번에 나와요. 마음에 드는 매물은 올린 분에게 바로 물어보세요.</p>
             <form

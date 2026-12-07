@@ -521,3 +521,16 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .promo-text span { font-size: 13px; color: #b0b8c1; }
 .promo-d { flex: none; font-weight: 700; color: #ffb38f; font-size: 14px; }
 @media (max-width: 760px) { .promo-band { padding: 12px 14px; gap: 10px; } .promo-text b { font-size: 14px; } .promo-text span { font-size: 12px; } }
+
+/* 가입 권유 카드, 카카오 버튼 */
+.join-prompt { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 16px; background: #fff4ee; }
+.join-prompt b { font-size: 15px; }
+.join-prompt span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.join-prompt.compact { padding: 14px; }
+.btn.kakao { background: #fee500; color: rgba(0, 0, 0, 0.85); gap: 8px; }
+.btn.kakao:hover { background: #f5dc00; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line, #e5e7eb); }
+.kakao-badge { background: #fee500; color: rgba(0,0,0,.85); }
+.btn.fav.on { background: #fff0ec; color: var(--brand); }
+.btn.fav.on svg path { fill: currentColor; }

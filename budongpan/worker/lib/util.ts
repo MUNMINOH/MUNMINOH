@@ -16,6 +16,10 @@ export type Env = {
   DATA_GO_KR_KEY?: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
+  KAKAO_REST_KEY?: string;
+  KAKAO_CLIENT_SECRET?: string;
+  KAKAO_AUTH_BASE?: string; // 개발 모드에서만: 가짜 카카오 서버 (e2e)
+  KAKAO_API_BASE?: string;
 };
 
 export type User = {
@@ -37,6 +41,8 @@ export type User = {
   owner_verified_at: string | null;
   owner_property: string | null;
   early_bird_at: string | null;
+  kakao_id: string | null;
+  pw_salt: string;
 };
 
 export type AppEnv = { Bindings: Env; Variables: { user: User | null } };

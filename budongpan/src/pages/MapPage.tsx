@@ -8,6 +8,8 @@ import { useAuth } from "../auth";
 import { SEOUL, createMap, pinHtml } from "../components/mapbase";
 import { DealsNearby } from "../components/Deals";
 import { fetchParcel, geocode } from "../vworld";
+import { GUEST_PARCELS_PER_DAY, guestParcelsLeft, takeGuestParcel } from "../guest";
+import { JoinPrompt } from "../components/JoinPrompt";
 import { Icon } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 
@@ -70,7 +72,8 @@ export default function MapPage() {
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<ListingSummary | null>(null);
-  const [parcel, setParcel] = useState<{ lat: number; lng: number; data: Parcel | null; error?: string } | null>(null);
+  const openParcelRef = useRef<(lat: number, lng: number) => void>(() => {});
+  const [parcel, setParcel] = useState<{ lat: number; lng: number; data: Parcel | null; error?: string; gated?: boolean } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [sheet, setSheet] = useState<"collapsed" | "half" | "expanded">("collapsed");
   const [q, setQ] = useState("");
@@ -91,7 +94,8 @@ export default function MapPage() {
       sessionStorage.setItem("bp_map_view", JSON.stringify({ c: [c.lat, c.lng], z: map.getZoom() }));
     };
     map.on("moveend", update);
-    map.on("click", (e: L.LeafletMouseEvent) => openParcel(e.latlng.lat, e.latlng.lng));
+    // 지도는 한 번만 만들기 때문에, 로그인 상태가 바뀌어도 최신 openParcel 을 부르도록 ref 로
+    map.on("click", (e: L.LeafletMouseEvent) => openParcelRef.current(e.latlng.lat, e.latlng.lng));
     update();
     return () => {
       map.remove();
@@ -103,8 +107,13 @@ export default function MapPage() {
   // 필지 정보
   const openParcel = useCallback(async (lat: number, lng: number) => {
     setSelected(null);
-    setParcel({ lat, lng, data: null });
     parcelLayerRef.current?.remove();
+    // 비회원은 하루 3곳까지 (가입 유도)
+    if (!me && !takeGuestParcel()) {
+      setParcel({ lat, lng, data: null, gated: true });
+      return;
+    }
+    setParcel({ lat, lng, data: null });
     try {
       const data = await fetchParcel(config, lat, lng);
       setParcel({ lat, lng, data });
@@ -117,7 +126,8 @@ export default function MapPage() {
     } catch (e) {
       setParcel({ lat, lng, data: null, error: (e as Error).message });
     }
-  }, [config]);
+  }, [config, me]);
+  openParcelRef.current = openParcel;
 
   // 첫 화면 검색창에서 넘어온 주소 (?q=)
   useEffect(() => {
@@ -354,11 +364,21 @@ export default function MapPage() {
             <div className="panel-head">
               <div>
                 <div className="kicker">필지 정보</div>
-                <h3>{parcel.data?.address || (parcel.data ? "" : "불러오는 중…")}</h3>
+                <h3>{parcel.gated ? "오늘 무료로 볼 수 있는 필지를 다 봤어요" : parcel.data?.address || (parcel.data ? "" : "불러오는 중…")}</h3>
               </div>
               <button className="x" aria-label="닫기" onClick={() => { setParcel(null); parcelLayerRef.current?.remove(); }}>×</button>
             </div>
             <div className="panel-body">
+              {parcel.gated && (
+                <JoinPrompt
+                  title={`비회원은 하루 ${GUEST_PARCELS_PER_DAY}곳까지 볼 수 있어요`}
+                  desc="가입하면 필지 정보·건축물대장·주변 실거래가를 제한 없이 볼 수 있어요. 관심 매물도 저장할 수 있어요."
+                  next="/map"
+                />
+              )}
+              {!me && !parcel.gated && parcel.data?.pnu && (
+                <div className="tiny muted">비회원 무료 조회 오늘 {guestParcelsLeft()}번 남았어요 · <Link className="link" to="/signup?next=%2Fmap">가입하면 무제한</Link></div>
+              )}
               {parcel.error && <div className="error">{parcel.error}</div>}
               {parcel.data && !parcel.data.configured && !parcel.data.demo && (
                 <div className="info">필지 정보는 브이월드·공공데이터포털 키를 연결하면 보여요.</div>
@@ -392,7 +412,7 @@ export default function MapPage() {
                     <div className="small muted">건축물대장에 등록된 건물이 없어요{parcel.data.errors?.length ? " (또는 조회 실패)" : ""}.</div>
                   )}
                   <div className="tiny muted">출처: 국토교통부 브이월드(토지특성), 건축HUB(건축물대장). 공적 장부와 다를 수 있으니 거래 전 원본을 확인하세요.</div>
-                  {parcel.data.dong && <><div className="divider" style={{ margin: "4px 0" }} /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} /></>}
+                  {parcel.data.dong && <><div className="divider" style={{ margin: "4px 0" }} /><DealsNearby pnu={parcel.data.pnu} dong={parcel.data.dong} limit={me ? undefined : 3} /></>}
                 </>
               )}
             </div>

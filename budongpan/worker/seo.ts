@@ -1,0 +1,90 @@
+// 화면 페이지를 처음 열 때(검색 로봇·카카오톡/문자 링크 미리보기 포함) HTML 의 제목·설명·공유 정보를
+// 페이지에 맞게 바꿔서 내보냅니다. 화면 자체는 그대로 SPA 라서, 여기서는 <head> 만 고칩니다.
+import { DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../shared/constants";
+import { DEFAULT_DESC, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
+import type { Env } from "./lib/util";
+
+type PageMeta = Meta & { noindex?: boolean };
+
+async function listingMeta(env: Env, id: number): Promise<PageMeta> {
+  const l = await env.DB.prepare(
+    `SELECT title, address, price, monthly_rent, deal_type, property_type, land_area, floor_area, seller_kind, status
+     FROM listings WHERE id = ? AND status IN ('active', 'closed')`,
+  )
+    .bind(id)
+    .first<{
+      title: string; address: string; price: number; monthly_rent: number | null; deal_type: string; property_type: string;
+      land_area: number | null; floor_area: number | null; seller_kind: string; status: string;
+    }>();
+  if (!l) return { title: `매물 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  const price = l.deal_type === "monthly" ? `${formatManwon(l.price)} / ${formatManwon(l.monthly_rent)}` : formatManwon(l.price);
+  const facts = [
+    `${labelOf(PROPERTY_TYPES, l.property_type)} ${labelOf(DEAL_TYPES, l.deal_type)} ${price}`,
+    l.land_area ? `대지 ${pyeong(l.land_area)}` : "",
+    l.floor_area ? `연면적 ${pyeong(l.floor_area)}` : "",
+  ].filter(Boolean);
+  const who = l.seller_kind === "owner" ? "소유자가 직접 올린 매물" : "인증한 중개사가 올린 매물";
+  return {
+    title: `${l.status === "closed" ? "[거래 완료] " : ""}${l.title} · ${price} | ${SITE_NAME}`,
+    desc: clip(`${l.address} · ${facts.join(" · ")}. ${who}이에요. 필지 정보와 주변 실거래가를 같이 보세요.`),
+  };
+}
+
+async function postMeta(env: Env, id: number): Promise<PageMeta> {
+  if (env.LOUNGE_PUBLIC_READ !== "1") return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  const p = await env.DB.prepare("SELECT lounge, title, body FROM posts WHERE id = ? AND status = 'visible'")
+    .bind(id)
+    .first<{ lounge: string; title: string; body: string }>();
+  if (!p) return { title: `업계 라운지 | ${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} 라운지 | ${SITE_NAME}`, desc: clip(p.body) };
+}
+
+async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
+  const s = staticMeta(path);
+  if (s) return s;
+  let m: RegExpMatchArray | null;
+  if ((m = path.match(/^\/listings\/(\d{1,10})\/?$/))) return listingMeta(env, Number(m[1]));
+  if ((m = path.match(/^\/lounge\/post\/(\d{1,10})\/?$/))) return postMeta(env, Number(m[1]));
+  if ((m = path.match(/^\/lounge\/([a-z]+)\/?$/))) {
+    const l = LOUNGES.find((x) => x.id === m![1]);
+    if (l) return { title: `${l.label} 라운지 · 부동산 업계 익명 커뮤니티 | ${SITE_NAME}`, desc: `${l.desc}. 업종·연차만 보이는 익명 라운지예요.` };
+  }
+  // 글쓰기·수정 같은 화면은 검색에 올리지 않아요
+  if (/^\/(listings\/new|listings\/\d+\/edit|lounge\/write|lounge\/post\/\d+\/edit|signup\/kakao)\/?$/.test(path)) {
+    return { title: `${SITE_NAME}`, desc: DEFAULT_DESC, noindex: true };
+  }
+  return null;
+}
+
+export async function seoPage(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  const asset = await env.ASSETS.fetch(new Request(new URL("/", url), { method: req.method }));
+  if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html")) return asset;
+  let meta: PageMeta | null = null;
+  try {
+    meta = await metaFor(env, url.pathname);
+  } catch (e) {
+    console.error("seo meta failed", e); // DB 문제가 있어도 화면은 열려야 해요
+  }
+  if (!meta) return asset;
+  const site = env.SITE_URL || url.origin;
+  const canonical = site + (url.pathname.replace(/\/+$/, "") || "/");
+  const m = meta;
+  const setContent = (v: string) => ({ element: (el: Element) => void el.setAttribute("content", v) });
+  let rw = new HTMLRewriter()
+    .on("title", { element: (el) => void el.setInnerContent(m.title) })
+    .on('meta[name="description"]', setContent(m.desc))
+    .on('meta[property="og:title"]', setContent(m.title))
+    .on('meta[property="og:description"]', setContent(m.desc))
+    .on('meta[property="og:url"]', setContent(canonical))
+    .on('meta[name="twitter:title"]', setContent(m.title))
+    .on('meta[name="twitter:description"]', setContent(m.desc))
+    .on('link[rel="canonical"]', { element: (el) => void el.setAttribute("href", canonical) });
+  if (m.noindex) rw = rw.on("head", { element: (el) => void el.append('<meta name="robots" content="noindex" />', { html: true }) });
+  const res = rw.transform(asset);
+  const out = new Response(res.body, res);
+  out.headers.delete("ETag");
+  out.headers.delete("Content-Length");
+  out.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  return out;
+}

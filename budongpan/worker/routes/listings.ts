@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, kstToday, promoPhase } from "../../shared/constants";
-import { requireSeller } from "../lib/auth";
+import { requireSeller, requireUser } from "../lib/auth";
 import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, rateLimit, sha256, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -86,6 +86,32 @@ r.get("/mine", async (c) => {
   return c.json({ items: results });
 });
 
+// 관심 매물 목록 (내 정보 → 관심 매물)
+r.get("/favorites", async (c) => {
+  const u = requireUser(c);
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${LIST_COLS}, f.created_at AS favorited_at FROM favorites f JOIN listings l ON l.id = f.listing_id
+     WHERE f.user_id = ? AND l.status IN ('active', 'closed') ORDER BY f.created_at DESC LIMIT 200`,
+  )
+    .bind(u.id)
+    .all();
+  return c.json({ items: results });
+});
+
+// 관심 매물 담기/빼기 (누를 때마다 바뀜)
+r.post("/:id/favorite", async (c) => {
+  const u = requireUser(c);
+  const id = Number(c.req.param("id"));
+  const l = await c.env.DB.prepare("SELECT status FROM listings WHERE id = ?").bind(id).first<{ status: string }>();
+  if (!l || (l.status !== "active" && l.status !== "closed")) fail(404, "not_found", "매물을 찾을 수 없어요");
+  const del = await c.env.DB.prepare("DELETE FROM favorites WHERE user_id = ? AND listing_id = ?").bind(u.id, id).run();
+  if (del.meta.changes) return c.json({ favorited: false });
+  const n = await c.env.DB.prepare("SELECT COUNT(*) n FROM favorites WHERE user_id = ?").bind(u.id).first<{ n: number }>();
+  if ((n?.n ?? 0) >= 200) fail(400, "too_many", "관심 매물은 200개까지 담을 수 있어요");
+  await c.env.DB.prepare("INSERT INTO favorites (user_id, listing_id) VALUES (?, ?)").bind(u.id, id).run();
+  return c.json({ favorited: true });
+});
+
 // 중개사 성과 리포트: 최근 N일 매물별·날짜별 조회·전화·문의
 r.get("/report", async (c) => {
   const u = requireSeller(c);
@@ -146,7 +172,8 @@ r.get("/:id", async (c) => {
     c.executionCtx.waitUntil(c.env.DB.batch([c.env.DB.prepare("UPDATE listings SET views = views + 1 WHERE id = ?").bind(id), bumpDaily(c, id, "views")]));
   }
   const { call_clicks, views, review_note, ...pub } = row!;
-  return c.json({ item: mine ? row : pub, mine: !!mine });
+  const fav = u ? await c.env.DB.prepare("SELECT 1 FROM favorites WHERE user_id = ? AND listing_id = ?").bind(u.id, id).first() : null;
+  return c.json({ item: mine ? row : pub, mine: !!mine, favorited: !!fav });
 });
 
 function readListing(b: Record<string, unknown>) {
