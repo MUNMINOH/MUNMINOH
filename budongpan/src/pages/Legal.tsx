@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
+import { BUSINESS } from "../site";
 
-// 출시 전 초안. 변호사 검토 후 확정합니다. 회사 정보(상호·대표·주소·사업자번호·직업정보제공사업 신고번호)는 정해지면 채웁니다.
+// 출시 전 초안. 변호사 검토 후 확정합니다. 운영자 정보는 src/site.ts, 직업정보제공사업 신고번호는 채용 게시판을 열 때 채웁니다.
 const DRAFT = <div className="notice">출시 전 초안이에요. 전문가 검토 후 확정해요.</div>;
 
 function Terms() {
@@ -20,6 +21,8 @@ function Terms() {
       <p>회원은 타인의 명예를 훼손하거나 사생활을 침해하는 글, 허위 매물, 거짓 구인 광고, 차별적 채용 조건을 올리면 안 돼요. 권리침해 신고가 들어온 글은 정보통신망법에 따라 임시로 가려질 수 있어요(최대 30일). 자세한 절차는 <Link className="link" to="/legal/policy">운영정책</Link>을 보세요.</p>
       <h2>5. 공공데이터</h2>
       <p>지도에 보이는 필지·건축물 정보는 공공기관 자료를 그대로 보여 주는 것이며, 공적 장부와 다를 수 있어요. 거래 전에는 원본 공적 장부를 확인하세요.</p>
+      <h2>6. 운영자</h2>
+      <p>상호 {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo}<br />주소 {BUSINESS.address}<br />문의 <a className="link" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></p>
     </>
   );
 }
@@ -49,9 +52,19 @@ function Privacy() {
       <h2>3. 제3자 제공</h2>
       <p>매물 문의 정보는 이용자가 동의한 경우에 한해 해당 매물을 올린 개업공인중개사 또는 소유자에게 전달돼요. 그 밖에는 제3자에게 제공하지 않아요.</p>
       <h2>4. 처리 위탁</h2>
-      <p>Cloudflare(서버·데이터 저장), 메일 발송 업체(인증번호 발송). 국외 이전 여부와 항목은 출시 전에 확정해 적어요.</p>
-      <h2>5. 문의</h2>
-      <p>개인정보 보호책임자와 연락처는 출시 전에 적어요.</p>
+      <p>서비스 운영을 위해 아래 업체에 처리를 맡기고, 이 과정에서 개인정보가 국외로 이전돼요.</p>
+      <table className="table">
+        <thead><tr><th>받는 곳 (국가)</th><th>항목</th><th>목적</th><th>보유 기간</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare, Inc. (미국, 데이터는 아시아·태평양 지역 서버에 저장)</td><td>회원 정보, 인증 정보·서류, 게시물, 문의 등 서비스에 저장되는 정보 전부</td><td>서버 운영·데이터 보관</td><td>위 1번의 기간과 같음</td></tr>
+          <tr><td>Resend, Inc. (미국)</td><td>업계 인증용 회사 이메일 주소, 인증번호</td><td>인증번호 메일 발송</td><td>발송 후 업체 정책에 따라 삭제</td></tr>
+        </tbody>
+      </table>
+      <p>이전은 서비스를 이용할 때 네트워크로 이루어져요. 국외 이전을 원하지 않으면 가입하지 않거나 탈퇴할 수 있지만, 이 경우 서비스를 이용할 수 없어요.</p>
+      <h2>5. 개인정보 보호책임자·문의</h2>
+      <p>개인정보 보호책임자: {BUSINESS.privacyOfficer} · <a className="link" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></p>
+      <p>열람·정정·삭제·처리정지 요청은 위 이메일로 보내 주세요. 내 정보에서 직접 탈퇴할 수도 있어요. 개인정보 침해 신고는 개인정보침해신고센터(국번 없이 118)에도 할 수 있어요.</p>
+      <p>운영자: {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address}</p>
     </>
   );
 }

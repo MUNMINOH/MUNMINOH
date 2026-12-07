@@ -12,7 +12,7 @@ r.use("*", async (c, next) => {
 r.get("/stats", async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
   const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings] = await Promise.all([
-    q("SELECT COUNT(*) n FROM users"),
+    q("SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL"),
     q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE recruiter_verified_at IS NOT NULL"),

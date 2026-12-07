@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { APP_NAME } from "../shared/constants";
 import { AuthProvider, useAuth } from "./auth";
 import { Icon, Loading, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
+import { BUSINESS, SITE_URL } from "./site";
 
 const MapPage = lazy(() => import("./pages/MapPage"));
 const ListingDetail = lazy(() => import("./pages/ListingDetail"));
@@ -22,8 +23,20 @@ const Admin = lazy(() => import("./pages/Admin"));
 const Legal = lazy(() => import("./pages/Legal"));
 const Sell = lazy(() => import("./pages/Sell"));
 
+// 채용 게시판은 직업정보제공사업 신고 전까지 닫아 둡니다 (서버 JOBS_OPEN).
+function JobsGate({ children }: { children: React.ReactNode }) {
+  const { config } = useAuth();
+  if (!config) return <Loading />;
+  if (config.jobsOpen) return <>{children}</>;
+  return (
+    <main className="page narrow">
+      <div className="empty">채용 게시판은 준비 중이에요. 곧 열게요. <Link className="link" to="/">처음으로</Link></div>
+    </main>
+  );
+}
+
 function Header() {
-  const { me } = useAuth();
+  const { me, config } = useAuth();
   return (
     <header className="header">
       <div className="header-inner">
@@ -36,7 +49,7 @@ function Header() {
         <nav className="nav">
           <NavLink to="/map">지도</NavLink>
           <NavLink to="/lounge">라운지</NavLink>
-          <NavLink to="/jobs">채용</NavLink>
+          {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
           <NavLink to="/sell">매물 내놓기</NavLink>
         </nav>
         <div className="header-right">
@@ -56,16 +69,33 @@ function Header() {
 }
 
 function TabBar() {
-  const { me } = useAuth();
+  const { me, config } = useAuth();
   return (
     <nav className="tabbar" aria-label="주요 메뉴">
       <NavLink to="/" end><Icon name="home" />홈</NavLink>
       <NavLink to="/map"><Icon name="map" />지도</NavLink>
       <NavLink to="/lounge"><Icon name="chat" />라운지</NavLink>
-      <NavLink to="/jobs"><Icon name="work" />채용</NavLink>
+      {config?.jobsOpen
+        ? <NavLink to="/jobs"><Icon name="work" />채용</NavLink>
+        : <NavLink to="/sell"><Icon name="pin" />내놓기</NavLink>}
       <NavLink to={me ? "/me" : "/login"}><Icon name="user" />{me ? "내 정보" : "로그인"}</NavLink>
     </nav>
   );
+}
+
+// 검색엔진에 대표 주소(budongpan.com)를 알려 줘요. www·workers.dev 로 들어와도 같은 페이지로 봐요.
+function Canonical() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!el) {
+      el = document.createElement("link");
+      el.rel = "canonical";
+      document.head.appendChild(el);
+    }
+    el.href = SITE_URL + pathname;
+  }, [pathname]);
+  return null;
 }
 
 function Footer() {
@@ -78,7 +108,9 @@ function Footer() {
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
       <span>{APP_NAME}은 거래·채용을 중개하지 않으며, 매물은 개업공인중개사 또는 등기부로 확인한 소유자가 직접 올려요.</span>
-      <span>직업정보제공사업 신고번호: 신고 후 기재</span>
+      <span className="biz">
+        {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+      </span>
     </footer>
   );
 }
@@ -88,6 +120,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
+          <Canonical />
           <Header />
           <Suspense fallback={<Loading />}>
             <Routes>
@@ -101,10 +134,10 @@ export default function App() {
               <Route path="/lounge/post/:id" element={<PostDetail />} />
               <Route path="/lounge/post/:id/edit" element={<PostWrite />} />
               <Route path="/lounge/:slug" element={<LoungeBoard />} />
-              <Route path="/jobs" element={<Jobs />} />
-              <Route path="/jobs/new" element={<JobForm />} />
-              <Route path="/jobs/:id/edit" element={<JobForm />} />
-              <Route path="/jobs/:id" element={<JobDetail />} />
+              <Route path="/jobs" element={<JobsGate><Jobs /></JobsGate>} />
+              <Route path="/jobs/new" element={<JobsGate><JobForm /></JobsGate>} />
+              <Route path="/jobs/:id/edit" element={<JobsGate><JobForm /></JobsGate>} />
+              <Route path="/jobs/:id" element={<JobsGate><JobDetail /></JobsGate>} />
               <Route path="/login" element={<Login mode="login" />} />
               <Route path="/signup" element={<Login mode="signup" />} />
               <Route path="/verify" element={<Verify />} />

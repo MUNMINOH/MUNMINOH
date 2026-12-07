@@ -318,6 +318,40 @@ await step("매물 내놓기 안내 페이지", async () => {
   await guest.getByText("중개 매물 무료로 올리기").waitFor();
 });
 
+// 회원 탈퇴: 비밀번호 확인 후 개인정보 삭제, 같은 이메일로 다시 가입 가능
+await step("회원 탈퇴 후 로그인은 안 되고, 같은 이메일로 다시 가입할 수 있다", async () => {
+  const p = await newPage();
+  const quitEmail = `quit-${stamp}@budongpan.test`;
+  await p.goto(`${BASE}/signup`);
+  await p.getByLabel("이메일").fill(quitEmail);
+  await p.getByLabel("비밀번호").fill(PW);
+  for (const c of await p.getByRole("checkbox").all()) await c.check();
+  await p.getByRole("button", { name: "가입", exact: true }).click();
+  await p.getByText("가입을 환영해요").waitFor();
+  await p.goto(`${BASE}/me`);
+  await p.getByRole("button", { name: "회원 탈퇴" }).click();
+  await p.getByLabel("비밀번호 확인").fill("wrong-password");
+  await p.getByText("위 내용을 확인했고, 탈퇴할게요.").click();
+  await p.getByRole("button", { name: "탈퇴하기" }).click();
+  await p.getByText("비밀번호가 맞지 않아요").waitFor();
+  await p.getByLabel("비밀번호 확인").fill(PW);
+  await p.getByRole("button", { name: "탈퇴하기" }).click();
+  await p.waitForURL((u) => u.pathname === "/");
+  const me = await (await p.request.get(BASE + "/api/auth/me")).json();
+  if (me.user) throw new Error("탈퇴 후에도 로그인 상태");
+  const bad = await p.request.post(BASE + "/api/auth/login", { headers: { "X-Requested-With": "budongpan" }, data: { email: quitEmail, password: PW } });
+  if (bad.status() !== 401) throw new Error("탈퇴한 계정으로 로그인됨: " + bad.status());
+  const again = await p.request.post(BASE + "/api/auth/signup", { headers: { "X-Requested-With": "budongpan" }, data: { email: quitEmail, password: PW, agreeTerms: true, agreePrivacy: true } });
+  if (!again.ok()) throw new Error("같은 이메일 재가입 실패: " + again.status());
+});
+
+await step("사이트맵에 공개 매물과 고정 페이지가 들어간다", async () => {
+  const res = await guest.request.get(BASE + "/sitemap.xml");
+  const xml = await res.text();
+  if (!res.ok() || !/application\/xml/.test(res.headers()["content-type"] || "")) throw new Error("sitemap 응답 이상");
+  if (!xml.includes("https://budongpan.com/sell") || !/\/listings\/\d+/.test(xml)) throw new Error("sitemap 내용 부족");
+});
+
 // 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
 await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
   const r = await guest.request.post(`${BASE}/api/reports`, { data: { target_type: "post", target_id: 1, reason: "spam" } });

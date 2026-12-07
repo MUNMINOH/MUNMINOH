@@ -6,6 +6,8 @@ export type Env = {
   ASSETS: Fetcher;
   APP_NAME: string;
   LOUNGE_PUBLIC_READ?: string;
+  JOBS_OPEN?: string;
+  SITE_URL?: string;
   DEV_MODE?: string;
   ADMIN_EMAILS?: string;
   VWORLD_KEY?: string;
