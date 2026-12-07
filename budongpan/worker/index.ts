@@ -117,6 +117,17 @@ async function cleanup(env: Env) {
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     // 매물 문의(이름·연락처)는 1년 보관 후 삭제 (문의 폼에 안내한 기간)
     env.DB.prepare("DELETE FROM inquiries WHERE created_at < datetime('now', '-1 year')"),
+    // 임시조치(권리침해 신고) 후 30일 안에 이의 제기가 없으면 삭제 (운영정책)
+    env.DB.prepare(
+      `UPDATE posts SET status = 'removed' WHERE status = 'temp_hidden' AND hidden_at < datetime('now', '-30 days')
+         AND id NOT IN (SELECT target_id FROM objections WHERE target_type = 'post' AND status = 'open')`,
+    ),
+    env.DB.prepare(
+      `UPDATE comments SET status = 'removed' WHERE status = 'temp_hidden' AND hidden_at < datetime('now', '-30 days')
+         AND id NOT IN (SELECT target_id FROM objections WHERE target_type = 'comment' AND status = 'open')`,
+    ),
+    // 탈퇴한 회원의 제재 기록은 탈퇴 1년 뒤 삭제
+    env.DB.prepare("DELETE FROM sanctions WHERE user_id IN (SELECT id FROM users WHERE deleted_at < datetime('now', '-1 year'))"),
     env.DB.prepare("DELETE FROM rate_limits WHERE CAST(window AS INTEGER) < ?").bind(Math.floor(Date.now() / 60_000) - 2 * 1440),
     env.DB.prepare(
       "UPDATE verifications SET email_code_hash = NULL, payload = '{}', status = 'expired' WHERE method = 'email' AND status = 'pending' AND email_code_expires < datetime('now', '-1 day')",

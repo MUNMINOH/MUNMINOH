@@ -50,7 +50,7 @@ export default function OAuthSignup({ provider }: { provider: keyof typeof LABEL
         </p>
         <div className="stack" style={{ gap: 8 }}>
           <label className="check small"><input type="checkbox" checked={agreeTerms && agreePrivacy} onChange={(e) => { setAgreeTerms(e.target.checked); setAgreePrivacy(e.target.checked); }} /><span><b>모두 동의</b></span></label>
-          <label className="check small"><input type="checkbox" checked={agreeTerms} onChange={(e) => setAgreeTerms(e.target.checked)} /><span>(필수) <Link className="link" to="/legal/terms" target="_blank">이용약관</Link>에 동의해요</span></label>
+          <label className="check small"><input type="checkbox" checked={agreeTerms} onChange={(e) => setAgreeTerms(e.target.checked)} /><span>(필수) 만 14세 이상이며 <Link className="link" to="/legal/terms" target="_blank">이용약관</Link>에 동의해요</span></label>
           <label className="check small"><input type="checkbox" checked={agreePrivacy} onChange={(e) => setAgreePrivacy(e.target.checked)} /><span>(필수) <Link className="link" to="/legal/privacy" target="_blank">개인정보 수집·이용</Link>에 동의해요</span></label>
         </div>
         <ErrorBox error={err} />

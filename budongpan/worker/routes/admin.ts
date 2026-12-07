@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { INDUSTRIES, YEARS_BANDS } from "../../shared/constants";
-import { requireAdmin } from "../lib/auth";
+import { INDUSTRIES, PERMANENT_UNTIL, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
+import { requireAdmin, sqlNow } from "../lib/auth";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -149,6 +149,33 @@ r.post("/listings/:id/review", async (c) => {
 
 // ── 신고 처리 ──
 const TABLE: Record<string, string> = { listing: "listings", post: "posts", comment: "comments", job: "jobs" };
+const AUTHOR: Record<string, string> = { listing: "broker_id", post: "user_id", comment: "user_id", job: "company_id" };
+
+// 최근 1년 처분 횟수 (해제는 빼고). 1년이 지나면 횟수에서 빠져요
+async function strikes(c: C, userId: number) {
+  const row = await c.env.DB.prepare(
+    "SELECT COUNT(*) n FROM sanctions WHERE user_id = ? AND level != 'lift' AND created_at > datetime('now', '-1 year')",
+  )
+    .bind(userId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+// 작성자 제재: 경고는 기록만, 기간 제한은 지금 남은 제한보다 길 때만 늘려요
+async function sanction(c: C, userId: number, level: string, reason: string, target: string) {
+  const lv = SANCTION_LEVELS.find((x) => x.id === level);
+  if (!lv) fail(400, "bad_level", "제재 단계를 골라 주세요");
+  const until = lv!.days === null ? PERMANENT_UNTIL : lv!.days ? new Date(Date.now() + lv!.days * 86400e3).toISOString().replace("T", " ").slice(0, 19) : null;
+  await c.env.DB.prepare("INSERT INTO sanctions (user_id, level, reason, target, until, admin_id) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(userId, lv!.id, reason, target, until, c.get("user")!.id)
+    .run();
+  if (until) {
+    await c.env.DB.prepare("UPDATE users SET restricted_until = ? WHERE id = ? AND (restricted_until IS NULL OR restricted_until < ?)")
+      .bind(until, userId, until)
+      .run();
+  }
+  await audit(c, `sanction_${lv!.id}`, `user:${userId}`, `${target} ${reason}`);
+}
 
 r.get("/reports", async (c) => {
   const { results } = await c.env.DB.prepare(
@@ -161,10 +188,13 @@ r.get("/reports", async (c) => {
     results.map(async (x) => {
       const t = TABLE[x.target_type];
       const col = x.target_type === "comment" ? "substr(body, 1, 200)" : "title";
-      const row = await c.env.DB.prepare(`SELECT ${col} AS summary, status${x.target_type === "comment" ? ", post_id" : ""} FROM ${t} WHERE id = ?`)
+      const row = await c.env.DB.prepare(
+        `SELECT ${col} AS summary, status, ${AUTHOR[x.target_type]} AS author_id${x.target_type === "comment" ? ", post_id" : ""} FROM ${t} WHERE id = ?`,
+      )
         .bind(x.target_id)
-        .first();
-      return { ...x, target: row };
+        .first<{ author_id: number }>();
+      const n = row ? await strikes(c, row.author_id) : 0;
+      return { ...x, target: row, strikes: n, suggest: suggestSanction(n) };
     }),
   );
   return c.json({ items });
@@ -177,6 +207,14 @@ r.post("/reports/resolve", async (c) => {
   const id = Number(b.target_id);
   const action = oneOf(b.action, ["hide", "restore", "dismiss"] as const, "처리");
   const t = TABLE[type];
+  // 삭제·비공개와 함께 작성자에게 경고·이용 제한을 줄 수 있어요 (운영정책의 제재 단계)
+  if (action === "hide" && b.sanction) {
+    const reason = str(b.reason, 200, { required: true, name: "제재 사유" });
+    const row = await c.env.DB.prepare(`SELECT ${AUTHOR[type]} AS author_id FROM ${t} WHERE id = ?`).bind(id).first<{ author_id: number }>();
+    if (!row) fail(404, "not_found", "대상을 찾을 수 없어요");
+    const author = await c.env.DB.prepare("SELECT role FROM users WHERE id = ?").bind(row!.author_id).first<{ role: string }>();
+    if (author?.role !== "admin") await sanction(c, row!.author_id, String(b.sanction), reason, `${type}:${id}`);
+  }
   if (action === "hide") {
     const hiddenStatus = type === "post" || type === "comment" ? "removed" : "hidden";
     await c.env.DB.prepare(`UPDATE ${t} SET status = ? WHERE id = ?`).bind(hiddenStatus, id).run();
@@ -190,6 +228,28 @@ r.post("/reports/resolve", async (c) => {
     .bind(action === "dismiss" || action === "restore" ? "dismissed" : "accepted", c.get("user")!.id, type, id)
     .run();
   await audit(c, `report_${action}`, `${type}:${id}`);
+  return c.json({ ok: true });
+});
+
+// ── 이용 제한 중인 회원 (소명이 받아들여지면 해제) ──
+r.get("/restricted", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT u.id, u.email, u.restricted_until,
+       (SELECT reason FROM sanctions s WHERE s.user_id = u.id AND s.level != 'lift' ORDER BY s.id DESC LIMIT 1) AS reason
+     FROM users u WHERE u.restricted_until > ? AND u.deleted_at IS NULL ORDER BY u.restricted_until DESC LIMIT 100`,
+  )
+    .bind(sqlNow())
+    .all();
+  return c.json({ items: results });
+});
+r.post("/users/:id/lift", async (c) => {
+  const id = Number(c.req.param("id"));
+  const reason = str((await body(c)).reason, 200, { name: "해제 사유" }) || "소명 확인";
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE users SET restricted_until = NULL WHERE id = ?").bind(id),
+    c.env.DB.prepare("INSERT INTO sanctions (user_id, level, reason, admin_id) VALUES (?, 'lift', ?, ?)").bind(id, reason, c.get("user")!.id),
+  ]);
+  await audit(c, "sanction_lift", `user:${id}`, reason);
   return c.json({ ok: true });
 });
 

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { EMPLOYMENT_TYPES, INDUSTRIES, JOB_ROLES } from "../../shared/constants";
-import { requireRecruiter } from "../lib/auth";
+import { requireRecruiter, assertCanWrite } from "../lib/auth";
 import { type AppEnv, type C, body, fail, oneOf, rateLimit, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -83,6 +83,7 @@ function readJob(b: Record<string, unknown>) {
 // 공고 등록: 사업자등록증명원을 확인한 구인 회사만 (직업안정법 시행령, 2023. 3. 28. 개정)
 r.post("/", async (c) => {
   const u = requireRecruiter(c);
+  assertCanWrite(u);
   await rateLimit(c, "job_create", String(u.id), 20, 60 * 24);
   const b = await body(c);
   if (b.confirmLawful !== true) fail(400, "confirm_required", "거짓 구인 광고가 아니고 차별 조건이 없는지 확인해 주세요");
@@ -107,6 +108,7 @@ async function ownJob(c: C, id: number) {
 r.put("/:id", async (c) => {
   const id = Number(c.req.param("id"));
   await ownJob(c, id);
+  assertCanWrite(requireRecruiter(c));
   const j = readJob(await body(c));
   await c.env.DB.prepare(
     `UPDATE jobs SET industry=?, role=?, employment_type=?, title=?, location=?, salary=?, experience=?, description=?,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, SANCTION_LEVELS, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
 import { GoogleMark } from "../components/GoogleButton";
@@ -31,6 +31,32 @@ function Favorites({ data, loading }: { data: { items: ListingSummary[] } | null
         </div>
       ))}
     </div>
+  );
+}
+
+// 운영 조치: 경고·이용 제한을 받았으면 사유와 기간을 보여 줘요 (운영정책 → 제재)
+type SItem = { level: string; reason: string; until: string | null; created_at: string };
+function Sanctions({ restrictedUntil }: { restrictedUntil?: string | null }) {
+  const { data } = useAsync(() => api.get<{ items: SItem[] }>("/auth/sanctions"), []);
+  const items = data?.items ?? [];
+  if (!items.length && !restrictedUntil) return null;
+  const end = (u: string) => (u.startsWith("9999") ? "영구" : `${u.slice(0, 10)}까지`);
+  return (
+    <section className={`card me-sec me-notice${restrictedUntil ? " on" : ""}`}>
+      <h2>운영 조치</h2>
+      {restrictedUntil && <p className="small"><b>{end(restrictedUntil)}</b> 글·댓글·매물·공고를 올릴 수 없어요. 보던 매물·글은 그대로 볼 수 있어요.</p>}
+      <div className="me-rows">
+        {items.map((x, i) => (
+          <div key={i} className="me-row">
+            <div className="me-row-main">
+              <b>{x.level === "lift" ? "제한 해제" : labelOf(SANCTION_LEVELS, x.level)}</b>
+              <span className="small muted">{x.reason} · {x.created_at.slice(0, 10)}{x.until ? ` · ${end(x.until)}` : ""}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="tiny muted">조치에 이의가 있으면 14일 안에 <a className="link" href="mailto:admin@budongpan.com">admin@budongpan.com</a> 으로 소명해 주세요. 사유가 없으면 바로 풀어 드려요. 조치 횟수는 1년이 지나면 사라져요. <Link className="link" to="/legal/policy">운영정책</Link></p>
+    </section>
   );
 }
 
@@ -251,6 +277,8 @@ function Body() {
           <Icon name="chevron" size={16} />
         </Link>
       )}
+
+      <Sanctions restrictedUntil={me.restrictedUntil} />
 
       <section className="card" id="me-activity">
         <div className="tabs">{tabs.map((t) => <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>

@@ -373,6 +373,39 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await more.click();
   await guest.getByRole("button", { name: "접기" }).first().waitFor();
 });
+await step("운영자: 신고된 글을 지우며 작성자를 7일 제한, 회원은 사유를 보고, 해제하면 다시 쓴다", async () => {
+  const H = { "X-Requested-With": "budongpan" };
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "제재 테스트 " + stamp, body: "신고될 글이에요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패: " + (await mk.text()));
+  const pid = (await mk.json()).id;
+  const rep = await broker.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: pid, reason: "abuse", detail: "욕설" } });
+  if (!rep.ok()) throw new Error("신고 실패: " + (await rep.text()));
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: /^신고/ }).click();
+  const row = admin.locator("tr", { hasText: "제재 테스트 " + stamp });
+  await row.getByLabel("작성자 조치").selectOption("d7");
+  await row.getByLabel("제재 사유").fill("다른 회원에게 욕설");
+  await row.getByRole("button", { name: "삭제·조치" }).click();
+  await admin.getByText("처리했어요").waitFor();
+  // 제한 중에는 글을 못 쓰고, 내 정보에 사유와 기간이 보여요
+  const blocked = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "제한 중 글", body: "써지면 안 돼요" } });
+  if (blocked.status() !== 403 || (await blocked.json()).error !== "restricted") throw new Error("제한 중인데 글이 써짐: " + blocked.status());
+  await member.goto(`${BASE}/me`);
+  await member.locator(".me-notice.on", { hasText: "다른 회원에게 욕설" }).waitFor();
+  await member.locator(".me-notice", { hasText: "7일 제한" }).waitFor();
+  await shot(member, "15-sanction-me");
+  // 운영자가 소명을 받아 해제
+  await admin.reload();
+  await admin.getByRole("button", { name: /^신고/ }).click();
+  admin.once("dialog", (d) => d.accept("소명 확인"));
+  await admin.locator("tr", { hasText: "다른 회원에게 욕설" }).getByRole("button", { name: "해제" }).click();
+  await admin.getByText("제한을 풀었어요").waitFor();
+  const ok = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "해제 후 글 " + stamp, body: "다시 쓸 수 있어요" } });
+  if (!ok.ok()) throw new Error("해제 후에도 글을 못 씀: " + (await ok.text()));
+  await member.goto(`${BASE}/me`);
+  await member.locator(".me-notice", { hasText: "제한 해제" }).waitFor();
+  if (await member.locator(".me-notice.on").count()) throw new Error("해제했는데 제한 표시가 남음");
+});
 await step("운영자 계정은 매물을 올릴 수 없다 (API)", async () => {
   const r = await admin.request.post(`${BASE}/api/listings`, { headers: { "X-Requested-With": "budongpan" }, data: {} });
   if (r.status() !== 403) throw new Error("status " + r.status());

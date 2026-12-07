@@ -9,7 +9,7 @@ const COLS = [
   "id", "email", "role", "lounge_industry", "lounge_years", "lounge_verified_at",
   "broker_verified_at", "broker_office", "broker_reg_no", "broker_name", "broker_phone", "broker_address",
   "recruiter_verified_at", "recruiter_company", "recruiter_biz_no",
-  "owner_verified_at", "owner_property", "early_bird_at", "kakao_id", "google_id", "pw_salt",
+  "owner_verified_at", "owner_property", "early_bird_at", "kakao_id", "google_id", "pw_salt", "restricted_until",
 ];
 const USER_COLS = COLS.join(", ");
 const USER_COLS_U = COLS.map((k) => "u." + k).join(", ");
@@ -100,6 +100,19 @@ export function requireRecruiter(c: C): User {
   if (!u.recruiter_verified_at) fail(403, "recruiter_verification_required", "채용 공고는 구인 회사 인증 후에 올릴 수 있어요");
   return u;
 }
+// 운영정책 위반으로 제한 중이면 글·댓글·매물·공고를 새로 올리거나 고칠 수 없어요
+export function sqlNow() {
+  return new Date().toISOString().replace("T", " ").slice(0, 19);
+}
+export function activeRestriction(u: Pick<User, "restricted_until">): string | null {
+  return u.restricted_until && u.restricted_until > sqlNow() ? u.restricted_until : null;
+}
+export function assertCanWrite(u: User) {
+  const until = activeRestriction(u);
+  if (!until) return;
+  const when = until.startsWith("9999") ? "영구적으로" : `${until.slice(0, 10)}까지`;
+  fail(403, "restricted", `운영정책 위반으로 ${when} 글·댓글·매물·공고를 올릴 수 없어요. 내 정보에서 사유를 확인할 수 있고, 이의는 admin@budongpan.com 으로 보내 주세요`);
+}
 export function requireAdmin(c: C): User {
   const u = requireUser(c);
   if (u.role !== "admin") fail(403, "admin_only", "운영자만 볼 수 있어요");
@@ -121,6 +134,7 @@ export function publicUser(u: User | null) {
     kakao: !!u.kakao_id,
     google: !!u.google_id,
     hasPassword: u.pw_salt !== "oauth",
+    restrictedUntil: activeRestriction(u),
     // 소셜 로그인이 이메일을 주지 않은 계정은 임시 주소(@kakao.invalid 등)라 화면에 보이지 않게
     email: u.email.endsWith(".invalid") ? null : u.email,
   };

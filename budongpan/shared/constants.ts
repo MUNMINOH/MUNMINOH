@@ -196,6 +196,20 @@ export const REPORT_REASONS = {
   ],
 } as const;
 
+// 운영정책 위반 제재 단계 (운영정책 문서와 같은 내용). 최근 1년 처분 횟수로 다음 단계를 권해요
+export const SANCTION_LEVELS = [
+  { id: "warn", label: "경고", days: 0 },
+  { id: "d7", label: "7일 제한", days: 7 },
+  { id: "d30", label: "30일 제한", days: 30 },
+  { id: "d180", label: "180일 제한", days: 180 },
+  { id: "perm", label: "영구 제한", days: null },
+] as const;
+export type SanctionLevel = (typeof SANCTION_LEVELS)[number]["id"];
+export const PERMANENT_UNTIL = "9999-12-31 00:00:00";
+export function suggestSanction(strikesInYear: number): SanctionLevel {
+  return SANCTION_LEVELS[Math.min(strikesInYear, SANCTION_LEVELS.length - 1)].id;
+}
+
 // 이 사유로 신고되면 확인 전이라도 바로 임시 비공개 (정보통신망법 임시조치)
 export const IMMEDIATE_HIDE_REASONS = ["rights"];
 // 그 밖의 사유는 서로 다른 사람의 신고가 이만큼 쌓이면 임시 비공개

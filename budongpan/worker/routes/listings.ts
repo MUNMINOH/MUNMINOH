@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, kstToday, promoPhase } from "../../shared/constants";
-import { requireSeller, requireUser } from "../lib/auth";
+import { requireSeller, requireUser, assertCanWrite } from "../lib/auth";
 import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, rateLimit, sha256, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -221,6 +221,7 @@ function readListing(b: Record<string, unknown>) {
 //  운영자가 대신 올리는 경로는 없습니다.
 r.post("/", async (c) => {
   const u = requireSeller(c);
+  assertCanWrite(u);
   if (u.role === "admin") fail(403, "operator_no_listings", "운영자 계정으로는 매물을 올릴 수 없어요. 중개사 계정은 따로 만들어 주세요");
   await rateLimit(c, "listing_create", String(u.id), 50, 60 * 24);
   const b = await body(c);
@@ -263,6 +264,7 @@ async function ownListing(c: C, id: number) {
 r.put("/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const cur = await ownListing(c, id);
+  assertCanWrite(requireUser(c));
   const l = readListing(await body(c));
   // 건물주 매물은 고치면 다시 검수 (공개 뒤 다른 부동산으로 바꿔치기 막기)
   const nextStatus = cur.seller_kind === "owner" && cur.status !== "hidden" && cur.status !== "closed" ? "review" : cur.status;

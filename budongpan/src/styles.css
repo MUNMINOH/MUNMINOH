@@ -851,3 +851,20 @@ a.list-item:hover .li-title { color: var(--ink-2); }
   .fav-heart { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .fav-heart.on svg { animation: none; } }
+.me-notice.on { box-shadow: inset 0 0 0 1.5px #ffb59a; background: #fffaf7; }
+.me-notice p { margin: 6px 0 0; }
+
+/* ── 약관·처리방침·운영정책 ── */
+.legal h2 { font-size: 17px; letter-spacing: -0.02em; margin: 0 0 8px; }
+.legal-sec { scroll-margin-top: 80px; padding-top: 6px; }
+.legal-sec p, .legal-sec li { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.legal-sec ul, .legal-sec ol { padding-left: 20px; margin: 6px 0; display: grid; gap: 4px; }
+.legal-dates { color: var(--muted); display: grid; gap: 4px; }
+.legal-dates summary { cursor: pointer; width: fit-content; }
+.legal-dates ul { margin: 6px 0 0; padding-left: 18px; }
+.legal-toc { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; border-radius: 14px; background: var(--fill); }
+.legal-toc a { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: #fff; color: var(--ink-2); }
+.legal-toc a:hover { color: var(--brand); }
+.legal .table-wrap { overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+.legal .table-wrap .table.wide { min-width: 600px; }
+.legal .table td, .legal .table th { font-size: 13px; vertical-align: top; }

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { INDUSTRIES, LOUNGES, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { INDUSTRIES, LOUNGES, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { FIRST_POSTS } from "./firstPosts";
 import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 
 type Stats = Record<string, number>;
 type VItem = { id: number; kind: string; payload: Record<string, string>; doc_type: string; has_doc: number; created_at: string; email: string };
-type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number } | null };
+type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number } | null; strikes: number; suggest: string };
 type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
 
 const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사", owner: "건물주" };
@@ -61,35 +61,101 @@ function Verifications({ onChange }: { onChange: () => void }) {
   );
 }
 
-function Reports({ onChange }: { onChange: () => void }) {
+// 신고 처리: 삭제·비공개하면서 작성자에게 경고·이용 제한을 함께 줄 수 있어요 (운영정책의 제재 단계)
+function ReportRow({ r, onDone }: { r: RItem; onDone: () => void }) {
   const toast = useToast();
-  const { data, loading, reload } = useAsync(() => api.get<{ items: RItem[] }>("/admin/reports"), []);
-  const act = async (r: RItem, action: "hide" | "restore" | "dismiss") => {
-    await api.post("/admin/reports/resolve", { target_type: r.target_type, target_id: r.target_id, action });
-    toast("처리했어요");
-    reload();
-    onChange();
+  const [level, setLevel] = useState<string>("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const act = async (action: "hide" | "restore" | "dismiss") => {
+    if (action === "hide" && level && !reason.trim()) return toast("작성자에게 보일 제재 사유를 적어 주세요 (조치 없음을 고르면 생략)");
+    setBusy(true);
+    try {
+      await api.post("/admin/reports/resolve", { target_type: r.target_type, target_id: r.target_id, action, ...(action === "hide" && level ? { sanction: level, reason } : {}) });
+      toast("처리했어요");
+      onDone();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "문제가 생겼어요");
+    } finally {
+      setBusy(false);
+    }
   };
-  if (loading) return <Loading />;
-  if (!data?.items.length) return <Empty>열린 신고가 없어요.</Empty>;
   return (
-    <table className="table">
-      <thead><tr><th>대상</th><th>사유</th><th>상태</th><th>처리</th></tr></thead>
-      <tbody>
-        {data.items.map((r) => (
-          <tr key={`${r.target_type}${r.target_id}`}>
-            <td><b>{TARGET[r.target_type]}</b> <Link className="link" to={targetLink(r)} target="_blank">{r.target?.summary || `#${r.target_id}`}</Link><div className="tiny muted">신고 {r.n}건 · {timeAgo(r.first_at)}</div></td>
-            <td className="small">{r.reasons}{r.details ? <div className="tiny muted">{r.details}</div> : null}{r.contacts ? <div className="tiny">연락처: {r.contacts}</div> : null}</td>
-            <td><span className="badge">{r.target?.status}</span></td>
-            <td className="nowrap">
-              <button className="btn sm danger" onClick={() => act(r, "hide")}>{r.target_type === "post" || r.target_type === "comment" ? "삭제" : "비공개"}</button>{" "}
-              <button className="btn sm" onClick={() => act(r, "restore")}>공개</button>{" "}
-              <button className="btn sm ghost" onClick={() => act(r, "dismiss")}>기각</button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <tr>
+      <td><b>{TARGET[r.target_type]}</b> <Link className="link" to={targetLink(r)} target="_blank">{r.target?.summary || `#${r.target_id}`}</Link><div className="tiny muted">신고 {r.n}건 · {timeAgo(r.first_at)}</div></td>
+      <td className="small">{r.reasons}{r.details ? <div className="tiny muted">{r.details}</div> : null}{r.contacts ? <div className="tiny">연락처: {r.contacts}</div> : null}</td>
+      <td><span className="badge">{r.target?.status}</span><div className="tiny muted" style={{ marginTop: 4 }}>작성자 최근 1년 조치 {r.strikes}회</div></td>
+      <td>
+        <div className="stack" style={{ gap: 6, minWidth: 220 }}>
+          <select className="select" value={level} onChange={(e) => setLevel(e.target.value)} aria-label="작성자 조치">
+            <option value="">작성자 조치 없음</option>
+            {SANCTION_LEVELS.map((x) => <option key={x.id} value={x.id}>{x.label}{x.id === r.suggest ? " (권장)" : ""}</option>)}
+          </select>
+          {level && <input className="input" placeholder="작성자에게 보일 사유 (예: 특정인 비방)" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} aria-label="제재 사유" />}
+          <div className="nowrap">
+            <button className="btn sm danger" disabled={busy} onClick={() => act("hide")}>{r.target_type === "post" || r.target_type === "comment" ? "삭제" : "비공개"}{level ? "·조치" : ""}</button>{" "}
+            <button className="btn sm" disabled={busy} onClick={() => act("restore")}>공개</button>{" "}
+            <button className="btn sm ghost" disabled={busy} onClick={() => act("dismiss")}>기각</button>
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+type XItem = { id: number; email: string; restricted_until: string; reason: string | null };
+function Restricted() {
+  const toast = useToast();
+  const { data, reload } = useAsync(() => api.get<{ items: XItem[] }>("/admin/restricted"), []);
+  if (!data?.items.length) return null;
+  return (
+    <div className="stack" style={{ marginTop: 20 }}>
+      <h3>이용 제한 중인 회원</h3>
+      <table className="table">
+        <thead><tr><th>회원</th><th>사유</th><th>제한 끝</th><th /></tr></thead>
+        <tbody>
+          {data.items.map((x) => (
+            <tr key={x.id}>
+              <td className="small">{x.email}</td>
+              <td className="small">{x.reason}</td>
+              <td className="small nowrap">{x.restricted_until.startsWith("9999") ? "영구" : x.restricted_until.slice(0, 10)}</td>
+              <td>
+                <button className="btn sm" onClick={async () => {
+                  const reason = window.prompt("해제 사유 (예: 소명 확인)") ?? "";
+                  if (!reason) return;
+                  await api.post(`/admin/users/${x.id}/lift`, { reason });
+                  toast("제한을 풀었어요");
+                  reload();
+                }}>해제</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Reports({ onChange }: { onChange: () => void }) {
+  const { data, loading, reload } = useAsync(() => api.get<{ items: RItem[] }>("/admin/reports"), []);
+  if (loading) return <Loading />;
+  return (
+    <>
+      {!data?.items.length ? (
+        <Empty>열린 신고가 없어요.</Empty>
+      ) : (
+        <>
+          <p className="small muted">제재 단계: 경고 → 7일 → 30일 → 180일 → 영구 (최근 1년 조치 횟수로 권장 단계를 골라 둬요. 서류 위조·무등록 중개 같은 중대한 위반은 바로 높은 단계를 고르세요)</p>
+          <table className="table">
+            <thead><tr><th>대상</th><th>사유</th><th>상태</th><th>처리</th></tr></thead>
+            <tbody>
+              {data.items.map((r) => <ReportRow key={`${r.target_type}${r.target_id}`} r={r} onDone={() => { reload(); onChange(); }} />)}
+            </tbody>
+          </table>
+        </>
+      )}
+      <Restricted />
+    </>
   );
 }
 
