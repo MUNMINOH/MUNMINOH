@@ -287,7 +287,6 @@ await step("권리침해 신고 시 바로 임시 비공개", async () => {
   await other.goto(postUrl);
   await other.getByRole("button", { name: "신고" }).first().click();
   await other.getByText("명예훼손·사생활 침해 (권리침해)").click();
-  await other.getByLabel(/연락처/).fill("victim@example.com");
   await other.locator(".modal").getByRole("button", { name: "신고", exact: true }).click();
   await other.getByText("임시로 가려 둘게요").waitFor();
   await other.reload();

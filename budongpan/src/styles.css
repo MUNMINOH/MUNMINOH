@@ -47,6 +47,8 @@ img { max-width: 100%; }
 h1, h2, h3 { margin: 0; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
 h1 { font-size: 26px; letter-spacing: -0.015em; }
 h2 { font-size: 20px; }
+/* 제목·로고·가격은 마루부리 명조, 본문은 나눔스퀘어 네오 */
+h1, h2, h3, h4, .logo, .price, .fc-title, .hero-title, .stat b, .num { font-family: "MaruBuri", "NanumSquare Neo", serif; }
 h3 { font-size: 16px; }
 p { margin: 0; }
 ::selection { background: #ffd9c7; }

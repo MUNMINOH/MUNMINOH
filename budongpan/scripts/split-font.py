@@ -1,10 +1,13 @@
-# 나눔스퀘어 네오(가변)를 쪼개서 필요한 조각만 받게 만들어요
-# usage: python3 -I split.py <src.woff2> <out_dir>
+# 글꼴을 쪼개서 화면에 나온 글자 조각만 받게 만들어요 (자주 쓰는 한글 2,350자 + 영문·기호가 첫 조각)
+# usage: python3 -I scripts/split-font.py <src.woff2> <out_dir> <prefix> <family> <weight> [variable]
+#   나눔스퀘어 네오: NanumSquareNeo-Variable.woff2 public/fonts nsn "NanumSquare Neo" "100 900" variable
+#   마루부리:       MaruBuri-Bold.woff2 public/fonts maru7 "MaruBuri" 700
 import sys, os
 from fontTools.ttLib import TTFont
 from fontTools import subset
 
-src, out = sys.argv[1], sys.argv[2]
+src, out, prefix, family, weight = sys.argv[1:6]
+variable = len(sys.argv) > 6
 os.makedirs(out, exist_ok=True)
 cmap = TTFont(src).getBestCmap()
 cps = set(cmap)
@@ -48,7 +51,7 @@ def ranges(cs):
         out.append((s, p))
     return ", ".join(f"U+{a:X}" if a == b else f"U+{a:X}-{b:X}" for a, b in out)
 
-css = ["/* 나눔스퀘어 네오 (NAVER, 나눔 글꼴 라이선스) — 쓰는 글자 조각만 받아요. scripts/split-font.py 로 만든 파일 */"]
+css = [f"/* {family} {weight} (NAVER 글꼴) — 쓰는 글자 조각만 받아요. scripts/split-font.py 로 만든 파일 */"]
 for name, cs in chunks:
     opts = subset.Options()
     opts.flavor = "woff2"
@@ -60,12 +63,13 @@ for name, cs in chunks:
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=cs)
     sub.subset(f)
-    fn = f"nsn-{name}.woff2"
+    fn = f"{prefix}-{name}.woff2"
     f.flavor = "woff2"
     f.save(os.path.join(out, fn))
     print(fn, len(cs), os.path.getsize(os.path.join(out, fn)))
+    fmt = f"url(/fonts/{fn}) format(\"woff2-variations\")," if variable else ""
     css.append(
-        "@font-face{font-family:\"NanumSquare Neo\";font-style:normal;font-weight:100 900;font-display:swap;"
-        f"src:url(/fonts/{fn}) format(\"woff2-variations\"),url(/fonts/{fn}) format(\"woff2\");unicode-range:{ranges(cs)}}}"
+        f"@font-face{{font-family:\"{family}\";font-style:normal;font-weight:{weight};font-display:swap;"
+        f"src:{fmt}url(/fonts/{fn}) format(\"woff2\");unicode-range:{ranges(cs)}}}"
     )
-open(os.path.join(out, "nsn.css"), "w").write("\n".join(css) + "\n")
+open(os.path.join(out, f"{prefix}.css"), "w").write("\n".join(css) + "\n")
