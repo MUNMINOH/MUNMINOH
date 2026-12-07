@@ -40,11 +40,30 @@ if (/^\s*DEV_MODE\s*=/m.test(toml)) {
   process.exit(1);
 }
 
-// 1. D1
-let db = jsonOf(w(["d1", "list", "--json"], { quiet: true })).find((d) => d.name === DB);
+// 1. D1 (이용자가 한국이라 아시아·태평양에 둠)
+const LOCATION = "apac";
+const findDb = () => jsonOf(w(["d1", "list", "--json"], { quiet: true })).find((d) => d.name === DB);
+let db = findDb();
+if (db) {
+  // 예전에 위치 지정 없이 다른 지역에 만들어졌고 아직 표가 하나도 없으면, 지우고 아시아·태평양에 다시 만듦
+  let region = "";
+  try {
+    region = String(jsonOf(w(["d1", "info", DB, "--json"], { quiet: true })).running_in_region || "").toUpperCase();
+  } catch {}
+  if (region && region !== "APAC") {
+    const q = "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
+    const res = jsonOf(w(["d1", "execute", DB, "--remote", "--json", "--command", q], { quiet: true }));
+    const n = Number(res?.[0]?.results?.[0]?.n ?? -1);
+    if (n === 0) {
+      console.log(`D1 이 ${region} 지역의 빈 DB 라서 지우고 아시아·태평양에 다시 만들어요`);
+      w(["d1", "delete", DB, "-y"]);
+      db = null;
+    } else console.log(`D1 이 ${region} 지역에 있지만 데이터가 있어 그대로 둬요`);
+  }
+}
 if (!db) {
-  w(["d1", "create", DB]);
-  db = jsonOf(w(["d1", "list", "--json"], { quiet: true })).find((d) => d.name === DB);
+  w(["d1", "create", DB, "--location", LOCATION]);
+  db = findDb();
 }
 const dbId = db?.uuid || db?.database_id || db?.id;
 if (!dbId) throw new Error("D1 데이터베이스 id 를 찾지 못했어요");
@@ -52,7 +71,13 @@ writeFileSync("wrangler.toml", toml.replace(/database_id = "[^"]*"/, `database_i
 console.log("D1:", DB, dbId);
 
 // 2. R2
-const buckets = w(["r2", "bucket", "list"], { quiet: true });
+let buckets;
+try {
+  buckets = w(["r2", "bucket", "list"], { quiet: true });
+} catch (e) {
+  console.error("\nR2 가 아직 켜져 있지 않아요. Cloudflare 대시보드 왼쪽 메뉴 R2 에서 한 번 켜 주세요 (무료 범위, 결제 수단 등록 필요). 켠 뒤 이 작업을 다시 실행하면 돼요.");
+  process.exit(1);
+}
 if (!new RegExp(`(^|\\s)name:\\s*${BUCKET}\\s*$`, "m").test(buckets) && !buckets.includes(`"${BUCKET}"`)) {
   w(["r2", "bucket", "create", BUCKET]);
 } else console.log("R2:", BUCKET, "있음");
