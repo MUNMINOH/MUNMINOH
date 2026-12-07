@@ -57,6 +57,7 @@ export type Me = {
   kakao?: boolean;
   google?: boolean;
   hasPassword?: boolean;
+  restrictedUntil?: string | null; // 운영정책 위반으로 글쓰기 제한 중이면 끝나는 시각 (영구는 9999-12-31)
 };
 
 export type Config = { appName: string; loungePublicRead: boolean; vworldKey: string | null; devMode: boolean; jobsOpen?: boolean; kakaoLogin?: boolean; googleLogin?: boolean; kakaoMapKey?: string | null };

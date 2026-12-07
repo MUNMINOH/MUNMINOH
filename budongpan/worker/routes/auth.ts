@@ -54,6 +54,17 @@ r.post("/logout", async (c) => {
   return c.json({ ok: true });
 });
 
+// 내가 받은 운영 조치 (경고·이용 제한·해제) — 내 정보에서 사유를 볼 수 있게
+r.get("/sanctions", async (c) => {
+  const u = requireUser(c);
+  const { results } = await c.env.DB.prepare(
+    "SELECT level, reason, until, created_at FROM sanctions WHERE user_id = ? AND created_at > datetime('now', '-1 year') ORDER BY id DESC LIMIT 20",
+  )
+    .bind(u.id)
+    .all();
+  return c.json({ items: results });
+});
+
 // 회원 탈퇴: 비밀번호를 한 번 더 확인하고(카카오로 가입한 계정은 "탈퇴" 입력) 개인정보를 지웁니다.
 // 라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남고, 매물은 비공개·공고는 마감으로 바뀌어요.
 r.post("/withdraw", async (c) => {

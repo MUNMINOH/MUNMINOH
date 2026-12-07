@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
-import { requireLounge, requireUser } from "../lib/auth";
+import { assertCanWrite, requireLounge, requireUser } from "../lib/auth";
 import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -104,6 +104,13 @@ r.get("/posts", async (c) => {
     where.push("p.area = ?");
     args.push(areaOf(q.area)!);
   }
+  // 동네 이야기: 동네를 붙인 글만 (게시판 상관없이)
+  if (q.local === "1") where.push("p.area IS NOT NULL");
+  // 실시간 새 글 확인: 화면에 있는 가장 최근 글보다 뒤에 올라온 글만 (커뮤니티 피드가 15초마다 물어봐요)
+  if (q.after) {
+    where.push("p.id > ?");
+    args.push(Math.max(0, Number(q.after) || 0));
+  }
   if (q.q) {
     where.push("(p.title LIKE ? OR p.body LIKE ?)");
     const like = `%${q.q.slice(0, 40).replace(/[%_]/g, "")}%`;
@@ -167,6 +174,7 @@ r.post("/posts", async (c) => {
   const lounge = oneOf(b.lounge, LOUNGES, "라운지");
   const a = authorFor(c, lounge, b.role);
   const u = a.u;
+  assertCanWrite(u);
   await rateLimit(c, "post", String(u.id), 20, 60 * 24);
   const area = areaOf(b.area);
   const tag = tagOf(lounge, b.tag, u.role === "admin");
@@ -193,6 +201,7 @@ async function ownPost(c: C, id: number) {
 r.put("/posts/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const p = await ownPost(c, id);
+  assertCanWrite(requireUser(c));
   if (p.status !== "visible") fail(403, "hidden", "비공개된 글은 고칠 수 없어요. 이의 제기를 이용해 주세요");
   const b = await body(c);
   const title = str(b.title, 80, { required: true, name: "제목" });
@@ -243,6 +252,7 @@ r.post("/posts/:id/comments", async (c) => {
   const b = await body(c);
   const a = authorFor(c, p!.lounge, b.role);
   const u = a.u;
+  assertCanWrite(u);
   await rateLimit(c, "comment", String(u.id), 200, 60 * 24);
   const text = str(b.body, 2000, { required: true, name: "댓글" });
   checkNames(text, b.ackNames);

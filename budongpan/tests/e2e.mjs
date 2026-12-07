@@ -162,7 +162,7 @@ await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)"
 });
 await step("비회원은 라운지 글은 읽고, 댓글은 못 단다", async () => {
   await guest.goto(`${BASE}/lounge/building`);
-  await guest.locator(".list-item").first().click();
+  await guest.locator(".feed-card").first().click();
   await guest.getByText("댓글은 업계 인증 후에 달 수 있어요").waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
@@ -256,7 +256,7 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   await guest.getByText("모임 글 " + stamp).waitFor();
   await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
-  await guest.locator(".list-item", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
+  await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
   await shot(nb, "06b-open-board");
   await nb.close();
   await member.goto(postUrl); // 다음 단계(신고·이의)는 처음 쓴 라운지 글에서 이어져요
@@ -366,12 +366,60 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await member.goto(admin.url());
   await member.locator(".author.team").first().waitFor();
   await member.goto(postUrl);
-  // 커뮤니티 첫 화면: 글 적은 비추천 게시판은 '더 보기'로 접혀 있다
+});
+await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새 글' 알림이 뜨고 채널로 오간다", async () => {
   await guest.goto(`${BASE}/lounge`);
-  const more = guest.getByRole("button", { name: /게시판 \d+개 더 보기/ }).first();
-  await more.waitFor();
-  await more.click();
-  await guest.getByRole("button", { name: "접기" }).first().waitFor();
+  await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).waitFor();
+  await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
+  // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패: " + (await mk.text()));
+  const pill = guest.getByRole("button", { name: /새 글 \d+개 보기/ });
+  await pill.waitFor({ timeout: 40000 });
+  await shot(guest, "06c-lounge-live");
+  await pill.click();
+  await guest.locator(".feed-card.fresh", { hasText: "실시간 글 " + stamp }).waitFor();
+  // 채널 바: 인기 → 게시판
+  await guest.locator(".channel-bar").getByRole("tab", { name: "인기" }).click();
+  await guest.waitForURL(/ch=hot/);
+  await guest.locator(".channel-bar").getByRole("tab", { name: "자유", exact: true }).click();
+  await guest.waitForURL(/\/lounge\/free/);
+  await guest.locator(".board-hero h1", { hasText: "자유" }).waitFor();
+  await guest.locator(".feed-card", { hasText: "실시간 글 " + stamp }).waitFor();
+});
+await step("운영자: 신고된 글을 지우며 작성자를 7일 제한, 회원은 사유를 보고, 해제하면 다시 쓴다", async () => {
+  const H = { "X-Requested-With": "budongpan" };
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "제재 테스트 " + stamp, body: "신고될 글이에요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패: " + (await mk.text()));
+  const pid = (await mk.json()).id;
+  const rep = await broker.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: pid, reason: "abuse", detail: "욕설" } });
+  if (!rep.ok()) throw new Error("신고 실패: " + (await rep.text()));
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: /^신고/ }).click();
+  const row = admin.locator("tr", { hasText: "제재 테스트 " + stamp });
+  await row.getByLabel("작성자 조치").selectOption("d7");
+  await row.getByLabel("제재 사유").fill("다른 회원에게 욕설");
+  await row.getByRole("button", { name: "삭제·조치" }).click();
+  await admin.getByText("처리했어요").waitFor();
+  // 제한 중에는 글을 못 쓰고, 내 정보에 사유와 기간이 보여요
+  const blocked = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "제한 중 글", body: "써지면 안 돼요" } });
+  if (blocked.status() !== 403 || (await blocked.json()).error !== "restricted") throw new Error("제한 중인데 글이 써짐: " + blocked.status());
+  await member.goto(`${BASE}/me`);
+  await member.locator(".me-notice.on", { hasText: "다른 회원에게 욕설" }).waitFor();
+  await member.locator(".me-notice", { hasText: "7일 제한" }).waitFor();
+  await shot(member, "15-sanction-me");
+  // 운영자가 소명을 받아 해제
+  await admin.reload();
+  await admin.getByRole("button", { name: /^신고/ }).click();
+  admin.once("dialog", (d) => d.accept("소명 확인"));
+  await admin.locator("tr", { hasText: "다른 회원에게 욕설" }).getByRole("button", { name: "해제" }).click();
+  await admin.getByText("제한을 풀었어요").waitFor();
+  const ok = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "해제 후 글 " + stamp, body: "다시 쓸 수 있어요" } });
+  if (!ok.ok()) throw new Error("해제 후에도 글을 못 씀: " + (await ok.text()));
+  await member.goto(`${BASE}/me`);
+  await member.locator(".me-notice", { hasText: "제한 해제" }).waitFor();
+  if (await member.locator(".me-notice.on").count()) throw new Error("해제했는데 제한 표시가 남음");
 });
 await step("운영자 계정은 매물을 올릴 수 없다 (API)", async () => {
   const r = await admin.request.post(`${BASE}/api/listings`, { headers: { "X-Requested-With": "budongpan" }, data: {} });
@@ -499,9 +547,20 @@ await step("관심 매물: 비회원은 로그인으로, 회원은 담고 내 �
   await fan.getByRole("button", { name: /관심/ }).click();
   await fan.getByText("관심 매물에 담았어요", { exact: false }).waitFor();
   await fan.reload();
-  await fan.getByRole("button", { name: /관심 매물/ }).waitFor();
+  await fan.locator('.btn.fav[aria-pressed="true"]').waitFor();
+  const favTitle = (await fan.locator("h1").first().innerText()).trim();
+  // 지도 목록 카드의 하트도 같은 상태로 보이고, 눌러도 카드(패널)는 열리지 않는다
+  await fan.goto(`${BASE}/map`);
+  const card = fan.locator(".listing-card").filter({ has: fan.locator(".t", { hasText: favTitle }) }).first();
+  await card.locator('.fav-heart[aria-pressed="true"]').waitFor();
+  await card.locator(".fav-heart").click();
+  await fan.getByText("관심 매물에서 뺐어요").waitFor();
+  if (await fan.locator(".panel .panel-acts").count()) throw new Error("하트를 눌렀는데 매물 패널이 열림");
+  await card.locator(".fav-heart").click();
+  await card.locator('.fav-heart[aria-pressed="true"]').waitFor();
   await fan.goto(`${BASE}/me`);
-  await fan.getByRole("button", { name: "관심 매물" }).waitFor();
+  await fan.locator(".tabs").getByRole("button", { name: "관심 매물" }).waitFor();
+  await fan.locator(".me-stat", { hasText: "관심 매물" }).getByText("1", { exact: true }).waitFor();
   await fan.locator(`a[href="/listings/${listingId}"]`).waitFor();
   await shot(fan, "14-favorites");
 });
@@ -528,7 +587,8 @@ await step("카카오: 처음엔 약관 동의 후 가입, 다음엔 바로 로�
   const pw = await k.request.post(`${BASE}/api/auth/login`, { headers: { "X-Requested-With": "budongpan" }, data: { email: `kakao-${stamp}@example.com`, password: "whatever123" } });
   if (pw.status() === 200) throw new Error("카카오 계정에 비밀번호 로그인이 됨");
   await k.goto(`${BASE}/me`);
-  await k.getByText("카카오 연결됨").waitFor();
+  await k.locator(".me-row", { hasText: "카카오" }).getByText("연결됨 · 이 계정으로 바로 로그인해요").waitFor();
+  await k.locator(".me-tag.kakao").waitFor();
   await k.getByRole("button", { name: "회원 탈퇴" }).click();
   await k.getByPlaceholder("탈퇴").fill("탈퇴");
   await k.getByText("위 내용을 확인했고").click();
@@ -555,10 +615,10 @@ await step("구글: 약관 동의 후 가입, 다음엔 바로 로그인, 내 �
   const me2 = await (await g.request.get(`${BASE}/api/auth/me`)).json();
   if (me2.user?.id !== me1.user.id) throw new Error("다시 로그인했는데 다른 계정");
   await g.goto(`${BASE}/me`);
-  await g.getByText("구글 연결됨").waitFor();
-  await g.getByText("카카오 연결 →").waitFor();
+  await g.locator(".me-row", { hasText: "구글" }).getByText("연결됨 · 이 계정으로 바로 로그인해요").waitFor();
+  await g.locator(".me-row", { hasText: "카카오" }).getByRole("link", { name: "연결" }).waitFor();
   // 비밀번호도 다른 로그인도 없으면 끊기 버튼이 없다 (API도 거절)
-  if (await g.locator(".google-badge button").count()) throw new Error("유일한 로그인 방법인데 끊기 버튼이 보임");
+  if (await g.locator(".me-row", { hasText: "구글" }).getByRole("button", { name: "끊기" }).count()) throw new Error("유일한 로그인 방법인데 끊기 버튼이 보임");
   const un = await g.request.post(`${BASE}/api/auth/google/unlink`, { headers: { "X-Requested-With": "budongpan" } });
   if (un.status() !== 400) throw new Error("유일한 로그인 방법인데 끊기가 됨");
   await g.close();
@@ -589,7 +649,9 @@ await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.waitForTimeout(1200);
   await shot(mobile, "11-mobile-map");
   await mobile.goto(`${BASE}/lounge`);
-  await mobile.getByText("이번 주 인기").waitFor();
+  await mobile.getByText("실시간 인기글").first().waitFor();
+  await mobile.locator(".write-fab").waitFor();
+  await mobile.locator(".feed-card").first().waitFor();
   await shot(mobile, "12-mobile-lounge");
   await mobile.goto(`${BASE}/jobs`);
   await mobile.locator(".list-item").first().waitFor();

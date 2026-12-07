@@ -1,43 +1,17 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { LOUNGES, LOUNGE_GROUPS, LOUNGE_SECTIONS, type LoungeGroup, type LoungeSection, labelOf } from "../../shared/constants";
-import { api, qs, type PostSummary } from "../api";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import type { LoungeGroup } from "../../shared/constants";
+import { api, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { AuthorTag, Empty, Icon, Loading, timeAgo, useAsync } from "../components/ui";
+import { type BoardInfo, CHANNELS, ChannelBar, Composer, FeedCard, HotRank, LiveFeed, Rail, WriteFab, areaUrl, channelParams, useIndustryReadable } from "../components/Community";
+import { Empty, Icon, useAsync } from "../components/ui";
 
-type LoungeInfo = { id: string; label: string; group: LoungeGroup; section: LoungeSection; featured: boolean; desc: string; posts: number; lastAt: string | null };
+export { areaUrl };
 
-export const areaUrl = (a: string) => `/lounge/area/${encodeURIComponent(a)}`;
-
+// 다른 화면(동네 이야기 등)에서도 쓰는 글 목록: 커뮤니티 피드와 같은 카드
 export function PostList({ items, showLounge, empty }: { items: PostSummary[]; showLounge?: boolean; empty?: string }) {
   if (!items.length) return <Empty>{empty ?? "아직 글이 없어요. 첫 글을 남겨 주세요."}</Empty>;
-  return (
-    <div className="list">
-      {items.map((p) => (
-        <Link key={p.id} to={`/lounge/post/${p.id}`} className="list-item">
-          {(showLounge || p.area) && (
-            <div className="li-board">
-              {showLounge && labelOf(LOUNGES, p.lounge)}
-              {p.area && <span className="area-tag"><Icon name="pin" size={12} />{p.area}</span>}
-            </div>
-          )}
-          <div className="li-title">
-            {p.tag && <span className="post-tag">{p.tag}</span>}
-            {!!p.solved && <span className="solved-tag"><Icon name="check" size={12} /> 해결</span>}
-            {p.title}
-          </div>
-          {p.excerpt && <div className="li-excerpt">{p.excerpt}</div>}
-          <div className="li-meta">
-            <AuthorTag industry={p.author_industry} years={p.author_years} />
-            <span>{timeAgo(p.created_at)}</span>
-            <span>공감 {p.like_count}</span>
-            <span>댓글 {p.comment_count}</span>
-            <span>조회 {p.views}</span>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
+  return <div className="feed">{items.map((p) => <FeedCard key={p.id} p={p} showBoard={!!showLounge} />)}</div>;
 }
 
 export function LoungeIntro({ group = "industry" }: { group?: LoungeGroup }) {
@@ -60,52 +34,20 @@ export function LoungeIntro({ group = "industry" }: { group?: LoungeGroup }) {
   );
 }
 
-function Tiles({ items }: { items: LoungeInfo[] }) {
+// 업계 라운지를 읽을 수 없는 사람에게: 잠금 안내
+export function IndustryLocked() {
+  const { me } = useAuth();
   return (
-    <div className="lounge-grid">
-      {items.map((l) => (
-        <Link key={l.id} to={`/lounge/${l.id}`} className={`lounge-tile ${l.group}`}>
-          <div className="row between">
-            <h3>{l.label}</h3>
-            {l.featured && <span className="pick">추천</span>}
-          </div>
-          <p className="d">{l.desc}</p>
-          <p className="n">글 {l.posts}개{l.lastAt ? ` · 최근 ${timeAgo(l.lastAt)}` : ""}</p>
-        </Link>
-      ))}
+    <div className="locked-card">
+      <span className="lk-ico"><Icon name="shield" size={22} /></span>
+      <h3>업계 사람만 보는 라운지예요</h3>
+      <p>회사 이메일이나 명함으로 업계 인증을 하면 연봉·수수료·이직·실무 이야기를 볼 수 있어요. 인증 정보는 확인 즉시 지우고, 글에는 업종·연차만 보여요.</p>
+      <Link className="btn primary" to={me ? "/verify?type=lounge" : "/signup?next=%2Fverify%3Ftype%3Dlounge"}>업계 인증하고 보기</Link>
     </div>
   );
 }
 
-// 글이 쌓이기 전에는 추천 게시판만 보이고, 나머지는 '더 보기'로 접어 둬요. 글이 3개 이상 모이면 자동으로 펼쳐져요
-const SHOW_AT = 3;
-const visible = (l: LoungeInfo) => l.featured || l.posts >= SHOW_AT;
-
-function Sections({ group, items }: { group: LoungeGroup; items: LoungeInfo[] }) {
-  const [all, setAll] = useState(false);
-  const hidden = items.filter((l) => !visible(l)).length;
-  return (
-    <>
-      {LOUNGE_SECTIONS.filter((s) => s.group === group).map((s) => {
-        const list = items.filter((l) => l.section === s.id && (all || visible(l)));
-        if (!list.length) return null;
-        return (
-          <div key={s.id} className="cs-sub">
-            <div className="cs-sub-head"><h3>{s.label}</h3><span className="muted small">{s.desc}</span></div>
-            <Tiles items={list} />
-          </div>
-        );
-      })}
-      {hidden > 0 && (
-        <button className="btn more-boards" onClick={() => setAll(!all)}>
-          {all ? "접기" : <>게시판 {hidden}개 더 보기 <span className="muted small">· {items.filter((l) => !visible(l)).map((l) => l.label).join(", ")}</span></>}
-        </button>
-      )}
-    </>
-  );
-}
-
-// 동네 찾기: 동네 이름을 넣으면 그 동네 이야기를 게시판 상관없이 모아 봐요 (호갱노노식 장소별 이야기)
+// 동네 찾기: 동네 이름을 넣으면 그 동네 이야기를 게시판 상관없이 모아 봐요
 export function AreaFinder({ areas }: { areas: { area: string; n: number }[] }) {
   const nav = useNavigate();
   const [v, setV] = useState("");
@@ -127,61 +69,52 @@ export function AreaFinder({ areas }: { areas: { area: string; n: number }[] }) 
   );
 }
 
+const EMPTY: Record<string, string> = {
+  "": "아직 글이 없어요. 첫 이야기를 남겨 주세요.",
+  hot: "이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요.",
+  ask: "지금은 답을 기다리는 질문이 없어요.",
+  local: "동네를 붙인 글이 아직 없어요. 글을 쓸 때 동네를 적으면 여기 모여요.",
+  industry: "업계 라운지에 아직 글이 없어요.",
+  open: "건물주·임차인 모임에 아직 글이 없어요.",
+};
+
 export default function Lounge() {
-  const { me } = useAuth();
-  const lounges = useAsync(() => api.get<{ items: LoungeInfo[]; areas: { area: string; n: number }[] }>("/lounge"), []);
-  const hot = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ sort: "hot" })}`), []);
-  const latest = useAsync(() => api.get<{ items: PostSummary[] }>("/lounge/posts"), []);
-  const waiting = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ unanswered: "1" })}`), []);
-  const of = (g: LoungeGroup) => lounges.data?.items.filter((l) => l.group === g) ?? [];
+  const [sp] = useSearchParams();
+  const raw = sp.get("ch") || "";
+  const ch = CHANNELS.some((c) => c.id === raw) ? raw : "";
+  const readable = useIndustryReadable();
+  const info = useAsync(() => api.get<{ items: BoardInfo[]; areas: { area: string; n: number }[] }>("/lounge"), []);
   return (
-    <main className="page">
-      <div className="page-head">
-        <div>
-          <h1>커뮤니티</h1>
-          <p className="muted">업계 사람들의 익명 라운지, 건물주·임차인들의 모임</p>
-        </div>
-        <Link className="btn primary" to={me?.lounge ? "/lounge/write" : "/lounge/write?lounge=owners"}><Icon name="plus" size={16} /> 글쓰기</Link>
+    <main className="page community">
+      <div className="cm-head">
+        <h1>커뮤니티 <span className="live-dot" title="새 글이 올라오면 바로 알려 드려요">실시간</span></h1>
+        <p className="muted">업계 사람들의 익명 라운지와 건물주·임차인 모임. 이름 없이 업종·연차나 역할만 보여요.</p>
       </div>
-      {lounges.loading ? <Loading /> : (
-        <div className="stack lg">
-          {(waiting.data?.items.length ?? 0) > 0 && (
-            <section className="card waiting">
-              <div className="section-title"><h2><Icon name="chat" size={18} /> 답을 기다리는 질문</h2><span className="small muted">겪어 본 이야기로 답해 주세요</span></div>
-              <PostList items={waiting.data!.items.slice(0, 5)} showLounge />
+      <ChannelBar active={ch} />
+      <div className="cm-layout">
+        <div className="cm-main">
+          <Composer />
+          {ch === "" && (
+            <section className="hot-strip">
+              <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
+              <HotRank limit={5} compact />
             </section>
           )}
-          <section className="community-sec industry">
-            <div className="cs-head">
-              <span className="cs-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
-              <h2>{LOUNGE_GROUPS.industry.label}</h2>
-              <p className="muted">중개·시행·자산운용·신탁·PM 업계 사람끼리. 연봉·수수료 이야기부터 공동중개 상대 찾기까지.</p>
-            </div>
-            <LoungeIntro />
-            <Sections group="industry" items={of("industry")} />
-          </section>
-          <section className="community-sec open">
-            <div className="cs-head">
-              <span className="cs-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
-              <h2>{LOUNGE_GROUPS.open.label}</h2>
-              <p className="muted">공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고, 동네별로 모여요.</p>
-            </div>
-            <LoungeIntro group="open" />
-            <AreaFinder areas={lounges.data?.areas ?? []} />
-            <Sections group="open" items={of("open")} />
-          </section>
-          <div className="grid c2" style={{ alignItems: "start" }}>
-            <section className="card">
-              <div className="section-title"><h2>이번 주 인기</h2></div>
-              {hot.loading ? <Loading /> : <PostList items={hot.data?.items.slice(0, 10) ?? []} showLounge />}
-            </section>
-            <section className="card">
-              <div className="section-title"><h2>새 글</h2></div>
-              {latest.loading ? <Loading /> : <PostList items={latest.data?.items.slice(0, 10) ?? []} showLounge />}
-            </section>
-          </div>
+          {ch === "local" && <AreaFinder areas={info.data?.areas ?? []} />}
+          {ch === "industry" && !readable ? (
+            <IndustryLocked />
+          ) : (
+            <>
+              {!readable && ch !== "open" && (
+                <Link className="feed-note" to="/lounge?ch=industry"><Icon name="shield" size={14} /> 업계 라운지 글은 업계 인증 후 함께 보여요</Link>
+              )}
+              <LiveFeed params={channelParams(ch)} empty={<Empty>{EMPTY[ch]}</Empty>} />
+            </>
+          )}
         </div>
-      )}
+        <Rail boards={info.data?.items ?? []} active={ch} />
+      </div>
+      <WriteFab />
     </main>
   );
 }

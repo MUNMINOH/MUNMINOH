@@ -48,6 +48,7 @@ export type User = {
   kakao_id: string | null;
   google_id: string | null;
   pw_salt: string;
+  restricted_until: string | null;
 };
 
 export type AppEnv = { Bindings: Env; Variables: { user: User | null } };
