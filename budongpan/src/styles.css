@@ -31,7 +31,7 @@
   --header-h: 60px;
   --tab-h: 60px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  font-family: "NanumSquare Neo", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-family: "LINE Seed Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -40,15 +40,13 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { margin: 0; min-height: 100%; }
-body { font-size: 15px; line-height: 1.6; overflow-x: hidden; overflow-x: clip; } /* 화면이 옆으로 밀리지 않게 */
+body { font-size: 15px; line-height: 1.6; letter-spacing: -0.015em; overflow-x: hidden; overflow-x: clip; } /* 화면이 옆으로 밀리지 않게 */
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; }
 h1, h2, h3 { margin: 0; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
 h1 { font-size: 26px; letter-spacing: -0.015em; }
 h2 { font-size: 20px; }
-/* 제목·로고·가격은 마루부리 명조, 본문은 나눔스퀘어 네오 */
-h1, h2, h3, h4, .logo, .price, .fc-title, .hero-title, .stat b, .num { font-family: "MaruBuri", "NanumSquare Neo", serif; }
 h3 { font-size: 16px; }
 p { margin: 0; }
 ::selection { background: #ffd9c7; }

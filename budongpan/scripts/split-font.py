@@ -1,7 +1,8 @@
 # 글꼴을 쪼개서 화면에 나온 글자 조각만 받게 만들어요 (자주 쓰는 한글 2,350자 + 영문·기호가 첫 조각)
 # usage: python3 -I scripts/split-font.py <src.woff2> <out_dir> <prefix> <family> <weight> [variable]
-#   나눔스퀘어 네오: NanumSquareNeo-Variable.woff2 public/fonts nsn "NanumSquare Neo" "100 900" variable
-#   마루부리:       MaruBuri-Bold.woff2 public/fonts maru7 "MaruBuri" 700
+#   지금 쓰는 글씨체 (LINE Seed Sans KR, SIL OFL 1.1 · 원본은 seed.line.me 또는 눈누 CDN의 LINESeedKR-Rg/Bd.woff2):
+#   python3 -I scripts/split-font.py LINESeedKR-Rg.woff2 public/fonts ls4 "LINE Seed Sans KR" 400
+#   python3 -I scripts/split-font.py LINESeedKR-Bd.woff2 public/fonts ls7 "LINE Seed Sans KR" 700
 import sys, os
 from fontTools.ttLib import TTFont
 from fontTools import subset
@@ -51,7 +52,7 @@ def ranges(cs):
         out.append((s, p))
     return ", ".join(f"U+{a:X}" if a == b else f"U+{a:X}-{b:X}" for a, b in out)
 
-css = [f"/* {family} {weight} (NAVER 글꼴) — 쓰는 글자 조각만 받아요. scripts/split-font.py 로 만든 파일 */"]
+css = [f"/* {family} {weight} (SIL OFL 1.1) — 쓰는 글자 조각만 받아요. scripts/split-font.py 로 만든 파일 */"]
 for name, cs in chunks:
     opts = subset.Options()
     opts.flavor = "woff2"
