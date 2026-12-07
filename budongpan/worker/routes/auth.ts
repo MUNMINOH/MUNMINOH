@@ -39,7 +39,7 @@ r.post("/login", async (c) => {
     .bind(email)
     .first<{ id: number; pw_hash: string; pw_salt: string; role: string }>();
   if (!u) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
-  if (u!.pw_salt === "oauth") fail(400, "kakao_account", "카카오로 가입한 계정이에요. 카카오로 로그인해 주세요");
+  if (u!.pw_salt === "oauth") fail(400, "social_account", "카카오나 구글로 가입한 계정이에요. 가입한 방법으로 로그인해 주세요");
   const { hash } = await hashPassword(password, u!.pw_salt);
   if (!timingSafeEqual(hash, u!.pw_hash)) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
   // 저장된 역할을 ADMIN_EMAILS 에 맞춰 둡니다 (추가되면 운영자, 빠지면 일반 회원). 권한 판단 자체는 매 요청 roleFor 로 합니다
@@ -83,7 +83,7 @@ r.post("/withdraw", async (c) => {
     c.env.DB.prepare("UPDATE listings SET status = 'hidden' WHERE broker_id = ?").bind(u.id),
     c.env.DB.prepare("UPDATE jobs SET status = 'closed' WHERE company_id = ?").bind(u.id),
     c.env.DB.prepare(
-      `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'), kakao_id = NULL,
+      `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'), kakao_id = NULL, google_id = NULL,
          lounge_industry = NULL, lounge_years = NULL, lounge_verified_at = NULL,
          broker_verified_at = NULL, broker_office = NULL, broker_reg_no = NULL, broker_name = NULL, broker_phone = NULL, broker_address = NULL,
          recruiter_verified_at = NULL, recruiter_company = NULL, recruiter_biz_no = NULL,

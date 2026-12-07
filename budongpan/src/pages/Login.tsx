@@ -2,17 +2,20 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, type Me } from "../api";
 import { useAuth } from "../auth";
+import { GoogleButton } from "../components/GoogleButton";
 import { KakaoButton } from "../components/KakaoButton";
 import { ErrorBox } from "../components/ui";
 
-// 카카오 로그인에서 돌아왔을 때 주소에 붙는 오류
-const KAKAO_ERRORS: Record<string, string> = {
-  kakao_cancel: "카카오 로그인을 취소했어요.",
-  kakao_state: "카카오 로그인 시간이 지났어요. 다시 눌러 주세요.",
-  kakao_fail: "카카오에서 정보를 받지 못했어요. 잠시 뒤 다시 해 주세요.",
-  kakao_off: "카카오 로그인은 준비 중이에요. 이메일로 이용해 주세요.",
-  kakao_email_taken: "카카오 계정의 이메일로 이미 가입한 계정이 있어요. 이메일로 로그인한 뒤 내 정보에서 카카오를 연결해 주세요.",
-};
+// 카카오·구글 로그인에서 돌아왔을 때 주소에 붙는 오류
+const SOCIAL_ERRORS: Record<string, string> = Object.fromEntries(
+  ([["kakao", "카카오"], ["google", "구글"]] as const).flatMap(([id, n]) => [
+    [`${id}_cancel`, `${n} 로그인을 취소했어요.`],
+    [`${id}_state`, `${n} 로그인 시간이 지났어요. 다시 눌러 주세요.`],
+    [`${id}_fail`, `${n}에서 정보를 받지 못했어요. 잠시 뒤 다시 해 주세요.`],
+    [`${id}_off`, `${n} 로그인은 준비 중이에요. 다른 방법으로 이용해 주세요.`],
+    [`${id}_email_taken`, `${n} 계정의 이메일로 이미 가입한 계정이 있어요. 원래 방법으로 로그인한 뒤 내 정보에서 ${n}를 연결해 주세요.`],
+  ]),
+);
 
 export default function Login({ mode }: { mode: "login" | "signup" }) {
   const [sp] = useSearchParams();
@@ -20,7 +23,7 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
   const nav = useNavigate();
   const { setMe, config } = useAuth();
-  const kakaoErr = KAKAO_ERRORS[sp.get("error") || ""];
+  const socialErr = SOCIAL_ERRORS[sp.get("error") || ""];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -53,10 +56,11 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
         <p className="muted small">
           {signup ? "가입하면 필지 정보·실거래가를 제한 없이 보고, 관심 매물을 저장할 수 있어요. 업계 인증은 라운지를 쓸 때만 필요해요." : "다시 오셨네요."}
         </p>
-        {kakaoErr && <div className="notice small">{kakaoErr}</div>}
-        {config?.kakaoLogin && (
+        {socialErr && <div className="notice small">{socialErr}</div>}
+        {(config?.kakaoLogin || config?.googleLogin) && (
           <>
-            <KakaoButton next={safeNext} block label={signup ? "카카오로 3초 만에 가입" : "카카오로 로그인"} />
+            {config?.kakaoLogin && <KakaoButton next={safeNext} block label={signup ? "카카오로 3초 만에 가입" : "카카오로 로그인"} />}
+            {config?.googleLogin && <GoogleButton next={safeNext} block label={signup ? "구글로 가입" : "구글로 로그인"} />}
             <div className="or"><span>또는 이메일로</span></div>
           </>
         )}

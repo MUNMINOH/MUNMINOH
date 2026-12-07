@@ -4,7 +4,7 @@ import { csrf, session } from "./lib/auth";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
 import admin from "./routes/admin";
 import auth from "./routes/auth";
-import kakao from "./routes/kakao";
+import { google, kakao } from "./routes/oauth";
 import jobs from "./routes/jobs";
 import listings from "./routes/listings";
 import lounge from "./routes/lounge";
@@ -36,6 +36,7 @@ app.get("/config", (c) =>
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
+    googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
     kakaoMapKey: c.env.KAKAO_JS_KEY || null, // 카카오맵 배경 (JavaScript 키: 원래 화면에 드러나는 키, 등록한 도메인에서만 동작)
   }),
 );
@@ -72,6 +73,7 @@ app.get("/home", async (c) => {
 });
 
 app.route("/auth/kakao", kakao);
+app.route("/auth/google", google);
 app.route("/auth", auth);
 app.route("/verify", verify);
 app.route("/listings", listings);

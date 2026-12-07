@@ -1,11 +1,13 @@
-// 카카오로 처음 온 사람: 약관 동의 후 가입 완료
+// 카카오·구글로 처음 온 사람: 약관 동의 후 가입 완료
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type Me } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBox } from "../components/ui";
 
-export default function KakaoSignup() {
+const LABEL = { kakao: "카카오", google: "구글" } as const;
+
+export default function OAuthSignup({ provider }: { provider: keyof typeof LABEL }) {
   const nav = useNavigate();
   const { setMe } = useAuth();
   // 토큰은 주소의 # 뒤에 와요 (서버 기록·Referer 에 남지 않게)
@@ -18,8 +20,8 @@ export default function KakaoSignup() {
 
   useEffect(() => {
     history.replaceState(null, "", location.pathname);
-    api.post<{ email: string | null; nickname: string | null }>("/auth/kakao/pending", { token }).then(setInfo, setErr);
-  }, [token]);
+    api.post<{ email: string | null; nickname: string | null }>(`/auth/${provider}/pending`, { token }).then(setInfo, setErr);
+  }, [token, provider]);
 
   return (
     <main className="page narrow" style={{ maxWidth: 440 }}>
@@ -31,7 +33,7 @@ export default function KakaoSignup() {
           setBusy(true);
           setErr(null);
           try {
-            const r = await api.post<{ user: Me; next: string }>("/auth/kakao/complete", { token, agreeTerms, agreePrivacy });
+            const r = await api.post<{ user: Me; next: string }>(`/auth/${provider}/complete`, { token, agreeTerms, agreePrivacy });
             setMe(r.user);
             nav(r.next === "/" ? "/verify?welcome=1" : r.next, { replace: true });
           } catch (e) {
@@ -41,7 +43,7 @@ export default function KakaoSignup() {
           }
         }}
       >
-        <h1>카카오로 가입하기</h1>
+        <h1>{LABEL[provider]}로 가입하기</h1>
         <p className="muted small">
           {info?.nickname ? <><b>{info.nickname}</b>님, </> : null}
           약관에 동의하면 가입이 끝나요.{info?.email ? ` 알림은 ${info.email} 로 보내 드려요.` : ""}

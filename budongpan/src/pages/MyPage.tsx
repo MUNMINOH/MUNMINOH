@@ -29,21 +29,23 @@ function Favorites() {
   );
 }
 
-// 카카오 연결·해제
-function KakaoLink() {
+// 카카오·구글 연결·해제 (끊어도 로그인할 방법이 남을 때만 끊기 버튼)
+const SOCIAL = [{ id: "kakao", name: "카카오" }, { id: "google", name: "구글" }] as const;
+function SocialLink({ id, name }: (typeof SOCIAL)[number]) {
   const { me, config, refresh } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (!me || !config?.kakaoLogin) return null;
-  if (!me.kakao) return <a className="badge" href="/api/auth/kakao/start?link=1&next=%2Fme">카카오 연결 →</a>;
+  if (!me || !(id === "kakao" ? config?.kakaoLogin : config?.googleLogin)) return null;
+  if (!me[id]) return <a className="badge" href={`/api/auth/${id}/start?link=1&next=%2Fme`}>{name} 연결 →</a>;
+  const canUnlink = me.hasPassword || SOCIAL.some((s) => s.id !== id && me[s.id]);
   return (
-    <span className="badge kakao-badge">
-      카카오 연결됨
-      {me.hasPassword && (
+    <span className={`badge ${id}-badge`}>
+      {name} 연결됨
+      {canUnlink && (
         <button className="link tiny" disabled={busy} style={{ marginLeft: 6 }} onClick={async () => {
-          if (!confirm("카카오 연결을 끊을까요? 이메일·비밀번호로는 계속 로그인할 수 있어요.")) return;
+          if (!confirm(`${name} 연결을 끊을까요? 다른 로그인 방법으로는 계속 로그인할 수 있어요.`)) return;
           setBusy(true);
-          try { await api.post("/auth/kakao/unlink"); await refresh(); toast("카카오 연결을 끊었어요"); } finally { setBusy(false); }
+          try { await api.post(`/auth/${id}/unlink`); await refresh(); toast(`${name} 연결을 끊었어요`); } finally { setBusy(false); }
         }}>끊기</button>
       )}
     </span>
@@ -135,9 +137,12 @@ function Body() {
   const [sp, setSp] = useSearchParams();
   const toast = useToast();
   useEffect(() => {
-    if (sp.get("kakao") === "linked") toast("카카오를 연결했어요. 이제 카카오로도 로그인할 수 있어요");
-    if (sp.get("error") === "kakao_taken") toast("그 카카오 계정은 이미 다른 회원에 연결돼 있어요");
-    if (sp.has("kakao") || sp.has("error")) setSp({}, { replace: true });
+    const name = (id: string | null) => SOCIAL.find((s) => s.id === id)?.name;
+    const linked = name(sp.get("linked"));
+    if (linked) toast(`${linked}를 연결했어요. 이제 ${linked}로도 로그인할 수 있어요`);
+    const taken = name((sp.get("error") || "").replace(/_taken$/, ""));
+    if (taken && sp.get("error")?.endsWith("_taken")) toast(`그 ${taken} 계정은 이미 다른 회원에 연결돼 있어요`);
+    if (sp.has("linked") || sp.has("error")) setSp({}, { replace: true });
   }, [sp, setSp, toast]);
   const tabs = [
     { id: "favorites", label: "관심 매물", show: true },
@@ -154,7 +159,7 @@ function Body() {
         <div className="row between wrap">
           <div>
             <h1>내 정보</h1>
-            <p className="muted small">{me.email || "카카오 계정으로 로그인"}</p>
+            <p className="muted small">{me.email || (me.google ? "구글 계정으로 로그인" : "카카오 계정으로 로그인")}</p>
           </div>
           <button className="btn sm" onClick={async () => { await logout(); nav("/"); }}>로그아웃</button>
         </div>
@@ -164,7 +169,7 @@ function Body() {
           {me.owner ? <span className="badge green">건물주 · {me.owner.property}</span> : !me.broker && <Link className="badge" to="/verify?type=owner">건물주 인증 →</Link>}
           {me.recruiter ? <span className="badge blue">구인 회사 · {me.recruiter.company}</span> : config?.jobsOpen && <Link className="badge" to="/verify?type=recruiter">구인 회사 인증 →</Link>}
           {me.earlyBird && <Link className="badge brand" to="/event">얼리버드 · 유료 전환 뒤 3개월 무료</Link>}
-          <KakaoLink />
+          {SOCIAL.map((s) => <SocialLink key={s.id} {...s} />)}
           {me.isAdmin && <Link className="badge red" to="/admin">운영자</Link>}
         </div>
       </section>

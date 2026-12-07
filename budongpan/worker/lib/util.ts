@@ -21,6 +21,9 @@ export type Env = {
   KAKAO_JS_KEY?: string; // 카카오맵 (JavaScript 키)
   KAKAO_AUTH_BASE?: string; // 개발 모드에서만: 가짜 카카오 서버 (e2e)
   KAKAO_API_BASE?: string;
+  GOOGLE_CLIENT_ID?: string; // 구글 로그인 (OAuth 2.0 웹 클라이언트)
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_OAUTH_BASE?: string; // 개발 모드에서만: 가짜 구글 서버 (e2e)
 };
 
 export type User = {
@@ -43,6 +46,7 @@ export type User = {
   owner_property: string | null;
   early_bird_at: string | null;
   kakao_id: string | null;
+  google_id: string | null;
   pw_salt: string;
 };
 
