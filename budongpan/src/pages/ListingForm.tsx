@@ -6,6 +6,7 @@ import { api, qs, type Listing, type Parcel } from "../api";
 import { useAuth } from "../auth";
 import { SEOUL, createMap } from "../components/mapbase";
 import { ErrorBox, Gate, Loading } from "../components/ui";
+import { fetchParcel, geocode } from "../vworld";
 
 type F = Record<string, string | boolean>;
 
@@ -30,7 +31,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
     setF((f) => ({ ...f, lat: lat.toFixed(7), lng: lng.toFixed(7) }));
     setMsg("필지 정보를 불러오는 중…");
     try {
-      const p = await api.get<Parcel>(`/parcel${qs({ lat: lat.toFixed(7), lng: lng.toFixed(7) })}`);
+      const p = await fetchParcel(config, lat, lng);
       if (p.pnu) {
         const b = p.buildings?.[0];
         setF((f) => ({
@@ -39,7 +40,7 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
           address: f.address || (p.demo ? "" : p.address || ""),
           zoning: f.zoning || ((ZONINGS as readonly string[]).includes(p.zoning || "") ? p.zoning! : ""),
           road: f.road || p.road || "",
-          land_area: f.land_area || (p.area ? String(p.area) : ""),
+          land_area: f.land_area || (p.area && !p.areaApprox ? String(p.area) : ""),
           floor_area: f.floor_area || (b?.totalArea ? String(b.totalArea) : ""),
           floors_above: f.floors_above || (b?.floorsAbove != null ? String(b.floorsAbove) : ""),
           floors_below: f.floors_below || (b?.floorsBelow != null ? String(b.floorsBelow) : ""),
@@ -67,11 +68,11 @@ function LocationPicker({ f, setF }: { f: F; setF: (fn: (f: F) => F) => void }) 
   }, [config]);
 
   const search = async () => {
-    const r = await api.get<{ items: { label: string; lat: number; lng: number }[] }>(`/geocode${qs({ q })}`);
-    if (r.items[0]) {
-      mapRef.current?.setView([r.items[0].lat, r.items[0].lng], 18);
-      setF((f) => ({ ...f, address: f.address || r.items[0].label }));
-      place(r.items[0].lat, r.items[0].lng);
+    const items = await geocode(config, q.trim()).catch(() => []);
+    if (items[0]) {
+      mapRef.current?.setView([items[0].lat, items[0].lng], 18);
+      setF((f) => ({ ...f, address: f.address || items[0].label }));
+      place(items[0].lat, items[0].lng);
     } else setMsg("주소를 찾지 못했어요. 지도에서 직접 눌러 주세요.");
   };
 

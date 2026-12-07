@@ -104,6 +104,30 @@ function demoParcel(lat: number, lng: number): Parcel {
   };
 }
 
+// 건축물대장만 (브이월드 조회는 브라우저에서 함: src/vworld.ts)
+r.get("/info", async (c) => {
+  const pnu = c.req.query("pnu") || "";
+  if (!/^\d{19}$/.test(pnu)) fail(400, "bad_pnu", "필지 번호가 맞지 않아요");
+  await rateLimit(c, "parcel", await sha256(clientIp(c)), 120, 10);
+  if (!c.env.DATA_GO_KR_KEY) return c.json({ buildings: [], errors: ["건축물대장: 키 없음"] });
+  const cacheKey = new Request(`https://cache.budongpan/parcel-info/${pnu}`);
+  const cache = (caches as unknown as { default: Cache }).default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return new Response(hit.body, hit);
+  try {
+    const buildings = await hubTitles(c.env, pnu);
+    const res = c.json({ buildings, errors: [] });
+    const toCache = res.clone();
+    const h = new Headers(toCache.headers);
+    h.set("Cache-Control", "public, max-age=86400");
+    c.executionCtx.waitUntil(cache.put(cacheKey, new Response(toCache.body, { headers: h })));
+    return res;
+  } catch (e) {
+    return c.json({ buildings: [], errors: [String((e as Error).message || e)] });
+  }
+});
+
+// 좌표로 필지 전체 정보 (브이월드 키가 없을 때 개발용 예시, 또는 국내 서버에서 돌 때)
 r.get("/", async (c) => {
   const lat = Number(c.req.query("lat"));
   const lng = Number(c.req.query("lng"));
