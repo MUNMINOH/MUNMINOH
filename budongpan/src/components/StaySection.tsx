@@ -5,6 +5,7 @@ import type { ListingSummary } from "../api";
 import { pyeong } from "../../shared/constants";
 import { priceText } from "../pages/Home";
 import { Icon } from "./ui";
+import { FavHeart } from "./FavHeart";
 
 const WORDS = ["호스텔", "게스트하우스", "한옥스테이", "부티크 호텔", "레지던스", "외국인관광 도시민박", "스테이 리모델링", "통건물 숙박"];
 
@@ -48,7 +49,8 @@ export function StaySection({ stays, count, loading }: { stays: ListingSummary[]
         {!loading && stays.length > 0 ? (
           <div className="stay-rail">
             {stays.slice(0, 6).map((l, i) => (
-              <Link key={l.id} to={`/listings/${l.id}`} className="stay-card" style={{ animationDelay: `${i * 70}ms` }}>
+              <div key={l.id} className="fav-wrap stay-wrap">
+              <Link to={`/listings/${l.id}`} className="stay-card" style={{ animationDelay: `${i * 70}ms` }}>
                 <span className="sc-tag"><Icon name="flame" size={13} /> STAY</span>
                 <b className="sc-price">{priceText(l)}</b>
                 <span className="sc-t">{l.title}</span>
@@ -59,6 +61,8 @@ export function StaySection({ stays, count, loading }: { stays: ListingSummary[]
                   {l.floor_area ? `연면적 ${pyeong(l.floor_area)}` : ""}
                 </span>
               </Link>
+              <FavHeart id={l.id} className="dark" />
+              </div>
             ))}
           </div>
         ) : !loading ? (

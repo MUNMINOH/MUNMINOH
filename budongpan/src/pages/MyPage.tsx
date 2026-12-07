@@ -8,6 +8,7 @@ import { KakaoMark } from "../components/KakaoButton";
 import { BrokerReport } from "../components/Report";
 import { Empty, ErrorBox, Gate, Icon, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
+import { FavHeart } from "../components/FavHeart";
 
 type MyListing = ListingSummary & { views: number; call_clicks: number; inquiry_count: number; unread_count: number };
 type Inquiry = { id: number; listing_id: number; listing_title: string; name: string; phone: string; message: string; read_at: string | null; created_at: string };
@@ -16,15 +17,18 @@ type MyPost = { id: number; lounge: string; title: string; status: string; comme
 // 관심 매물 (매물 화면의 하트)
 function Favorites({ data, loading }: { data: { items: ListingSummary[] } | null; loading: boolean }) {
   if (loading) return <Loading />;
-  if (!data?.items.length) return <Empty>담은 매물이 없어요. 매물 화면에서 ♡를 누르면 여기 모여요. <Link className="link" to="/map">지도에서 찾기</Link></Empty>;
+  if (!data?.items.length) return <Empty>담은 매물이 없어요. 지도·매물 카드의 ♡를 누르면 여기 모여요. <Link className="link" to="/map">지도에서 찾기</Link></Empty>;
   return (
     <div className="list">
       {data.items.map((l) => (
-        <Link key={l.id} to={`/listings/${l.id}`} className="list-item">
-          <Kicker l={l} />
-          <div className="li-title" style={{ marginTop: 4 }}>{priceText(l)} · {l.title}{l.status === "closed" && <span className="badge" style={{ marginLeft: 6 }}>거래 완료</span>}</div>
-          <div className="li-meta"><span>{l.address}</span></div>
-        </Link>
+        <div key={l.id} className="fav-wrap">
+          <Link to={`/listings/${l.id}`} className="list-item fav-pad">
+            <Kicker l={l} />
+            <div className="li-title" style={{ marginTop: 4 }}>{priceText(l)} · {l.title}{l.status === "closed" && <span className="badge" style={{ marginLeft: 6 }}>거래 완료</span>}</div>
+            <div className="li-meta"><span>{l.address}</span></div>
+          </Link>
+          <FavHeart id={l.id} className="in-row" />
+        </div>
       ))}
     </div>
   );

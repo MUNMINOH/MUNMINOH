@@ -499,7 +499,17 @@ await step("관심 매물: 비회원은 로그인으로, 회원은 담고 내 �
   await fan.getByRole("button", { name: /관심/ }).click();
   await fan.getByText("관심 매물에 담았어요", { exact: false }).waitFor();
   await fan.reload();
-  await fan.getByRole("button", { name: /관심 매물/ }).waitFor();
+  await fan.locator('.btn.fav[aria-pressed="true"]').waitFor();
+  const favTitle = (await fan.locator("h1").first().innerText()).trim();
+  // 지도 목록 카드의 하트도 같은 상태로 보이고, 눌러도 카드(패널)는 열리지 않는다
+  await fan.goto(`${BASE}/map`);
+  const card = fan.locator(".listing-card").filter({ has: fan.locator(".t", { hasText: favTitle }) }).first();
+  await card.locator('.fav-heart[aria-pressed="true"]').waitFor();
+  await card.locator(".fav-heart").click();
+  await fan.getByText("관심 매물에서 뺐어요").waitFor();
+  if (await fan.locator(".panel .panel-acts").count()) throw new Error("하트를 눌렀는데 매물 패널이 열림");
+  await card.locator(".fav-heart").click();
+  await card.locator('.fav-heart[aria-pressed="true"]').waitFor();
   await fan.goto(`${BASE}/me`);
   await fan.locator(".tabs").getByRole("button", { name: "관심 매물" }).waitFor();
   await fan.locator(".me-stat", { hasText: "관심 매물" }).getByText("1", { exact: true }).waitFor();

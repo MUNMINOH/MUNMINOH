@@ -7,6 +7,7 @@ import { MapThumb } from "../components/MapThumb";
 import { PromoBanner } from "../components/PromoBanner";
 import { AuthorTag, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
 import { StaySection } from "../components/StaySection";
+import { FavHeart } from "../components/FavHeart";
 
 const HomeMap = lazy(() => import("../components/HomeMap"));
 
@@ -51,6 +52,7 @@ const DATA_ITEMS: { label: string; value: string; sub: string; icon: string }[] 
 
 export function ListingCard({ l }: { l: ListingSummary }) {
   return (
+    <div className="fav-wrap lcard-wrap">
     <Link to={`/listings/${l.id}`} className="lcard">
       <MapThumb lat={l.lat} lng={l.lng} halfW={170} halfH={70} />
       <div className="lcard-body">
@@ -64,6 +66,8 @@ export function ListingCard({ l }: { l: ListingSummary }) {
         </div>
       </div>
     </Link>
+    <FavHeart id={l.id} />
+    </div>
   );
 }
 

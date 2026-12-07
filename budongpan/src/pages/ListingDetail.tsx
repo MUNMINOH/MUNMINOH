@@ -7,6 +7,7 @@ import { type BaseMap, createBaseMap } from "../components/basemap";
 import { ErrorBox, Icon, Loading, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { Kicker, priceText } from "./Home";
 import { AreaTalk } from "../components/AreaTalk";
+import { FavHeart } from "../components/FavHeart";
 
 function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const { config } = useAuth();
@@ -69,41 +70,6 @@ function InquiryForm({ id, owner }: { id: number; owner?: boolean }) {
   );
 }
 
-// 관심 매물 하트. 비회원은 로그인 화면으로
-function FavButton({ id, initial }: { id: number; initial: boolean }) {
-  const { me } = useAuth();
-  const nav = useNavigate();
-  const toast = useToast();
-  const [on, setOn] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  return (
-    <button
-      className={`btn sm fav${on ? " on" : ""}`}
-      aria-pressed={on}
-      disabled={busy}
-      onClick={async () => {
-        if (!me) {
-          toast("로그인하면 관심 매물로 모아 볼 수 있어요");
-          nav(`/login?next=${encodeURIComponent(`/listings/${id}`)}`);
-          return;
-        }
-        setBusy(true);
-        try {
-          const r = await api.post<{ favorited: boolean }>(`/listings/${id}/favorite`);
-          setOn(r.favorited);
-          toast(r.favorited ? "관심 매물에 담았어요 (내 정보 → 관심 매물)" : "관심 매물에서 뺐어요");
-        } catch (e) {
-          toast(e instanceof Error ? e.message : "문제가 생겼어요");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <Icon name="heart" size={16} /> {on ? "관심 매물" : "관심"}
-    </button>
-  );
-}
-
 export default function ListingDetail() {
   const { id } = useParams();
   const { data, loading, error, reload } = useAsync(() => api.get<{ item: Listing; mine: boolean; favorited?: boolean }>(`/listings/${id}`), [id]);
@@ -140,7 +106,7 @@ export default function ListingDetail() {
                 {l.status === "hidden" && <span className="badge red">신고 확인 후 비공개</span>}
                 {l.status === "review" && <span className="badge blue">검수 중</span>}
                 {l.status === "rejected" && <span className="badge red">반려</span>}
-                {!data.mine && (l.status === "active" || l.status === "closed") && <FavButton key={l.id} id={l.id} initial={!!data.favorited} />}
+                {!data.mine && (l.status === "active" || l.status === "closed") && <FavHeart id={l.id} variant="text" />}
               </div>
             </div>
             <div className="price">{priceText(l)}</div>

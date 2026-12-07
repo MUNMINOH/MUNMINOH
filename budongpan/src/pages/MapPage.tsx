@@ -12,6 +12,7 @@ import { JoinPrompt } from "../components/JoinPrompt";
 import { MapThumb } from "../components/MapThumb";
 import { Icon } from "../components/ui";
 import { Kicker, priceText } from "./Home";
+import { FavHeart } from "../components/FavHeart";
 
 const PY = 3.305785;
 
@@ -303,6 +304,7 @@ export default function MapPage() {
               }}
             >
               <MapThumb lat={l.lat} lng={l.lng} halfW={42} halfH={42} />
+              <FavHeart id={l.id} className="in-row" />
               <Kicker l={l} />
               <div className="price">{priceText(l)}</div>
               <div className="t">{l.title}</div>
@@ -342,7 +344,10 @@ export default function MapPage() {
                 <Kicker l={selected} />
                 <h3>{selected.title}</h3>
               </div>
-              <button className="x" aria-label="닫기" onClick={() => setSelected(null)}>×</button>
+              <div className="panel-acts">
+                <FavHeart id={selected.id} className="flat" />
+                <button className="x" aria-label="닫기" onClick={() => setSelected(null)}>×</button>
+              </div>
             </div>
             <div className="panel-body">
               <div>

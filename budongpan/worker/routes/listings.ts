@@ -98,6 +98,15 @@ r.get("/favorites", async (c) => {
   return c.json({ items: results });
 });
 
+// 내가 담은 관심 매물 번호만 (목록·지도·카드의 하트 표시용)
+r.get("/favorites/ids", async (c) => {
+  const u = requireUser(c);
+  const { results } = await c.env.DB.prepare("SELECT listing_id FROM favorites WHERE user_id = ? LIMIT 500")
+    .bind(u.id)
+    .all<{ listing_id: number }>();
+  return c.json({ ids: results.map((x) => x.listing_id) });
+});
+
 // 관심 매물 담기/빼기 (누를 때마다 바뀜)
 r.post("/:id/favorite", async (c) => {
   const u = requireUser(c);
