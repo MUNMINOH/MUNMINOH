@@ -100,6 +100,8 @@ r.post("/withdraw", async (c) => {
       "UPDATE chat_groups SET member_count = member_count - 1 WHERE id IN (SELECT group_id FROM chat_group_members WHERE user_id = ? AND state = 'member')",
     ).bind(u.id),
     c.env.DB.prepare("DELETE FROM chat_group_members WHERE user_id = ?").bind(u.id),
+    c.env.DB.prepare("DELETE FROM push_subs WHERE user_id = ?").bind(u.id),
+    c.env.DB.prepare("DELETE FROM notifications WHERE user_id = ?").bind(u.id),
     c.env.DB.prepare(
       `UPDATE users SET email = ?, pw_hash = ?, pw_salt = ?, role = 'user', deleted_at = datetime('now'), kakao_id = NULL, google_id = NULL,
          lounge_industry = NULL, lounge_years = NULL, lounge_verified_at = NULL,

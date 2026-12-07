@@ -40,7 +40,8 @@ r.get("/stats", async (c) => {
      FROM signup_sources WHERE day > date('now', '+9 hours', '-30 days')
      GROUP BY source, campaign ORDER BY n DESC, source LIMIT 50`,
   ).all<{ source: string; campaign: string; n: number; week: number }>();
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices, sources });
+  const pushDevices = await q("SELECT COUNT(*) n FROM push_subs");
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices, sources, pushDevices });
 });
 
 // ── 인증 서류 확인 ──

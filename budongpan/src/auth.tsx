@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, type Config, type Me } from "./api";
+import { disablePush } from "./pwa";
 
 type Ctx = {
   me: Me | null;
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const logout = useCallback(async () => {
+    await disablePush();
     await api.post("/auth/logout");
     setMe(null);
   }, []);

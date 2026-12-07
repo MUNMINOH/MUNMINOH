@@ -10,6 +10,9 @@ export type Env = {
   LOUNGE_PUBLIC_READ?: string;
   JOBS_OPEN?: string;
   SITE_URL?: string;
+  ANDROID_CERT_SHA256?: string; // 안드로이드 앱 서명 지문 (assetlinks.json)
+  ANDROID_PACKAGE?: string;
+  ANDROID_APP_URL?: string;
   PROMO_TODAY?: string; // 개발 모드에서만: 이벤트 기간 점검용 "오늘" 날짜
   DEV_MODE?: string;
   ADMIN_EMAILS?: string;

@@ -3,6 +3,7 @@ import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
+import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
 import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
@@ -78,6 +79,16 @@ eq("없으면 직접", [normalizeSource(undefined), normalizeSource("x"), normal
 eq("길이 제한", normalizeSource({ s: "a".repeat(99) }).source.length, 30);
 eq("경로 이름", [sourceLabel("shorts"), sourceLabel("ref:google.co.kr"), sourceLabel("ref:search.naver.com"), sourceLabel("ref:example.org"), sourceLabel("direct"), sourceLabel("newthing")],
   ["유튜브 쇼츠", "구글 검색 (링크 없이)", "네이버 (링크 없이)", "example.org", "직접 방문·알 수 없음", "newthing"]);
+
+// 웹 푸시 암호화: RFC 8291 5장 예시와 바이트까지 같아야 해요
+{
+  const out = await encryptPayload(new TextEncoder().encode("When I grow up, I want to be a watermelon"),
+    { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" },
+    { asPublic: unb64u("BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"), asPrivate: unb64u("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), salt: unb64u("DGv6ra1nlYgDCS1FRnbzlw") });
+  eq("푸시 암호화 RFC 8291 예시", b64u(out), "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN");
+}
+eq("푸시 주소: 알려진 서비스만", [validEndpoint("https://fcm.googleapis.com/fcm/send/abc"), validEndpoint("https://web.push.apple.com/QK"), validEndpoint("https://evil.example.com/x"), validEndpoint("http://fcm.googleapis.com/x"), validEndpoint(5)].map((x) => !!x), [true, true, false, false, false]);
+eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화면 앱", "안드로이드 앱"]);
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
 process.exit(fail ? 1 : 0);

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, isIndustryBoard, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { assertCanWrite, requireLounge, requireUser } from "../lib/auth";
+import { notifyComment, notifySolved } from "../lib/notify";
 import { type AppEnv, type C, HttpError, type User, body, fail, oneOf, rateLimit, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -240,6 +241,7 @@ r.post("/posts/:id/solve", async (c) => {
   if (cm!.user_id === u.id) fail(400, "own_comment", "내 댓글은 채택할 수 없어요");
   const next = p!.solved_comment_id === cid ? null : cid;
   await c.env.DB.prepare("UPDATE posts SET solved_comment_id = ? WHERE id = ?").bind(next, id).run();
+  if (next) c.executionCtx.waitUntil(notifySolved(c.env, id, next));
   return c.json({ solvedCommentId: next });
 });
 
@@ -261,11 +263,13 @@ r.post("/posts/:id/comments", async (c) => {
   await rateLimit(c, "comment", String(u.id), 200, 60 * 24);
   const text = str(b.body, 2000, { required: true, name: "댓글" });
   checkNames(text, b.ackNames);
-  await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (?, ?, ?, ?, ?)")
+  const [ins] = await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO comments (post_id, user_id, author_industry, author_years, body) VALUES (?, ?, ?, ?, ?) RETURNING id")
       .bind(id, u.id, a.industry, a.years, text),
     c.env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?").bind(id),
   ]);
+  const cid = (ins.results as { id: number }[])[0]?.id;
+  if (cid) c.executionCtx.waitUntil(notifyComment(c.env, id, cid, u.id));
   return c.json({ ok: true });
 });
 
