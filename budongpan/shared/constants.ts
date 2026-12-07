@@ -28,10 +28,10 @@ export const YEARS_BANDS = [
 ] as const;
 
 // 커뮤니티 게시판. 세 갈래로 나뉘어요
-//  - topic: 토픽(블라인드식 공통 주제). 가입한 누구나 읽고 써요. 업계 인증한 사람은 업종·연차로, 아니면 고른 역할로 보여요
+//  - topic: 토픽(블라인드식 공통 주제). 누구나 읽고, 가입하면 써요. 업계 인증한 사람은 업종·연차로, 아니면 고른 역할로 보여요
 //  - industry: 업계 라운지 (부동산 업계의 블라인드). 업계 인증한 사람만 들어가서 읽고 쓰고, 업종·연차만 보여요
 //      업종 라운지 / 중개 실무(이실장식 공동중개·실무 질문)
-//  - open: 건물주·임차인 모임. 가입한 누구나 쓰고, 고른 역할(건물주·임차인 등)만 보여요
+//  - open: 건물주·임차인 모임. 누구나 읽고, 가입하면 쓰고, 고른 역할(건물주·임차인 등)만 보여요
 //      묻고 답해요(BiggerPockets 포럼식 주제) / 동네·모임(호갱노노식 장소별 이야기, 오프라인 모임)
 // featured = 처음 3개월 글을 집중해서 채우는 게시판 [제안]
 // tags = 말머리. 없으면 갈래 기본 말머리를 써요
@@ -42,8 +42,8 @@ export type Lounge = {
 };
 export const LOUNGES: readonly Lounge[] = [
   // 토픽 (누구나)
-  { id: "free", label: "자유", group: "topic", section: "topic", featured: true, desc: "업계 사람·건물주·임차인 누구나, 부동산 아무 이야기", tags: ["잡담", "질문", "정보", "사례", "후기"] },
-  { id: "market", label: "시장·뉴스", group: "topic", section: "topic", featured: true, desc: "금리·정책·시세·오늘의 부동산 뉴스, 같이 읽고 이야기해요", tags: ["뉴스", "시세·거래", "정책·금리", "질문"] },
+  { id: "free", label: "자유", group: "topic", section: "topic", featured: true, desc: "업계 사람·건물주·임차인 누구나, 부동산 이야기라면 무엇이든", tags: ["잡담", "질문", "정보", "사례", "후기"] },
+  { id: "market", label: "시장·뉴스", group: "topic", section: "topic", featured: true, desc: "금리·정책·시세, 오늘의 부동산 뉴스를 같이 읽고 이야기해요", tags: ["뉴스", "시세·거래", "정책·금리", "질문"] },
   { id: "pay", label: "연봉·수수료", group: "topic", section: "topic", featured: true, desc: "연봉·인센티브·중개수수료, 솔직하게 비교해요", tags: ["연봉", "수수료·인센티브", "처우·복지", "질문"] },
   { id: "career", label: "이직·커리어", group: "topic", section: "topic", featured: false, desc: "부동산 업계 취업·이직·개업·자격증 고민", tags: ["이직", "취업", "개업", "자격증", "질문"] },
   // 업계 라운지 · 업종 라운지
@@ -64,7 +64,7 @@ export const LOUNGES: readonly Lounge[] = [
   { id: "owners", label: "건물주·임대인", group: "open", section: "talk", featured: true, desc: "공실·임대료·관리·세입자, 건물주끼리 묻고 답해요", tags: ["질문", "공실·임대", "관리·수리", "세입자", "정보"] },
   { id: "tenants", label: "임차인·사장님", group: "open", section: "talk", featured: true, desc: "상가·사무실 임대차, 권리금, 창업 이야기", tags: ["질문", "계약·갱신", "권리금", "창업", "후기"] },
   { id: "invest", label: "첫 건물 준비", group: "open", section: "talk", featured: true, desc: "꼬마빌딩·토지 처음 사려는 사람들의 공부방", tags: ["질문", "공부", "정보", "후기"] },
-  { id: "deals", label: "이 건물 어때요?", group: "open", section: "talk", featured: true, desc: "사려는·팔려는 건물을 올리고 의견을 받아요 (주소는 동까지만)", tags: ["매수 검토", "매도 검토", "임차 검토", "후기"] },
+  { id: "deals", label: "이 건물 어때요?", group: "open", section: "talk", featured: true, desc: "사려는·팔려는·빌리려는 건물을 올리고 의견을 받아요 (주소는 동까지만)", tags: ["매수 검토", "매도 검토", "임차 검토", "후기"] },
   { id: "money", label: "대출·세금·법", group: "open", section: "talk", featured: false, desc: "대출·양도세·임대차법, 경험담과 정보", tags: ["질문", "대출", "세금", "법·분쟁", "정보"] },
   { id: "stayops", label: "숙박 운영", group: "open", section: "talk", featured: false, desc: "호스텔·게스트하우스·스테이를 하거나 준비하는 사람들", tags: ["질문", "인허가", "운영 팁", "후기"] },
   { id: "stories", label: "거래 후기", group: "open", section: "talk", featured: false, desc: "사고·팔고·빌린 이야기, 잘된 것도 아쉬운 것도", tags: ["매수 후기", "매도 후기", "임대차 후기", "리모델링"] },
@@ -73,12 +73,12 @@ export const LOUNGES: readonly Lounge[] = [
   { id: "meetup", label: "오프라인 모임", group: "open", section: "place", featured: false, desc: "동네 건물주 모임, 임장 같이 가기, 스터디", tags: ["모집 중", "모집 마감", "모임 후기"] },
 ];
 export const loungeGroup = (id: string): LoungeGroup | null => LOUNGES.find((l) => l.id === id)?.group ?? null;
-// 업계 라운지만 업계 인증이 있어야 들어가요. 토픽·모임은 누구나 읽고, 가입하면 써요
+// 업계 라운지만 업계 인증이 있어야 들어가요. 토픽·건물주·임차인 모임은 누구나 읽고, 가입하면 써요
 export const isIndustryBoard = (id: string) => loungeGroup(id) === "industry";
 export const LOUNGE_GROUPS = {
-  topic: { label: "토픽", tagline: "누구나 같은 주제로", desc: "가입하면 누구나 써요. 업계 인증했다면 업종·연차, 아니면 고른 역할만 보여요." },
-  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 들어가요. 회사명 없이 업종·연차만 보여요." },
-  open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "가입하면 누구나 써요. 이름 없이 고른 역할만 보여요." },
+  topic: { label: "토픽", tagline: "누구나 같은 주제로", desc: "누구나 읽고, 가입하면 써요. 업계 인증한 사람은 업종·연차, 아니면 고른 역할만 보여요." },
+  industry: { label: "업계 라운지", tagline: "부동산 업계의 블라인드", desc: "업계 인증한 사람만 들어가 읽고 써요. 회사명·이름 없이 업종·연차만 보여요." },
+  open: { label: "건물주·임차인 모임", tagline: "건물주·임대인·임차인 누구나", desc: "누구나 읽고, 가입하면 써요. 이름 없이 고른 역할만 보여요." },
 } as const;
 export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; label: string; desc: string }[] = [
   { id: "topic", group: "topic", label: "토픽", desc: "업계 사람·건물주·임차인 누구나" },
@@ -113,7 +113,7 @@ export function areaFromAddress(addr: string | null | undefined): string | null 
   return null;
 }
 
-// 모임 글에 보이는 역할 (업계 인증한 사람은 업종·연차로도 쓸 수 있어요)
+// 토픽·건물주·임차인 모임 글과 채팅에 보이는 역할 (업계 인증한 사람은 업종·연차로도 쓸 수 있어요)
 export const MEMBER_ROLES = [
   { id: "owner", label: "건물주·임대인" },
   { id: "tenant", label: "임차인·사장님" },
@@ -276,7 +276,7 @@ export const CHAT_MAX_LEN = 500;
 // 채팅 메시지 보관 기간 (개인정보처리방침·운영정책과 같은 값). 신고 처리 중인 메시지는 처리 후 지움
 export const CHAT_KEEP_DAYS = 30;
 
-// ── 회원이 만드는 모임 (채팅) ──
+// ── 회원이 만드는 채팅 모임 (게시판 '건물주·임차인 모임'과는 별개) ──
 export const GROUP_TOPICS = [
   { id: "area", label: "동네·지역", emoji: "📍" },
   { id: "invest", label: "투자·스터디", emoji: "📈" },

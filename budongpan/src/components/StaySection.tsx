@@ -2,7 +2,7 @@
 // 운영 가능 여부(숙박업 신고·용도 등)는 부동판이 판단하지 않아요 [PRD 확정]
 import { Link } from "react-router-dom";
 import type { ListingSummary } from "../api";
-import { pyeong } from "../../shared/constants";
+import { pyeong, promoPhase } from "../../shared/constants";
 import { priceText } from "../pages/Home";
 import { Icon } from "./ui";
 import { FavHeart } from "./FavHeart";
@@ -39,7 +39,7 @@ export function StaySection({ stays, count, loading }: { stays: ListingSummary[]
               <span className="stay-word">STAY</span>
               <span className="stay-ko">지금 뜨는 숙박 매물</span>
             </h2>
-            <p>호스텔·게스트하우스·스테이로 쓰기 좋은 건물만 따로 모았어요. 중개사가 숙박 매물로 올린 것만 보여요.</p>
+            <p>호스텔·게스트하우스·스테이 매물만 따로 모았어요. 올린 사람이 숙박 매물로 표시한 것만 보여요.</p>
           </div>
           <Link to="/map?stay=1" className="stay-cta">
             숙박 매물 지도 <Icon name="chevron" size={16} />
@@ -69,7 +69,7 @@ export function StaySection({ stays, count, loading }: { stays: ListingSummary[]
           <div className="stay-empty">
             <div>
               <b>숙박 매물을 가장 먼저 올려 보세요</b>
-              <span>중개사님이 매물을 올릴 때 '호스텔·숙박'을 켜면 여기에 모여요. 오픈 이벤트 기간에는 등록이 무료예요.</span>
+              <span>매물을 올릴 때 '숙박 매물'에 표시하면 여기에 모여요. 건물주 매물은 계속 무료{promoPhase() === "after" ? "예요." : "이고, 중개사 매물도 오픈 이벤트 기간에는 무료예요."}</span>
             </div>
             <Link to="/sell" className="stay-cta light">숙박 매물 올리기</Link>
           </div>

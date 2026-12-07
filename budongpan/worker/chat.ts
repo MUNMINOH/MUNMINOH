@@ -30,6 +30,15 @@ type Who = {
 type Row = { id: number; user_id: number; author_industry: string; author_years: string; handle: string; body: string; created_at: string; is_host: number };
 const view = (r: Row, me: Who) => ({ id: r.id, ind: r.author_industry, yrs: r.author_years, h: r.handle, body: r.body, at: r.created_at, host: !!r.is_host, mine: me.uid > 0 && r.user_id === me.uid });
 const COLS = "id, user_id, author_industry, author_years, handle, body, created_at, is_host";
+// 말할 수 없는 이유(why 코드)를 사람이 읽을 문장으로
+const READONLY_MSG: Record<string, string> = {
+  login: "로그인하면 대화할 수 있어요",
+  role: "어떤 역할로 보일지 먼저 골라 주세요",
+  verify: "업계 인증한 사람만 말할 수 있어요",
+  join: "모임에 참여해야 말할 수 있어요",
+  restricted: "운영정책 위반으로 지금은 대화에 참여할 수 없어요",
+};
+
 // 방 이름: 정해진 방(talk 등) 또는 모임(g + 번호)
 export const isRoomKey = (k: string) => /^([a-z]{2,20}|g\d{1,10})$/.test(k);
 const groupIdOf = (room: string) => (room.startsWith("g") ? Number(room.slice(1)) : 0);
@@ -108,7 +117,7 @@ export class ChatRoom extends DurableObject<Env> {
     }
     if (m.t !== "send") return;
     const err = (code: string, message: string, extra: Record<string, unknown> = {}) => ws.send(JSON.stringify({ t: "err", code, message, ...extra }));
-    if (!who.canWrite) return err("readonly", who.why || "이 방에서는 대화를 볼 수만 있어요");
+    if (!who.canWrite) return err("readonly", READONLY_MSG[who.why] || "이 방에서는 대화를 볼 수만 있어요");
 
     const text = String(m.body ?? "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
     if (!text) return;

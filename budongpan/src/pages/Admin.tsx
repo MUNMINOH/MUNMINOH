@@ -10,7 +10,7 @@ type VItem = { id: number; kind: string; payload: Record<string, string>; doc_ty
 type RItem = { target_type: string; target_id: number; n: number; reasons: string; details: string | null; contacts: string | null; first_at: string; target: { summary: string; status: string; post_id?: number; room?: string; gcode?: string } | null; strikes: number; suggest: string };
 type OItem = { id: number; target_type: string; target_id: number; body: string; created_at: string; title: string | null; post_body: string | null };
 
-const KIND: Record<string, string> = { lounge: "라운지", broker: "중개사", recruiter: "구인 회사", owner: "건물주" };
+const KIND: Record<string, string> = { lounge: "업계 인증", broker: "중개사 인증", recruiter: "구인 회사 인증", owner: "건물주 인증" };
 const TARGET: Record<string, string> = { listing: "매물", post: "글", comment: "댓글", job: "공고", chat: "채팅", group: "모임" };
 
 function targetLink(r: RItem) {
@@ -236,7 +236,7 @@ function FirstPosts() {
   return (
     <div className="stack">
       <p className="small muted">
-        게시판마다 첫 글 초안이에요. 올리면 <b>{TEAM_LABEL}</b>(으)로 보여요(회원인 척하지 않아요). 남은 초안 {left}개 / 전체 {FIRST_POSTS.length}개.
+        게시판마다 첫 글 초안이에요. 올리면 <b>{TEAM_LABEL}</b>으로 보여요(회원인 척하지 않아요). 남은 초안 {left}개 / 전체 {FIRST_POSTS.length}개.
       </p>
       <div className="list">
         {FIRST_POSTS.map((p) => (
@@ -272,7 +272,7 @@ function Body() {
       <h1>운영</h1>
       {s && (
         <div className="stats">
-          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["건물주", s.owners], ["얼리버드", s.earlyBirds], ["공개 매물", s.listings], ["라운지 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
+          {[["가입", s.users], ["업계 인증", s.lounge], ["중개사", s.brokers], ["구인 회사", s.recruiters], ["건물주", s.owners], ["얼리버드", s.earlyBirds], ["공개 매물", s.listings], ["커뮤니티 글", s.posts], ["열린 공고", s.jobs]].map(([k, v]) => (
             <div key={k} className="stat"><span className="small muted">{k}</span><b>{v}</b></div>
           ))}
         </div>
@@ -291,7 +291,7 @@ function Body() {
         {tab === "o" && <Objections onChange={stats.reload} />}
         {tab === "f" && <FirstPosts />}
       </section>
-      <p className="tiny muted">운영자는 매물을 대신 올리지 않아요 (공인중개사법). 운영자 계정에는 매물 등록 기능이 없어요.</p>
+      <p className="tiny muted">운영자는 중개를 하지 않고 매물도 올리지 않아요. 운영자 계정에는 매물 등록 기능이 없어요.</p>
     </div>
   );
 }

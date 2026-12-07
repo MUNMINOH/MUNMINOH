@@ -46,7 +46,7 @@ export default function OAuthSignup({ provider }: { provider: keyof typeof LABEL
         <h1>{LABEL[provider]}로 가입하기</h1>
         <p className="muted small">
           {info?.nickname ? <><b>{info.nickname}</b>님, </> : null}
-          약관에 동의하면 가입이 끝나요.{info?.email ? ` 알림은 ${info.email} 로 보내 드려요.` : ""}
+          약관에 동의하면 가입이 끝나요.{info?.email ? ` 안내 메일은 ${info.email} 주소로 보내 드려요.` : ""}
         </p>
         <div className="stack" style={{ gap: 8 }}>
           <label className="check small"><input type="checkbox" checked={agreeTerms && agreePrivacy} onChange={(e) => { setAgreeTerms(e.target.checked); setAgreePrivacy(e.target.checked); }} /><span><b>모두 동의</b></span></label>
@@ -56,7 +56,7 @@ export default function OAuthSignup({ provider }: { provider: keyof typeof LABEL
         <ErrorBox error={err} />
         <button className="btn primary lg" disabled={busy || !info || !agreeTerms || !agreePrivacy}>가입 완료</button>
         <p className="small muted" style={{ textAlign: "center" }}>
-          <Link className="link" to="/login">처음으로 돌아가기</Link>
+          <Link className="link" to="/login">로그인 화면으로 돌아가기</Link>
         </p>
       </form>
     </main>

@@ -54,7 +54,7 @@ function JobsGate({ children }: { children: React.ReactNode }) {
   if (config.jobsOpen) return <>{children}</>;
   return (
     <main className="page narrow">
-      <div className="empty">채용 게시판은 준비 중이에요. 곧 열게요. <Link className="link" to="/">처음으로</Link></div>
+      <div className="empty">채용 게시판은 준비 중이에요. 직업정보제공사업 신고를 마치면 열어요. <Link className="link" to="/">처음으로</Link></div>
     </main>
   );
 }
@@ -136,7 +136,7 @@ function Footer() {
       <Link to="/legal/terms">이용약관</Link>
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
-      <span>{APP_NAME}은 거래·채용을 중개하지 않으며, 매물은 개업공인중개사 또는 등기부로 확인한 소유자가 직접 올려요.</span>
+      <span>{APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.</span>
       <span className="biz">
         {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
       </span>
@@ -183,7 +183,7 @@ export default function App() {
               <Route path="/legal/:doc" element={<Legal />} />
               <Route path="/sell" element={<Sell />} />
               <Route path="/event" element={<Event />} />
-              <Route path="*" element={<main className="page narrow"><div className="empty">없는 페이지예요. <Link className="link" to="/">처음으로</Link></div></main>} />
+              <Route path="*" element={<main className="page narrow"><div className="empty">찾는 페이지가 없어요. <Link className="link" to="/">처음으로</Link></div></main>} />
             </Routes>
           </Suspense>
           <Footer />

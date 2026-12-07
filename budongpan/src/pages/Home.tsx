@@ -102,7 +102,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">빌딩·토지·상가 매물 지도</span>
             <h1>빌딩 매물과 시세,<br /><em>지도 한 장에</em></h1>
-            <p className="lede">인증한 중개사가 올린 매물과 건물주 직거래 매물을 지도에서 보세요. 필지를 누르면 용도지역·공시지가·건축물대장·주변 실거래가까지 바로 나와요.</p>
+            <p className="lede">인증한 중개사와 건물주가 직접 올린 매물을 지도에서 보세요. 필지를 누르면 용도지역·공시지가·건축물대장·주변 실거래가까지 바로 나와요.</p>
             <form
               className="hero-search"
               role="search"
@@ -141,7 +141,7 @@ export default function Home() {
           <div className="sec-head">
             <div>
               <h2>새 매물</h2>
-              <p>인증한 중개사 매물과 건물주 직거래 매물이에요</p>
+              <p>인증한 중개사와 건물주가 직접 올린 매물이에요</p>
             </div>
             <Link to="/map">지도에서 보기 ›</Link>
           </div>
@@ -163,12 +163,12 @@ export default function Home() {
             <Link to="/sell" className="sell-card broker">
               <span className="sc-k">중개사님</span>
               <b>매물 올리고 문의 받기</b>
-              <span>등록번호로 인증하면 바로 올려요. 매물별 조회·문의 리포트도 드려요.</span>
+              <span>중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 매물별 조회·문의 리포트도 볼 수 있어요.</span>
             </Link>
             <Link to="/sell" className="sell-card owner">
               <span className="sc-k">건물주님</span>
-              <b>내 건물 직거래로 내놓기</b>
-              <span>등기부로 소유를 확인하면 '소유자 직접' 매물로 올라가요. 건물주 등록은 계속 무료예요.</span>
+              <b>내 건물 직접 내놓기</b>
+              <span>등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 '소유자 직접' 매물로 공개돼요. 건물주 매물은 계속 무료예요.</span>
             </Link>
           </div>
         </section>
@@ -199,22 +199,22 @@ export default function Home() {
           <div className="cd-card industry">
             <span className="cd-eyebrow"><Icon name="shield" size={14} /> {LOUNGE_GROUPS.industry.tagline}</span>
             <h2>{LOUNGE_GROUPS.industry.label}</h2>
-            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어와요. 회사명 없이 업종·연차만 보여서 업종 속 이야기도 편하게 하고, 공동중개 상대도 여기서 찾아요. 연봉·이직·시장 같은 토픽은 누구나 함께 써요.</p>
+            <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어가요. 읽기와 쓰기 모두 인증한 사람만 할 수 있고, 회사명 없이 업종·연차만 보여요. 공동중개 상대도 여기서 찾아요. 연봉·이직·시장 같은 토픽은 라운지 밖에 있어서 누구나 읽고, 가입하면 쓸 수 있어요.</p>
             <div className="cd-list">{!loading && <PostRows items={(data?.hot ?? []).slice(0, 4)} empty="이번 주 인기글이 아직 없어요." />}</div>
             <div className="row wrap">
               {!me?.lounge && <Link className="btn brand" to="/verify?type=lounge">업계 인증하고 입장</Link>}
-              <Link className="btn ghost-light" to="/lounge">라운지 둘러보기</Link>
+              <Link className="btn ghost-light" to="/lounge">커뮤니티 둘러보기</Link>
               {jobsOpen && <Link className="btn ghost-light" to="/jobs">업계 채용</Link>}
             </div>
           </div>
           <div className="cd-card open">
             <span className="cd-eyebrow"><Icon name="users" size={14} /> {LOUNGE_GROUPS.open.tagline}</span>
             <h2>{LOUNGE_GROUPS.open.label}</h2>
-            <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고 답을 채택해요. 이름 없이 역할만 보이고, 동네별로 모여요.</p>
+            <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고, 가장 도움 된 답을 채택해요. 누구나 읽을 수 있고 가입하면 글을 써요. 이름 없이 고른 역할만 보여요.</p>
             <div className="chips wrap">
               {LOUNGES.filter((l) => l.group !== "industry" && l.featured).map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
             </div>
-            <div className="cd-list">{!loading && <PostRows items={(data?.open ?? []).slice(0, 4)} empty="첫 이야기를 시작해 주세요." />}</div>
+            <div className="cd-list">{!loading && <PostRows items={(data?.open ?? []).slice(0, 4)} empty="아직 글이 없어요. 첫 글을 남겨 주세요." />}</div>
             <div className="row wrap">
               <Link className="btn primary" to="/lounge/write?lounge=owners">글쓰기</Link>
               <Link className="btn" to="/lounge/owners">모임 둘러보기</Link>

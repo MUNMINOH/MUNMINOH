@@ -102,7 +102,7 @@ groups.get("/", async (c) => {
 groups.post("/", async (c) => {
   const u = requireUser(c);
   assertCanWrite(u);
-  if (u.role === "admin") fail(403, "admin_group", "운영자 계정은 모임을 만들지 않아요. 안내가 필요하면 정해진 채팅방에서 운영팀으로 말해 주세요");
+  if (u.role === "admin") fail(403, "admin_group", "운영자 계정으로는 모임을 만들 수 없어요. 안내는 부동판 채팅방에서 운영팀으로 해 주세요");
   await rateLimit(c, "group_create", String(u.id), 5, 60 * 24);
   const b = await body(c);
   const name = str(b.name, 30, { required: true, name: "모임 이름" });

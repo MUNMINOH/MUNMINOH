@@ -26,7 +26,7 @@ function Objection({ id }: { id: number }) {
       {open && (
         <Modal onClose={() => setOpen(false)}>
           <h2>이의 제기</h2>
-          <p className="small muted">이 글이 권리를 침해하지 않는 이유를 적어 주세요. 운영자가 확인해서 다시 공개하거나 비공개를 유지해요.</p>
+          <p className="small muted">이 글이 다른 사람의 권리를 침해하지 않는 이유를 적어 주세요. 운영자가 확인한 뒤 다시 공개하거나 비공개를 유지해요.</p>
           <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
           <ErrorBox error={err} />
           <div className="modal-actions">
@@ -62,7 +62,7 @@ export default function PostDetail() {
   const p = data.post;
   const hidden = p.status === "temp_hidden";
   const g = loungeGroup(p.lounge);
-  const open = g !== "industry"; // 토픽·모임: 가입하면 고른 역할로 댓글
+  const open = g !== "industry"; // 토픽·건물주·임차인 모임: 가입하면 고른 역할로 댓글
   const team = !!me?.isAdmin;
   const canComment = open || team ? !!me : !!me?.lounge;
 
@@ -106,10 +106,10 @@ export default function PostDetail() {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)} {g === "open" ? "모임" : g === "topic" ? "토픽" : "라운지"}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
+        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)}{g === "topic" ? " 토픽" : g === "industry" ? " 라운지" : ""}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
         {hidden && (
           <div className="notice row between wrap">
-            <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보여요." : ""}</span>
+            <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보이고, 이의를 제기할 수 있어요." : ""}</span>
             {p.mine && <Objection id={p.id} />}
           </div>
         )}

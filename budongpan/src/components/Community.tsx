@@ -6,7 +6,7 @@ import { useAuth } from "../auth";
 import { AuthorTag, Empty, ErrorBox, Icon, Loading, timeAgo, useAsync } from "./ui";
 
 // 블라인드처럼 커뮤니티 첫 화면은 게시판 목록이 아니라 '글 피드'예요.
-// 위쪽 채널 바로 전체·인기·업계·건물주·임차인·각 게시판을 오가고, 새 글은 15초마다 확인해 위에 알려 줘요.
+// 위쪽 채널 바로 전체·인기·토픽·업계 라운지·건물주·임차인·각 게시판을 오가고, 새 글은 15초마다 확인해 위에 알려 줘요.
 
 export const areaUrl = (a: string) => `/lounge/area/${encodeURIComponent(a)}`;
 export type BoardInfo = { id: string; label: string; group: string; section: string; featured: boolean; desc: string; posts: number; lastAt: string | null };
@@ -251,10 +251,10 @@ export function Composer({ lounge }: { lounge?: string }) {
   let as: React.ReactNode;
   if (!me) as = "로그인하면 이름 없이 글을 쓸 수 있어요";
   else if (me.isAdmin) as = "부동판 운영팀으로 보여요";
-  else if (me.lounge && (industryBoard || !board)) as = <>{labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}(으)로 보여요</>;
-  else if (industryBoard) as = "업계 인증을 하면 이 라운지에 쓸 수 있어요";
-  else if (board?.group === "topic") as = me.lounge ? "업종·연차나 고른 역할로 보여요" : "건물주·임차인 같은 고른 역할만 보여요";
-  else as = "건물주·임차인 같은 역할만 보여요";
+  else if (me.lounge && (industryBoard || !board)) as = <>{labelOf(INDUSTRIES, me.lounge.industry)} · {labelOf(YEARS_BANDS, me.lounge.years)}으로 보여요</>;
+  else if (industryBoard) as = "업계 인증한 사람만 이 라운지에 쓸 수 있어요";
+  else if (board?.group === "topic") as = me.lounge ? "업종·연차나 고른 역할로 보여요" : "이름 없이 고른 역할만 보여요";
+  else as = "이름 없이 건물주·임차인 같은 역할만 보여요";
   const go = () => {
     if (!me) return nav(`/login?next=${encodeURIComponent(writeUrl)}`);
     if (industryBoard && !me.lounge && !me.isAdmin) return nav("/verify?type=lounge");
@@ -382,7 +382,7 @@ export function ChatStrip() {
       <div className="cs-head">
         <h3><span className="ch-live" aria-hidden /> 실시간 채팅</h3>
         <span className="tiny muted">{total > 0 ? `지금 ${total}명 대화 중` : "들어가면 바로 대화해요"}</span>
-        <Link className="tiny link" to="/lounge/chat">채팅방·모임 보기</Link>
+        <Link className="tiny link" to="/lounge/chat">채팅방·채팅 모임 보기</Link>
       </div>
       <div className="cs-rooms">
         {list.map((r) => (

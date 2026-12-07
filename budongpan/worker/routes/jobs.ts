@@ -61,10 +61,10 @@ function readJob(b: Record<string, unknown>) {
   const applyUrl = str(b.apply_url, 300);
   const applyEmail = str(b.apply_email, 200).toLowerCase();
   if (!applyUrl && !applyEmail) fail(400, "apply_required", "지원받을 링크나 이메일 중 하나는 적어 주세요");
-  if (applyUrl && !/^https:\/\/[^\s]+$/.test(applyUrl)) fail(400, "bad_url", "지원 링크는 https:// 로 시작해야 해요");
+  if (applyUrl && !/^https:\/\/[^\s]+$/.test(applyUrl)) fail(400, "bad_url", "지원 링크는 https://로 시작해야 해요");
   if (applyEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(applyEmail)) fail(400, "bad_email", "지원 이메일 형식이 맞지 않아요");
   const deadline = str(b.deadline, 10);
-  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) fail(400, "bad_date", "마감일은 2027-01-31 처럼 써 주세요");
+  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) fail(400, "bad_date", "마감일은 2027-01-31처럼 적어 주세요");
   return {
     industry: oneOf(b.industry, INDUSTRIES, "업종"),
     role: oneOf(b.role, JOB_ROLES, "직무"),

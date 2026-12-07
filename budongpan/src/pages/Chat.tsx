@@ -59,12 +59,12 @@ export default function ChatRooms() {
     <main className="page community">
       <div className="cm-head">
         <h1>실시간 채팅 <span className="live-dot">{total > 0 ? `${total}명 대화 중` : "실시간"}</span></h1>
-        <p className="muted">방에 들어가면 바로 대화해요. 마음 맞는 사람끼리 모임도 만들 수 있어요. 이름 없이 업종·연차나 역할만 보이고, 대화는 30일 뒤 지워져요.</p>
+        <p className="muted">방에 들어가면 바로 대화해요. 관심사가 같은 사람끼리 채팅 모임도 만들 수 있어요. 이름 없이 업종·연차나 역할만 보이고, 대화는 30일 뒤 지워져요.</p>
       </div>
       <ChannelBar active="chat" />
 
       <section className="chat-sec">
-        <div className="sec-head"><h2>채팅방</h2><span className="muted small">누구나 들어와 대화하는 방</span></div>
+        <div className="sec-head"><h2>채팅방</h2><span className="muted small">부동판이 열어 둔 방이에요</span></div>
         {!rooms ? (
           <Loading />
         ) : (
@@ -160,7 +160,7 @@ function GroupBrowser() {
     <section className="chat-sec">
       <div className="sec-head">
         <h2>모임</h2>
-        <span className="muted small">동네·투자·임대 관리… 관심사가 같은 사람끼리</span>
+        <span className="muted small">회원이 만드는 채팅 모임. 동네·투자·임대 관리처럼 관심사가 같은 사람끼리</span>
         <Link className="btn sm primary sec-act" to={me ? "/lounge/chat/new" : "/login?next=%2Flounge%2Fchat%2Fnew"}><Icon name="plus" size={15} /> 모임 만들기</Link>
       </div>
       <div className="chips tag-chips">
@@ -323,7 +323,7 @@ function ChatView(props: {
   head?: ReactNode; // 오른쪽 위 (메뉴 등)
   intro: ReactNode;
   gate: (me: Me | null) => ReactNode | null; // 말할 수 없을 때 입력창 자리에 보일 것
-  asNote?: ReactNode; // "OO 로 보여요" 옆
+  asNote?: ReactNode; // "이렇게 보여요: OO" 옆
   hostKick?: (m: Msg) => void;
 }) {
   const { me: user } = useAuth();
@@ -472,7 +472,7 @@ function ChatView(props: {
           <>
             {chat.me && (
               <div className="cc-as tiny muted">
-                <b>{asLabel}</b>{chat.me.h && <> #{chat.me.h}</>} 로 보여요{props.asNote}
+                이렇게 보여요: <b>{asLabel}</b>{chat.me.h && <> #{chat.me.h}</>}{props.asNote}
               </div>
             )}
             <form className="cc-row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -570,7 +570,7 @@ export function ChatRoomPage() {
         </>
       }
       gate={(me) => {
-        if (!user) return <LoginGate text="가입하면 바로 대화에 낄 수 있어요. 지금은 구경 중이에요." />;
+        if (!user) return <LoginGate text="가입하면 바로 대화할 수 있어요. 지금은 구경 중이에요." />;
         if (me?.why === "role") {
           return (
             <div className="cc-role">
@@ -648,7 +648,7 @@ export function GroupPage() {
         {g.industryOnly && <span className="gc-flag blue">업계 인증</span>}
         {g.visibility === "link" && <span className="gc-flag">링크로만</span>}
       </div>
-      <p className="tiny muted">회원이 만든 모임이에요. 방장은 운영자가 아니며, 모임 안의 거래·투자 권유·회비 모집은 운영정책상 금지예요.</p>
+      <p className="tiny muted">회원이 만든 모임이에요. 방장은 부동판 운영자가 아니에요. 모임에서 매물 광고, 투자금·회비 모집, 특정인 비방은 할 수 없어요.</p>
     </>
   );
 
@@ -877,7 +877,7 @@ export function GroupForm() {
             <button type="button" className={f.visibility === "public" ? "on" : ""} onClick={() => set("visibility", "public")}>모임 목록에 보이기</button>
             <button type="button" className={f.visibility === "link" ? "on" : ""} onClick={() => set("visibility", "link")}>링크로만</button>
           </div>
-          <span className="hint">{f.visibility === "public" ? "채팅 화면의 모임 목록과 검색에 나와요." : "목록에는 안 나오고, 주소를 받은 사람만 찾아와요."}</span>
+          <span className="hint">{f.visibility === "public" ? "채팅 화면의 모임 목록과 검색에 나와요." : "목록과 검색에는 안 나오고, 주소를 받은 사람만 들어올 수 있어요."}</span>
         </div>
         {!code && me?.lounge && (
           <label className="check">

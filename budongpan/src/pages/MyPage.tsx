@@ -55,7 +55,7 @@ function Sanctions({ restrictedUntil }: { restrictedUntil?: string | null }) {
           </div>
         ))}
       </div>
-      <p className="tiny muted">조치에 이의가 있으면 14일 안에 <a className="link" href="mailto:admin@budongpan.com">admin@budongpan.com</a> 으로 소명해 주세요. 사유가 없으면 바로 풀어 드려요. 조치 횟수는 1년이 지나면 사라져요. <Link className="link" to="/legal/policy">운영정책</Link></p>
+      <p className="tiny muted">조치에 이의가 있으면 14일 안에 <a className="link" href="mailto:admin@budongpan.com">admin@budongpan.com</a>으로 소명해 주세요. 확인해서 조치할 이유가 없으면 바로 풀어 드려요. 조치 횟수는 1년이 지나면 셈에서 빠져요. <Link className="link" to="/legal/policy">운영정책</Link></p>
     </section>
   );
 }
@@ -105,10 +105,10 @@ function Verifications() {
   const { me, config } = useAuth();
   if (!me) return null;
   const rows: { key: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; desc: string; done: string | null; to: string; show: boolean }[] = [
-    { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에 들어가고, 업종·연차로만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
+    { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에서 읽고 쓰고, 글에는 업종·연차만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
     { key: "broker", icon: "building", title: "중개사 인증", desc: "매물을 올리고 문의·성과 리포트를 받아요", done: me.broker ? me.broker.office : null, to: "/verify?type=broker", show: true },
     { key: "owner", icon: "home", title: "건물주 인증", desc: "등기부로 확인하고 내 건물을 직접 내놓아요", done: me.owner ? me.owner.property : null, to: "/verify?type=owner", show: !me.broker },
-    { key: "recruiter", icon: "work", title: "구인 회사 인증", desc: "업계 채용 공고를 올려요", done: me.recruiter ? me.recruiter.company : null, to: "/verify?type=recruiter", show: !!me.recruiter || !!config?.jobsOpen },
+    { key: "recruiter", icon: "work", title: "구인 회사 인증", desc: "채용 공고를 올려요", done: me.recruiter ? me.recruiter.company : null, to: "/verify?type=recruiter", show: !!me.recruiter || !!config?.jobsOpen },
   ];
   return (
     <section className="card me-sec">
@@ -219,7 +219,7 @@ function Body() {
   useEffect(() => {
     const name = (id: string | null) => SOCIAL.find((s) => s.id === id)?.name;
     const linked = name(sp.get("linked"));
-    if (linked) toast(`${linked}를 연결했어요. 이제 ${linked}로도 로그인할 수 있어요`);
+    if (linked) toast(`${linked} 계정을 연결했어요. 이제 ${linked}로도 로그인할 수 있어요`);
     const taken = name((sp.get("error") || "").replace(/_taken$/, ""));
     if (taken && sp.get("error")?.endsWith("_taken")) toast(`그 ${taken} 계정은 이미 다른 회원에 연결돼 있어요`);
     if (sp.has("linked") || sp.has("error")) setSp({}, { replace: true });
@@ -334,9 +334,9 @@ function Withdraw() {
     <form className="card stack me-withdraw" onSubmit={submit}>
       <h2>회원 탈퇴</h2>
       <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-        <li>이메일·카카오·구글 연결·인증 정보·인증 서류·관심 매물은 바로 지워져요. 같은 이메일(카카오·구글)로 다시 가입할 수 있어요.</li>
-        <li>올린 매물은 비공개로, 채용 공고는 마감으로 바뀌고, 매물로 받은 문의도 지워져요.</li>
-        <li>라운지 글·댓글은 업종·연차만 보이는 익명 글이라 남아요. 지우고 싶으면 탈퇴 전에 지워 주세요.</li>
+        <li>이메일, 카카오·구글 연결, 인증 정보와 인증 서류, 관심 매물은 바로 지워져요. 같은 이메일이나 카카오·구글 계정으로 다시 가입할 수 있어요.</li>
+        <li>올린 매물은 비공개로, 채용 공고는 마감으로 바뀌고, 매물로 받은 문의는 지워져요. 내가 만든 모임은 닫히고, 참여한 모임에서는 빠져요.</li>
+        <li>커뮤니티 글·댓글은 업종·연차나 고른 역할만 보이는 익명 글이라 남아요. 지우고 싶으면 탈퇴 전에 직접 지워 주세요.</li>
       </ul>
       <ErrorBox error={err} />
       {noPw ? (

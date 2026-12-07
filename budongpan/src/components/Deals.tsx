@@ -19,7 +19,7 @@ export function DealsNearby({ pnu, dong, limit }: { pnu: string; dong: string; l
         <span className="tiny muted">{data.items.length}건</span>
       </div>
       {data.demo && <div className="notice small">개발용 예시 거래예요.</div>}
-      {maybe > 0 && <div className="tiny muted">주황색 줄은 가려진 지번이 이 필지 번지와 맞아서 <b>이 필지일 수도 있는</b> 거래예요. 공개 자료라 확정은 아니에요.</div>}
+      {maybe > 0 && <div className="tiny muted">주황색 줄은 일부 가려진 지번이 이 필지 번지와 맞는 거래예요. <b>이 필지 거래일 수도</b> 있지만, 공개 자료만으로는 확정할 수 없어요.</div>}
       {data.items.length === 0 ? (
         <div className="small muted">이 동에는 최근 신고된 건물 거래가 없어요.</div>
       ) : (
@@ -42,9 +42,9 @@ export function DealsNearby({ pnu, dong, limit }: { pnu: string; dong: string; l
         </div>
       )}
       {limit !== undefined && data.items.length > limit && (
-        <JoinPrompt compact title={`실거래 ${data.items.length}건 중 ${limit}건만 보여요`} desc="가입하면 전체 거래와 연면적 평당가를 모두 볼 수 있어요." next="/map" />
+        <JoinPrompt compact title={`실거래 ${data.items.length}건 중 ${limit}건만 보여요`} desc="가입하면 나머지 거래도 모두 볼 수 있어요." next="/map" />
       )}
-      {!!data.failedMonths && <div className="tiny muted">{data.failedMonths}개월 자료는 지금 받지 못해 빠졌어요.</div>}
+      {!!data.failedMonths && <div className="tiny muted">{data.failedMonths}개월 치 자료는 지금 불러오지 못해 빠졌어요.</div>}
       <div className="tiny muted">출처: 국토교통부 실거래가 공개시스템 (계약일 기준, 해제 거래 제외)</div>
     </div>
   );

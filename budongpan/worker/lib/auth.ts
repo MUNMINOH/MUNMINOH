@@ -79,19 +79,19 @@ export function requireUser(c: C): User {
 }
 export function requireLounge(c: C): User {
   const u = requireUser(c);
-  if (!u.lounge_verified_at) fail(403, "lounge_verification_required", "라운지는 업계 인증 후에 쓸 수 있어요");
+  if (!u.lounge_verified_at) fail(403, "lounge_verification_required", "업계 라운지는 업계 인증 후에 읽고 쓸 수 있어요");
   return u;
 }
 export function requireBroker(c: C): User {
   const u = requireUser(c);
-  if (!u.broker_verified_at) fail(403, "broker_verification_required", "매물은 개업공인중개사 인증 후에 올릴 수 있어요");
+  if (!u.broker_verified_at) fail(403, "broker_verification_required", "중개 매물은 중개사 인증 후에 올릴 수 있어요");
   return u;
 }
 // 매물을 올릴 수 있는 사람: 개업공인중개사 또는 등기부로 확인한 소유자
 export function requireSeller(c: C): User {
   const u = requireUser(c);
   if (!u.broker_verified_at && !u.owner_verified_at) {
-    fail(403, "seller_verification_required", "매물은 중개사 인증이나 건물주(소유자) 인증 후에 올릴 수 있어요");
+    fail(403, "seller_verification_required", "매물은 중개사 인증이나 건물주 인증(등기부) 후에 올릴 수 있어요");
   }
   return u;
 }
@@ -111,7 +111,7 @@ export function assertCanWrite(u: User) {
   const until = activeRestriction(u);
   if (!until) return;
   const when = until.startsWith("9999") ? "영구적으로" : `${until.slice(0, 10)}까지`;
-  fail(403, "restricted", `운영정책 위반으로 ${when} 글·댓글·매물·공고를 올릴 수 없어요. 내 정보에서 사유를 확인할 수 있고, 이의는 admin@budongpan.com 으로 보내 주세요`);
+  fail(403, "restricted", `운영정책 위반으로 ${when} 글·댓글·매물·공고를 올릴 수 없어요. 내 정보에서 사유를 확인할 수 있고, 이의는 admin@budongpan.com으로 보내 주세요`);
 }
 export function requireAdmin(c: C): User {
   const u = requireUser(c);
