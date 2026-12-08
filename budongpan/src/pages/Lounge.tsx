@@ -50,7 +50,7 @@ export function IndustryLocked() {
     <div className="locked-card">
       <span className="lk-ico"><Icon name="shield" size={22} /></span>
       <h3>업계 사람만 보는 라운지예요</h3>
-      <p>회사 이메일이나 명함·재직증명서로 업계 인증을 하면 업종 라운지와 중개 실무(공동중개·실무 Q&A·사무소 운영)에 들어와 읽고 쓸 수 있어요. 제출한 서류는 확인 후 바로 지우고, 글에는 업종·연차만 보여요.</p>
+      <p>회사 메일·명함·재직증명서로 재직을 확인받으면 업종 라운지와 중개 실무(공동중개·실무 Q&A·사무소 운영)에 들어와 읽고 쓸 수 있어요. 제출한 서류는 확인 후 바로 지우고, 글에는 업종·연차만 보여요.</p>
       <Link className="btn primary" to={me ? "/verify?type=lounge" : "/signup?next=%2Fverify%3Ftype%3Dlounge"}>업계 인증하고 보기</Link>
     </div>
   );

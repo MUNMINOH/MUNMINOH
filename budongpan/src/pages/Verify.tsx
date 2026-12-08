@@ -86,7 +86,7 @@ function LoungeForm({ done }: { done: () => void }) {
           done();
         }); }}>
           <FileField label="명함 또는 재직증명서" hint="JPG·PNG·PDF, 5MB까지" onFile={setFile} />
-          <p className="tiny muted">운영자가 업종·연차만 확인하고 서류는 바로 지워요. 주민등록번호 등은 가리고 올려 주세요.</p>
+          <p className="tiny muted">운영자가 재직만 확인하고 서류는 바로 지워요. 업종·연차는 위에서 직접 골라요. 주민등록번호 등은 가리고 올려 주세요.</p>
           <button className="btn primary" disabled={busy || !industry || !years || !file}>서류 보내기</button>
         </form>
       )}
