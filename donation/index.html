@@ -260,7 +260,7 @@ async function run() {
   $("tOk").innerHTML = table(["이름", "주민번호", "코드", "건수", "1년 합계", "참고"],
     ok.map((p) => [esc(p.name), esc(maskId(p.id)), p.code, p.count + "건", p.total, `<span class="note">${esc(p.notes.join(" / "))}</span>`]));
   $("tDrop").innerHTML = dropped.length ? table(["엑셀 줄", "이름", "날짜", "금액", "뺀 이유"],
-    dropped.map((d) => [d.line, esc(d.name), esc(d.date), esc(d.amt), esc(d.why)])) : `<div class="empty">뺀 줄이 없습니다.</div>`;
+    dropped.map((d) => [d.line + "줄", esc(d.name), esc(d.date), esc(d.amt), esc(d.why)])) : `<div class="empty">뺀 줄이 없습니다.</div>`;
   $("result").hidden = false;
 }
 

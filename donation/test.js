@@ -19,6 +19,7 @@ const tmp = process.argv[2] || __dirname;
   const fix = await text("tFix");
   assert(fix.includes("생년월일") && fix.includes("같은 이름이 2명") && fix.includes("명부에 없거나"));
   assert((await text("tOk")).includes("중복 입력"));
+  assert((await text("tDrop")).includes("9줄") && !(await text("tDrop")).includes("9원"));
 
   // 2) 실제 엑셀 파일 (안내 줄 위의 머리글, 날짜 셀, 숫자로 저장돼 앞자리 0이 빠진 주민번호)
   const wb = XLSX.utils.book_new();
