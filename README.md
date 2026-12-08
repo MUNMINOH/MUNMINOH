@@ -1,6 +1,6 @@
 # MUNMINOH 프로젝트 모음
 
-이 저장소에는 서로 관계없는 프로젝트 네 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
+이 저장소에는 서로 관계없는 프로젝트 다섯 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
 
 | 프로젝트 | 폴더 | 무엇 | 시작하기 |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | **쇼츠 자동 생성기** | [`shorts/`](shorts/README.md) | 주제 하나로 대본 → 음성 → 자막 → 세로 쇼츠 영상(mp4) | [shorts/README.md](shorts/README.md) |
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
+| **기부금(헌금) 국세청 제출 정리** | [`donation/`](donation/README.md) | 헌금 내역 엑셀 → 교인별 1년 합계, 주민번호·동명이인·중복 점검, 국세청 제출용 엑셀 (더블클릭 화면) | [donation/README.md](donation/README.md) |
 
 ## 폴더 구조
 
@@ -24,6 +25,7 @@ shorts/                  쇼츠 자동 생성기
   examples/
 magazine/                CADENCE 매거진 사이트 (GitHub Actions 로 자동 배포)
 workers/cadence-inquiry/ CADENCE 의뢰서 접수 Worker (magazine 의 일부)
+donation/                기부금(헌금) 국세청 제출 정리 (index.html 더블클릭)
 .github/workflows/       CADENCE 매거진 배포·데이터 점검, 부동판 빌드 점검 (GitHub 규칙상 맨 위에 있어야 함)
 ```
 
