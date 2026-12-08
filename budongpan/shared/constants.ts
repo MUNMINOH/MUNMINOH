@@ -247,8 +247,21 @@ export function pyeong(m2: number | null | undefined): string {
 }
 
 // 오픈 기념 이벤트 (한국 날짜 기준, 끝 날짜 포함)
-// 기간 안에 매물을 올린 인증 중개사는 "얼리버드": 중개사 매물이 유료로 바뀐 뒤에도 3개월 무료. 건물주 매물은 계속 무료.
-export const PROMO = { start: "2026-12-07", end: "2027-02-28", earlyBirdFreeMonths: 3 };
+// 지금은 매물 등록이 모두 무료. 이벤트가 끝난 뒤 매물 1건 단위 월 정액으로 바뀔 예정(거래 수수료 없음).
+// 기간 안에 매물을 올린 인증 중개사·건물주는 "얼리버드": 유료로 바뀐 뒤 3개월 100% 할인.
+// 정상가는 유료 전환 뒤 실제로 받는 가격이어야 해요(받지 않을 가격으로 할인을 표시하면 안 됨).
+export const PROMO = {
+  start: "2026-12-07",
+  end: "2027-02-28",
+  earlyBirdFreeMonths: 3,
+  brokerPrice: 2_900, // 중개사 매물 1건 월 정상가 (원). 네이버 정보업체 전송 실부담(건당 약 2,800원/30일) 수준
+  ownerPrice: 9_900, // 건물주 매물 1건 월 정상가 (원)
+};
+export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+export const minPrice = () => Math.min(PROMO.brokerPrice, PROMO.ownerPrice);
+export const maxPrice = () => Math.max(PROMO.brokerPrice, PROMO.ownerPrice);
+// 얼리버드로 아끼는 금액 (매물 1건 기준)
+export const earlyBirdSaving = (monthly: number) => monthly * PROMO.earlyBirdFreeMonths;
 
 export function kstToday(now = Date.now()): string {
   return new Date(now + 9 * 3600_000).toISOString().slice(0, 10);

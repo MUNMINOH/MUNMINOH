@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { chatBroadcast, chatKick } from "../chat";
-import { INDUSTRIES, PERMANENT_UNTIL, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
+import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
 
@@ -158,6 +158,15 @@ r.post("/listings/:id/review", async (c) => {
     .bind(decision === "approve" ? "active" : "rejected", reason, id)
     .run();
   if (!res.meta.changes) fail(404, "not_found", "검수할 매물이 없어요");
+  // 건물주 매물: 이벤트 기간(한국 날짜)에 올린 매물이 공개 승인되면 얼리버드 확정
+  if (decision === "approve") {
+    await c.env.DB.prepare(
+      `UPDATE users SET early_bird_at = datetime('now') WHERE early_bird_at IS NULL AND id =
+         (SELECT broker_id FROM listings WHERE id = ? AND date(created_at, '+9 hours') BETWEEN ? AND ?)`,
+    )
+      .bind(id, PROMO.start, PROMO.end)
+      .run();
+  }
   await audit(c, `listing_review_${decision}`, `listing:${id}`, reason ?? undefined);
   return c.json({ ok: true });
 });

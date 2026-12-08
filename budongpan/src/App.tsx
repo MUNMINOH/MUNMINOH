@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import { BUSINESS, SITE_URL } from "./site";
 import { useUnread } from "./pwa";
 import { staticMeta } from "../shared/seo";
+import { PromoBar, PromoPopup } from "./components/PromoBanner";
 
 // 새로 배포되면 예전 화면 파일 이름이 바뀌어, 열어 둔 창에서 화면을 옮길 때 불러오기가 실패할 수 있어요.
 // 그럴 땐 한 번만 새로고침해서 새 파일을 받아요 (같은 창에서 1분 안에 또 실패하면 그대로 오류를 보여 줘요)
@@ -162,7 +163,9 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <Canonical />
+          <PromoBar />
           <Header />
+          <PromoPopup />
           <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Home />} />
