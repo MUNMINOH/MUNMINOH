@@ -1,6 +1,6 @@
 import { type ComponentType, lazy as reactLazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { APP_NAME } from "../shared/constants";
+import { APP_NAME, PROMO, priceList } from "../shared/constants";
 import { AuthProvider, useAuth } from "./auth";
 import { Icon, Loading, ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
@@ -64,19 +64,45 @@ function JobsGate({ children }: { children: React.ReactNode }) {
 }
 
 // 지도·매물·매물 내놓기·오픈 이벤트는 2단계에 열어요. 1단계는 업계 익명 커뮤니티만 (서버 MARKET_OPEN, 2026-12-08 대표 결정).
-function MarketGate({ children }: { children: React.ReactNode }) {
-  const { config } = useAuth();
-  if (!config) return <Loading />;
-  if (config.marketOpen) return <>{children}</>;
+// 운영자는 신고·검수 대기 매물을 확인해야 해서 닫힌 동안에도 들어가요 (서버도 운영자 읽기만 통과).
+// /event 는 이용약관이 가리키는 문서라 닫힌 동안에도 이벤트를 멈춘 사실과 확정된 혜택을 알려요.
+function MarketGate({ children, event }: { children: React.ReactNode; event?: boolean }) {
+  const { config, me, ready } = useAuth();
+  if (!ready) return <Loading />;
+  if (config?.marketOpen || me?.isAdmin) return <>{children}</>;
+  if (event) return <EventPaused />;
   return (
     <main className="page narrow">
       <div className="empty">
-        지도·매물은 준비 중이에요. 지금은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 커뮤니티부터 열었어요.
+        지도·매물은 준비 중이에요. 지금은 부동산 업계 익명 커뮤니티부터 열었어요.
         <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
           <Link className="btn primary sm" to="/lounge">커뮤니티 보기</Link>
           <Link className="btn ghost sm" to="/">처음으로</Link>
         </div>
       </div>
+    </main>
+  );
+}
+
+function EventPaused() {
+  const { me } = useAuth();
+  return (
+    <main className="page narrow">
+      <section className="card stack">
+        <h1>오픈 이벤트를 잠시 멈췄어요</h1>
+        <p>부동판은 지금 부동산 업계 익명 커뮤니티부터 열고, 지도·매물 서비스는 잠시 닫아 두었어요. 그래서 매물 등록으로 얼리버드 혜택을 받는 오픈 이벤트도 함께 멈췄어요.</p>
+        <p>지도·매물 서비스를 다시 열 때 이벤트 기간과 요금을 미리 알려 드릴게요.</p>
+        {me?.earlyBird && <p className="info small"><b>얼리버드 확정 회원이에요.</b> 아래 혜택은 그대로 유지돼요.</p>}
+        <h2 className="h3">이미 확정된 얼리버드 혜택</h2>
+        <ul className="small muted" style={{ lineHeight: 1.8, paddingLeft: 18, margin: 0 }}>
+          <li>매물 요금이 생기면 유료 전환일부터 {PROMO.earlyBirdFreeMonths}개월 동안, 그 기간에 올려 두는 매물 전부 100% 할인돼요.</li>
+          <li>정상가는 유료 전환 뒤 적용할 매물 1건 월 요금이에요: {priceList()}. 거래 수수료는 받지 않아요.</li>
+          <li>유료 전환일은 시작 최소 14일 전(건물주 매물은 30일 전)에 사이트와 메일로 알려 드려요.</li>
+          <li>결제 수단을 직접 등록하지 않으면 요금이 자동으로 나가지 않아요.</li>
+          <li>허위 매물이나 인증 정보 위반으로 이용이 제한되면 혜택도 없어져요.</li>
+        </ul>
+        <div className="row"><Link className="btn primary sm" to="/lounge">커뮤니티 보기</Link><Link className="btn ghost sm" to="/legal/terms">이용약관</Link></div>
+      </section>
     </main>
   );
 }
@@ -172,7 +198,7 @@ function Footer() {
       <span>
         {config?.marketOpen
           ? `${APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.`
-          : `${APP_NAME}은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 커뮤니티예요. 글은 쓴 사람의 의견이며, 거래를 중개하지 않아요.`}
+          : `${APP_NAME}은 재직을 확인한 업계 사람과 건물주·임차인이 이름 없이 이야기하는 커뮤니티예요. 글은 쓴 사람의 의견이에요. ${APP_NAME}은 거래를 중개하지 않아요.`}
       </span>
       <span className="biz">
         {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
@@ -223,7 +249,7 @@ export default function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/legal/:doc" element={<Legal />} />
               <Route path="/sell" element={<MarketGate><Sell /></MarketGate>} />
-              <Route path="/event" element={<MarketGate><Event /></MarketGate>} />
+              <Route path="/event" element={<MarketGate event><Event /></MarketGate>} />
               <Route path="*" element={<main className="page narrow"><div className="empty">찾는 페이지가 없어요. <Link className="link" to="/">처음으로</Link></div></main>} />
             </Routes>
           </Suspense>

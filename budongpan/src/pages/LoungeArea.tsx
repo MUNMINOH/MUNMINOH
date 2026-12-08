@@ -1,8 +1,8 @@
-import { useAuth } from "../auth";
 // 동네별 이야기: 동네 이름을 단 글을 모든 게시판에서 모아 봐요 (호갱노노의 단지별 이야기처럼 장소에 붙는 커뮤니티)
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, qs, type PostSummary } from "../api";
+import { useAuth } from "../auth";
 import { ErrorBox, Icon, Loading, useAsync } from "../components/ui";
 import { LoungeIntro, PostList } from "./Lounge";
 

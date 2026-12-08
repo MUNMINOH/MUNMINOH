@@ -1,7 +1,8 @@
 import { LOUNGES, kstToday, mentionsExclusive } from "../shared/constants";
 import { sendMail } from "./lib/mail";
-import { type Context, Hono, type Next } from "hono";
+import { Hono } from "hono";
 import { csrf, session } from "./lib/auth";
+import { MARKET_API, marketGate } from "./lib/market";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
 import admin from "./routes/admin";
 import auth from "./routes/auth";
@@ -78,12 +79,8 @@ app.route("/auth/kakao", kakao);
 app.route("/auth/google", google);
 app.route("/auth", auth);
 app.route("/verify", verify);
-// 1단계(업계 익명 커뮤니티)에서는 지도·매물을 닫아 둡니다 (2026-12-08 대표 결정, 2단계에 MARKET_OPEN=1)
-const marketGate = async (c: Context<AppEnv>, next: Next) => {
-  if (c.env.MARKET_OPEN !== "1") return c.json({ error: "market_closed", message: "지도·매물은 준비 중이에요" }, 404);
-  await next();
-};
-for (const p of ["/listings", "/parcel", "/deals", "/geocode"]) {
+// 1단계(업계 익명 커뮤니티)에서는 지도·매물을 닫아 둡니다 (worker/lib/market.ts)
+for (const p of MARKET_API) {
   app.use(p, marketGate);
   app.use(`${p}/*`, marketGate);
 }
@@ -172,7 +169,8 @@ async function cleanup(env: Env) {
       .bind(e.id)
       .run();
   }
-  await expireExclusive(env);
+  // 지도·매물을 닫아 둔 동안에는 전속 만료 안내 메일(매물 화면으로 가는 링크)을 보내지 않아요
+  if (env.MARKET_OPEN === "1") await expireExclusive(env);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     // 매물 문의(이름·연락처)는 1년 보관 후 삭제 (문의 폼에 안내한 기간)
