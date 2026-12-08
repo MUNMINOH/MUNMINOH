@@ -24,12 +24,12 @@ export function staticMeta(path: string): Meta | null {
     case "/sell":
       return {
         title: "내 건물 내놓기 · 매물 등록 | 부동판",
-        desc: "중개사는 중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 건물주는 등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 공개돼요. 건물주 매물은 계속 무료예요.",
+        desc: "중개사는 중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 건물주는 등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 공개돼요. 지금은 등록 무료예요.",
       };
     case "/event":
       return {
-        title: `오픈 이벤트 · ${md(PROMO.end)}까지 중개사 매물 등록 무료 | 부동판`,
-        desc: `${PROMO.start.replace(/-/g, ".")} ~ ${PROMO.end.replace(/-/g, ".")} 동안 매물을 올린 중개사님은 유료로 바뀐 뒤에도 ${PROMO.earlyBirdFreeMonths}개월 무료예요. 건물주 매물은 계속 무료예요.`,
+        title: `얼리버드 · 유료 전환 후 ${PROMO.earlyBirdFreeMonths}개월 100% 할인 | 부동판`,
+        desc: `${PROMO.start.replace(/-/g, ".")} ~ ${PROMO.end.replace(/-/g, ".")} 동안 매물을 올린 중개사·건물주는 유료로 바뀐 뒤 ${PROMO.earlyBirdFreeMonths}개월 100% 할인돼요. 지금은 등록 무료예요.`,
       };
     case "/lounge":
       return {

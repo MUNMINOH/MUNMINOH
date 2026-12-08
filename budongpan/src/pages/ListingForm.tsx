@@ -138,9 +138,9 @@ function FormBody() {
         nav(`/listings/${id}`);
       } else {
         const r = await api.post<{ id: number; review?: boolean; earlyBird?: boolean }>("/listings", payload);
-        if (r.review) toast("올렸어요. 운영자가 확인한 뒤 공개돼요");
+        if (r.review) toast(promoPhase() === "on" && !me?.earlyBird ? "올렸어요. 운영자가 확인해 공개 승인되면 얼리버드가 확정돼요" : "올렸어요. 운영자가 확인한 뒤 공개돼요");
         if (r.earlyBird) {
-          toast(`얼리버드가 확정됐어요. 유료로 바뀐 뒤에도 ${PROMO.earlyBirdFreeMonths}개월 무료예요`);
+          toast(`얼리버드가 확정됐어요. 유료로 바뀐 뒤 ${PROMO.earlyBirdFreeMonths}개월 100% 할인이에요`);
           refresh();
         }
         nav(`/listings/${r.id}`);
@@ -159,7 +159,7 @@ function FormBody() {
         <div>
           <h1>{id ? "매물 수정" : "매물 등록"}</h1>
           <p className="muted">{asOwner
-            ? "건물주 직접 매물이에요. 등록은 무료이고, 운영자가 인증한 부동산과 같은지 확인한 뒤 공개돼요 (보통 하루 안)."
+            ? `건물주 직접 매물이에요. ${promoPhase() === "after" ? "" : "오픈 이벤트 기간이라 등록은 무료예요. "}운영자가 인증한 부동산과 같은지 확인한 뒤 공개돼요 (보통 하루 안).`
             : `${promoPhase() === "after" ? "" : "오픈 이벤트 기간이라 등록은 무료예요. "}공인중개사법에 따른 표시·광고 명시사항(소재지·면적·가격·종류·거래 형태·층수·사용승인일)을 채워 주세요.`}</p>
           {asOwner && me?.owner?.property && <p className="small" style={{ marginTop: 6 }}>인증한 부동산: <b>{me.owner.property}</b></p>}
         </div>

@@ -242,7 +242,7 @@ r.post("/", async (c) => {
     .bind(u.id, seller, seller === "owner" ? "review" : "active", l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description)
     .first<{ id: number }>();
-  // 오픈 기념 이벤트 기간에 매물을 올린 인증 중개사는 얼리버드 (유료 전환 후 3개월 무료)
+  // 오픈 기념 이벤트 기간에 매물을 올린 인증 중개사는 얼리버드 (유료 전환 후 3개월 100% 할인). 건물주는 검수 승인 때 확정(admin.ts)
   let earlyBird = false;
   const today = isDev(c.env) && c.env.PROMO_TODAY ? c.env.PROMO_TODAY : kstToday();
   if (seller === "broker" && promoPhase(today) === "on" && !u.early_bird_at) {

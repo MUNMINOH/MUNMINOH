@@ -153,7 +153,7 @@ function OwnerForm({ done }: { done: () => void }) {
         done();
       } catch (e) { setErr(e); } finally { setBusy(false); }
     }}>
-      <div className="info small">중개사 없이 <b>내 건물·토지를 직접 내놓는</b> 분을 위한 인증이에요. 등록은 무료이고, 매수 문의는 남겨 주신 연락처가 아니라 부동판 문의함으로 받아요.</div>
+      <div className="info small">중개사 없이 <b>내 건물·토지를 직접 내놓는</b> 분을 위한 인증이에요. 매수 문의는 남겨 주신 연락처가 아니라 부동판 문의함으로 받아요.</div>
       <div className="form-grid">
         <label className="field"><span>소유자 이름 <span className="hint">등기부에 적힌 이름 (공개 안 됨)</span></span><input className="input" required maxLength={30} value={f.name} onChange={set("name")} /></label>
         <label className="field"><span>연락처 <span className="hint">확인용 (공개 안 됨)</span></span><input className="input" required inputMode="tel" placeholder="010-1234-5678" value={f.phone} onChange={set("phone")} /></label>
@@ -216,7 +216,7 @@ function Body() {
 
   const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = ([
     { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "업계 라운지에 들어가 읽고 쓸 수 있어요. 회사 이메일이나 명함·재직증명으로 확인하고, 글에는 업종·연차만 보여요." },
-    { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓을 수 있어요. 등기부등본으로 소유자를 확인하고, 등록은 무료예요." },
+    { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓을 수 있어요. 등기부등본으로 소유자를 확인해요." },
     { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물을 올리고 문의를 받을 수 있어요. 중개사무소 등록번호와 사업자등록을 확인해요." },
     { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고를 올릴 수 있어요. 직업안정법에 따라 사업자등록증명원을 확인해요." },
   ] as { k: Kind; icon: string; bg: string; color: string; desc: string }[]).filter((o) => o.k !== "recruiter" || !!config?.jobsOpen);

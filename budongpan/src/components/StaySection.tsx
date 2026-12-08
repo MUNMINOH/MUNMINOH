@@ -69,7 +69,7 @@ export function StaySection({ stays, count, loading }: { stays: ListingSummary[]
           <div className="stay-empty">
             <div>
               <b>숙박 매물을 가장 먼저 올려 보세요</b>
-              <span>매물을 올릴 때 '숙박 매물'에 표시하면 여기에 모여요. 건물주 매물은 계속 무료{promoPhase() === "after" ? "예요." : "이고, 중개사 매물도 오픈 이벤트 기간에는 무료예요."}</span>
+              <span>매물을 올릴 때 '숙박 매물'에 표시하면 여기에 모여요. {promoPhase() === "after" ? "" : "오픈 이벤트 기간에는 등록이 무료예요."}</span>
             </div>
             <Link to="/sell" className="stay-cta light">숙박 매물 올리기</Link>
           </div>

@@ -4,7 +4,6 @@ import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, f
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
-import { PromoBanner } from "../components/PromoBanner";
 import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
 import { ChatStrip, Composer, HotRank, LiveFeed, useIndustryReadable } from "../components/Community";
 import { StaySection } from "../components/StaySection";
@@ -135,7 +134,6 @@ export default function Home() {
       </section>
 
       <div className="home-body">
-        <div className="home-sec promo-wrap"><PromoBanner /></div>
 
         <section className="home-sec home-cm">
           <div className="cm-main">
@@ -219,7 +217,7 @@ export default function Home() {
             <Link to="/sell" className="sell-card owner">
               <span className="sc-k">건물주님</span>
               <b>내 건물 직접 내놓기</b>
-              <span>등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 '소유자 직접' 매물로 공개돼요. 건물주 매물은 계속 무료예요.</span>
+              <span>등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 '소유자 직접' 매물로 공개돼요. 지금은 등록 무료예요.</span>
             </Link>
           </div>
         </section>

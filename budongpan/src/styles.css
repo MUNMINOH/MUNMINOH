@@ -554,7 +554,6 @@ a.list-item:hover .li-title { color: var(--ink-2); }
 .lcard .specs span { font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--fill); border-radius: 6px; padding: 3px 7px; }
 .lcard.empty-card { padding: 20px; min-height: 120px; box-shadow: inset 0 0 0 1.5px var(--line-2); }
 
-.promo-wrap { margin-bottom: 40px; }
 
 .data-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .data-card { display: flex; flex-direction: column; gap: 2px; background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); transition: transform 0.2s var(--ease), box-shadow 0.2s; }
@@ -578,7 +577,6 @@ a.list-item:hover .li-title { color: var(--ink-2); }
   .data-card { padding: 16px; border-radius: 18px; }
   .data-card b { font-size: 15.5px; }
   .data-card .dc-ico { width: 32px; height: 32px; margin-bottom: 8px; }
-  .promo-wrap { margin-bottom: 28px; }
 }
 
 /* 매물 상세: 휴대폰 아래 문의 바 */
@@ -1285,4 +1283,44 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 /* 홈 화면 앱(standalone)에서는 위쪽 안전 영역만큼 머리글을 내려요 */
 @media (display-mode: standalone) {
   .header { padding-top: env(safe-area-inset-top); }
+  .promo-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
 }
+
+/* ── 얼리버드: 맨 위 광고 띠·팝업·배너 ── */
+.promo-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 16px; background: linear-gradient(90deg, #ff5c1b, #ff7a3d); color: #fff; text-decoration: none; position: relative; z-index: 1001; }
+.promo-bar:hover { filter: brightness(1.04); }
+.pb-tag { flex: none; font-size: 12px; font-weight: 800; color: #ff5c1b; background: #fff; padding: 3px 9px; border-radius: 999px; }
+.pb-text { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pb-text b { font-size: 15px; white-space: nowrap; }
+.pb-text em, .promo-text em { font-style: normal; color: #ffe14d; }
+.pb-sub { font-size: 13px; opacity: 0.92; white-space: nowrap; }
+.pb-d { flex: none; font-size: 13px; font-weight: 800; background: rgba(0, 0, 0, 0.18); padding: 3px 9px; border-radius: 999px; }
+@media (max-width: 760px) {
+  .promo-bar { justify-content: flex-start; padding: 8px 12px; gap: 8px; }
+  .pb-text { flex-direction: column; gap: 0; flex: 1; }
+  .pb-text b { font-size: 14px; }
+  .pb-sub { font-size: 11.5px; }
+  .pb-date { display: none; }
+  .promo-band { display: none; } /* 휴대폰은 맨 위 광고 띠로 충분 */
+}
+.eb-pop { background: #fff; border-radius: 26px; width: 100%; max-width: 400px; max-height: 92dvh; overflow-y: auto; animation: rise 0.25s var(--ease); }
+.eb-head { background: radial-gradient(circle at 100% 0, rgba(255, 92, 27, 0.55), rgba(255, 92, 27, 0) 60%), #191f28; color: #fff; padding: 26px 24px 22px; border-radius: 26px 26px 0 0; }
+.eb-k { display: inline-block; font-size: 12.5px; font-weight: 800; color: #191f28; background: #ffb38f; padding: 4px 10px; border-radius: 999px; }
+.eb-head h2 { margin: 14px 0 8px; font-size: 25px; line-height: 1.3; }
+.eb-head h2 span { color: #ff8a57; font-size: 32px; }
+.eb-head p { margin: 0; font-size: 14px; line-height: 1.55; color: #c7ced6; }
+.eb-body { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 10px; }
+.eb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff4ee; border: 1px solid #ffd9c7; border-radius: 16px; padding: 12px 14px; }
+.eb-who { display: flex; flex-direction: column; font-weight: 700; font-size: 15px; }
+.eb-who small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.eb-price { display: flex; align-items: center; gap: 8px; }
+.eb-price s { color: var(--faint); font-size: 14px; }
+.eb-price b { font-size: 24px; color: #ff5c1b; }
+.eb-price em { font-style: normal; font-size: 12px; font-weight: 800; color: #fff; background: #ff5c1b; padding: 3px 7px; border-radius: 8px; }
+.eb-save { margin: 2px 0 4px; text-align: center; font-size: 14px; }
+.eb-save b { color: #ff5c1b; }
+.eb-note { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--faint); }
+.eb-foot { display: flex; border-top: 1px solid #eef0f3; margin-top: 12px; }
+.eb-foot button { flex: 1; border: 0; background: none; padding: 14px; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
+.eb-foot button + button { border-left: 1px solid #eef0f3; font-weight: 700; color: var(--ink); }
+.eb-hero-prices { display: grid; gap: 10px; max-width: 420px; margin: 18px auto 0; text-align: left; }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, SANCTION_LEVELS, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { DEAL_TYPES, INDUSTRIES, JOB_ROLES, LOUNGES, PROMO, SANCTION_LEVELS, YEARS_BANDS, labelOf } from "../../shared/constants";
 import { api, type JobSummary, type ListingSummary } from "../api";
 import { useAuth } from "../auth";
 import { GoogleMark } from "../components/GoogleButton";
@@ -274,7 +274,7 @@ function Body() {
       {me.earlyBird && (
         <Link className="me-banner" to="/event">
           <Icon name="spark" size={18} />
-          <span><b>얼리버드 회원</b> · 유료 전환 뒤에도 3개월 무료예요</span>
+          <span><b>얼리버드 회원</b> · 유료 전환 뒤 {PROMO.earlyBirdFreeMonths}개월 100% 할인</span>
           <Icon name="chevron" size={16} />
         </Link>
       )}
