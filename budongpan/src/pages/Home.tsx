@@ -140,7 +140,7 @@ export default function Home() {
             }}
           >
             <Icon name="search" size={20} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="궁금한 이야기 검색 (예: 수수료 배분, 공실, 권리금)" aria-label="커뮤니티 글 검색" maxLength={40} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="궁금한 이야기 검색 (예: 수수료, 공실)" aria-label="커뮤니티 글 검색" maxLength={40} />
             <button className="btn primary">찾기</button>
           </form>
           <nav className="hero-roles" aria-label="나에게 맞는 게시판">
