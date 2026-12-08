@@ -90,7 +90,7 @@ export default function Users() {
             onChange={(e) => run(async () => (await api.patch("/offerings/settings", { adminFinance: e.target.checked }), await reload()), e.target.checked ? "관리자도 헌금·기부금영수증을 볼 수 있어요" : "이제 재정 담당만 헌금을 봐요")} />
           관리자도 헌금·기부금영수증 보기
         </label>
-        <p className="muted small">기본은 꺼져 있어요: 헌금 정보는 재정 담당만 봐요. 켜고 끈 일은 접속 기록에 남아요. 재정 담당이 따로 없으면 켜세요.</p>
+        <p className="muted small">기본은 꺼져 있고, 관리자가 켜지 않으면 재정 담당만 헌금을 봐요. 켜면 재정 담당 화면에도 누가 언제 켰는지 보이고, 접속 기록에도 남아요. 재정 담당이 따로 없을 때만 켜세요.</p>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { RECEIPT } from "../../shared/constants";
 import { chosung, isChosungOnly, normDate } from "../../shared/normalize";
 import { requireUser } from "../lib/auth";
 import { canFinance, requireFinance } from "../lib/finance";
@@ -18,8 +19,12 @@ export function ymd(v: unknown, name = "날짜"): string {
 r.get("/settings", async (c) => {
   const u = requireUser(c);
   if (u.role !== "admin" && u.role !== "finance") fail(403, "finance_only", "재정 담당만 볼 수 있어요");
-  const row = await c.env.DB.prepare("SELECT name, biz_no, address, rep_name, admin_finance FROM churches WHERE id = ?").bind(u.church_id).first();
-  return c.json({ church: row });
+  const row = await c.env.DB.prepare(
+    "SELECT c.name, c.biz_no, c.address, c.rep_name, c.basis, c.admin_finance, c.admin_finance_at, w.name AS admin_finance_by FROM churches c LEFT JOIN users w ON w.id = c.admin_finance_by WHERE c.id = ?",
+  )
+    .bind(u.church_id)
+    .first();
+  return c.json({ church: row, defaultBasis: RECEIPT.basis });
 });
 
 r.patch("/settings", async (c) => {
@@ -29,11 +34,11 @@ r.patch("/settings", async (c) => {
   const sets: string[] = [];
   const binds: unknown[] = [];
   if (b.adminFinance !== undefined) {
-    sets.push("admin_finance = ?");
-    binds.push(b.adminFinance === true ? 1 : 0);
+    sets.push("admin_finance = ?", "admin_finance_by = ?", "admin_finance_at = datetime('now', '+9 hours')");
+    binds.push(b.adminFinance === true ? 1 : 0, u.id);
   }
   // 단체 정보는 헌금을 볼 수 있는 사람만
-  if (["bizNo", "address", "repName"].some((k) => b[k] !== undefined)) {
+  if (["bizNo", "address", "repName", "basis"].some((k) => b[k] !== undefined)) {
     if (!(await canFinance(c, u))) fail(403, "finance_only", "재정 담당만 할 수 있어요");
     if (b.bizNo !== undefined) {
       const biz = str(b.bizNo, 20, { name: "고유번호" }).replace(/\D/g, "");
@@ -43,11 +48,12 @@ r.patch("/settings", async (c) => {
     }
     if (b.address !== undefined) sets.push("address = ?"), binds.push(str(b.address, 200, { name: "소재지" }) || null);
     if (b.repName !== undefined) sets.push("rep_name = ?"), binds.push(str(b.repName, 40, { name: "대표자" }) || null);
+    if (b.basis !== undefined) sets.push("basis = ?"), binds.push(str(b.basis, 100, { name: "근거법령" }) || null); // 비면 기본값
   }
   if (!sets.length) return c.json({ ok: true });
   await c.env.DB.batch([
     c.env.DB.prepare(`UPDATE churches SET ${sets.join(", ")} WHERE id = ?`).bind(...binds, u.church_id),
-    auditStmt(c, u, "finance.settings", "", sets.map((s) => s.split(" ")[0]).join(",")),
+    auditStmt(c, u, "finance.settings", "", sets.map((s) => s.split(" ")[0]).filter((k) => !k.startsWith("admin_finance_")).join(",")),
   ]);
   return c.json({ ok: true });
 });
@@ -128,18 +134,19 @@ r.post("/", async (c) => {
   const b = await body<{ date?: unknown; items?: unknown }>(c);
   const date = ymd(b.date);
   const items = Array.isArray(b.items) ? (b.items as Record<string, unknown>[]) : [];
-  if (!items.length || items.length > 200) fail(400, "bad_items", "한 번에 1~200건까지 넣을 수 있어요");
+  // shortcut: D1 무료 요금제는 호출당 쿼리 50개라 한 번에 40건까지, 많이 넣는 화면(엑셀 붙여넣기)을 만들면 나눠 보내기
+  if (!items.length || items.length > 40) fail(400, "bad_items", "한 번에 1~40건까지 넣을 수 있어요");
   const memberIds = [...new Set(items.map((x) => x?.memberId).filter((v) => v != null).map(Number))];
   const typeIds = [...new Set(items.map((x) => Number(x?.typeId)))];
   const names = new Map<number, string>();
   if (memberIds.length) {
-    const { results } = await c.env.DB.prepare(`SELECT id, name FROM members WHERE church_id = ? AND id IN (${memberIds.map(() => "?").join(",")})`)
-      .bind(u.church_id, ...memberIds)
+    const { results } = await c.env.DB.prepare("SELECT id, name FROM members WHERE church_id = ? AND id IN (SELECT value FROM json_each(?))")
+      .bind(u.church_id, JSON.stringify(memberIds))
       .all<{ id: number; name: string }>();
     for (const m of results) names.set(m.id, m.name);
   }
-  const { results: types } = await c.env.DB.prepare(`SELECT id FROM offering_types WHERE church_id = ? AND active = 1 AND id IN (${typeIds.map(() => "?").join(",")})`)
-    .bind(u.church_id, ...typeIds)
+  const { results: types } = await c.env.DB.prepare("SELECT id FROM offering_types WHERE church_id = ? AND active = 1 AND id IN (SELECT value FROM json_each(?))")
+    .bind(u.church_id, JSON.stringify(typeIds))
     .all<{ id: number }>();
   const okTypes = new Set(types.map((t) => t.id));
   const stmts = items.map((x, i) => {

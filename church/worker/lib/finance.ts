@@ -27,10 +27,11 @@ const aad = (churchId: number, memberId: number) => new TextEncoder().encode(`rr
 export async function encryptRrn(c: C, churchId: number, memberId: number, rrn: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(churchId, memberId) }, await key(c), new TextEncoder().encode(rrn));
-  return `${b64(iv)}.${b64(ct)}`;
+  return `v1.${b64(iv)}.${b64(ct)}`; // v1: 키 버전 (키를 바꿔야 할 때 옛 번호와 구분)
 }
 export async function decryptRrn(c: C, churchId: number, memberId: number, enc: string): Promise<string> {
-  const [iv, ct] = enc.split(".");
+  const [ver, iv, ct] = enc.split(".");
+  if (ver !== "v1") fail(500, "rrn_decrypt", "주민등록번호를 읽지 못했어요. 운영자에게 알려 주세요");
   const k = await key(c);
   try {
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv), additionalData: aad(churchId, memberId) }, k, unb64(ct));

@@ -43,9 +43,10 @@ export const IMPORT_EXTRA = [
 ] as const;
 export type ImportField = MemberField | (typeof IMPORT_EXTRA)[number]["id"];
 
-// 기부금영수증 (소득세법 시행규칙 별지 제45호의2서식). shortcut: 2026-12 기준 기억으로 쓴 값, 출시 전 세무사·최신 서식으로 확인
+// 기부금영수증 (소득세법 시행규칙 별지 제45호의2서식, 2026. 1. 2. 개정 서식 기준)
 export const RECEIPT = {
-  kind: "종교단체", // 유형
-  code: "41", // 종교단체 일반기부금
-  basis: "소득세법 제34조제3항제1호", // 기부금공제대상 기부금단체 근거법령
+  code: "41", // 일반기부금 중 종교단체 기부금
+  // 기부금단체 근거법령 기본값: 작성방법 표의 종교단체(소속단체 포함). 교단에 속하지 않은 교회는 세무사 확인 → 교회 설정에서 바꿈
+  basis: "「법인세법 시행령」 제39조제1항제1호마목",
 } as const;
+export const RRN_VIA = ["서면 신청서", "본인 전화", "본인 방문", "본인 문자·메신저"] as const;

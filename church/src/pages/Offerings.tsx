@@ -3,6 +3,16 @@ import { parseAmount } from "../../shared/normalize";
 import { useApp } from "../App";
 import { api, groupPaths, won } from "../api";
 
+export type Church = {
+  name: string; biz_no: string | null; address: string | null; rep_name: string | null; basis: string | null;
+  admin_finance: number; admin_finance_by: string | null; admin_finance_at: string | null;
+};
+// 재정 담당이 '관리자도 헌금을 볼 수 있게 켜졌는지' 알 수 있게
+export function AdminFinanceNotice({ church }: { church: Church }) {
+  if (!church.admin_finance) return null;
+  return <p className="notice small">관리자도 헌금·기부금영수증을 볼 수 있게 켜져 있어요 ({church.admin_finance_by ?? "누군가"}, {church.admin_finance_at?.slice(0, 16)}). 끄기는 관리자 '사용자' 화면에서 해요.</p>;
+}
+
 type T = { id: number; name: string; sort: number; active: number };
 type O = { id: number; member_id: number | null; name: string | null; birth: string | null; type_id: number; type: string; amount: number; memo: string | null; created_by: string; canceled_at: string | null; cancel_reason: string | null };
 type D = { id: number; name: string; birth: string | null; office: string | null; status: string; group_ids: number[] };
@@ -17,11 +27,14 @@ const lastSunday = () => {
 export default function Offerings() {
   const [tab, setTab] = useState<"entry" | "summary">("entry");
   const [types, setTypes] = useState<T[] | null>(null); // null: 아직 불러오는 중
+  const [church, setChurch] = useState<Church | null>(null);
+  useEffect(() => void api.get<{ church: Church }>("/offerings/settings").then((r) => setChurch(r.church)), []);
   const loadTypes = async () => setTypes((await api.get<{ items: T[] }>("/offerings/types")).items);
   useEffect(() => void loadTypes(), []);
   return (
     <section>
       <h2>헌금</h2>
+      {church && <AdminFinanceNotice church={church} />}
       <div className="toolbar">
         <button className={tab === "entry" ? "primary" : ""} onClick={() => setTab("entry")}>입력</button>
         <button className={tab === "summary" ? "primary" : ""} onClick={() => setTab("summary")}>합계</button>

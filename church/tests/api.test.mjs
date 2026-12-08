@@ -175,10 +175,11 @@ ok("고유번호 없으면 발급 막힘", (await F.post("/receipts/issue", { ye
 ok("교역자는 교회 정보 못 바꿈", (await pastor.cl.patch("/offerings/settings", { bizNo: "1238212345" })).status === 403);
 ok("관리자는 끈 상태에선 단체 정보 못 바꿈", (await A.patch("/offerings/settings", { bizNo: "1238212345" })).status === 403);
 ok("교회 정보 저장", (await F.patch("/offerings/settings", { bizNo: "123-82-12345", address: "부산 북구 덕천동 1", repName: "홍목사" })).status === 200);
-ok("주민번호 형식 틀리면 막힘", (await F.put(`/receipts/rrn/${kim.id}`, { rrn: "123" })).status === 400);
-const rrn = await F.put(`/receipts/rrn/${kim.id}`, { rrn: "650302-1234567" });
+ok("주민번호 형식 틀리면 막힘", (await F.put(`/receipts/rrn/${kim.id}`, { rrn: "123", via: "서면 신청서" })).status === 400);
+ok("신청 방법 없으면 막힘", (await F.put(`/receipts/rrn/${kim.id}`, { rrn: "650302-1234567" })).status === 400);
+const rrn = await F.put(`/receipts/rrn/${kim.id}`, { rrn: "650302-1234567", via: "서면 신청서" });
 ok("주민번호 저장 (가린 값만 돌려줌)", rrn.json?.masked === "650302-1******", rrn.text);
-ok("다른 교회 성도 주민번호 막힘", (await F.put(`/receipts/rrn/${bMember}`, { rrn: "650302-1234567" })).status === 404);
+ok("다른 교회 성도 주민번호 막힘", (await F.put(`/receipts/rrn/${bMember}`, { rrn: "650302-1234567", via: "서면 신청서" })).status === 404);
 const rl = await F.get("/receipts?year=2026");
 ok("영수증 목록: 김민수 5만, 무명 따로", rl.json?.items?.length === 1 && rl.json.items[0].total === 50000 && rl.json.anonymous === 10000, rl.text);
 ok("영수증 목록에 주민번호 원문 없음", !rl.text.includes("1234567"));
@@ -189,11 +190,26 @@ ok("금액 바뀌면 다시 발급", (await F.post("/receipts/issue", { year: 20
 const rl2 = (await F.get("/receipts?year=2026")).json?.items?.[0];
 ok("새 일련번호·합계 7만·발급 2번", rl2?.serial === "2026-0002" && rl2?.receipt_amount === 70000 && rl2?.issued_count === 2, JSON.stringify(rl2));
 const pr = (await F.get("/receipts/print?year=2026")).json;
-ok("인쇄: 현재 영수증 1장, 주민번호 풀림", pr?.items?.length === 1 && pr.items[0].rrn === "650302-1234567" && pr.church?.biz_no === "123-82-12345", JSON.stringify(pr));
+ok("인쇄: 현재 영수증 1장, 주민번호 풀림, 교회 정보·근거법령 저장됨", pr?.items?.length === 1 && pr.items[0].rrn === "650302-1234567" && pr.items[0].church_biz_no === "123-82-12345" && /법인세법 시행령/.test(pr.items[0].basis), JSON.stringify(pr));
+ok("발급일은 한국 시각", pr.items[0].issued_at.slice(0, 13) === new Date(Date.now() + 9 * 3600e3).toISOString().replace("T", " ").slice(0, 13));
 const oldId = pr.items[0].id - 1;
 ok("예전 영수증은 다시 발급됨 표시", (await F.get(`/receipts/print?id=${oldId}`)).json?.items?.[0]?.replaced_by === pr.items[0].id);
 const rcsv = await F.get("/receipts/export.csv?year=2026");
 ok("발급명세 CSV", rcsv.status === 200 && rcsv.text.includes("2026-0001") && rcsv.text.includes("2026-0002로 다시 발급") && rcsv.text.includes("650302-1234567"));
+ok("같은 주민번호 다시 넣으면 다시 발급 대상 아님", (await F.put(`/receipts/rrn/${kim.id}`, { rrn: "6503021234567", via: "본인 전화" })).status === 200 && (await F.post("/receipts/issue", { year: 2026 })).json?.issued === 0);
+await F.put(`/receipts/rrn/${kim.id}`, { rrn: "650302-1234568", via: "본인 전화" });
+ok("주민번호 바뀌면 다시 발급", (await F.get("/receipts?year=2026")).json?.items?.[0]?.needs === 1 && (await F.post("/receipts/issue", { year: 2026 })).json?.issued === 1);
+// 헌금을 모두 취소하면 영수증 무효
+for (const o of [...(await F.get("/offerings?date=2026-12-06")).json.items, ...(await F.get("/offerings?date=2026-12-13")).json.items]) {
+  if (o.member_id === kim.id && !o.canceled_at) await F.post(`/offerings/${o.id}/cancel`, {});
+}
+const vd = await F.post("/receipts/issue", { year: 2026 });
+ok("헌금 모두 취소 → 무효 처리", vd.json?.voided === 1 && vd.json?.issued === 0, vd.text);
+ok("무효 영수증은 모두 인쇄에서 빠짐", (await F.get("/receipts/print?year=2026")).json?.items?.length === 0);
+ok("발급명세에 무효 표시", (await F.get("/receipts/export.csv?year=2026")).text.includes("무효"));
+ok("한 번에 41건은 막힘", (await F.post("/offerings", { date: "2026-12-06", items: Array(41).fill({ memberId: kim.id, typeId: T0, amount: 1 }) })).status === 400);
+ok("관리자 보기 켜면 누가·언제 남음", (await A.patch("/offerings/settings", { adminFinance: true })).status === 200 && (await F.get("/offerings/settings")).json?.church?.admin_finance_by === "관리자");
+await A.patch("/offerings/settings", { adminFinance: false });
 ok("관리자(끈 상태)는 영수증 인쇄 못 함", (await A.get("/receipts/print?year=2026")).status === 403);
 ok("교회 B 관리자: 헌금 보기 켜기", (await B.patch("/offerings/settings", { adminFinance: true })).status === 200 && (await B.get("/auth/me")).json?.finance === true);
 ok("교회 B: A 영수증 404", (await B.get(`/receipts/print?id=${pr.items[0].id}`)).status === 404);
@@ -202,11 +218,16 @@ ok("교회 B: A 헌금 안 보임", (await B.get("/offerings?date=2026-12-06")).
 ok("교회 B: A 성도 헌금자 검색 안 됨", (await B.get("/offerings/donors?q=" + encodeURIComponent("김"))).json?.items?.length === 0);
 const alog = (await A.get("/audit")).json?.items || [];
 ok("접속 기록: 주민번호·인쇄·내려받기", ["rrn.set", "receipt.print", "receipt.export", "offering.cancel"].every((a) => alog.some((x) => x.action === a)));
-ok("접속 기록에 금액·주민번호 없음", !JSON.stringify(alog).includes("50000") && !JSON.stringify(alog).includes("1234567"));
+ok("접속 기록에 금액·주민번호 없음", !JSON.stringify(alog).includes("50000") && !JSON.stringify(alog).includes("123456"));
+// 성도를 지워도 발급명세의 주민번호·영수증은 남음 (5년 보관)
+ok("영수증 받은 성도 삭제", (await A.del(`/members/${kim.id}`)).status === 200);
+const afterDel = (await F.get("/receipts/export.csv?year=2026")).text;
+ok("삭제 뒤에도 발급명세에 이름·주민번호 남음", afterDel.includes("김민수") && afterDel.includes("650302-1234567") && afterDel.includes("650302-1234568"));
+ok("삭제한 성도 헌금은 무명에 안 섞임", (await F.get("/receipts?year=2026")).json?.anonymous === 10000);
 
 // 삭제
 ok("성도 완전 삭제", (await A.del(`/members/${park.id}`)).status === 200);
-ok("삭제 뒤 2명", (await A.get("/members")).json?.total === 2);
+ok("삭제 뒤 1명 (김민수는 위에서 지움)", (await A.get("/members")).json?.total === 1);
 
 if (failures) {
   console.log(`\n${failures}개 실패`);
