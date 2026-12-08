@@ -4,6 +4,8 @@ import { endSession, requireUser, startSession } from "../lib/auth";
 import { type AppEnv, audit, body, clientIp, fail, hashPassword, rateLimit, str, timingSafeEqual, type User } from "../lib/util";
 
 const r = new Hono<AppEnv>();
+const failWindow = () => String(Math.floor(Date.now() / (15 * 60_000)) * 15);
+export const TERMS_VERSION = "draft-2026-12-08"; // shortcut: 약관·처리방침 문서가 나오면 그 버전으로
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function password(v: unknown): string {
@@ -41,9 +43,9 @@ r.post("/signup", async (c) => {
   const { hash, salt } = await hashPassword(pw);
   const church = await c.env.DB.prepare("INSERT INTO churches (name) VALUES (?) RETURNING id").bind(churchName).first<{ id: number }>();
   const user = await c.env.DB.prepare(
-    "INSERT INTO users (church_id, email, name, role, pw_hash, pw_salt) VALUES (?, ?, ?, 'admin', ?, ?) RETURNING id",
+    "INSERT INTO users (church_id, email, name, role, pw_hash, pw_salt, agreed_at, terms_version) VALUES (?, ?, ?, 'admin', ?, ?, datetime('now'), ?) RETURNING id",
   )
-    .bind(church!.id, mail, name, hash, salt)
+    .bind(church!.id, mail, name, hash, salt, TERMS_VERSION)
     .first<{ id: number }>();
   await startSession(c, user!.id);
   await audit(c, { id: user!.id, church_id: church!.id, email: mail, name, role: "admin" }, "church.signup", church!.id);
@@ -54,13 +56,26 @@ r.post("/login", async (c) => {
   await rateLimit(c, "login", clientIp(c), 20, 15);
   const b = await body(c);
   const mail = str(b.email, 200, { required: true, name: "이메일" }).toLowerCase();
-  await rateLimit(c, "login_email", mail, 10, 15);
+  // 실패한 시도만 셉니다. 이메일+IP 로 세서 남이 틀린 비밀번호를 넣어 진짜 사용자를 막지 못하게
+  const failKey = `${mail}|${clientIp(c)}`;
+  const fails = await c.env.DB.prepare("SELECT n FROM rate_limits WHERE bucket = 'login_fail' AND key = ? AND window = ?")
+    .bind(failKey, failWindow())
+    .first<{ n: number }>();
+  if ((fails?.n ?? 0) >= 10) fail(429, "rate_limited", "비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 시도해 주세요");
   const pw = typeof b.password === "string" ? b.password : "";
   const u = await c.env.DB.prepare("SELECT id, church_id, email, name, role, pw_hash, pw_salt FROM users WHERE email = ? AND disabled_at IS NULL")
     .bind(mail)
     .first<User & { pw_hash: string; pw_salt: string }>();
   const { hash } = await hashPassword(pw, u?.pw_salt ?? "0".repeat(32)); // 없는 계정도 같은 시간이 걸리게
-  if (!u || !timingSafeEqual(hash, u.pw_hash)) fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
+  if (!u || !timingSafeEqual(hash, u.pw_hash)) {
+    await c.env.DB.prepare(
+      "INSERT INTO rate_limits (bucket, key, window, n) VALUES ('login_fail', ?, ?, 1) ON CONFLICT(bucket, key, window) DO UPDATE SET n = n + 1",
+    )
+      .bind(failKey, failWindow())
+      .run();
+    if (u) await audit(c, u, "login.fail");
+    fail(401, "bad_login", "이메일 또는 비밀번호가 맞지 않아요");
+  }
   await startSession(c, u!.id);
   await audit(c, u!, "login");
   return c.json({ ok: true });

@@ -13,6 +13,8 @@ CREATE TABLE users (
   role TEXT NOT NULL CHECK (role IN ('admin', 'pastor', 'leader', 'finance')),
   pw_hash TEXT NOT NULL,
   pw_salt TEXT NOT NULL,
+  agreed_at TEXT, -- 교회 가입 때 이용약관·개인정보 처리방침에 각각 동의한 시각
+  terms_version TEXT,
   disabled_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -28,7 +30,8 @@ CREATE TABLE user_groups (
 CREATE TABLE sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at TEXT NOT NULL
+  expires_at TEXT NOT NULL,
+  last_seen TEXT NOT NULL DEFAULT (datetime('now')) -- 2시간 쓰지 않으면 끊김
 );
 
 CREATE TABLE rate_limits (
@@ -40,8 +43,9 @@ CREATE TABLE rate_limits (
 );
 
 -- 교구 → 구역처럼 단계가 있는 조직. 선교회·찬양대도 같은 표 (parent_id 없음)
+-- 교회 자료 표의 id 는 AUTOINCREMENT: 지운 id 를 다른 교회가 다시 받지 않게
 CREATE TABLE groups (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   church_id INTEGER NOT NULL REFERENCES churches(id),
   parent_id INTEGER REFERENCES groups(id),
   name TEXT NOT NULL,
@@ -52,7 +56,7 @@ CREATE TABLE groups (
 CREATE UNIQUE INDEX groups_unique_name ON groups(church_id, COALESCE(parent_id, 0), name);
 
 CREATE TABLE households (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   church_id INTEGER NOT NULL REFERENCES churches(id),
   ext_key TEXT, -- 가져온 엑셀의 가족번호 (다시 가져올 때 같은 가족으로 묶기)
   UNIQUE (church_id, ext_key)
@@ -61,7 +65,7 @@ CREATE TABLE households (
 -- shortcut: 연락처·주소는 D1 저장 암호화(Cloudflare 기본)에만 기대고 칸 단위 암호화는 하지 않습니다.
 -- 주민등록번호를 받는 기부금영수증 단계에서 별도 표 + 칸 단위 암호화로 넣습니다.
 CREATE TABLE members (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   church_id INTEGER NOT NULL REFERENCES churches(id),
   household_id INTEGER REFERENCES households(id),
   ext_id TEXT, -- 기존 프로그램 교적번호

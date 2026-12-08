@@ -1,0 +1,7 @@
+# 화면(정적 파일) 보안 헤더. 다른 사이트가 관리자 화면을 iframe 으로 덮어 누르게 하는 것(클릭재킹)을 막습니다.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000

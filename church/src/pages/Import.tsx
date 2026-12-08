@@ -8,7 +8,7 @@ import { api } from "../api";
 type Result = { row: number; action: "create" | "update" | "error"; error?: string; warnings: string[] };
 type Summary = { create: number; update: number; error: number };
 const FIELDS = [...MEMBER_FIELDS, ...IMPORT_EXTRA];
-const CHUNK = 200;
+const CHUNK = 100;
 
 // 기존 프로그램(스데반·오직·미니스트리·디바인 등)에서 내보낸 엑셀을 CSV 로 저장해 올립니다.
 // shortcut: xlsx 는 아직 못 읽습니다 (엑셀에서 "다른 이름으로 저장 → CSV"). 업체별 내보내기 견본을 받으면 xlsx·전용 형식을 붙입니다.

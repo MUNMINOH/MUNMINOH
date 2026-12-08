@@ -16,6 +16,7 @@ app.use("*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "same-origin");
   c.header("X-Frame-Options", "DENY");
+  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
 });
 app.use("*", csrf);
 app.use("*", session);
@@ -40,5 +41,12 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) return app.fetch(req, env, ctx);
     return env.ASSETS.fetch(req);
+  },
+  // 매일 한 번: 끝난 세션과 지난 요청 제한 기록 지우기
+  async scheduled(_e, env) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now') OR last_seen < datetime('now', '-1 day')"),
+      env.DB.prepare("DELETE FROM rate_limits WHERE CAST(window AS INTEGER) < ?").bind(Math.floor(Date.now() / 60_000) - 1440),
+    ]);
   },
 } satisfies ExportedHandler<Env>;

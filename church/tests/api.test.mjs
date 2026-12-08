@@ -2,18 +2,19 @@
 //   npm run dev  (다른 창)  →  npm run test:api
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8788";
 const stamp = Date.now().toString(36);
+const IP = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
 let failures = 0;
 const ok = (name, cond, extra = "") => {
   if (!cond) failures++;
   console.log(cond ? "✓" : "✗", name, cond ? "" : extra);
 };
 
-function client() {
+function client(ip = IP) {
   let cookie = "";
-  const call = async (method, path, data, { csrf = true } = {}) => {
+  const call = async (method, path, data, { csrf = true, headers: extraHeaders = {} } = {}) => {
     const res = await fetch(BASE + "/api" + path, {
       method,
-      headers: { ...(csrf ? { "X-Requested-With": "gyojeok" } : {}), "Content-Type": "application/json", Cookie: cookie },
+      headers: { ...(csrf ? { "X-Requested-With": "gyojeok" } : {}), "Content-Type": "application/json", Cookie: cookie, "CF-Connecting-IP": ip, ...extraHeaders },
       body: data === undefined ? undefined : JSON.stringify(data),
     });
     const set = res.headers.get("set-cookie");
@@ -35,6 +36,8 @@ const B = client();
 ok("교회 A 가입", (await signup(A, "a")).status === 200);
 ok("교회 B 가입", (await signup(B, "b")).status === 200);
 ok("CSRF 헤더 없으면 막힘", (await A.post("/groups", { name: "x" }, { csrf: false })).status === 403);
+ok("Origin: null 도 403", (await A.post("/groups", { name: "x" }, { headers: { Origin: "null" } })).status === 403);
+ok("가져오기 null 줄은 오류 줄로", (await A.post("/import", { rows: [null], dryRun: true })).json?.summary?.error === 1);
 
 // 엑셀 가져오기: 미리보기 → 저장 → 같은 파일 다시 (갱신)
 const rows = [
@@ -80,6 +83,7 @@ const mk = async (role, groupIds) => {
 const pastor = await mk("pastor", [g1.id]);
 const leader = await mk("leader", [c1.id]);
 const finance = await mk("finance", []);
+const leaderGroups = leader.cl.get("/groups").then((r) => r.json.items);
 
 const pl = (await pastor.cl.get("/members")).json;
 ok("교역자는 1교구(아래 구역 포함)만: 2명", pl?.total === 2, JSON.stringify(pl));
@@ -121,6 +125,16 @@ ok("교역자는 접속 기록 못 봄", (await pastor.cl.get("/audit")).status 
 // 관리자 지키기
 const me = (await A.get("/auth/me")).json;
 ok("마지막 관리자는 끌 수 없음", (await A.patch(`/users/${me.user.id}`, { disabled: true })).status === 400);
+ok("마지막 관리자: disabled 1 로도 못 끔", (await A.patch(`/users/${me.user.id}`, { disabled: 1 })).status !== 200 || (await A.get("/auth/me")).json?.user);
+
+// 남이 비밀번호를 틀려도 진짜 사용자는 로그인됨 (다른 IP)
+const attacker = client("10.250.250.250");
+for (let i = 0; i < 11; i++) await attacker.post("/auth/login", { email: `pastor-${stamp}@example.com`, password: "wrong-pass" });
+ok("공격자는 막힘", (await attacker.post("/auth/login", { email: `pastor-${stamp}@example.com`, password: "wrong-pass" })).status === 429);
+ok("진짜 사용자는 로그인됨", (await client().post("/auth/login", { email: `pastor-${stamp}@example.com`, password: PW })).status === 200);
+ok("접속 기록: 로그인 실패", (await A.get("/audit")).json?.items?.some((x) => x.action === "login.fail"));
+ok("접속 기록: 목록 조회", (await A.get("/audit")).json?.items?.some((x) => x.action === "member.list"));
+ok("구역장: 맡은 구역 이름만", JSON.stringify((await leaderGroups).map((x) => x.name)) === JSON.stringify(["1구역"]));
 await A.patch(`/users/${leader.id}`, { disabled: true });
 ok("끈 사용자는 바로 로그아웃", (await leader.cl.get("/members")).status === 401);
 

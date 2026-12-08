@@ -13,7 +13,7 @@ function role(v: unknown): Role {
 }
 // 맡을 그룹: 우리 교회 그룹만
 async function groupIds(c: Parameters<typeof requireAdmin>[0], churchId: number, v: unknown): Promise<number[]> {
-  const ids = Array.isArray(v) ? [...new Set(v.map(Number).filter(Number.isInteger))] : [];
+  const ids = Array.isArray(v) ? [...new Set(v.map(Number).filter(Number.isInteger))].slice(0, 50) : [];
   if (!ids.length) return [];
   const { results } = await c.env.DB.prepare(`SELECT id FROM groups WHERE church_id = ? AND id IN (${ids.map(() => "?").join(",")})`)
     .bind(churchId, ...ids)
@@ -58,19 +58,20 @@ r.patch("/:id", async (c) => {
   const u = requireAdmin(c);
   const id = idParam(c.req.param("id"));
   const b = await body(c);
+  const disabled = b.disabled === undefined ? undefined : b.disabled === true; // 검사와 저장이 같은 값을 쓰게
   const target = await c.env.DB.prepare("SELECT id, role FROM users WHERE id = ? AND church_id = ?").bind(id, u.church_id).first<{ id: number; role: string }>();
   if (!target) fail(404, "not_found", "찾을 수 없어요");
   // 관리자가 한 명도 남지 않는 일을 막습니다
-  const losingAdmin = target!.role === "admin" && ((b.role !== undefined && b.role !== "admin") || b.disabled === true);
+  const losingAdmin = target!.role === "admin" && ((b.role !== undefined && b.role !== "admin") || disabled === true);
   if (losingAdmin) {
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE church_id = ? AND role = 'admin' AND disabled_at IS NULL").bind(u.church_id).first<{ n: number }>();
     if (n!.n <= 1) fail(400, "last_admin", "관리자가 한 명은 있어야 해요");
   }
   const stmts = [];
   if (b.role !== undefined) stmts.push(c.env.DB.prepare("UPDATE users SET role = ? WHERE id = ?").bind(role(b.role), id));
-  if (b.disabled !== undefined) {
-    stmts.push(c.env.DB.prepare("UPDATE users SET disabled_at = CASE WHEN ? THEN datetime('now') END WHERE id = ?").bind(b.disabled ? 1 : 0, id));
-    if (b.disabled) stmts.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id));
+  if (disabled !== undefined) {
+    stmts.push(c.env.DB.prepare("UPDATE users SET disabled_at = CASE WHEN ? THEN datetime('now') END WHERE id = ?").bind(disabled ? 1 : 0, id));
+    if (disabled) stmts.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id));
   }
   if (b.groupIds !== undefined) {
     const groups = await groupIds(c, u.church_id, b.groupIds);

@@ -52,7 +52,8 @@ function where(c: C, u: User) {
   return { sql: conds.join(" AND "), binds };
 }
 
-const GROUPS_COL = "(SELECT json_group_array(group_id) FROM member_groups WHERE member_id = m.id) AS group_ids";
+const GROUPS_COL =
+  "(SELECT json_group_array(mg.group_id) FROM member_groups mg JOIN groups g ON g.id = mg.group_id AND g.church_id = m.church_id WHERE mg.member_id = m.id) AS group_ids";
 const withGroups = <T extends { group_ids?: unknown }>(x: T) => ({ ...x, group_ids: JSON.parse(String(x.group_ids ?? "[]")) as number[] });
 
 r.get("/", async (c) => {
@@ -64,7 +65,11 @@ r.get("/", async (c) => {
     c.env.DB.prepare(`SELECT ${cols}, ${GROUPS_COL} FROM members m WHERE ${w.sql} ORDER BY m.name, m.id LIMIT ${PAGE} OFFSET ?`).bind(...w.binds, offset),
     c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members m WHERE ${w.sql}`).bind(...w.binds),
   ]);
-  return c.json({ items: (list.results as { group_ids: string }[]).map(withGroups), total: (total.results[0] as { n: number }).n, page: PAGE });
+  const items = (list.results as { id: number; group_ids: string }[]).map(withGroups);
+  // 목록으로 본 성도도 접속 기록에 남깁니다 (검색 조건 + 보여 준 성도 id)
+  const query = new URL(c.req.url).searchParams.toString();
+  await audit(c, u, "member.list", items.map((m) => m.id).join(","), query);
+  return c.json({ items, total: (total.results[0] as { n: number }).n, page: PAGE });
 });
 
 // 교적 전체 내보내기 (CSV, 엑셀에서 바로 열림). 관리자만, 매번 접속 기록.
@@ -72,7 +77,7 @@ r.get("/export.csv", async (c) => {
   const u = requireAdmin(c);
   const { results } = await c.env.DB.prepare(
     `SELECT ${FULL_COLS},
-       (SELECT group_concat(g.name, ' / ') FROM member_groups mg JOIN groups g ON g.id = mg.group_id WHERE mg.member_id = m.id) AS groups
+       (SELECT group_concat(g.name, ' / ') FROM member_groups mg JOIN groups g ON g.id = mg.group_id AND g.church_id = m.church_id WHERE mg.member_id = m.id) AS groups
      FROM members m WHERE m.church_id = ? ORDER BY m.name, m.id`,
   )
     .bind(u.church_id)
@@ -109,9 +114,9 @@ r.get("/:id", async (c) => {
     history = (
       await c.env.DB.prepare(
         `SELECT h.field, h.old_value, h.new_value, h.at, u.name AS actor FROM member_history h LEFT JOIN users u ON u.id = h.actor_id
-         WHERE h.member_id = ? ORDER BY h.id DESC LIMIT 50`,
+         WHERE h.member_id = ? AND h.church_id = ? ORDER BY h.id DESC LIMIT 50`,
       )
-        .bind(id)
+        .bind(id, u.church_id)
         .all()
     ).results;
   }
@@ -213,12 +218,13 @@ r.patch("/:id", async (c) => {
 r.delete("/:id", async (c) => {
   const u = requireAdmin(c);
   const id = idParam(c.req.param("id"));
-  const res = await c.env.DB.prepare("DELETE FROM members WHERE id = ? AND church_id = ?").bind(id, u.church_id).run();
-  if (!res.meta.changes) fail(404, "not_found", "찾을 수 없어요");
-  await c.env.DB.batch([
-    c.env.DB.prepare("DELETE FROM member_history WHERE member_id = ?").bind(id),
-    auditStmt(c, u, "member.delete", id),
+  const [res] = await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM members WHERE id = ? AND church_id = ?").bind(id, u.church_id),
+    c.env.DB.prepare("DELETE FROM member_history WHERE member_id = ? AND church_id = ?").bind(id, u.church_id),
+    c.env.DB.prepare("DELETE FROM households WHERE church_id = ? AND id NOT IN (SELECT household_id FROM members WHERE church_id = ? AND household_id IS NOT NULL)").bind(u.church_id, u.church_id),
   ]);
+  if (!res.meta.changes) fail(404, "not_found", "찾을 수 없어요");
+  await auditStmt(c, u, "member.delete", id).run();
   return c.json({ ok: true });
 });
 

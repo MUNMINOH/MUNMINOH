@@ -2,14 +2,15 @@ import { Hono } from "hono";
 import { phoneTail } from "../../shared/normalize";
 import { requireAdmin } from "../lib/auth";
 import { type MemberRow, cleanMember, dbValues } from "../lib/member";
-import { type AppEnv, type C, HttpError, audit, body, fail, str } from "../lib/util";
+import { type AppEnv, HttpError, audit, body, fail, str } from "../lib/util";
 
 // 기존 프로그램 엑셀(CSV) 가져오기. 화면이 파일을 읽어 열을 맞춘 뒤 줄 목록을 보냅니다.
 // dryRun: 저장하지 않고 줄마다 "새로 등록 / 기존 성도 갱신 / 오류"만 알려 줍니다 (미리보기).
 // 같은 파일을 다시 올려도(병행 기간 매주 갱신) 교적번호 → 이름+생년월일 → 이름+전화 순으로 같은 사람을 찾아 갱신합니다.
 const r = new Hono<AppEnv>();
 const MAX_ROWS = 5000; // 미리보기 한 번에 받는 줄 수
-const MAX_COMMIT = 200; // 저장은 나눠서
+// shortcut: D1 은 Worker 호출 하나당 쿼리 수 한도가 있어 저장은 단계별 batch 몇 번으로 끝냅니다. 운영 D1 에서 3,000명 파일로 한 번 확인할 것
+const MAX_COMMIT = 100; // 저장은 나눠서
 
 type Existing = { id: number; ext_id: string | null; name: string; birth: string | null; phone: string | null };
 type Result = { row: number; action: "create" | "update" | "error"; id?: number; error?: string; warnings: string[] };
@@ -41,9 +42,9 @@ r.post("/", async (c) => {
   const results: Result[] = [];
   const prepared: { res: Result; row: MemberRow; extId: string | null; household: string | null; g1: string | null; g2: string | null }[] = [];
   rows.forEach((raw, i) => {
-    const rowNo = Number(raw.__row) || i + 1;
+    const rowNo = (raw && typeof raw === "object" && Number(raw.__row)) || i + 1;
     try {
-      if (typeof raw !== "object" || raw === null) fail(400, "bad_row", "줄 형식이 잘못됐어요");
+      if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail(400, "bad_row", "줄 형식이 잘못됐어요");
       const { row, warnings } = cleanMember(raw);
       const extId = str(raw.ext_id, 40) || null;
       const keys = [extId && `x:${extId}`, row.birth && `b:${k(row.name, row.birth)}`, row.phone && `p:${k(row.name, phoneTail(row.phone))}`].filter(Boolean) as string[];
@@ -78,79 +79,65 @@ r.post("/", async (c) => {
   };
   if (dryRun) return c.json({ results, summary });
 
-  // ── 저장 ─────────────────────────────────
-  const groupId = await groupResolver(c, u.church_id);
-  const householdId = await householdResolver(c, u.church_id);
-  for (const p of prepared) {
+  // ── 저장: 단계마다 batch 한 번 (교구 → 구역 → 가구 → 성도 → 소속) ──
+  const db = c.env.DB;
+  const one = (r: D1Result) => (r.results[0] as { id: number }).id;
+  // 없으면 만들고, 이미 있으면 '가져오기가 관리하는 그룹'으로 표시 (다시 가져올 때 이 그룹들 안에서 소속을 바꿈)
+  const ensureGroups = async (pairs: [string, number | null][]) => {
+    const uniq = [...new Map(pairs.map((p) => [`${p[1] ?? 0}|${p[0]}`, p])).values()];
+    const res = uniq.length
+      ? await db.batch(uniq.map(([name, parent]) =>
+          db.prepare("INSERT INTO groups (church_id, parent_id, name, imported) VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET imported = 1 RETURNING id").bind(u.church_id, parent, name)))
+      : [];
+    return new Map(uniq.map(([name, parent], i) => [`${parent ?? 0}|${name}`, one(res[i])]));
+  };
+  const tops = await ensureGroups(prepared.flatMap((p) => (p.g1 ? [[p.g1, null]] : p.g2 ? [[p.g2, null]] : [])) as [string, null][]);
+  const subs = await ensureGroups(prepared.flatMap((p) => (p.g1 && p.g2 ? [[p.g2, tops.get(`0|${p.g1}`)!]] : [])) as [string, number][]);
+  const leafOf = (p: (typeof prepared)[number]) =>
+    p.g1 && p.g2 ? subs.get(`${tops.get(`0|${p.g1}`)}|${p.g2}`) : (p.g1 || p.g2) ? tops.get(`0|${p.g1 ?? p.g2}`) : undefined;
+
+  const hhKeys = [...new Set(prepared.map((p) => p.household).filter(Boolean) as string[])];
+  const hhRes = hhKeys.length
+    ? await db.batch(hhKeys.map((key) =>
+        db.prepare("INSERT INTO households (church_id, ext_key) VALUES (?, ?) ON CONFLICT (church_id, ext_key) DO UPDATE SET ext_key = excluded.ext_key RETURNING id").bind(u.church_id, key)))
+    : [];
+  const hh = new Map(hhKeys.map((key, i) => [key, one(hhRes[i])]));
+
+  const values = (p: (typeof prepared)[number]) => {
     const v: Record<string, unknown> = dbValues(p.row);
     if (p.extId) v.ext_id = p.extId;
-    if (p.household) v.household_id = await householdId(p.household);
-    let id = p.res.id;
-    if (p.res.action === "create") {
+    if (p.household) v.household_id = hh.get(p.household);
+    return v;
+  };
+  const creates = prepared.filter((p) => p.res.action === "create");
+  if (creates.length) {
+    const res = await db.batch(creates.map((p) => {
+      const v = values(p);
       const cols = Object.keys(v);
-      id = (await c.env.DB.prepare(`INSERT INTO members (church_id, ${cols.join(", ")}) VALUES (?, ${cols.map(() => "?").join(", ")}) RETURNING id`)
-        .bind(u.church_id, ...Object.values(v))
-        .first<{ id: number }>())!.id;
-      p.res.id = id;
-    } else {
-      // 엑셀에 값이 있는 칸만 덮어씁니다 (빈 칸으로 기존 값을 지우지 않음)
-      const set = Object.entries(v).filter(([, x]) => x != null && x !== "");
-      if (set.length) {
-        await c.env.DB.prepare(`UPDATE members SET ${set.map(([col]) => `${col} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ? AND church_id = ?`)
-          .bind(...set.map(([, x]) => x), id, u.church_id)
-          .run();
-      }
-    }
-    const top = p.g1 ? await groupId(p.g1, null) : null;
-    const leaf = p.g2 ? await groupId(p.g2, top) : top;
-    if (leaf) {
-      // 엑셀의 교구·구역이 기준: 가져오기가 관리하는 그룹 안의 예전 소속은 빼고 새 소속을 넣습니다 (화면에서 만든 선교회 등은 그대로)
-      await c.env.DB.batch([
-        c.env.DB.prepare("DELETE FROM member_groups WHERE member_id = ? AND group_id IN (SELECT id FROM groups WHERE church_id = ? AND imported = 1)").bind(id, u.church_id),
-        c.env.DB.prepare("INSERT OR IGNORE INTO member_groups (member_id, group_id) VALUES (?, ?)").bind(id, leaf),
-      ]);
-    }
+      return db.prepare(`INSERT INTO members (church_id, ${cols.join(", ")}) VALUES (?, ${cols.map(() => "?").join(", ")}) RETURNING id`).bind(u.church_id, ...Object.values(v));
+    }));
+    creates.forEach((p, i) => (p.res.id = one(res[i])));
+  }
+  // 갱신은 엑셀에 값이 있는 칸만 덮어씁니다 (빈 칸으로 기존 값을 지우지 않음)
+  const updates = prepared
+    .filter((p) => p.res.action === "update")
+    .map((p) => [p, Object.entries(values(p)).filter(([, x]) => x != null && x !== "")] as const)
+    .filter(([, set]) => set.length);
+  if (updates.length) {
+    await db.batch(updates.map(([p, set]) =>
+      db.prepare(`UPDATE members SET ${set.map(([col]) => `${col} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ? AND church_id = ?`)
+        .bind(...set.map(([, x]) => x), p.res.id, u.church_id)));
+  }
+  // 소속: 가져오기가 관리하는 그룹 안의 예전 소속은 빼고 엑셀의 교구·구역을 넣습니다 (화면에서 만든 선교회 등은 그대로)
+  const moves = prepared.filter((p) => leafOf(p));
+  if (moves.length) {
+    await db.batch(moves.flatMap((p) => [
+      db.prepare("DELETE FROM member_groups WHERE member_id = ? AND group_id IN (SELECT id FROM groups WHERE church_id = ? AND imported = 1)").bind(p.res.id, u.church_id),
+      db.prepare("INSERT OR IGNORE INTO member_groups (member_id, group_id) VALUES (?, ?)").bind(p.res.id, leafOf(p)),
+    ]));
   }
   await audit(c, u, "member.import", "", `${str(b.fileName, 100)} 새로 ${summary.create} · 갱신 ${summary.update} · 오류 ${summary.error}`);
   return c.json({ results, summary });
 });
-
-// 교구·구역 이름 → id (없으면 만듦)
-async function groupResolver(c: C, churchId: number) {
-  const { results } = await c.env.DB.prepare("SELECT id, parent_id, name, imported FROM groups WHERE church_id = ?")
-    .bind(churchId)
-    .all<{ id: number; parent_id: number | null; name: string; imported: number }>();
-  const map = new Map(results.map((g) => [`${g.parent_id ?? 0}|${g.name}`, { id: g.id, imported: g.imported }]));
-  return async (name: string, parentId: number | null) => {
-    const key = `${parentId ?? 0}|${name}`;
-    const g = map.get(key);
-    if (!g) {
-      const row = await c.env.DB.prepare("INSERT INTO groups (church_id, parent_id, name, imported) VALUES (?, ?, ?, 1) RETURNING id")
-        .bind(churchId, parentId, name)
-        .first<{ id: number }>();
-      map.set(key, { id: row!.id, imported: 1 });
-    } else if (!g.imported) {
-      await c.env.DB.prepare("UPDATE groups SET imported = 1 WHERE id = ?").bind(g.id).run();
-      g.imported = 1;
-    }
-    return map.get(key)!.id;
-  };
-}
-
-// 엑셀 가족번호 → 가구 id (없으면 만듦)
-async function householdResolver(c: C, churchId: number) {
-  const cache = new Map<string, number>();
-  return async (ext: string) => {
-    if (!cache.has(ext)) {
-      const row = await c.env.DB.prepare(
-        "INSERT INTO households (church_id, ext_key) VALUES (?, ?) ON CONFLICT (church_id, ext_key) DO UPDATE SET ext_key = excluded.ext_key RETURNING id",
-      )
-        .bind(churchId, ext)
-        .first<{ id: number }>();
-      cache.set(ext, row!.id);
-    }
-    return cache.get(ext)!;
-  };
-}
 
 export default r;

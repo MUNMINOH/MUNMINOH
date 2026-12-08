@@ -81,7 +81,10 @@ export default function MemberPage() {
                   <option value="">-</option><option>남</option><option>여</option>
                 </select>
               ) : f.id === "memo" ? (
-                <textarea value={val("memo") ?? ""} onChange={(e) => set("memo", e.target.value)} readOnly={!admin} rows={3} />
+                <>
+                  <textarea value={val("memo") ?? ""} onChange={(e) => set("memo", e.target.value)} readOnly={!admin} rows={3} />
+                  {admin && <span className="small muted">건강·질병·가정 문제·기도 제목 같은 민감한 내용은 적지 마세요.</span>}
+                </>
               ) : (
                 <input
                   type={DATE.includes(f.id) ? "date" : f.id === "phone" ? "tel" : "text"}

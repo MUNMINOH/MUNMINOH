@@ -3,19 +3,25 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { type AppEnv, type C, type User, fail, randomToken, sha256 } from "./util";
 
 const COOKIE = "gj_session";
-const SESSION_DAYS = 14;
+const SESSION_DAYS = 7;
+const IDLE_MINUTES = 120; // 이 시간 동안 쓰지 않으면 다시 로그인 (교회 공용 PC 고려)
 
 export const session: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set("user", null);
   const token = getCookie(c, COOKIE);
   if (token && /^[a-f0-9]{64}$/.test(token)) {
     const row = await c.env.DB.prepare(
-      `SELECT u.id, u.church_id, u.email, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.disabled_at IS NULL`,
+      `SELECT u.id, u.church_id, u.email, u.name, u.role, s.token_hash, s.last_seen < datetime('now', '-5 minutes') AS stale
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND s.last_seen > datetime('now', ?) AND u.disabled_at IS NULL`,
     )
-      .bind(await sha256(token))
-      .first<User>();
-    c.set("user", row ?? null);
+      .bind(await sha256(token), `-${IDLE_MINUTES} minutes`)
+      .first<User & { token_hash: string; stale: number }>();
+    if (row) {
+      // 마지막 사용 시각은 5분에 한 번만 고칩니다 (요청마다 쓰지 않게)
+      if (row.stale) await c.env.DB.prepare("UPDATE sessions SET last_seen = datetime('now') WHERE token_hash = ?").bind(row.token_hash).run();
+      c.set("user", { id: row.id, church_id: row.church_id, email: row.email, name: row.name, role: row.role });
+    }
   }
   await next();
 };
@@ -25,7 +31,7 @@ export const csrf: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
     const origin = c.req.header("Origin");
     if (c.req.header("X-Requested-With") !== "gyojeok") fail(403, "csrf", "잘못된 요청이에요");
-    if (origin && new URL(origin).host !== new URL(c.req.url).host) fail(403, "csrf", "잘못된 요청이에요");
+    if (origin && URL.parse(origin)?.host !== new URL(c.req.url).host) fail(403, "csrf", "잘못된 요청이에요");
   }
   await next();
 };

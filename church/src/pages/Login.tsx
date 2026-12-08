@@ -4,7 +4,7 @@ import { api } from "../api";
 
 export default function Login({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [f, setF] = useState({ churchName: "", name: "", email: "", password: "", agree: false });
+  const [f, setF] = useState({ churchName: "", name: "", email: "", password: "", agreeTerms: false, agreePrivacy: false });
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -13,7 +13,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
     setErr("");
     try {
       if (mode === "login") await api.post("/auth/login", { email: f.email, password: f.password });
-      else await api.post("/auth/signup", { ...f, agreeTerms: f.agree, agreePrivacy: f.agree });
+      else await api.post("/auth/signup", f);
       onDone();
     } catch (e) {
       setErr((e as Error).message);
@@ -33,7 +33,10 @@ export default function Login({ onDone }: { onDone: () => void }) {
       <label>비밀번호<input type="password" value={f.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required /></label>
       {mode === "signup" && (
         // shortcut: 약관·처리방침 문서는 아직 없음. 정식 출시 전에 검수 담당이 쓴 문서로 연결합니다.
-        <label className="check"><input type="checkbox" checked={f.agree} onChange={set("agree")} required /> 이용약관과 개인정보 처리방침에 동의합니다</label>
+        <>
+          <label className="check"><input type="checkbox" checked={f.agreeTerms} onChange={set("agreeTerms")} required /> 이용약관에 동의합니다 (필수)</label>
+          <label className="check"><input type="checkbox" checked={f.agreePrivacy} onChange={set("agreePrivacy")} required /> 개인정보 처리방침에 동의합니다 (필수)</label>
+        </>
       )}
       {err && <p className="error" role="alert">{err}</p>}
       <button className="primary">{mode === "login" ? "로그인" : "가입하기"}</button>
