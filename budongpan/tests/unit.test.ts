@@ -7,9 +7,10 @@ import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push"
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
 import { DEFAULT_DESC, staticMeta } from "../shared/seo";
+import { REALTY_EMAIL_DOMAINS, isRealtyEmailDomain } from "../shared/realtyDomains";
 import { Hono } from "hono";
 import { MARKET_API, marketGate } from "../worker/lib/market";
-import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
+import { FREE_EMAIL_DOMAINS, LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -111,6 +112,17 @@ eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화�
   eq("연 뒤에는 원래 제목", staticMeta("/map", { market: true })?.title.startsWith("토지·건물 지도"), true);
   eq("커뮤니티 화면은 그대로", staticMeta("/lounge")?.title.startsWith("커뮤니티"), true);
   eq("기본 설명에 지도·매물 없음", /지도|매물/.test(DEFAULT_DESC), false);
+}
+
+// 업계 인증: 부동산 회사 메일만 바로 인증 (shared/realtyDomains.ts)
+{
+  const d = REALTY_EMAIL_DOMAINS[0];
+  eq("부동산 회사 도메인 목록이 있음", REALTY_EMAIL_DOMAINS.length >= 30, true);
+  eq("목록 중복 없음", new Set(REALTY_EMAIL_DOMAINS).size, REALTY_EMAIL_DOMAINS.length);
+  eq("목록은 소문자 도메인만", REALTY_EMAIL_DOMAINS.every((x) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)), true);
+  eq("개인 메일은 목록에 없음", REALTY_EMAIL_DOMAINS.some((x) => FREE_EMAIL_DOMAINS.includes(x)), false);
+  eq("부동산 회사 도메인·하위 도메인은 통과", [isRealtyEmailDomain(d), isRealtyEmailDomain("kr." + d), isRealtyEmailDomain(d.toUpperCase())], [true, true, true]);
+  eq("비슷한 다른 도메인은 막힘", [isRealtyEmailDomain("x" + d), isRealtyEmailDomain(d + ".evil.com"), isRealtyEmailDomain("samplecompany.co.kr")], [false, false, false]);
 }
 
 // 지도·매물 API 문: 닫혀 있으면 404, 운영자는 읽기만 통과, 열면 모두 통과 (worker/lib/market.ts)
