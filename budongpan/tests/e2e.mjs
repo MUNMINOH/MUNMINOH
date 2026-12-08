@@ -116,7 +116,10 @@ await step("첫 화면 검색은 커뮤니티 글 검색: 비회원에게 업계
   await guest.getByText("검색 결과").waitFor();
   await guest.locator(".feed-card").first().waitFor();
   const r = await guest.request.get(`${BASE}/api/lounge/posts?q=${encodeURIComponent("매수자")}`);
-  const leaked = (await r.json()).items.filter((p) => ["building", "stay", "residential", "retail", "development", "am", "trust", "pmfm", "presale", "coop", "qna", "office"].includes(p.lounge));
+  const consts = (await import("node:fs")).readFileSync(new URL("../shared/constants.ts", import.meta.url), "utf8");
+  const industryIds = [...consts.matchAll(/id: "(\w+)", label: "[^"]+", group: "industry"/g)].map((m) => m[1]);
+  if (industryIds.length < 10) throw new Error("업계 게시판 목록을 읽지 못했어요");
+  const leaked = (await r.json()).items.filter((p) => industryIds.includes(p.lounge));
   if (leaked.length) throw new Error("비회원 검색에 업계 라운지 글이 나와요");
 });
 await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔·숙박 필터가 된다", async () => {

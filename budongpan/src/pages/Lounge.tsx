@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { LoungeGroup } from "../../shared/constants";
 import { api, type PostSummary } from "../api";
@@ -92,6 +92,8 @@ export default function Lounge() {
   const [sp, setSp] = useSearchParams();
   const query = (sp.get("q") || "").trim();
   const [qIn, setQIn] = useState(query);
+  // 뒤로 가기·채널 이동으로 주소가 바뀌면 입력칸도 맞춰요
+  useEffect(() => setQIn(query), [query]);
   const raw = sp.get("ch") || "";
   const ch = CHANNELS.some((c) => c.id === raw) ? raw : "";
   const readable = useIndustryReadable();
@@ -108,11 +110,12 @@ export default function Lounge() {
             e.preventDefault();
             const next = new URLSearchParams(sp);
             if (qIn.trim()) next.set("q", qIn.trim()); else next.delete("q");
+            next.delete("ch"); // 검색은 언제나 전체 글에서
             setSp(next);
           }}
         >
           <Icon name="search" size={15} />
-          <input placeholder="커뮤니티 글 검색" value={qIn} maxLength={40} onChange={(e) => setQIn(e.target.value)} aria-label="커뮤니티 글 검색" />
+          <input type="search" enterKeyHint="search" placeholder="커뮤니티 글 검색" value={qIn} maxLength={40} onChange={(e) => setQIn(e.target.value)} aria-label="커뮤니티 글 검색" />
           {query && <button type="button" aria-label="검색 지우기" onClick={() => { setQIn(""); const next = new URLSearchParams(sp); next.delete("q"); setSp(next); }}>×</button>}
         </form>
       </div>
@@ -120,7 +123,7 @@ export default function Lounge() {
       <div className="cm-layout">
         <div className="cm-main">
           <Composer />
-          {query && <p className="search-note"><b>‘{query}’</b> 검색 결과</p>}
+          {query && !(ch === "industry" && !readable) && <p className="search-note"><b>‘{query}’</b> {ch ? `${CHANNELS.find((c) => c.id === ch)?.label ?? ""} 안에서 ` : ""}검색 결과</p>}
           {ch === "" && !query && <ChatStrip />}
           {ch === "" && !query && (
             <section className="hot-strip">
@@ -136,7 +139,7 @@ export default function Lounge() {
               {!readable && ch !== "open" && ch !== "topic" && (
                 <Link className="feed-note" to="/lounge?ch=industry"><Icon name="shield" size={14} /> 업계 라운지 글은 업계 인증 후 함께 보여요</Link>
               )}
-              <LiveFeed key={query} params={query ? { ...channelParams(ch), q: query } : channelParams(ch)} live={!query} empty={<Empty>{query ? "찾는 글이 아직 없어요. 직접 물어보세요 — 이름 없이 역할만 보여요." : EMPTY[ch]}</Empty>} />
+              <LiveFeed key={query} params={query ? { ...channelParams(ch), q: query } : channelParams(ch)} live={!query} empty={<Empty>{query ? "찾는 글이 아직 없어요. 직접 물어보세요 — 이름 없이 업종·연차나 역할만 보여요." : EMPTY[ch]}</Empty>} />
             </>
           )}
         </div>

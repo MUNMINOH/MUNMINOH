@@ -136,7 +136,7 @@ export default function Home() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              nav(q.trim().length >= 2 ? `/lounge?q=${encodeURIComponent(q.trim())}` : "/lounge");
+              nav(q.trim() ? `/lounge?q=${encodeURIComponent(q.trim())}` : "/lounge");
             }}
           >
             <Icon name="search" size={20} />
