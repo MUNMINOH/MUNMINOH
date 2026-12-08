@@ -147,7 +147,7 @@ function Footer() {
       <Link to="/legal/terms">이용약관</Link>
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
-      <Link to="/app">앱으로 쓰기</Link>
+      <Link to="/app">앱(출시 예정)</Link>
       <span>{APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.</span>
       <span className="biz">
         {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
