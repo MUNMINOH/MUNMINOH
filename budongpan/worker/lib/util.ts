@@ -9,6 +9,7 @@ export type Env = {
   APP_NAME: string;
   LOUNGE_PUBLIC_READ?: string;
   JOBS_OPEN?: string;
+  MARKET_OPEN?: string; // 1 이면 지도·매물·매물 내놓기·오픈 이벤트를 엽니다 (2단계)
   SITE_URL?: string;
   ANDROID_CERT_SHA256?: string; // 안드로이드 앱 서명 지문 (assetlinks.json)
   ANDROID_PACKAGE?: string;

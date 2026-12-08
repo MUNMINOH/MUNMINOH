@@ -37,7 +37,9 @@ const range = () => (minPrice() === maxPrice() ? won(minPrice()) : `${won(minPri
 // 사이트 맨 위 광고 띠 (매물 내놓기·매물 상세 화면에서만)
 export function PromoBar() {
   const { pathname } = useLocation();
-  const { me } = useAuth();
+  const { me, config } = useAuth();
+  // 1단계(지도·매물을 닫아 둔 동안)에는 띄우지 않아요 (MARKET_OPEN)
+  if (!config?.marketOpen) return null;
   // 커뮤니티를 먼저 키우는 동안 광고 띠는 매물 화면(내놓기·매물 상세)에서만 (2026-12-08 대표 결정)
   if (promoPhase() !== "on" || !(pathname === "/sell" || pathname === "/listings/new" || /^\/listings\/\d+$/.test(pathname)) || me?.earlyBird) return null;
   return (
@@ -59,11 +61,12 @@ const POP_KEY = "bp_promo_pop";
 const onListingScreen = (p: string) => p === "/map" || p === "/sell" || /^\/listings\/\d+$/.test(p);
 
 export function PromoPopup() {
-  const { me, ready } = useAuth();
+  const { me, ready, config } = useAuth();
+  const market = !!config?.marketOpen;
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!ready || promoPhase() !== "on" || me?.earlyBird) return;
+    if (!ready || !market || promoPhase() !== "on" || me?.earlyBird) return;
     if (!forced()) {
       if (navigator.webdriver || !onListingScreen(pathname)) return;
       if (Number(localStorage.getItem(POP_KEY) || 0) > Date.now()) return;
@@ -71,7 +74,7 @@ export function PromoPopup() {
     }
     const t = setTimeout(() => setOpen(true), forced() ? 0 : 1500); // 화면을 잠깐 보여 준 뒤에 띄워요
     return () => clearTimeout(t);
-  }, [ready, me?.earlyBird, pathname]);
+  }, [ready, market, me?.earlyBird, pathname]);
   const close = (day: boolean) => {
     if (day) localStorage.setItem(POP_KEY, String(Date.now() + 864e5));
     sessionStorage.setItem(POP_KEY, "1");

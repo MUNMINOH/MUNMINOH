@@ -45,7 +45,7 @@ function Sanctions({ restrictedUntil }: { restrictedUntil?: string | null }) {
   return (
     <section className={`card me-sec me-notice${restrictedUntil ? " on" : ""}`}>
       <h2>운영 조치</h2>
-      {restrictedUntil && <p className="small"><b>{end(restrictedUntil)}</b> 글·댓글·매물·공고를 올릴 수 없어요. 보던 매물·글은 그대로 볼 수 있어요.</p>}
+      {restrictedUntil && <p className="small"><b>{end(restrictedUntil)}</b> 글·댓글·채팅을 올릴 수 없어요. 글은 그대로 읽을 수 있어요.</p>}
       <div className="me-rows">
         {items.map((x, i) => (
           <div key={i} className="me-row">
@@ -107,8 +107,8 @@ function Verifications() {
   if (!me) return null;
   const rows: { key: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; desc: string; done: string | null; to: string; show: boolean }[] = [
     { key: "lounge", icon: "shield", title: "업계 인증", desc: "업계 라운지에서 읽고 쓰고, 글에는 업종·연차만 보여요", done: me.lounge ? `${labelOf(INDUSTRIES, me.lounge.industry)} · ${labelOf(YEARS_BANDS, me.lounge.years)}` : null, to: "/verify?type=lounge", show: true },
-    { key: "broker", icon: "building", title: "중개사 인증", desc: "매물을 올리고 문의·성과 리포트를 받아요", done: me.broker ? me.broker.office : null, to: "/verify?type=broker", show: true },
-    { key: "owner", icon: "home", title: "건물주 인증", desc: "등기부로 확인하고 내 건물을 직접 내놓아요", done: me.owner ? me.owner.property : null, to: "/verify?type=owner", show: !me.broker },
+    { key: "broker", icon: "building", title: "중개사 인증", desc: "매물을 올리고 문의·성과 리포트를 받아요", done: me.broker ? me.broker.office : null, to: "/verify?type=broker", show: !!me.broker || !!config?.marketOpen },
+    { key: "owner", icon: "home", title: "건물주 인증", desc: "등기부로 확인하고 내 건물을 직접 내놓아요", done: me.owner ? me.owner.property : null, to: "/verify?type=owner", show: !!me.owner || (!me.broker && !!config?.marketOpen) },
     { key: "recruiter", icon: "work", title: "구인 회사 인증", desc: "채용 공고를 올려요", done: me.recruiter ? me.recruiter.company : null, to: "/verify?type=recruiter", show: !!me.recruiter || !!config?.jobsOpen },
   ];
   return (
@@ -209,13 +209,15 @@ function MyJobs() {
 }
 
 function Body() {
-  const { me, logout } = useAuth();
+  const { me, logout, config } = useAuth();
+  // 1단계(업계 익명 커뮤니티)에서는 관심 매물·내 매물 칸을 숨겨요 (MARKET_OPEN)
+  const market = !!config?.marketOpen;
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const toast = useToast();
-  const favs = useAsync(() => api.get<{ items: ListingSummary[] }>("/listings/favorites"), []);
+  const favs = useAsync(() => (market ? api.get<{ items: ListingSummary[] }>("/listings/favorites") : Promise.resolve({ items: [] as ListingSummary[] })), [market]);
   const posts = useAsync(() => api.get<{ items: MyPost[] }>("/lounge/mine"), []);
-  const seller = !!(me?.broker || me?.owner);
+  const seller = market && !!(me?.broker || me?.owner);
   const mine = useAsync(() => (seller ? api.get<{ items: MyListing[] }>("/listings/mine") : Promise.resolve({ items: [] as MyListing[] })), [seller]);
   useEffect(() => {
     const name = (id: string | null) => SOCIAL.find((s) => s.id === id)?.name;
@@ -226,13 +228,14 @@ function Body() {
     if (sp.has("linked") || sp.has("error")) setSp({}, { replace: true });
   }, [sp, setSp, toast]);
   const tabs = [
-    { id: "favorites", label: "관심 매물", show: true },
+    { id: "favorites", label: "관심 매물", show: market },
     { id: "posts", label: "내 글", show: true },
     { id: "listings", label: "매물·문의", show: seller },
     { id: "report", label: "성과 리포트", show: seller },
     { id: "jobs", label: "채용 공고", show: !!me?.recruiter },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(seller ? "listings" : "favorites");
+  const [pick, setTab] = useState<string | null>(null);
+  const tab = pick && tabs.some((t) => t.id === pick) ? pick : seller ? "listings" : market ? "favorites" : "posts";
   if (!me) return null;
   const via = me.google && !me.hasPassword ? "구글" : me.kakao && !me.hasPassword ? "카카오" : null;
   const title = me.email ? me.email.split("@")[0] : `${via ?? ""} 회원`;
@@ -243,7 +246,7 @@ function Body() {
     document.getElementById("me-activity")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const stats: [string, number | string, string][] = [
-    ["관심 매물", favs.loading ? "·" : favs.data?.items.length ?? 0, "favorites"],
+    ...(market ? ([["관심 매물", favs.loading ? "·" : favs.data?.items.length ?? 0, "favorites"]] as [string, number | string, string][]) : []),
     ["내 글", posts.loading ? "·" : posts.data?.items.length ?? 0, "posts"],
     ...(seller ? ([["내 매물", mine.loading ? "·" : mine.data?.items.length ?? 0, "listings"], ["새 문의", unread, "listings"]] as [string, number, string][]) : []),
   ];
@@ -263,21 +266,29 @@ function Body() {
         </div>
       </section>
 
-      <div className={`me-stats c${stats.length}`}>
-        {stats.map(([k, v, t]) => (
-          <button key={k} className="me-stat" onClick={() => go(t)}>
-            <b>{v}</b><span>{k}</span>
-          </button>
-        ))}
-      </div>
+      {stats.length > 1 && (
+        <div className={`me-stats c${stats.length}`}>
+          {stats.map(([k, v, t]) => (
+            <button key={k} className="me-stat" onClick={() => go(t)}>
+              <b>{v}</b><span>{k}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      {me.earlyBird && (
+      {me.earlyBird && (market ? (
         <Link className="me-banner" to="/event">
           <Icon name="spark" size={18} />
           <span><b>얼리버드 회원</b> · 유료 전환 뒤 {PROMO.earlyBirdFreeMonths}개월 100% 할인</span>
           <Icon name="chevron" size={16} />
         </Link>
-      )}
+      ) : (
+        // 지도·매물을 닫아 둔 동안에도 이미 받은 얼리버드 혜택은 그대로예요
+        <div className="me-banner">
+          <Icon name="spark" size={18} />
+          <span><b>얼리버드 확정</b> · 매물 요금이 생기면 {PROMO.earlyBirdFreeMonths}개월 100% 할인돼요</span>
+        </div>
+      ))}
 
       <Sanctions restrictedUntil={me.restrictedUntil} />
 

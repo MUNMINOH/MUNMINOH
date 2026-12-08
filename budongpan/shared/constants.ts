@@ -290,7 +290,7 @@ export function promoDaysLeft(today = kstToday()): number {
 // ── 실시간 채팅방 ──
 // access: open = 가입한 누구나 말하고 비회원은 구경만 / industry = 업계 인증한 사람만 보고 말함
 export const CHAT_ROOMS = [
-  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 오늘 본 매물, 사는 이야기. 누구나 편하게" },
+  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 요즘 본 건물, 사는 이야기. 누구나 편하게" },
   { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
   { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
   { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
