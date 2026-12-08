@@ -55,7 +55,7 @@ function IndustryInvite({ loggedIn }: { loggedIn: boolean }) {
     <section className="ind-invite">
       <div className="ii-text">
         <span className="ii-badge"><Icon name="shield" size={13} /> 업계 라운지 · 인증한 사람만</span>
-        <p><b>중개·시행·운용·신탁·감정평가</b> 등 {INDUSTRY_ROOMS.length}개 방. 재직만 확인하고, 글에는 업종·연차만 보여요.</p>
+        <p><b>중개·시행·운용·신탁·감정평가</b> 등 {INDUSTRY_ROOMS.length}개 방. 재직만 확인하고 서류는 바로 지워요. 글에는 업종·연차만 보여요.</p>
       </div>
       <Link className="btn sm ii-cta" to={loggedIn ? "/verify?type=lounge" : `/signup?next=${encodeURIComponent("/verify?type=lounge")}`}>{loggedIn ? "업계 인증하기" : "가입하고 인증하기"}</Link>
     </section>

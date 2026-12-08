@@ -416,13 +416,13 @@ function ChatView(props: {
           {props.panel ? props.head : <h1>{props.title}</h1>}
           <span className={`ch-online${chat.status === "open" ? " on" : ""}`}>
             <i />
-            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 대화 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
+            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 접속 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
           </span>
         </div>
         {!props.panel && props.head}
       </header>
 
-      <div className="chat-list" ref={list} onScroll={onScroll} aria-live="polite">
+      <div className="chat-list" ref={list} onScroll={onScroll} aria-live={props.panel ? "off" : "polite"}>
         <div className="chat-inner">
           {chat.more && <div className="chat-more tiny muted">위로 올리면 예전 대화를 불러와요</div>}
           {!chat.more && chat.me && <div className="chat-intro">{props.intro}</div>}
@@ -567,6 +567,7 @@ export function HomeChat() {
   };
   return (
     <RoomChat
+      key={room.id} // 방을 바꾸면 쓰던 글·안 읽은 수를 비워요
       id={room.id}
       panel={
         <div className="cp-tools">

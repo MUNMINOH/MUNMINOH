@@ -100,13 +100,15 @@ const guest = await newPage();
 await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색), 매물 칸과 광고 띠는 없다", async () => {
   await guest.goto(BASE);
   await guest.getByText("익명으로 솔직하게").waitFor();
-  await guest.getByText("지금 뜨는 이야기").waitFor();
+  await guest.locator(".top-hot").getByText("지금 뜨는 이야기").waitFor();
+  await guest.locator(".top-hot .hot-lead").waitFor(); // 1위 글은 크게
   await guest.getByText("지금 올라온 이야기").waitFor();
   await guest.locator(".home-cm .feed-card").first().waitFor();
-  await guest.locator(".home-cm .cs-room").first().waitFor();
+  await guest.locator(".home-cm .chat-panel .ch-online.on").waitFor(); // 넓은 화면은 오른쪽 채팅창에서 바로 대화
+  if (await guest.locator(".home-cm .cs-room").count()) throw new Error("넓은 화면에 채팅방 목록이 같이 보여요");
   await guest.getByRole("search").getByRole("textbox").waitFor();
-  await guest.getByText("인증한 업계 사람만").first().waitFor();
-  await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
+  await guest.locator(".ind-invite").getByText("감정평가").waitFor(); // 업계 라운지 입구는 한 줄 (방 이름만, 글 제목 없음)
+  await guest.locator(".hero-roles").getByRole("link", { name: "건물주예요" }).waitFor();
   // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로). 데이터가 다 그려진 뒤 센다
   await guest.locator(".top-hot .row-link, .top-hot li").first().waitFor();
   await guest.waitForTimeout(500);
@@ -801,7 +803,8 @@ await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만
   await m.goto(`${BASE}/lounge/chat/talk`);
   await m.getByRole("button", { name: /업계 ·/ }).click();
   await m.locator(".cc-input").waitFor();
-  await a.locator(".ch-online", { hasText: "3명" }).waitFor();
+  // 첫 화면 오른쪽 채팅창으로 붙은 다른 창도 접속에 잡히니 3명 이상이면 돼요
+  await a.locator(".ch-online", { hasText: /([3-9]|\d\d)명 접속 중/ }).waitFor();
   const hello = `e2e 채팅 ${stamp}`;
   await a.locator(".cc-input").fill(hello);
   await a.keyboard.press("Enter");
