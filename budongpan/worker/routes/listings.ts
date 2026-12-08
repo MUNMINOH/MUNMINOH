@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, kstToday, promoPhase } from "../../shared/constants";
+import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, isExclusive, kstToday, mentionsExclusive, promoPhase } from "../../shared/constants";
 import { requireSeller, requireUser, assertCanWrite } from "../lib/auth";
-import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, rateLimit, sha256, str } from "../lib/util";
+import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, randomToken, rateLimit, sha256, str } from "../lib/util";
+import { DOC_TYPES, MAX_DOC } from "./verify";
 
 const r = new Hono<AppEnv>();
 
@@ -15,7 +16,7 @@ function bumpDaily(c: C, id: number, col: "views" | "calls" | "inquiries") {
 }
 
 const LIST_COLS = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
-  l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.seller_kind, l.created_at`;
+  l.floors_above, l.floors_below, l.approval_date, l.zoning, l.address, l.lat, l.lng, l.is_stay, l.status, l.seller_kind, l.exclusive_until, l.created_at`;
 
 function csv(v: string | undefined) {
   return (v || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -234,6 +235,7 @@ r.post("/", async (c) => {
     if ((open?.n ?? 0) >= 3) fail(400, "owner_limit", "건물주 직접 매물은 한 번에 3개까지 올릴 수 있어요");
   }
   const l = readListing(b);
+  if (mentionsExclusive(l.title, l.description)) noExclusiveYet();
   const row = await c.env.DB.prepare(
     `INSERT INTO listings (broker_id, seller_kind, status, title, property_type, deal_type, price, monthly_rent, land_area, floor_area,
        floors_above, floors_below, approval_date, zoning, road, address, lat, lng, pnu, is_stay, description)
@@ -254,9 +256,9 @@ r.post("/", async (c) => {
 
 async function ownListing(c: C, id: number) {
   const u = requireSeller(c);
-  const row = await c.env.DB.prepare("SELECT id, status, seller_kind FROM listings WHERE id = ? AND broker_id = ?")
+  const row = await c.env.DB.prepare("SELECT id, status, seller_kind, exclusive_until FROM listings WHERE id = ? AND broker_id = ?")
     .bind(id, u.id)
-    .first<{ status: string; seller_kind: string }>();
+    .first<{ status: string; seller_kind: string; exclusive_until: string | null }>();
   if (!row) fail(404, "not_found", "내 매물이 아니에요");
   return row!;
 }
@@ -266,6 +268,7 @@ r.put("/:id", async (c) => {
   const cur = await ownListing(c, id);
   assertCanWrite(requireUser(c));
   const l = readListing(await body(c));
+  if (mentionsExclusive(l.title, l.description) && !isExclusive(cur.exclusive_until)) noExclusiveYet();
   // 건물주 매물은 고치면 다시 검수 (공개 뒤 다른 부동산으로 바꿔치기 막기)
   const nextStatus = cur.seller_kind === "owner" && cur.status !== "hidden" && cur.status !== "closed" ? "review" : cur.status;
   await c.env.DB.prepare(
@@ -277,6 +280,69 @@ r.put("/:id", async (c) => {
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description, id)
     .run();
   return c.json({ ok: true, review: nextStatus === "review" });
+});
+
+function noExclusiveYet(): never {
+  fail(400, "exclusive_unverified", "제목이나 설명에 '전속'을 쓰려면 먼저 매물 화면에서 전속중개계약서를 내고 운영자 확인을 받아 주세요");
+}
+
+// 전속 표시 신청: 전속중개계약서 사본 + 등기사항전부증명서(의뢰인이 소유자인지 대조). 확인이 끝나면 서류는 바로 지워요.
+r.get("/:id/exclusive", async (c) => {
+  const id = Number(c.req.param("id"));
+  await ownListing(c, id);
+  const claim = await c.env.DB.prepare(
+    "SELECT id, status, contract_start, contract_end, reject_reason, created_at FROM exclusive_claims WHERE listing_id = ? ORDER BY id DESC LIMIT 1",
+  )
+    .bind(id)
+    .first();
+  return c.json({ claim });
+});
+
+r.post("/:id/exclusive", async (c) => {
+  const id = Number(c.req.param("id"));
+  const cur = await ownListing(c, id);
+  const u = requireUser(c);
+  assertCanWrite(u);
+  if (cur.seller_kind !== "broker") fail(400, "broker_only", "전속 표시는 중개사 매물에만 붙일 수 있어요");
+  if (cur.status !== "active") fail(400, "not_active", "공개 중인 매물만 신청할 수 있어요");
+  await rateLimit(c, "exclusive_claim", String(u.id), 20, 60 * 24);
+  const pending = await c.env.DB.prepare("SELECT 1 FROM exclusive_claims WHERE listing_id = ? AND status = 'pending'").bind(id).first();
+  if (pending) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
+  const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
+  if (form.get("confirm") !== "1") fail(400, "confirm_required", "의뢰인과 전속중개계약을 맺었고 계약서를 보관하고 있는지 확인해 주세요");
+  const date = (k: string, name: string) => {
+    const v = str(form.get(k), 10, { required: true, name });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) fail(400, "bad_date", `${name}을 2026-12-01처럼 써 주세요`);
+    return v;
+  };
+  const start = date("start", "계약 시작일");
+  const end = date("end", "계약 만료일");
+  const today = kstToday();
+  if (end <= start) fail(400, "bad_period", "만료일이 시작일보다 뒤여야 해요");
+  if (end < today) fail(400, "expired", "이미 끝난 계약이에요");
+  if (Date.parse(end) - Date.parse(start) > 366 * 86_400_000) fail(400, "too_long", "전속 표시는 계약 기간 1년까지만 받아요");
+  const file = (k: string, name: string) => {
+    const f = form.get(k);
+    if (!(f instanceof File) || !f.size) fail(400, "file_required", `${name}을 올려 주세요`);
+    const ff = f as File;
+    if (ff.size > MAX_DOC) fail(400, "file_too_big", "파일은 5MB까지 올릴 수 있어요");
+    const ext = DOC_TYPES[ff.type];
+    if (!ext) fail(400, "bad_file_type", "JPG·PNG·PDF 파일만 올릴 수 있어요");
+    return { f: ff, ext: ext! };
+  };
+  const contract = file("contract", "전속중개계약서");
+  const registry = file("registry", "등기사항전부증명서");
+  const ck = `exclusive/${u.id}/${id}-contract-${randomToken(12)}.${contract.ext}`;
+  const rk = `exclusive/${u.id}/${id}-registry-${randomToken(12)}.${registry.ext}`;
+  await c.env.DOCS.put(ck, contract.f.stream(), { httpMetadata: { contentType: contract.f.type } });
+  await c.env.DOCS.put(rk, registry.f.stream(), { httpMetadata: { contentType: registry.f.type } });
+  await c.env.DB.prepare(
+    `INSERT INTO exclusive_claims (listing_id, user_id, contract_start, contract_end, contract_key, contract_type, registry_key, registry_type)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(id, u.id, start, end, ck, contract.f.type, rk, registry.f.type)
+    .run();
+  return c.json({ ok: true, status: "pending" });
 });
 
 // 거래 완료·다시 공개. 신고로 비공개된(hidden) 매물은 중개사가 직접 되살릴 수 없습니다.

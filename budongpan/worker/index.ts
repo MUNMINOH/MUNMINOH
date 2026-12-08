@@ -123,6 +123,18 @@ async function cleanup(env: Env) {
       .bind(v.id)
       .run();
   }
+  // 전속 표시 신청 서류도 14일 넘게 확인 못 하면 삭제
+  const ex = await env.DB.prepare(
+    "SELECT id, contract_key, registry_key FROM exclusive_claims WHERE status = 'pending' AND created_at < datetime('now', '-14 days')",
+  ).all<{ id: number; contract_key: string | null; registry_key: string | null }>();
+  for (const e of ex.results) {
+    for (const k of [e.contract_key, e.registry_key]) if (k) await env.DOCS.delete(k);
+    await env.DB.prepare(
+      "UPDATE exclusive_claims SET status = 'expired', contract_key = NULL, registry_key = NULL, doc_deleted_at = datetime('now') WHERE id = ?",
+    )
+      .bind(e.id)
+      .run();
+  }
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     // 매물 문의(이름·연락처)는 1년 보관 후 삭제 (문의 폼에 안내한 기간)

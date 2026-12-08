@@ -1324,3 +1324,5 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .eb-foot button { flex: 1; border: 0; background: none; padding: 14px; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
 .eb-foot button + button { border-left: 1px solid #eef0f3; font-weight: 700; color: var(--ink); }
 .eb-hero-prices { display: grid; gap: 10px; max-width: 420px; margin: 18px auto 0; text-align: left; }
+/* 전속 표시 (운영자가 전속중개계약서 확인) */
+.ex-tag { display: inline-block; font-size: 11.5px; font-weight: 800; color: #fff; background: #3b5bdb; padding: 2px 7px; border-radius: 6px; line-height: 1.4; }

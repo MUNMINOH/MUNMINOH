@@ -8,6 +8,7 @@ import { ErrorBox, Icon, Loading, ReportButton, timeAgo, useAsync, useToast } fr
 import { Kicker, priceText } from "./Home";
 import { AreaTalk } from "../components/AreaTalk";
 import { FavHeart } from "../components/FavHeart";
+import { ExclusivePanel } from "../components/Exclusive";
 
 function MiniMap({ lat, lng }: { lat: number; lng: number }) {
   const { config } = useAuth();
@@ -130,6 +131,7 @@ export default function ListingDetail() {
               </div>
             </div>
           )}
+          {data.mine && !owner && l.status === "active" && <ExclusivePanel listingId={l.id} until={l.exclusive_until} />}
 
           <section className="card stack">
             <h2>매물 정보</h2>

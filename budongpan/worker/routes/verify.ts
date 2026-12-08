@@ -8,10 +8,10 @@ import {
 
 const r = new Hono<AppEnv>();
 
-const DOC_TYPES: Record<string, string> = {
+export const DOC_TYPES: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf",
 };
-const MAX_DOC = 5 * 1024 * 1024;
+export const MAX_DOC = 5 * 1024 * 1024;
 
 // 사업자등록번호 검증 (국세청 체크섬)
 export function validBizNo(raw: string): string | null {
