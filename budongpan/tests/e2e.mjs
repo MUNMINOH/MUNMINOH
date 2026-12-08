@@ -170,6 +170,15 @@ await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 �
   await guest.getByText("업계 사람만 보는 라운지예요").waitFor();
   const api = await guest.request.get(`${BASE}/api/lounge/posts?lounge=building`);
   if (![401, 403].includes(api.status())) throw new Error("업계 라운지 글이 비회원에게 열려 있어요: " + api.status());
+  // 업계 라운지 글 주소(공유 링크 등)를 열면 제목 없이 인증 안내만
+  await guest.goto(`${BASE}/lounge/post/1`);
+  await guest.getByText("인증한 업계 사람만 읽는 글이에요").waitFor();
+  if (await guest.getByText("요즘 매수자들 대출 문의가 확 줄었네요").count()) throw new Error("잠긴 업계 글 제목이 비회원에게 보여요");
+  // 첫 화면: 업계 라운지 입구는 게시판 이름만, 업계 글 제목은 없음
+  await guest.goto(`${BASE}/`);
+  await guest.locator(".ind-invite").waitFor();
+  await guest.waitForTimeout(800);
+  for (const t of ["요즘 매수자들 대출 문의가 확 줄었네요", "운용사가 중소형 빌딩 안 사는 진짜 이유"]) if (await guest.getByText(t).count()) throw new Error("첫 화면에 업계 글 제목이 비회원에게 보여요: " + t);
   await guest.goto(`${BASE}/lounge/free`);
   await guest.locator(".feed-card").first().click();
   await guest.waitForURL(/\/lounge\/post\/\d+/);

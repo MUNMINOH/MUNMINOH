@@ -99,13 +99,13 @@ function IndustryInvite({ loggedIn }: { loggedIn: boolean }) {
       <div className="ii-head">
         <span className="ii-badge"><Icon name="shield" size={14} /> 인증한 업계 사람만</span>
         <h3>업계 라운지</h3>
-        <p>회사 이름 걸고는 못 하는 연봉·수수료·이직·현장 이야기, 같은 업계끼리 이름 없이 나눠요.</p>
+        <p>중개 실무·공동중개·현장 이야기를 같은 업계끼리 이름 없이 나누는 곳이에요. 연봉·이직 토픽은 누구나 읽는 공개 게시판이에요.</p>
       </div>
       <ul className="ii-rooms" aria-label="업계 라운지 게시판">
         {INDUSTRY_ROOMS.map((r) => <li key={r}>{r}</li>)}
       </ul>
       <ul className="ii-how">
-        <li>회사 이메일이나 명함·재직증명서로 확인</li>
+        <li>회사 메일·명함·재직증명서로 재직을 확인해요</li>
         <li>서류는 확인하고 바로 지워요</li>
         <li>글에는 업종·연차만 보여요</li>
       </ul>
@@ -115,7 +115,7 @@ function IndustryInvite({ loggedIn }: { loggedIn: boolean }) {
 }
 
 export default function Home() {
-  const { me, config } = useAuth();
+  const { me, config, ready } = useAuth();
   const jobsOpen = !!config?.jobsOpen;
   const nav = useNavigate();
   const [q, setQ] = useState("");
@@ -130,7 +130,7 @@ export default function Home() {
           <div>
           <span className="eyebrow">부동산 업계 익명 커뮤니티</span>
           <h1>부동산 업계 이야기,<br /><em>익명으로 솔직하게</em></h1>
-          <p className="lede">중개·시행·자산운용·신탁·PM 업계 사람이 인증하고 이름 없이 연봉·수수료·이직·현장 이야기를 나눠요. 건물주·임차인은 업계 사람에게 익명으로 물어보세요.</p>
+          <p className="lede">중개·시행·자산운용·신탁·PM 등 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 곳이에요. 건물주·임차인은 업계 사람에게 익명으로 물어보세요.</p>
           <form
             className="hero-search"
             role="search"
@@ -169,7 +169,7 @@ export default function Home() {
 
         <section className="home-sec home-cm">
           <div className="cm-main">
-            {!me?.lounge && !me?.isAdmin && <IndustryInvite loggedIn={!!me} />}
+            {ready && !me?.lounge && !me?.isAdmin && <IndustryInvite loggedIn={!!me} />}
             <Composer />
             <ChatStrip />
             <section className="hot-strip">

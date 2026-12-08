@@ -1339,7 +1339,7 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .waiting-home a { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t c" "m c"; column-gap: 12px; padding: 11px 0; }
 .wh-t { grid-area: t; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wh-m { grid-area: m; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.wh-cta { grid-area: c; align-self: center; font-size: 13px; font-weight: 700; color: var(--brand); background: #fff1ea; padding: 6px 12px; border-radius: 999px; }
+.wh-cta { grid-area: c; align-self: center; font-size: 13px; font-weight: 700; color: #c2410c; background: #fff1ea; padding: 6px 12px; border-radius: 999px; }
 .waiting-home a:hover .wh-t { text-decoration: underline; }
 .first-answer { margin: 6px 0 0; }
 .btn.disabled { opacity: 0.4; pointer-events: auto; cursor: default; }
@@ -1369,7 +1369,6 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
   .hero-roles { gap: 6px; margin-top: 12px; }
   .hero-roles a { font-size: 13px; padding: 6px 11px; }
   .waiting-home { padding: 14px 16px 6px; }
-  .pb-sub { display: none; }
   .promo-bar { padding: 7px 12px; }
   .pb-tag-l { display: none; }
   .pb-tag-s { display: inline; }
@@ -1377,4 +1376,6 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 /* 홈 화면 앱: 위 휴대폰 규칙이 덮어쓴 안전 영역 여백을 다시 넣어요 */
 @media (display-mode: standalone) {
   .promo-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .header { height: calc(var(--header-h) + env(safe-area-inset-top)); }
+  .promo-bar + .header { padding-top: 0; height: var(--header-h); }
 }

@@ -81,16 +81,16 @@ function Objection({ id }: { id: number }) {
 
 // 업계 라운지 글을 비회원·미인증으로 열었을 때 (공유 링크 등): 제목도 보여 주지 않고 인증 안내만
 function LockedPost({ loggedIn }: { loggedIn: boolean }) {
-  const verify = "/verify?type=lounge";
+  const verify = `/verify?type=lounge&next=${encodeURIComponent(location.pathname)}`;
   return (
     <main className="page narrow">
       <section className="card stack locked-post">
         <span className="badge"><Icon name="shield" size={12} /> 업계 라운지</span>
         <h1>인증한 업계 사람만 읽는 글이에요</h1>
-        <p className="muted">업계 라운지는 중개·시행·자산운용·신탁·PM 같은 부동산 업계 사람이 인증하고 이름 없이 이야기하는 곳이에요. 회사 이메일이나 명함·재직증명서로 확인하고, 서류는 확인하고 바로 지워요. 글에는 업종·연차만 보여요.</p>
+        <p className="muted">업계 라운지는 중개·시행·자산운용·신탁·PM 같은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 곳이에요. 회사 메일·명함·재직증명서로 재직을 확인하고, 서류는 확인하고 바로 지워요. 글에는 업종·연차만 보여요.</p>
         <Link className="btn primary block" to={loggedIn ? verify : `/signup?next=${encodeURIComponent(verify)}`}>{loggedIn ? "업계 인증하고 읽기" : "가입하고 업계 인증하기"}</Link>
         {!loggedIn && <p className="tiny muted center">이미 인증했나요? <Link className="link" to={`/login?next=${encodeURIComponent(location.pathname)}`}>로그인</Link></p>}
-        <p className="small muted">업계 사람이 아니라면 <Link className="link" to="/lounge/owners">건물주·임차인 모임</Link>에서 업계 사람에게 익명으로 물어보세요.</p>
+        <p className="small muted">업계 사람이 아니라면 <Link className="link" to="/lounge?ch=open">건물주·임차인 모임</Link>에서 업계 사람에게 익명으로 물어보세요.</p>
       </section>
     </main>
   );
@@ -209,7 +209,7 @@ function PostView({ id }: { id?: string }) {
         <section className="card">
           <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>
           {!hidden && !data.comments.length && (
-            <p className="small muted first-answer">{isAskTag(p.tag) ? "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요." : open ? "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요." : "첫 댓글을 남겨 보세요. 이름 없이 업종·연차만 보여요."}</p>
+            <p className="small muted first-answer">{isAskTag(p.tag) ? (p.mine ? "아직 답이 없어요. 답이 달리면 알림함으로 알려 드려요." : "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요.") : open ? "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요." : "첫 댓글을 남겨 보세요. 이름 없이 업종·연차만 보여요."}</p>
           )}
           <div>
             {data.comments.map((c) => (
@@ -250,8 +250,8 @@ function PostView({ id }: { id?: string }) {
               <RolePicker value={role} onChange={setRole} compact />
               <textarea ref={guestBox} className="textarea" style={{ minHeight: 80 }} placeholder="이름 없이 고른 역할만 보여요. 먼저 써 두고, 보낼 때 가입하면 돼요" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
               <div className="row between wrap">
-                <span className="tiny muted">이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
-                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} aria-disabled={!comment.trim()} to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) { e.preventDefault(); guestBox.current?.focus(); } }}>가입하고 댓글 달기</Link>
+                <span className="tiny muted"><span id="guest-hint">댓글을 먼저 쓰고 눌러 주세요. </span>이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
+                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} aria-describedby="guest-hint" to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) { e.preventDefault(); guestBox.current?.focus(); } }}>가입하고 댓글 달기</Link>
               </div>
             </div>
           ) : (
