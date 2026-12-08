@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { chatBroadcast, chatKick } from "../chat";
-import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
+import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, kstToday, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
 
@@ -14,7 +14,7 @@ r.get("/stats", async (c) => {
   const q = (sql: string) => c.env.DB.prepare(sql).first<{ n: number }>().then((x) => x?.n ?? 0);
   // 이번 주(최근 7일) 숫자: 운영팀 글·댓글은 빼고 세요
   const WEEK = "datetime('now', '-7 days')";
-  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices] = await Promise.all([
+  const [users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, pendingExclusive, weekWriters, weekPosts, weekUsers, listingOffices] = await Promise.all([
     q("SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL"),
     q("SELECT COUNT(*) n FROM users WHERE lounge_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM users WHERE broker_verified_at IS NOT NULL"),
@@ -28,6 +28,7 @@ r.get("/stats", async (c) => {
     q("SELECT COUNT(*) n FROM users WHERE owner_verified_at IS NOT NULL"),
     q("SELECT COUNT(*) n FROM listings WHERE status = 'review'"),
     q("SELECT COUNT(*) n FROM users WHERE early_bird_at IS NOT NULL AND deleted_at IS NULL"),
+    q("SELECT COUNT(*) n FROM exclusive_claims WHERE status = 'pending'"),
     q(`SELECT COUNT(*) n FROM (SELECT user_id FROM posts WHERE created_at > ${WEEK} AND author_industry != 'team'
        UNION SELECT user_id FROM comments WHERE created_at > ${WEEK} AND author_industry != 'team')`),
     q(`SELECT COUNT(*) n FROM posts WHERE created_at > ${WEEK} AND author_industry != 'team' AND status != 'deleted'`),
@@ -41,7 +42,7 @@ r.get("/stats", async (c) => {
      GROUP BY source, campaign ORDER BY n DESC, source LIMIT 50`,
   ).all<{ source: string; campaign: string; n: number; week: number }>();
   const pushDevices = await q("SELECT COUNT(*) n FROM push_subs");
-  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, weekWriters, weekPosts, weekUsers, listingOffices, sources, pushDevices });
+  return c.json({ users, lounge, brokers, recruiters, listings, posts, jobs, pendingV, openReports, openObj, owners, reviewListings, earlyBirds, pendingExclusive, weekWriters, weekPosts, weekUsers, listingOffices, sources, pushDevices });
 });
 
 // ── 인증 서류 확인 ──
@@ -168,6 +169,60 @@ r.post("/listings/:id/review", async (c) => {
       .run();
   }
   await audit(c, `listing_review_${decision}`, `listing:${id}`, reason ?? undefined);
+  return c.json({ ok: true });
+});
+
+// ── 전속 표시 확인: 전속중개계약서와 등기부를 대조해 승인하면 매물에 '전속'이 계약 만료일까지 붙어요. 서류는 처리 즉시 삭제 ──
+r.get("/exclusive", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT e.id, e.listing_id, e.contract_start, e.contract_end, e.created_at, l.title, l.address,
+       u.broker_office, u.broker_name, u.broker_reg_no, u.email
+     FROM exclusive_claims e JOIN listings l ON l.id = e.listing_id JOIN users u ON u.id = e.user_id
+     WHERE e.status = 'pending' ORDER BY e.id ASC LIMIT 100`,
+  ).all();
+  return c.json({ items: results });
+});
+
+r.get("/exclusive/:id/:doc", async (c) => {
+  const id = Number(c.req.param("id"));
+  const doc = oneOf(c.req.param("doc"), ["contract", "registry"] as const, "서류");
+  const e = await c.env.DB.prepare(`SELECT ${doc}_key AS k, ${doc}_type AS t FROM exclusive_claims WHERE id = ? AND status = 'pending'`)
+    .bind(id)
+    .first<{ k: string | null; t: string }>();
+  if (!e?.k) fail(404, "not_found", "서류가 없어요 (이미 확인이 끝나 지웠을 수 있어요)");
+  const obj = await c.env.DOCS.get(e!.k!);
+  if (!obj) fail(404, "not_found", "서류 파일을 찾을 수 없어요");
+  return new Response(obj!.body, {
+    headers: {
+      "Content-Type": e!.t,
+      "Cache-Control": "no-store",
+      "Content-Disposition": "inline",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+    },
+  });
+});
+
+r.post("/exclusive/:id/:decision", async (c) => {
+  const id = Number(c.req.param("id"));
+  const decision = oneOf(c.req.param("decision"), ["approve", "reject"] as const, "결정");
+  const b = await body(c);
+  const reason = decision === "reject" ? str(b.reason, 200, { required: true, name: "반려 사유" }) : null;
+  const e = await c.env.DB.prepare("SELECT id, listing_id, contract_end, contract_key, registry_key FROM exclusive_claims WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .first<{ id: number; listing_id: number; contract_end: string; contract_key: string | null; registry_key: string | null }>();
+  if (!e) fail(404, "not_found", "확인할 신청이 없어요");
+  if (decision === "approve" && e!.contract_end < kstToday()) fail(400, "expired", "유효기간이 이미 끝난 계약이라 승인할 수 없어요. 반려해 주세요");
+  for (const k of [e!.contract_key, e!.registry_key]) if (k) await c.env.DOCS.delete(k);
+  const stmts = [
+    c.env.DB.prepare(
+      `UPDATE exclusive_claims SET status = ?, reject_reason = ?, reviewer_id = ?, reviewed_at = datetime('now'),
+         contract_key = NULL, registry_key = NULL, doc_deleted_at = datetime('now') WHERE id = ?`,
+    ).bind(decision === "approve" ? "approved" : "rejected", reason, c.get("user")!.id, id),
+  ];
+  if (decision === "approve") stmts.push(c.env.DB.prepare("UPDATE listings SET exclusive_until = ? WHERE id = ?").bind(e!.contract_end, e!.listing_id));
+  await c.env.DB.batch(stmts);
+  await audit(c, `exclusive_${decision}`, `listing:${e!.listing_id}`, reason ?? undefined);
   return c.json({ ok: true });
 });
 

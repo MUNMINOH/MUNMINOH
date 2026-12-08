@@ -255,9 +255,20 @@ export const PROMO = {
   end: "2027-02-28",
   earlyBirdFreeMonths: 3,
   brokerPrice: 2_900, // 중개사 매물 1건 월 정상가 (원). 네이버 정보업체 전송 실부담(건당 약 2,800원/30일) 수준
-  ownerPrice: 9_900, // 건물주 매물 1건 월 정상가 (원)
+  ownerPrice: 2_900, // 건물주 매물 1건 월 정상가 (원). 중개사 매물과 같게 (대표 결정 2026-12-08)
 };
+// 전속 표시: 운영자가 전속중개계약서를 확인했고, 계약 만료일(한국 날짜)이 지나지 않았을 때만
+export const isExclusive = (until: string | null | undefined, today = kstToday()) => !!until && until >= today;
+// 제목·설명에 '전속'이라고 쓸 수 있는지 (확인받지 않은 전속 표시 막기)
+// '전속' 문구 찾기: 사이에 공백·보이지 않는 문자·기호를 넣거나 한자로 써도 잡고, 전속력·충전 속도·발전 속도·전 속초는 빼요
+const EXCLUSIVE_RE = /專屬|전[\s\u200B-\u200D\u2060\uFEFF\u3164·.\-_*~]*속(?![력도초])/;
+export const mentionsExclusive = (...texts: (string | null | undefined)[]) => texts.some((t) => !!t && EXCLUSIVE_RE.test(t));
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+// "중개사·건물주 모두 2,900원" 또는 "중개사 매물 2,900원, 건물주 직접 매물 9,900원"
+export const priceList = () =>
+  PROMO.brokerPrice === PROMO.ownerPrice
+    ? `중개사·건물주 모두 ${won(PROMO.brokerPrice)}`
+    : `중개사 매물 ${won(PROMO.brokerPrice)}, 건물주 직접 매물 ${won(PROMO.ownerPrice)}`;
 export const minPrice = () => Math.min(PROMO.brokerPrice, PROMO.ownerPrice);
 export const maxPrice = () => Math.max(PROMO.brokerPrice, PROMO.ownerPrice);
 // 얼리버드로 아끼는 금액 (매물 1건 기준)

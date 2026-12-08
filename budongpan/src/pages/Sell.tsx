@@ -1,11 +1,11 @@
 // 매물 내놓기: 건물주(소유자 직접)와 중개사, 두 길을 한 화면에서 안내
 import { Link } from "react-router-dom";
-import { PROMO, promoPhase, won } from "../../shared/constants";
+import { PROMO, priceList, promoPhase } from "../../shared/constants";
 import { useAuth } from "../auth";
 import { PromoBanner, md } from "../components/PromoBanner";
 
 const FAQ: [string, string][] = [
-  ["정말 무료인가요?", `지금은 무료예요. 오픈 이벤트(${md(PROMO.start)}~${md(PROMO.end)})가 끝나면 매물 1건 단위 월 요금으로 바뀔 예정이에요(중개사 매물 ${won(PROMO.brokerPrice)}, 건물주 직접 매물 ${won(PROMO.ownerPrice)}). 거래 수수료는 받지 않아요. 이벤트 기간에 매물을 올리면 유료 전환 뒤 ${PROMO.earlyBirdFreeMonths}개월은 100% 할인돼요. 유료 전환일은 최소 14일 전(건물주 매물은 30일 전)에 알려 드리고, 결제 수단을 직접 등록하지 않으면 요금이 나가지 않아요.`],
+  ["정말 무료인가요?", `지금은 무료예요. 오픈 이벤트(${md(PROMO.start)}~${md(PROMO.end)})가 끝나면 매물 1건 단위 월 요금으로 바뀔 예정이에요(매물 1건 월 ${priceList()}). 거래 수수료는 받지 않아요. 이벤트 기간에 매물을 올리면 유료 전환 뒤 ${PROMO.earlyBirdFreeMonths}개월은 100% 할인돼요. 유료 전환일은 최소 14일 전(건물주 매물은 30일 전)에 알려 드리고, 결제 수단을 직접 등록하지 않으면 요금이 나가지 않아요.`],
   ["부동판이 거래를 중개하나요?", "아니요. 부동판은 매물 정보와 공공데이터를 보여 주는 곳이고, 거래를 중개하거나 보증하지 않아요. 문의는 매물을 올린 분에게 바로 전달돼요."],
   ["건물주가 직접 올려도 되나요?", "본인 소유 부동산을 직접 내놓는 건 중개가 아니라서 할 수 있어요. 다만 다른 사람의 부동산을 대신 올리거나 소개비를 받고 올리면 안 돼요. 그래서 등기부등본으로 소유자를 확인하고, 올린 매물도 인증한 부동산과 같은지 운영자가 확인한 뒤 공개해요."],
   ["건물주 연락처가 공개되나요?", "아니요. 이름·연락처는 공개하지 않아요. 매수 희망자가 남긴 문의는 내 정보의 문의함으로 들어오고, 연락은 직접 하시면 돼요."],

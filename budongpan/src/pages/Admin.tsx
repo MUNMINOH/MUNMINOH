@@ -65,6 +65,47 @@ function Verifications({ onChange }: { onChange: () => void }) {
   );
 }
 
+// 전속 표시 확인: 계약서의 의뢰인·소재지·기간과 등기부의 소유자·소재지를 대조
+type EItem = { id: number; listing_id: number; contract_start: string; contract_end: string; created_at: string; title: string; address: string; broker_office: string; broker_name: string; broker_reg_no: string; email: string };
+function ExclusiveReview({ onChange }: { onChange: () => void }) {
+  const toast = useToast();
+  const { data, loading, error, reload } = useAsync(() => api.get<{ items: EItem[] }>("/admin/exclusive"), []);
+  const act = async (e: EItem, approve: boolean) => {
+    const reason = approve ? null : prompt("반려 사유 (중개사에게 보여요)", "계약서의 의뢰인과 등기부상 소유자가 달라요");
+    if (!approve && !reason) return;
+    await api.post(`/admin/exclusive/${e.id}/${approve ? "approve" : "reject"}`, approve ? {} : { reason });
+    toast(approve ? "승인했어요. 계약 만료일까지 '전속'이 붙어요" : "반려했어요. 서류는 지웠어요");
+    reload();
+    onChange();
+  };
+  if (loading) return <Loading />;
+  return (
+    <div className="stack">
+      <ErrorBox error={error} />
+      <p className="small muted">전속중개계약서(국토교통부령 별지 제15호서식)에 양쪽 서명·날인이 있는지, 의뢰인이 등기부상 소유자와 같은지, 소재지가 매물과 같은지, 계약일·유효기간이 신청한 날짜와 같은지, 정보 공개에 동의했는지(비공개면 반려), 등기부가 1개월 안에 발급됐는지 확인하세요. 처리하면 서류는 바로 지워져요.</p>
+      {!data?.items.length ? <Empty>확인할 신청이 없어요.</Empty> : (
+        <table className="table">
+          <thead><tr><th>매물</th><th>중개사</th><th>계약 기간</th><th>서류</th><th></th></tr></thead>
+          <tbody>
+            {data.items.map((e) => (
+              <tr key={e.id}>
+                <td className="small"><Link className="link" to={`/listings/${e.listing_id}`}>{e.title}</Link><div className="tiny muted">{e.address}</div></td>
+                <td className="small">{e.broker_office} / {e.broker_name}<div className="tiny muted">{e.broker_reg_no} · {timeAgo(e.created_at)}</div></td>
+                <td className="small nowrap">{e.contract_start}<br />~ {e.contract_end}</td>
+                <td className="small nowrap">
+                  <a className="link" href={`/api/admin/exclusive/${e.id}/contract`} target="_blank" rel="noreferrer">계약서</a><br />
+                  <a className="link" href={`/api/admin/exclusive/${e.id}/registry`} target="_blank" rel="noreferrer">등기부</a>
+                </td>
+                <td className="nowrap"><button className="btn sm primary" onClick={() => act(e, true)}>승인</button> <button className="btn sm" onClick={() => act(e, false)}>반려</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // 신고 처리: 삭제·비공개하면서 작성자에게 경고·이용 제한을 함께 줄 수 있어요 (운영정책의 제재 단계)
 function ReportRow({ r, onDone }: { r: RItem; onDone: () => void }) {
   const toast = useToast();
@@ -319,7 +360,7 @@ function SignupSources({ rows }: { rows: SourceRow[] }) {
 
 function Body() {
   const stats = useAsync(() => api.get<Stats>("/admin/stats"), []);
-  const [tab, setTab] = useState<"v" | "l" | "r" | "o" | "f">("v");
+  const [tab, setTab] = useState<"v" | "l" | "e" | "r" | "o" | "f">("v");
   const s = stats.data;
   return (
     <div className="stack lg">
@@ -343,12 +384,14 @@ function Body() {
         <div className="tabs">
           <button className={tab === "v" ? "on" : ""} onClick={() => setTab("v")}>인증 서류 {s?.pendingV ? `(${s.pendingV})` : ""}</button>
           <button className={tab === "l" ? "on" : ""} onClick={() => setTab("l")}>매물 검수 {s?.reviewListings ? `(${s.reviewListings})` : ""}</button>
+          <button className={tab === "e" ? "on" : ""} onClick={() => setTab("e")}>전속 확인 {s?.pendingExclusive ? `(${s.pendingExclusive})` : ""}</button>
           <button className={tab === "r" ? "on" : ""} onClick={() => setTab("r")}>신고 {s?.openReports ? `(${s.openReports})` : ""}</button>
           <button className={tab === "o" ? "on" : ""} onClick={() => setTab("o")}>이의 제기 {s?.openObj ? `(${s.openObj})` : ""}</button>
           <button className={tab === "f" ? "on" : ""} onClick={() => setTab("f")}>첫 글</button>
         </div>
         {tab === "v" && <Verifications onChange={stats.reload} />}
         {tab === "l" && <ListingReview onChange={stats.reload} />}
+        {tab === "e" && <ExclusiveReview onChange={stats.reload} />}
         {tab === "r" && <Reports onChange={stats.reload} />}
         {tab === "o" && <Objections onChange={stats.reload} />}
         {tab === "f" && <FirstPosts />}

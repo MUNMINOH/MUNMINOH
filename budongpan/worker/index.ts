@@ -1,4 +1,5 @@
-import { LOUNGES } from "../shared/constants";
+import { LOUNGES, kstToday, mentionsExclusive } from "../shared/constants";
+import { sendMail } from "./lib/mail";
 import { Hono } from "hono";
 import { csrf, session } from "./lib/auth";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
@@ -110,6 +111,38 @@ app.onError((e, c) => {
   return c.json({ error: "server_error", message: "잠시 문제가 생겼어요. 다시 시도해 주세요" }, 500);
 });
 
+// 전속 계약 만료: 7일 전에 메일로 알리고, 끝나면 표시를 내려요.
+// 제목·설명에 '전속'이 남은 공개 매물은 '반려'로 돌려 숨겨요(문구를 지워 저장하면 바로 다시 공개, listings.ts PUT).
+async function expireExclusive(env: Env) {
+  const today = kstToday();
+  const soon = kstToday(Date.now() + 7 * 86_400_000);
+  type Row = { id: number; title: string; description: string | null; status: string; exclusive_until: string; email: string | null };
+  const q = (where: string, v: string) =>
+    env.DB.prepare(
+      `SELECT l.id, l.title, l.description, l.status, l.exclusive_until, u.email FROM listings l JOIN users u ON u.id = l.broker_id
+       WHERE l.exclusive_until IS NOT NULL AND ${where}`,
+    )
+      .bind(v)
+      .all<Row>();
+  const site = "https://budongpan.com";
+  for (const l of (await q("l.exclusive_until = ? AND l.status = 'active'", soon)).results) {
+    if (l.email)
+      await sendMail(env, l.email, `[부동판] 매물 '${l.title}' 전속 표시가 7일 뒤(${l.exclusive_until}) 끝나요`,
+        `전속중개계약 유효기간이 ${l.exclusive_until}에 끝나 그 다음 날부터 '전속' 표시가 내려가요.\n계약을 연장했다면 매물 화면에서 '계약 갱신 신청'을 해 주세요.\n연장하지 않았다면 제목·설명의 '전속' 문구를 지워 주세요. 남아 있으면 매물이 잠시 비공개로 바뀌어요.\n\n${site}/listings/${l.id}`).catch(() => false);
+  }
+  for (const l of (await q("l.exclusive_until < ?", today)).results) {
+    const stale = l.status === "active" && mentionsExclusive(l.title, l.description);
+    await env.DB.prepare(
+      `UPDATE listings SET exclusive_until = NULL${stale ? ", status = 'rejected', review_note = ?" : ""}, updated_at = datetime('now') WHERE id = ?`,
+    )
+      .bind(...(stale ? ["전속중개계약 기간이 끝났어요. 제목·설명에서 '전속'을 지우고 저장하면 바로 다시 공개돼요", l.id] : [l.id]))
+      .run();
+    if (stale && l.email)
+      await sendMail(env, l.email, `[부동판] 매물 '${l.title}'을(를) 잠시 비공개로 바꿨어요`,
+        `전속중개계약 유효기간(${l.exclusive_until})이 끝났는데 제목·설명에 '전속'이 남아 있어 비공개로 바꿨어요.\n'전속' 문구를 지우고 저장하면 바로 다시 공개돼요. 계약을 연장했다면 '계약 갱신 신청'을 해 주세요.\n\n${site}/listings/${l.id}`).catch(() => false);
+  }
+}
+
 // 매일 정리: 14일 넘게 확인 못 한 인증 서류 삭제, 지난 세션·횟수 제한 기록 삭제
 async function cleanup(env: Env) {
   const { results } = await env.DB.prepare(
@@ -123,6 +156,19 @@ async function cleanup(env: Env) {
       .bind(v.id)
       .run();
   }
+  // 전속 표시 신청 서류도 14일 넘게 확인 못 하면 삭제
+  const ex = await env.DB.prepare(
+    "SELECT id, contract_key, registry_key FROM exclusive_claims WHERE status = 'pending' AND created_at < datetime('now', '-14 days')",
+  ).all<{ id: number; contract_key: string | null; registry_key: string | null }>();
+  for (const e of ex.results) {
+    for (const k of [e.contract_key, e.registry_key]) if (k) await env.DOCS.delete(k);
+    await env.DB.prepare(
+      "UPDATE exclusive_claims SET status = 'expired', contract_key = NULL, registry_key = NULL, doc_deleted_at = datetime('now') WHERE id = ?",
+    )
+      .bind(e.id)
+      .run();
+  }
+  await expireExclusive(env);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     // 매물 문의(이름·연락처)는 1년 보관 후 삭제 (문의 폼에 안내한 기간)

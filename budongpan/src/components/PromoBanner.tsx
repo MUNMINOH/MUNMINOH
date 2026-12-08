@@ -22,6 +22,18 @@ export function PriceRow({ who, price }: { who: string; price: number }) {
   );
 }
 
+// 가격표: 중개사·건물주 가격이 같으면 한 줄로
+export function PriceRows() {
+  if (PROMO.brokerPrice === PROMO.ownerPrice) return <PriceRow who="중개사·건물주 매물" price={PROMO.brokerPrice} />;
+  return (
+    <>
+      <PriceRow who="중개사 매물" price={PROMO.brokerPrice} />
+      <PriceRow who="건물주 직접 매물" price={PROMO.ownerPrice} />
+    </>
+  );
+}
+const range = () => (minPrice() === maxPrice() ? won(minPrice()) : `${won(minPrice())}~${won(maxPrice())}`);
+
 // 사이트 맨 위 광고 띠 (지도 화면 빼고 모든 화면)
 export function PromoBar() {
   const { pathname } = useLocation();
@@ -32,7 +44,7 @@ export function PromoBar() {
       <span className="pb-tag">얼리버드</span>
       <span className="pb-text">
         <b>유료 전환 후 {PROMO.earlyBirdFreeMonths}개월 <em>100% 할인</em></b>
-        <span className="pb-sub"><span className="pb-date">{md(PROMO.end)}까지 매물 올리면 · </span>유료 전환 후 월 {won(minPrice())}~ → 3개월 0원</span>
+        <span className="pb-sub"><span className="pb-date">{md(PROMO.end)}까지 매물 올리면 · </span>유료 전환 후 매물 1건 월 {range()} → 3개월 0원</span>
       </span>
       <span className="pb-d">{dday()}</span>
     </Link>
@@ -77,9 +89,8 @@ export function PromoPopup() {
           <p>{md(PROMO.end)}까지 매물을 1건 이상 올리면, 유료로 바뀐 뒤에도 {PROMO.earlyBirdFreeMonths}개월은 0원이에요.</p>
         </div>
         <div className="eb-body">
-          <PriceRow who="중개사 매물" price={PROMO.brokerPrice} />
-          <PriceRow who="건물주 직접 매물" price={PROMO.ownerPrice} />
-          <p className="eb-save">매물 1건당 최대 <b>{won(earlyBirdSaving(maxPrice()))}</b> 아껴요 · 지금은 등록 무료</p>
+          <PriceRows />
+          <p className="eb-save">매물 1건당 <b>{won(earlyBirdSaving(maxPrice()))}</b> 아껴요 · 지금은 등록 무료</p>
           <Link className="btn brand lg block" to="/event" onClick={() => close(false)}>얼리버드 혜택 받기</Link>
           <p className="eb-note">정상가는 이벤트가 끝나고 유료로 바뀐 뒤 실제로 받는 매물 1건 월 요금이에요(얼리버드가 아니면 이 요금이 적용돼요). 유료 전환일은 미리 사이트와 메일로 알려 드리고, 결제 수단을 직접 등록하기 전에는 요금이 나가지 않아요.</p>
         </div>
@@ -100,7 +111,7 @@ export function PromoBanner() {
       <span className="promo-tag">얼리버드 {dday()}</span>
       <span className="promo-text">
         <b>유료 전환 후 {PROMO.earlyBirdFreeMonths}개월 <em>100% 할인</em></b>
-        <span>{md(PROMO.end)}까지 매물 올리면 · 유료 전환 후 매물 1건 월 {won(minPrice())}~{won(maxPrice())} → 3개월 0원</span>
+        <span>{md(PROMO.end)}까지 매물 올리면 · 유료 전환 후 매물 1건 월 {range()} → 3개월 0원</span>
       </span>
       <span className="promo-d">혜택 보기 ›</span>
     </Link>

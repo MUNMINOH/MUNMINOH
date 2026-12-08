@@ -6,7 +6,7 @@ import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
-import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, kstToday, promoDaysLeft, promoPhase } from "../shared/constants";
+import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -89,6 +89,17 @@ eq("경로 이름", [sourceLabel("shorts"), sourceLabel("ref:google.co.kr"), sou
 }
 eq("푸시 주소: 알려진 서비스만", [validEndpoint("https://fcm.googleapis.com/fcm/send/abc"), validEndpoint("https://web.push.apple.com/QK"), validEndpoint("https://evil.example.com/x"), validEndpoint("http://fcm.googleapis.com/x"), validEndpoint(5)].map((x) => !!x), [true, true, false, false, false]);
 eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화면 앱", "안드로이드 앱"]);
+
+// '전속' 문구: 확인받지 않은 전속 표시는 막고, 전속력·충전 속도 같은 말은 통과
+{
+  const hit = ["전속 역삼 빌딩", "전 속 매물", "전.속", "전-속", "전\u200B속", "전\u3164속", "專屬 매물", "전속중개"];
+  const pass = ["전속력으로 달려요", "충전 속도 빠른 충전소 부지", "상권 발전 속도", "전 속초 인근", "일반 매물"];
+  eq("'전속' 잡기", hit.map((t) => mentionsExclusive(t)), hit.map(() => true));
+  eq("'전속' 아닌 말", pass.map((t) => mentionsExclusive(t)), pass.map(() => false));
+  eq("제목·설명 중 하나라도", [mentionsExclusive("역삼 빌딩", "전속 매물입니다"), mentionsExclusive(null, undefined)], [true, false]);
+  eq("전속 기간", [isExclusive("2026-12-31", "2026-12-08"), isExclusive("2026-12-08", "2026-12-08"), isExclusive("2026-12-07", "2026-12-08"), isExclusive(null, "2026-12-08")], [true, true, false, false]);
+  eq("요금 문구 (같은 가격)", priceList(), "중개사·건물주 모두 2,900원");
+}
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");
 process.exit(fail ? 1 : 0);

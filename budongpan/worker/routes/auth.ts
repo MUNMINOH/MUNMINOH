@@ -85,9 +85,18 @@ r.post("/withdraw", async (c) => {
     .bind(u.id)
     .all<{ doc_key: string }>();
   for (const d of docs.results) await c.env.DOCS.delete(d.doc_key);
+  // 전속 표시 신청 서류(의뢰인 이름 등이 든 계약서·등기부)도 지우고, 확인 전 신청은 끝냄
+  const ex = await c.env.DB.prepare("SELECT contract_key, registry_key FROM exclusive_claims WHERE user_id = ? AND (contract_key IS NOT NULL OR registry_key IS NOT NULL)")
+    .bind(u.id)
+    .all<{ contract_key: string | null; registry_key: string | null }>();
+  for (const e of ex.results) for (const k of [e.contract_key, e.registry_key]) if (k) await c.env.DOCS.delete(k);
   const gone = await hashPassword(randomToken());
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM verifications WHERE user_id = ?").bind(u.id),
+    c.env.DB.prepare(
+      `UPDATE exclusive_claims SET status = CASE WHEN status = 'pending' THEN 'expired' ELSE status END,
+         contract_key = NULL, registry_key = NULL, doc_deleted_at = COALESCE(doc_deleted_at, datetime('now')) WHERE user_id = ?`,
+    ).bind(u.id),
     c.env.DB.prepare("DELETE FROM favorites WHERE user_id = ?").bind(u.id),
     // 내 매물로 들어온 문의(다른 사람의 이름·연락처)는 지웁니다
     c.env.DB.prepare("DELETE FROM inquiries WHERE listing_id IN (SELECT id FROM listings WHERE broker_id = ?)").bind(u.id),

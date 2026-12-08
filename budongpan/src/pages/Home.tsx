@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, pyeong } from "../../shared/constants";
+import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, pyeong, isExclusive } from "../../shared/constants";
+import { ExclusiveTag } from "../components/Exclusive";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
@@ -20,13 +21,14 @@ export function priceText(l: Pick<ListingSummary, "deal_type" | "price" | "month
 }
 
 // "상가건물 · 매매 · 호스텔·숙박" 한 줄 (배지 여러 개 대신)
-export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_type" | "is_stay" | "seller_kind"> }) {
+export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_type" | "is_stay" | "seller_kind" | "exclusive_until"> }) {
   return (
     <div className="kicker">
       <span>{labelOf(PROPERTY_TYPES, l.property_type)}</span>
       <i className="sep" />
       <span>{labelOf(DEAL_TYPES, l.deal_type)}</span>
       {l.seller_kind === "owner" && <><i className="sep" /><span className="owner-tag">소유자 직접</span></>}
+      {isExclusive(l.exclusive_until) && <><i className="sep" /><ExclusiveTag until={l.exclusive_until} /></>}
       {!!l.is_stay && <><i className="sep" /><span className="stay-tag"><Icon name="flame" size={12} />숙박</span></>}
     </div>
   );

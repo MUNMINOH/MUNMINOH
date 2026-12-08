@@ -354,6 +354,7 @@ await step("글쓴이는 이의 제기를 할 수 있다", async () => {
 
 // 4. 중개사: 매물 등록 → 받은 문의 확인
 const broker = await newPage();
+let brokerListing = "";
 await step("중개사: 지도에서 위치를 눌러 매물 등록", async () => {
   await login(broker, "broker@budongpan.test");
   await broker.goto(`${BASE}/listings/new`);
@@ -370,6 +371,7 @@ await step("중개사: 지도에서 위치를 눌러 매물 등록", async () =>
   await broker.getByRole("button", { name: "매물 올리기" }).click();
   await broker.waitForURL(/\/listings\/\d+$/);
   await broker.getByText("E2E 테스트 매물 " + stamp).waitFor();
+  brokerListing = broker.url().split("/").pop();
 });
 await step("중개사: 받은 문의와 성과 리포트(30일 막대)가 보인다", async () => {
   await broker.goto(`${BASE}/me`);
@@ -562,6 +564,30 @@ await step("운영자 검수 후 '소유자 직접' 매물로 공개된다", asy
   await guest.getByRole("button", { name: "소유자에게 문의 보내기" }).waitFor();
   if (await guest.getByText("010-2222-3333").count()) throw new Error("건물주 연락처가 보임");
   await shot(guest, "14-owner-listing");
+});
+await step("전속: 확인 없이 '전속'은 못 쓰고, 계약서·등기부를 내 운영자가 승인하면 '전속'이 붙는다", async () => {
+  const H = { "X-Requested-With": "budongpan" };
+  const bad = await broker.request.post(`${BASE}/api/listings`, { headers: H, data: { title: "전속 역삼 빌딩", property_type: "building", deal_type: "sale", price: 100000, address: "서울 강남구 역삼동", lat: 37.5, lng: 127.03, confirmTruth: true } });
+  if (bad.status() !== 400 || (await bad.json()).error !== "exclusive_unverified") throw new Error("확인 없이 '전속' 제목이 저장됨: " + bad.status());
+  await broker.goto(`${BASE}/listings/${brokerListing}`);
+  await broker.getByRole("button", { name: "전속 표시 신청" }).click();
+  const pdf = { name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") };
+  await broker.getByLabel(/전속중개계약서 사본/).setInputFiles(pdf);
+  await broker.getByLabel(/등기사항전부증명서/).setInputFiles(pdf);
+  const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  await broker.getByLabel(/계약일/).fill(d(-1));
+  await broker.getByLabel("유효기간 만료일").fill(d(90));
+  await broker.getByText("의뢰인과 전속중개계약을 맺었고").click();
+  await broker.getByRole("button", { name: "신청하기" }).click();
+  await broker.getByText("운영자가 서류를 확인하고 있어요").waitFor();
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: /전속 확인/ }).click();
+  const row = admin.locator("tr", { hasText: "E2E 테스트 매물 " + stamp });
+  await row.waitFor();
+  await row.getByRole("button", { name: "승인" }).click();
+  await admin.getByText("확인할 신청이 없어요").waitFor();
+  await guest.goto(`${BASE}/listings/${brokerListing}`);
+  await guest.locator(".ex-tag", { hasText: "전속" }).first().waitFor();
 });
 await step("매물 내놓기 안내 페이지", async () => {
   await guest.goto(`${BASE}/sell`);

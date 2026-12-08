@@ -81,6 +81,7 @@ export type ListingSummary = {
   lng: number;
   is_stay: number;
   seller_kind?: "broker" | "owner";
+  exclusive_until?: string | null;
   status?: string;
   broker_office?: string;
   created_at?: string;
