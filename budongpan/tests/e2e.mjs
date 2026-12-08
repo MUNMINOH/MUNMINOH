@@ -92,7 +92,7 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 글 검색과 지도·숙박 매물관이 이어진다", async () => {
+await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색), 매물 칸과 광고 띠는 없다", async () => {
   await guest.goto(BASE);
   await guest.getByText("익명으로 솔직하게").waitFor();
   await guest.getByText("지금 뜨는 이야기").waitFor();
@@ -102,10 +102,8 @@ await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 글 
   await guest.getByRole("search").getByRole("textbox").waitFor();
   await guest.getByText("인증한 업계 사람만").first().waitFor();
   await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
-  await guest.getByText("지금 뜨는 숙박 매물").waitFor();
-  await guest.locator(".stay-card").first().waitFor();
-  await guest.getByText("새 매물").waitFor();
-  await guest.locator('a[href^="/listings/"]').first().waitFor();
+  // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로)
+  if (await guest.locator(".stay-card, .lcard, .promo-bar").count()) throw new Error("첫 화면에 매물 칸이나 광고 띠가 남아 있어요");
   await shot(guest, "01-home");
 });
 await step("첫 화면 검색은 커뮤니티 글 검색: 비회원에게 업계 라운지 글은 검색되지 않는다", async () => {

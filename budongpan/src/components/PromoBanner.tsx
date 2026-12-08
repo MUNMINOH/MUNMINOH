@@ -34,11 +34,12 @@ export function PriceRows() {
 }
 const range = () => (minPrice() === maxPrice() ? won(minPrice()) : `${won(minPrice())}~${won(maxPrice())}`);
 
-// 사이트 맨 위 광고 띠 (지도 화면 빼고 모든 화면)
+// 사이트 맨 위 광고 띠 (매물 내놓기·매물 상세 화면에서만)
 export function PromoBar() {
   const { pathname } = useLocation();
   const { me } = useAuth();
-  if (promoPhase() !== "on" || pathname.startsWith("/map") || pathname.startsWith("/lounge/chat/") || pathname === "/event" || me?.earlyBird) return null;
+  // 커뮤니티를 먼저 키우는 동안 광고 띠는 매물 화면(내놓기·매물 상세)에서만 (2026-12-08 대표 결정)
+  if (promoPhase() !== "on" || !(pathname === "/sell" || /^\/listings\/\d+$/.test(pathname)) || me?.earlyBird) return null;
   return (
     <Link to="/event" className="promo-bar">
       <span className="pb-tag"><span className="pb-tag-l">얼리버드</span><span className="pb-tag-s">{md(PROMO.end)}까지 등록</span></span>

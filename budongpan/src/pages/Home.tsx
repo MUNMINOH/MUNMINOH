@@ -1,17 +1,12 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, pyeong, isExclusive } from "../../shared/constants";
+import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, isExclusive } from "../../shared/constants";
 import { ExclusiveTag } from "../components/Exclusive";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { MapThumb } from "../components/MapThumb";
-import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
+import { AuthorTag, Empty, Icon, timeAgo, useAsync } from "../components/ui";
 import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
-import { StaySection } from "../components/StaySection";
-import { FavHeart } from "../components/FavHeart";
 import { AppBanner } from "../components/AppBanner";
-
-const HomeMap = lazy(() => import("../components/HomeMap"));
 
 type HomeData = { hot: PostSummary[]; open: PostSummary[]; listings: ListingSummary[]; stays: ListingSummary[]; stayCount: number; jobs: JobSummary[] };
 
@@ -30,46 +25,6 @@ export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_
       {l.seller_kind === "owner" && <><i className="sep" /><span className="owner-tag">소유자 직접</span></>}
       {isExclusive(l.exclusive_until) && <><i className="sep" /><ExclusiveTag until={l.exclusive_until} /></>}
       {!!l.is_stay && <><i className="sep" /><span className="stay-tag"><Icon name="flame" size={12} />숙박</span></>}
-    </div>
-  );
-}
-
-// 매물이 아직 없을 때 보여 줄 동네 바로가기 (누르면 그 자리에서 지도가 열려요)
-export const AREAS: { name: string; sub: string; c: [number, number] }[] = [
-  { name: "역삼·테헤란로", sub: "강남 업무지구 빌딩", c: [37.5007, 127.0365] },
-  { name: "성수동", sub: "카페·사옥 꼬마빌딩", c: [37.5446, 127.056] },
-  { name: "을지로·명동", sub: "도심 상가·호스텔", c: [37.5650, 126.9880] },
-  { name: "연남·홍대", sub: "게스트하우스·근생", c: [37.5600, 126.9235] },
-  { name: "한남동", sub: "고급 주거·상가", c: [37.5345, 127.001] },
-  { name: "판교", sub: "테크 오피스", c: [37.3947, 127.1112] },
-];
-export const openArea = (c: [number, number]) => sessionStorage.setItem("bp_map_view", JSON.stringify({ c, z: 16 }));
-
-// 필지를 누르면 나오는 정보 미리보기 (예시 값)
-const DATA_ITEMS: { label: string; value: string; sub: string; icon: string }[] = [
-  { label: "용도지역·지목", value: "일반상업지역", sub: "대 · 광대로한면", icon: "map" },
-  { label: "공시지가", value: "6,125만 원/㎡", sub: "2026년 기준 · 평당 2억 248만", icon: "won" },
-  { label: "건축물대장", value: "지상 12층 · 지하 3층", sub: "연면적 1,576평 · 2003년 사용승인", icon: "building" },
-  { label: "주변 실거래가", value: "82억 · 3개월 전", sub: "같은 동 상업용 건물 · 최근 24개월", icon: "chart" },
-];
-
-export function ListingCard({ l }: { l: ListingSummary }) {
-  return (
-    <div className="fav-wrap lcard-wrap">
-    <Link to={`/listings/${l.id}`} className="lcard">
-      <MapThumb lat={l.lat} lng={l.lng} halfW={170} halfH={70} />
-      <div className="lcard-body">
-        <Kicker l={l} />
-        <div className="price">{priceText(l)}</div>
-        <div className="t">{l.title}</div>
-        <div className="addr">{l.address}</div>
-        <div className="specs">
-          {l.land_area ? <span>대지 {pyeong(l.land_area)}</span> : null}
-          {l.floor_area ? <span>연면적 {pyeong(l.floor_area)}</span> : null}
-        </div>
-      </div>
-    </Link>
-    <FavHeart id={l.id} />
     </div>
   );
 }
@@ -153,8 +108,7 @@ export default function Home() {
           <div className="hero-links">
             <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>
             <Link to="/lounge/chat"><span className="ch-live" aria-hidden /> 실시간 채팅</Link>
-            <Link to="/map"><Icon name="map" size={16} /> 매물 지도</Link>
-            <Link to="/map?stay=1" className="hot-link"><Icon name="flame" size={16} /> 숙박 매물 HOT</Link>
+            <Link to="/lounge?ch=ask"><Icon name="chat" size={16} /> 답을 기다리는 질문</Link>
           </div>
           </div>
           <section className="top-hot">
@@ -187,28 +141,21 @@ export default function Home() {
             <LiveFeed params={{}} limit={8} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
           </div>
           <aside className="hc-side">
-            <Link to="/map" className="hero-visual side-map" aria-label="매물 지도 열기">
-              <Suspense fallback={null}>{data && <HomeMap listings={data.listings} />}</Suspense>
-              <div className="hv-cta">
-                <div>
-                  <b>{data?.listings.length ? `새로 올라온 매물 ${data.listings.length}개` : "빌딩·토지 매물 지도"}</b>
-                  <span>필지를 누르면 건물 정보와 실거래가가 나와요</span>
+            {/* 인증 전에는 왼쪽 입구 카드(IndustryInvite)가 같은 안내를 하니, 오른쪽은 인증한 사람에게만 */}
+            {(me?.lounge || me?.isAdmin) && (
+              <section className="side-group industry">
+                <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
+                <h3>{LOUNGE_GROUPS.industry.label}</h3>
+                <p>중개·시행·자산운용·신탁·PM 등 업계 사람이 재직을 확인받고 들어가요. 회사명 없이 업종·연차만 보이고, 공동중개 상대도 여기서 찾아요.</p>
+                {!loading && me?.lounge ? (
+                  <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
+                ) : null}
+                <div className="row wrap">
+                  {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
+                  {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
                 </div>
-                <span className="btn brand sm">지도</span>
-              </div>
-            </Link>
-            <section className="side-group industry">
-              <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
-              <h3>{LOUNGE_GROUPS.industry.label}</h3>
-              <p>중개·시행·자산운용·신탁·PM 업계 사람만 인증하고 들어가요. 회사명 없이 업종·연차만 보이고, 공동중개 상대도 여기서 찾아요.</p>
-              {!loading && me?.lounge ? (
-                <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
-              ) : null}
-              <div className="row wrap">
-                {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
-                {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
-              </div>
-            </section>
+              </section>
+            )}
             <section className="side-group open">
               <span className="cd-eyebrow"><Icon name="users" size={13} /> {LOUNGE_GROUPS.open.tagline}</span>
               <h3>{LOUNGE_GROUPS.open.label}</h3>
@@ -218,64 +165,6 @@ export default function Home() {
               </div>
             </section>
           </aside>
-        </section>
-
-        <section className="home-sec" style={{ marginTop: 56 }}>
-          <div className="sec-head">
-            <div>
-              <h2>새 매물</h2>
-              <p>인증한 중개사와 건물주가 직접 올린 매물이에요</p>
-            </div>
-            <Link to="/map">지도에서 보기 ›</Link>
-          </div>
-          {loading ? (
-            <div className="listing-rail">{[0, 1, 2, 3].map((i) => <div key={i} className="lcard"><div className="map-thumb" /><div className="lcard-body"><Skeleton lines={3} /></div></div>)}</div>
-          ) : data?.listings.length ? (
-            <div className="listing-rail">{data.listings.slice(0, 8).map((l) => <ListingCard key={l.id} l={l} />)}</div>
-          ) : (
-            <div className="area-grid">
-              {AREAS.map((a) => (
-                <Link key={a.name} to="/map" className="area" onClick={() => openArea(a.c)}>
-                  <b>{a.name}</b>
-                  <span>{a.sub}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-          <div className="sell-duo">
-            <Link to="/sell" className="sell-card broker">
-              <span className="sc-k">중개사님</span>
-              <b>매물 올리고 문의 받기</b>
-              <span>중개사무소 등록 인증을 마치면 매물이 바로 지도에 올라가요. 매물별 조회·문의 리포트도 볼 수 있어요.</span>
-            </Link>
-            <Link to="/sell" className="sell-card owner">
-              <span className="sc-k">건물주님</span>
-              <b>내 건물 직접 내놓기</b>
-              <span>등기부등본으로 소유를 확인하고 운영자 검수를 거쳐 '소유자 직접' 매물로 공개돼요. 지금은 등록 무료예요.</span>
-            </Link>
-          </div>
-        </section>
-
-        <StaySection stays={data?.stays ?? []} count={data?.stayCount ?? 0} loading={loading} />
-
-        <section className="home-sec" style={{ marginTop: 56 }}>
-          <div className="sec-head">
-            <div>
-              <h2>필지 하나 누르면 이만큼 나와요</h2>
-              <p>국토교통부·건축HUB 공공데이터를 그대로 보여 줘요</p>
-            </div>
-          </div>
-          <div className="data-cards">
-            {DATA_ITEMS.map((d) => (
-              <Link key={d.label} to="/map" className="data-card">
-                <span className="dc-ico"><Icon name={d.icon} size={18} /></span>
-                <span className="dc-label">{d.label}</span>
-                <b>{d.value}</b>
-                <span className="dc-sub">{d.sub}</span>
-              </Link>
-            ))}
-          </div>
-          <p className="tiny muted" style={{ marginTop: 10 }}>위 숫자는 예시예요. 지도에서 필지를 누르면 그 땅의 실제 공공데이터가 나와요.</p>
         </section>
 
         {jobsOpen && data?.jobs.length ? (
