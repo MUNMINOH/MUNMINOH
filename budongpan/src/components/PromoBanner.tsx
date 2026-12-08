@@ -24,7 +24,7 @@ export function PriceRow({ who, price }: { who: string; price: number }) {
 
 // 가격표: 중개사·건물주 가격이 같으면 한 줄로
 export function PriceRows() {
-  if (PROMO.brokerPrice === PROMO.ownerPrice) return <PriceRow who="중개사·건물주 매물" price={PROMO.brokerPrice} />;
+  if (PROMO.brokerPrice === PROMO.ownerPrice) return <PriceRow who="중개사·건물주 모두" price={PROMO.brokerPrice} />;
   return (
     <>
       <PriceRow who="중개사 매물" price={PROMO.brokerPrice} />
