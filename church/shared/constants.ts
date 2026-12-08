@@ -8,7 +8,7 @@ export const ROLES = [
   { id: "admin", label: "관리자" }, // 교적 전체·사용자·내보내기·접속 기록
   { id: "pastor", label: "교역자" }, // 맡은 교구(아래 구역 포함)만 보기
   { id: "leader", label: "구역장·교사" }, // 맡은 구역만 보기
-  { id: "finance", label: "재정" }, // 헌금 입력용: 이름·구역·연락처만 (헌금 기능은 다음 단계)
+  { id: "finance", label: "재정" }, // 헌금·기부금영수증. 교적은 이름·연락처만
 ] as const;
 export type Role = (typeof ROLES)[number]["id"];
 
@@ -42,3 +42,10 @@ export const IMPORT_EXTRA = [
   { id: "group2", label: "구역" },
 ] as const;
 export type ImportField = MemberField | (typeof IMPORT_EXTRA)[number]["id"];
+
+// 기부금영수증 (소득세법 시행규칙 별지 제45호의2서식). shortcut: 2026-12 기준 기억으로 쓴 값, 출시 전 세무사·최신 서식으로 확인
+export const RECEIPT = {
+  kind: "종교단체", // 유형
+  code: "41", // 종교단체 일반기부금
+  basis: "소득세법 제34조제3항제1호", // 기부금공제대상 기부금단체 근거법령
+} as const;

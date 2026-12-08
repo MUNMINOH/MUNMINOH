@@ -1,5 +1,5 @@
 // 값 다듬기 단위 점검: npm run test:unit
-import { chosung, csvCell, decodeText, guessField, isChosungOnly, normDate, normGender, normPhone, normStatus, parseCsv } from "../shared/normalize";
+import { chosung, csvCell, decodeText, guessField, isChosungOnly, maskRrn, normDate, normGender, normPhone, normRrn, normStatus, parseAmount, parseCsv } from "../shared/normalize";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -11,6 +11,12 @@ const eq = (name: string, got: unknown, want: unknown) => {
 eq("초성", chosung("김민수"), "ㄱㅁㅅ");
 eq("초성 섞임", chosung("A김"), "Aㄱ");
 eq("초성만인지", [isChosungOnly("ㄱㅁ"), isChosungOnly("김ㅁ"), isChosungOnly("")], [true, false, false]);
+
+eq("주민번호 하이픈", normRrn("650302-1234567"), "6503021234567");
+eq("주민번호 2000년대", normRrn("0503024234567"), "0503024234567");
+eq("주민번호 틀린 날짜·성별", [normRrn("651302-1234567"), normRrn("650302-9234567"), normRrn("65030212345")], [null, null, null]);
+eq("주민번호 가리기", maskRrn("6503021234567"), "650302-1******");
+eq("금액", ["30,000", "5만", "1만5천", "3천원", "0", "abc", ""].map(parseAmount), [30000, 50000, 15000, 3000, null, null, null]);
 
 eq("날짜 점", normDate("1965.3.2"), "1965-03-02");
 eq("날짜 붙임", normDate("19650302"), "1965-03-02");

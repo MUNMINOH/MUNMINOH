@@ -122,3 +122,26 @@ export function csvCell(v: unknown): string {
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+// ── 주민등록번호 (기부금영수증용) ────────────────────────────
+// "650302-1234567" "6503021234567" → "6503021234567". 형식이 틀리면 null.
+// 2020년 10월부터 뒷자리가 무작위라 검증 숫자는 보지 않습니다.
+export function normRrn(raw: string): string | null {
+  const d = raw.replace(/[\s-]/g, "");
+  if (!/^\d{13}$/.test(d)) return null;
+  const g = Number(d[6]);
+  if (g < 1 || g > 8) return null;
+  const century = g <= 2 || g === 5 || g === 6 ? 1900 : 2000;
+  return normDate(`${century + Number(d.slice(0, 2))}${d.slice(2, 6)}`) ? d : null;
+}
+export const maskRrn = (d: string) => `${d.slice(0, 6)}-${d[6]}******`;
+export const fmtRrn = (d: string) => `${d.slice(0, 6)}-${d.slice(6)}`;
+
+// 헌금 금액 입력: "12,000" "5만" "1만5천" "3천" → 원. 알 수 없으면 null.
+export function parseAmount(raw: string): number | null {
+  const s = raw.replace(/[\s,원]/g, "");
+  const m = s.match(/^(?:(\d+)만)?(?:(\d+)천)?(\d*)$/);
+  if (!s || !m) return null;
+  const n = Number(m[1] || 0) * 10000 + Number(m[2] || 0) * 1000 + Number(m[3] || 0);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}

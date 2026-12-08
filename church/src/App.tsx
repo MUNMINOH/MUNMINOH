@@ -8,6 +8,9 @@ import Import from "./pages/Import";
 import Login from "./pages/Login";
 import MemberPage from "./pages/MemberPage";
 import Members from "./pages/Members";
+import Offerings from "./pages/Offerings";
+import ReceiptPrint from "./pages/ReceiptPrint";
+import Receipts from "./pages/Receipts";
 import Users from "./pages/Users";
 
 type Ctx = { me: Me; reload: () => Promise<void>; groups: Group[]; reloadGroups: () => Promise<void> };
@@ -24,14 +27,17 @@ export default function App() {
   if (!me) return null;
   if (!me.user) return <Login onDone={reload} />;
   const admin = me.user.role === "admin";
+  const finance = !!me.finance;
   const over = me.church && me.church.members > me.church.freeLimit;
   return (
     <AppCtx.Provider value={{ me, reload, groups, reloadGroups }}>
-      <header className="top">
+      <header className="top no-print">
         <strong>{APP_NAME}</strong>
         <span className="muted">{me.church?.name}</span>
         <nav>
           <NavLink to="/" end>교적</NavLink>
+          {finance && <NavLink to="/offerings">헌금</NavLink>}
+          {finance && <NavLink to="/receipts" end>기부금영수증</NavLink>}
           {admin && <NavLink to="/groups">교구·구역</NavLink>}
           {admin && <NavLink to="/import">가져오기</NavLink>}
           {admin && <NavLink to="/users">사용자</NavLink>}
@@ -50,6 +56,9 @@ export default function App() {
           <Route path="/" element={<Members />} />
           <Route path="/members/new" element={admin ? <MemberPage /> : <Navigate to="/" />} />
           <Route path="/members/:id" element={<MemberPage />} />
+          {finance && <Route path="/offerings" element={<Offerings />} />}
+          {finance && <Route path="/receipts" element={<Receipts />} />}
+          {finance && <Route path="/receipts/print" element={<ReceiptPrint />} />}
           {admin && <Route path="/groups" element={<Groups />} />}
           {admin && <Route path="/import" element={<Import />} />}
           {admin && <Route path="/users" element={<Users />} />}

@@ -20,11 +20,17 @@ export const api = {
   get: <T>(path: string) => call<T>("GET", path),
   post: <T>(path: string, data: unknown = {}) => call<T>("POST", path, data),
   patch: <T>(path: string, data: unknown) => call<T>("PATCH", path, data),
+  put: <T>(path: string, data: unknown) => call<T>("PUT", path, data),
   del: <T>(path: string) => call<T>("DELETE", path),
 };
 
 export type Group = { id: number; parent_id: number | null; name: string; sort: number; members: number };
-export type Me = { user: { id: number; name: string; email: string; role: string } | null; church?: { name: string; members: number; freeLimit: number } };
+export type Me = {
+  user: { id: number; name: string; email: string; role: string } | null;
+  church?: { name: string; members: number; freeLimit: number; adminFinance: boolean };
+  finance?: boolean; // 헌금·기부금영수증을 볼 수 있나
+};
+export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 // 그룹 id → "1교구 › 3구역"
 export function groupPaths(groups: Group[]): Map<number, string> {

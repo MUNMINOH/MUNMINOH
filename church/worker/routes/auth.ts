@@ -6,6 +6,7 @@ import { type AppEnv, audit, body, clientIp, fail, hashPassword, rateLimit, str,
 const r = new Hono<AppEnv>();
 const failWindow = () => String(Math.floor(Date.now() / (15 * 60_000)) * 15);
 export const TERMS_VERSION = "draft-2026-12-08"; // shortcut: 약관·처리방침 문서가 나오면 그 버전으로
+const DEFAULT_TYPES = ["주일헌금", "십일조", "감사헌금", "선교헌금", "건축헌금"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function password(v: unknown): string {
@@ -23,11 +24,12 @@ r.get("/me", async (c) => {
   const u = c.get("user");
   if (!u) return c.json({ user: null });
   const church = await c.env.DB.prepare(
-    "SELECT name, (SELECT COUNT(*) FROM members WHERE church_id = ?1 AND status NOT IN ('이명','별세','제적')) AS members FROM churches WHERE id = ?1",
+    "SELECT name, admin_finance, (SELECT COUNT(*) FROM members WHERE church_id = ?1 AND status NOT IN ('이명','별세','제적')) AS members FROM churches WHERE id = ?1",
   )
     .bind(u.church_id)
-    .first<{ name: string; members: number }>();
-  return c.json({ user: { id: u.id, name: u.name, email: u.email, role: u.role }, church: { ...church, freeLimit: FREE_MEMBER_LIMIT } });
+    .first<{ name: string; members: number; admin_finance: number }>();
+  const finance = u.role === "finance" || (u.role === "admin" && !!church?.admin_finance);
+  return c.json({ user: { id: u.id, name: u.name, email: u.email, role: u.role }, church: { name: church?.name, members: church?.members, freeLimit: FREE_MEMBER_LIMIT, adminFinance: !!church?.admin_finance }, finance });
 });
 
 // 교회 가입: 교회 하나와 첫 관리자 계정을 같이 만듭니다.
@@ -47,6 +49,10 @@ r.post("/signup", async (c) => {
   )
     .bind(church!.id, mail, name, hash, salt, TERMS_VERSION)
     .first<{ id: number }>();
+  // 기본 헌금 종류 (재정 화면에서 바꿀 수 있음)
+  await c.env.DB.prepare(`INSERT INTO offering_types (church_id, name, sort) VALUES ${DEFAULT_TYPES.map((_, i) => `(?1, ?${i + 2}, ${i + 1})`).join(", ")}`)
+    .bind(church!.id, ...DEFAULT_TYPES)
+    .run();
   await startSession(c, user!.id);
   await audit(c, { id: user!.id, church_id: church!.id, email: mail, name, role: "admin" }, "church.signup", church!.id);
   return c.json({ ok: true });

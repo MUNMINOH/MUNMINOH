@@ -9,6 +9,9 @@ const ACTION: Record<string, string> = {
   "member.export": "교적 내보내기", "member.import": "교적 가져오기",
   "user.create": "사용자 추가", "user.update": "사용자 변경",
   "group.create": "그룹 추가", "group.update": "그룹 변경", "group.delete": "그룹 삭제",
+  "offering.add": "헌금 입력", "offering.cancel": "헌금 취소", "offering.summary": "헌금 합계 조회", "finance.settings": "재정 설정 변경",
+  "rrn.set": "주민번호 저장", "rrn.delete": "주민번호 삭제",
+  "receipt.issue": "영수증 발급", "receipt.print": "영수증 인쇄", "receipt.export": "발급명세 내려받기",
 };
 
 export default function Audit() {

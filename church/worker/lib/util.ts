@@ -6,6 +6,7 @@ export type Env = {
   DB: D1Database;
   ASSETS: Fetcher;
   APP_NAME: string;
+  RRN_KEY?: string; // 주민등록번호 암호화 키 (시크릿)
 };
 
 export type User = { id: number; church_id: number; email: string; name: string; role: Role };

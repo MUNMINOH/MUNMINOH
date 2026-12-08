@@ -6,6 +6,8 @@ import auth from "./routes/auth";
 import groups from "./routes/groups";
 import imports from "./routes/import";
 import members from "./routes/members";
+import offerings from "./routes/offerings";
+import receipts from "./routes/receipts";
 import users from "./routes/users";
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -28,6 +30,8 @@ app.route("/groups", groups);
 app.route("/members", members);
 app.route("/import", imports);
 app.route("/audit", audit);
+app.route("/offerings", offerings);
+app.route("/receipts", receipts);
 
 app.notFound((c) => c.json({ error: "not_found", message: "찾을 수 없어요" }, 404));
 app.onError((err, c) => {

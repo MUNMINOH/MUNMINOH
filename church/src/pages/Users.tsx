@@ -6,7 +6,7 @@ import { api, groupPaths } from "../api";
 type U = { id: number; email: string; name: string; role: string; disabled_at: string | null; group_ids: number[] };
 
 export default function Users() {
-  const { me, groups } = useApp();
+  const { me, groups, reload } = useApp();
   const paths = useMemo(() => [...groupPaths(groups)].sort((a, b) => a[1].localeCompare(b[1], "ko", { numeric: true })), [groups]);
   const [items, setItems] = useState<U[]>([]);
   const [f, setF] = useState({ name: "", email: "", password: "", role: "pastor", groupIds: [] as number[] });
@@ -28,7 +28,7 @@ export default function Users() {
   return (
     <section>
       <h2>사용자</h2>
-      <p className="muted">교역자는 맡은 교구(아래 구역 포함), 구역장·교사는 맡은 구역 성도만 봐요. 재정은 이름·연락처만 봐요. 교적을 고치고 내보내는 일은 관리자만 할 수 있어요.</p>
+      <p className="muted">교역자는 맡은 교구(아래 구역 포함), 구역장·교사는 맡은 구역 성도만 봐요. 재정은 교적에서 이름·연락처만 보고, 헌금·기부금영수증을 맡아요. 교적을 고치고 내보내는 일은 관리자만 할 수 있어요.</p>
       {msg && <p className="notice" role="status">{msg}</p>}
       <table>
         <thead><tr><th>이름</th><th>이메일</th><th>역할</th><th>맡은 교구·구역</th><th></th></tr></thead>
@@ -83,6 +83,15 @@ export default function Users() {
         </div>
         <button className="primary">추가</button>
       </form>
+      <div className="card">
+        <h3>헌금 정보</h3>
+        <label className="check">
+          <input type="checkbox" checked={!!me.church?.adminFinance}
+            onChange={(e) => run(async () => (await api.patch("/offerings/settings", { adminFinance: e.target.checked }), await reload()), e.target.checked ? "관리자도 헌금·기부금영수증을 볼 수 있어요" : "이제 재정 담당만 헌금을 봐요")} />
+          관리자도 헌금·기부금영수증 보기
+        </label>
+        <p className="muted small">기본은 꺼져 있어요: 헌금 정보는 재정 담당만 봐요. 켜고 끈 일은 접속 기록에 남아요. 재정 담당이 따로 없으면 켜세요.</p>
+      </div>
     </section>
   );
 }

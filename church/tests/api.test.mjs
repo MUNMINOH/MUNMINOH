@@ -24,7 +24,7 @@ function client(ip = IP) {
     try { json = JSON.parse(text); } catch {}
     return { status: res.status, json, text };
   };
-  return { get: (p) => call("GET", p), post: (p, d, o) => call("POST", p, d ?? {}, o), patch: (p, d) => call("PATCH", p, d), del: (p) => call("DELETE", p) };
+  return { get: (p) => call("GET", p), post: (p, d, o) => call("POST", p, d ?? {}, o), patch: (p, d) => call("PATCH", p, d), put: (p, d) => call("PUT", p, d), del: (p) => call("DELETE", p) };
 }
 
 const PW = "test1234!";
@@ -137,6 +137,72 @@ ok("접속 기록: 목록 조회", (await A.get("/audit")).json?.items?.some((x)
 ok("구역장: 맡은 구역 이름만", JSON.stringify((await leaderGroups).map((x) => x.name)) === JSON.stringify(["1구역"]));
 await A.patch(`/users/${leader.id}`, { disabled: true });
 ok("끈 사용자는 바로 로그아웃", (await leader.cl.get("/members")).status === 401);
+
+// 헌금·기부금영수증: 재정 담당만, 취소는 기록으로, 주민번호는 암호화
+const F = finance.cl;
+const types = (await F.get("/offerings/types")).json?.items || [];
+ok("재정: 기본 헌금 종류 5개", types.length === 5, JSON.stringify(types));
+ok("관리자는 기본으로 헌금 못 봄", (await A.get("/offerings/types")).status === 403);
+ok("교역자는 헌금 못 봄", (await pastor.cl.get("/offerings?date=2026-12-06")).status === 403);
+ok("교역자는 영수증 못 봄", (await pastor.cl.get("/receipts?year=2026")).status === 403);
+const donors = (await F.get("/offerings/donors?q=" + encodeURIComponent("ㄱㅁ"))).json?.items || [];
+ok("헌금자 초성 찾기 (생년월일 보임)", donors[0]?.name === "김민수" && donors[0]?.birth === "1965-03-02", JSON.stringify(donors));
+const T0 = types[0].id, T1 = types[1].id;
+const add = await F.post("/offerings", { date: "2026-12-06", items: [
+  { memberId: kim.id, typeId: T0, amount: 50000 },
+  { memberId: lee.id, typeId: T1, amount: 30000 },
+  { memberId: null, donorName: "방문자", typeId: T0, amount: 10000 },
+] });
+ok("헌금 3건 입력", add.json?.ids?.length === 3, add.text);
+ok("금액 0 막힘", (await F.post("/offerings", { date: "2026-12-06", items: [{ memberId: kim.id, typeId: T0, amount: 0 }] })).status === 400);
+ok("잘못된 날짜 막힘", (await F.post("/offerings", { date: "2026-02-30", items: [{ memberId: kim.id, typeId: T0, amount: 1 }] })).status === 400);
+const bMember = (await B.post("/members", { name: "남의교회" })).json?.id;
+ok("다른 교회 성도로 입력 막힘", (await F.post("/offerings", { date: "2026-12-06", items: [{ memberId: bMember, typeId: T0, amount: 1000 }] })).status === 400);
+ok("없는 종류 막힘", (await F.post("/offerings", { date: "2026-12-06", items: [{ memberId: kim.id, typeId: 999999, amount: 1000 }] })).status === 400);
+const day = (await F.get("/offerings?date=2026-12-06")).json?.items || [];
+ok("하루 목록 3건", day.length === 3);
+const leeOff = day.find((o) => o.member_id === lee.id);
+ok("헌금 취소", (await F.post(`/offerings/${leeOff.id}/cancel`, { reason: "금액 잘못" })).status === 200);
+ok("두 번 취소 안 됨", (await F.post(`/offerings/${leeOff.id}/cancel`, {})).status === 404);
+ok("취소해도 기록 남음", (await F.get("/offerings?date=2026-12-06")).json?.items?.find((o) => o.id === leeOff.id)?.canceled_at);
+const sum = (await F.get("/offerings/summary?from=2026-01-01&to=2026-12-31&by=member")).json?.items || [];
+ok("성도별 합계 (취소 빼고)", sum.find((x) => x.label === "김민수")?.total === 50000 && !sum.some((x) => x.label === "이영희") && sum.find((x) => x.k === null)?.total === 10000, JSON.stringify(sum));
+const byType = (await F.get("/offerings/summary?from=2026-01-01&to=2026-12-31&by=type")).json?.items || [];
+ok("종류별 합계", byType.length === 1 && byType[0].total === 60000, JSON.stringify(byType));
+ok("이상한 합계 기준 막힘", (await F.get("/offerings/summary?from=2026-01-01&to=2026-12-31&by=constructor")).status === 400);
+
+ok("고유번호 없으면 발급 막힘", (await F.post("/receipts/issue", { year: 2026 })).status === 400);
+ok("교역자는 교회 정보 못 바꿈", (await pastor.cl.patch("/offerings/settings", { bizNo: "1238212345" })).status === 403);
+ok("관리자는 끈 상태에선 단체 정보 못 바꿈", (await A.patch("/offerings/settings", { bizNo: "1238212345" })).status === 403);
+ok("교회 정보 저장", (await F.patch("/offerings/settings", { bizNo: "123-82-12345", address: "부산 북구 덕천동 1", repName: "홍목사" })).status === 200);
+ok("주민번호 형식 틀리면 막힘", (await F.put(`/receipts/rrn/${kim.id}`, { rrn: "123" })).status === 400);
+const rrn = await F.put(`/receipts/rrn/${kim.id}`, { rrn: "650302-1234567" });
+ok("주민번호 저장 (가린 값만 돌려줌)", rrn.json?.masked === "650302-1******", rrn.text);
+ok("다른 교회 성도 주민번호 막힘", (await F.put(`/receipts/rrn/${bMember}`, { rrn: "650302-1234567" })).status === 404);
+const rl = await F.get("/receipts?year=2026");
+ok("영수증 목록: 김민수 5만, 무명 따로", rl.json?.items?.length === 1 && rl.json.items[0].total === 50000 && rl.json.anonymous === 10000, rl.text);
+ok("영수증 목록에 주민번호 원문 없음", !rl.text.includes("1234567"));
+ok("영수증 발급 1건", (await F.post("/receipts/issue", { year: 2026 })).json?.issued === 1);
+ok("바뀐 게 없으면 다시 발급 안 함", (await F.post("/receipts/issue", { year: 2026 })).json?.issued === 0);
+await F.post("/offerings", { date: "2026-12-13", items: [{ memberId: kim.id, typeId: T1, amount: 20000 }] });
+ok("금액 바뀌면 다시 발급", (await F.post("/receipts/issue", { year: 2026 })).json?.issued === 1);
+const rl2 = (await F.get("/receipts?year=2026")).json?.items?.[0];
+ok("새 일련번호·합계 7만·발급 2번", rl2?.serial === "2026-0002" && rl2?.receipt_amount === 70000 && rl2?.issued_count === 2, JSON.stringify(rl2));
+const pr = (await F.get("/receipts/print?year=2026")).json;
+ok("인쇄: 현재 영수증 1장, 주민번호 풀림", pr?.items?.length === 1 && pr.items[0].rrn === "650302-1234567" && pr.church?.biz_no === "123-82-12345", JSON.stringify(pr));
+const oldId = pr.items[0].id - 1;
+ok("예전 영수증은 다시 발급됨 표시", (await F.get(`/receipts/print?id=${oldId}`)).json?.items?.[0]?.replaced_by === pr.items[0].id);
+const rcsv = await F.get("/receipts/export.csv?year=2026");
+ok("발급명세 CSV", rcsv.status === 200 && rcsv.text.includes("2026-0001") && rcsv.text.includes("2026-0002로 다시 발급") && rcsv.text.includes("650302-1234567"));
+ok("관리자(끈 상태)는 영수증 인쇄 못 함", (await A.get("/receipts/print?year=2026")).status === 403);
+ok("교회 B 관리자: 헌금 보기 켜기", (await B.patch("/offerings/settings", { adminFinance: true })).status === 200 && (await B.get("/auth/me")).json?.finance === true);
+ok("교회 B: A 영수증 404", (await B.get(`/receipts/print?id=${pr.items[0].id}`)).status === 404);
+ok("교회 B: A 헌금 취소 404", (await B.post(`/offerings/${add.json.ids[0]}/cancel`, {})).status === 404);
+ok("교회 B: A 헌금 안 보임", (await B.get("/offerings?date=2026-12-06")).json?.items?.length === 0);
+ok("교회 B: A 성도 헌금자 검색 안 됨", (await B.get("/offerings/donors?q=" + encodeURIComponent("김"))).json?.items?.length === 0);
+const alog = (await A.get("/audit")).json?.items || [];
+ok("접속 기록: 주민번호·인쇄·내려받기", ["rrn.set", "receipt.print", "receipt.export", "offering.cancel"].every((a) => alog.some((x) => x.action === a)));
+ok("접속 기록에 금액·주민번호 없음", !JSON.stringify(alog).includes("50000") && !JSON.stringify(alog).includes("1234567"));
 
 // 삭제
 ok("성도 완전 삭제", (await A.del(`/members/${park.id}`)).status === 200);
