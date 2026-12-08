@@ -6,6 +6,7 @@ import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
+import { DEFAULT_DESC, staticMeta } from "../shared/seo";
 import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
@@ -99,6 +100,15 @@ eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화�
   eq("제목·설명 중 하나라도", [mentionsExclusive("역삼 빌딩", "전속 매물입니다"), mentionsExclusive(null, undefined)], [true, false]);
   eq("전속 기간", [isExclusive("2026-12-31", "2026-12-08"), isExclusive("2026-12-08", "2026-12-08"), isExclusive("2026-12-07", "2026-12-08"), isExclusive(null, "2026-12-08")], [true, true, false, false]);
   eq("요금 문구 (같은 가격)", priceList(), "중개사·건물주 모두 2,900원");
+}
+
+// 1단계(업계 익명 커뮤니티): 지도·매물을 닫아 두면 그 화면 제목도 '준비 중' (MARKET_OPEN)
+{
+  const closed = ["/map", "/sell", "/event", "/listings/3", "/listings/new"].map((p) => staticMeta(p)?.title);
+  eq("닫힌 지도·매물 화면 제목", closed, closed.map(() => "지도·매물 준비 중 | 부동판"));
+  eq("연 뒤에는 원래 제목", staticMeta("/map", { market: true })?.title.startsWith("토지·건물 지도"), true);
+  eq("커뮤니티 화면은 그대로", staticMeta("/lounge")?.title.startsWith("커뮤니티"), true);
+  eq("기본 설명에 지도·매물 없음", /지도|매물/.test(DEFAULT_DESC), false);
 }
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");

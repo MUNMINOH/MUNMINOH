@@ -63,6 +63,24 @@ function JobsGate({ children }: { children: React.ReactNode }) {
   );
 }
 
+// 지도·매물·매물 내놓기·오픈 이벤트는 2단계에 열어요. 1단계는 업계 익명 커뮤니티만 (서버 MARKET_OPEN, 2026-12-08 대표 결정).
+function MarketGate({ children }: { children: React.ReactNode }) {
+  const { config } = useAuth();
+  if (!config) return <Loading />;
+  if (config.marketOpen) return <>{children}</>;
+  return (
+    <main className="page narrow">
+      <div className="empty">
+        지도·매물은 준비 중이에요. 지금은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 커뮤니티부터 열었어요.
+        <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
+          <Link className="btn primary sm" to="/lounge">커뮤니티 보기</Link>
+          <Link className="btn ghost sm" to="/">처음으로</Link>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function Header() {
   const { me, config } = useAuth();
   const { pathname } = useLocation();
@@ -79,9 +97,9 @@ function Header() {
         <nav className="nav">
           <NavLink to="/lounge" className={() => (pathname.startsWith("/lounge") && !pathname.startsWith("/lounge/chat") ? "active" : "")}>커뮤니티</NavLink>
           <NavLink to="/lounge/chat" className={({ isActive }) => `nav-chat${isActive ? " active" : ""}`}>채팅<span className="nav-live" aria-hidden /></NavLink>
-          <NavLink to="/map">지도</NavLink>
+          {config?.marketOpen && <NavLink to="/map">지도</NavLink>}
           {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
-          <NavLink to="/sell">매물 내놓기</NavLink>
+          {config?.marketOpen && <NavLink to="/sell">매물 내놓기</NavLink>}
         </nav>
         <div className="header-right">
           {me?.isAdmin && <NavLink className="btn ghost sm hide-sm" to="/admin">운영</NavLink>}
@@ -114,7 +132,7 @@ function TabBar() {
     <nav className="tabbar" aria-label="주요 메뉴">
       <NavLink to="/" end className={() => (inCommunity ? "active" : "")}><Icon name="users" />커뮤니티</NavLink>
       <NavLink to="/lounge/chat"><Icon name="chat" />채팅</NavLink>
-      <NavLink to="/map"><Icon name="map" />지도</NavLink>
+      {config?.marketOpen && <NavLink to="/map"><Icon name="map" />지도</NavLink>}
       {config?.jobsOpen && <NavLink to="/jobs"><Icon name="work" />채용</NavLink>}
       <NavLink to={me ? "/me" : "/login"}><Icon name="user" />{me ? "내 정보" : "로그인"}</NavLink>
     </nav>
@@ -124,6 +142,7 @@ function TabBar() {
 // 검색엔진에 대표 주소(budongpan.com)를 알려 줘요. www·workers.dev 로 들어와도 같은 페이지로 봐요.
 function Canonical() {
   const { pathname } = useLocation();
+  const { config } = useAuth();
   useEffect(() => {
     let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!el) {
@@ -133,15 +152,16 @@ function Canonical() {
     }
     el.href = SITE_URL + (pathname.replace(/\/+$/, "") || "/");
     // 페이지를 옮길 때 탭 제목도 바꿔요 (매물·글 화면은 그 화면이 직접 정해요)
-    const m = staticMeta(pathname);
+    const m = staticMeta(pathname, { market: !!config?.marketOpen });
     if (m) document.title = m.title;
-  }, [pathname]);
+  }, [pathname, config]);
   return null;
 }
 
 function Footer() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/map") || /^\/lounge\/chat\/(?!new)[^/]+$|^\/lounge\/chat\/g\/[^/]+$/.test(pathname)) return null;
+  const { config } = useAuth();
+  if ((pathname.startsWith("/map") && config?.marketOpen) || /^\/lounge\/chat\/(?!new)[^/]+$|^\/lounge\/chat\/g\/[^/]+$/.test(pathname)) return null;
   return (
     <footer className="footer">
       <span>© {new Date().getFullYear()} {APP_NAME}</span>
@@ -149,7 +169,11 @@ function Footer() {
       <Link to="/legal/privacy"><b>개인정보 처리방침</b></Link>
       <Link to="/legal/policy">운영정책·게시물 신고</Link>
       <Link to="/app">앱(출시 예정)</Link>
-      <span>{APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.</span>
+      <span>
+        {config?.marketOpen
+          ? `${APP_NAME}은 거래·채용을 중개하지 않아요. 매물은 인증한 개업공인중개사나 등기부로 확인한 소유자가 직접 올려요.`
+          : `${APP_NAME}은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 커뮤니티예요. 글은 쓴 사람의 의견이며, 거래를 중개하지 않아요.`}
+      </span>
       <span className="biz">
         {BUSINESS.name} · 대표 {BUSINESS.ceo} · 사업자등록번호 {BUSINESS.bizNo} · {BUSINESS.address} · 문의 <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
       </span>
@@ -169,10 +193,10 @@ export default function App() {
           <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/map" element={<MapPage />} />
-              <Route path="/listings/new" element={<ListingForm />} />
-              <Route path="/listings/:id/edit" element={<ListingForm />} />
-              <Route path="/listings/:id" element={<ListingDetail />} />
+              <Route path="/map" element={<MarketGate><MapPage /></MarketGate>} />
+              <Route path="/listings/new" element={<MarketGate><ListingForm /></MarketGate>} />
+              <Route path="/listings/:id/edit" element={<MarketGate><ListingForm /></MarketGate>} />
+              <Route path="/listings/:id" element={<MarketGate><ListingDetail /></MarketGate>} />
               <Route path="/lounge" element={<Lounge />} />
               <Route path="/lounge/write" element={<PostWrite />} />
               <Route path="/lounge/post/:id" element={<PostDetail />} />
@@ -198,8 +222,8 @@ export default function App() {
               <Route path="/app" element={<AppPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/legal/:doc" element={<Legal />} />
-              <Route path="/sell" element={<Sell />} />
-              <Route path="/event" element={<Event />} />
+              <Route path="/sell" element={<MarketGate><Sell /></MarketGate>} />
+              <Route path="/event" element={<MarketGate><Event /></MarketGate>} />
               <Route path="*" element={<main className="page narrow"><div className="empty">찾는 페이지가 없어요. <Link className="link" to="/">처음으로</Link></div></main>} />
             </Routes>
           </Suspense>

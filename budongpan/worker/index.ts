@@ -1,6 +1,6 @@
 import { LOUNGES, kstToday, mentionsExclusive } from "../shared/constants";
 import { sendMail } from "./lib/mail";
-import { Hono } from "hono";
+import { type Context, Hono, type Next } from "hono";
 import { csrf, session } from "./lib/auth";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
 import admin from "./routes/admin";
@@ -41,6 +41,7 @@ app.get("/config", (c) =>
     vworldKey: c.env.VWORLD_KEY || null, // 지도 배경(브이월드 타일)용. 브이월드에 등록한 도메인에서만 동작하는 키
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
+    marketOpen: c.env.MARKET_OPEN === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
     googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
     androidAppUrl: c.env.ANDROID_APP_URL || null, // Play 스토어 주소 (나오면 wrangler.toml vars 에)
@@ -77,6 +78,15 @@ app.route("/auth/kakao", kakao);
 app.route("/auth/google", google);
 app.route("/auth", auth);
 app.route("/verify", verify);
+// 1단계(업계 익명 커뮤니티)에서는 지도·매물을 닫아 둡니다 (2026-12-08 대표 결정, 2단계에 MARKET_OPEN=1)
+const marketGate = async (c: Context<AppEnv>, next: Next) => {
+  if (c.env.MARKET_OPEN !== "1") return c.json({ error: "market_closed", message: "지도·매물은 준비 중이에요" }, 404);
+  await next();
+};
+for (const p of ["/listings", "/parcel", "/deals", "/geocode"]) {
+  app.use(p, marketGate);
+  app.use(`${p}/*`, marketGate);
+}
 app.route("/listings", listings);
 app.route("/lounge", lounge);
 app.route("/chat/groups", groups);
@@ -204,15 +214,18 @@ function assetLinks(env: Env) {
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 }
 
-// 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
+// 검색엔진용 사이트맵: 고정 페이지 + 공개 라운지 글 (+ 지도·매물을 연 뒤에는 공개 매물)
 async function sitemap(env: Env) {
   const base = (env.SITE_URL || "https://budongpan.com").replace(/\/$/, "");
-  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/event", "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
+  const market = env.MARKET_OPEN === "1";
+  const urls: { loc: string; lastmod?: string }[] = ["/", ...(market ? ["/map", "/sell", "/event"] : []), "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
-  const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
-    .all<{ id: number; t: string }>();
-  for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  if (market) {
+    const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
+      .all<{ id: number; t: string }>();
+    for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  }
   {
     // 토픽·모임 글은 언제나, 업계 라운지 글은 공개 읽기를 켠 경우에만
     const groups = env.LOUNGE_PUBLIC_READ === "1" ? LOUNGES : LOUNGES.filter((x) => x.group !== "industry");
