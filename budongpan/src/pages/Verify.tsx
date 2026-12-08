@@ -75,7 +75,7 @@ function LoungeForm({ done }: { done: () => void }) {
               })}>확인</button>
             </div>
           )}
-          <p className="tiny muted">부동산 업계 회사 메일로 인증해 주세요. 회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요. 네이버·지메일 같은 개인 메일은 쓸 수 없어요.</p>
+          <p className="tiny muted">부동산 회사 메일만 바로 인증돼요. 다른 메일이면 명함·재직증명서로 인증해 주세요. 회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요.</p>
         </div>
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {

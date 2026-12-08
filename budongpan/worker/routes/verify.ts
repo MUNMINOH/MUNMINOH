@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { FREE_EMAIL_DOMAINS, INDUSTRIES, YEARS_BANDS } from "../../shared/constants";
+import { isRealtyEmailDomain } from "../../shared/realtyDomains";
 import { loadUser, publicUser, requireUser } from "../lib/auth";
 import { sendMail } from "../lib/mail";
 import {
@@ -60,6 +61,10 @@ r.post("/lounge/email", async (c) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
   if (FREE_EMAIL_DOMAINS.includes(domain)) {
     fail(400, "free_email", "개인 메일(네이버·지메일 등)은 쓸 수 없어요. 회사 메일이 없으면 명함이나 재직증명으로 인증해 주세요");
+  }
+  // 회사 메일로 바로 인증하는 건 부동산 회사 메일만 (2026-12-08 대표 결정). 그 밖의 회사는 명함·재직증명서로 확인해요
+  if (!isRealtyEmailDomain(domain)) {
+    fail(400, "not_realty_email", "부동산 회사 메일로 확인되지 않는 주소예요. 명함이나 재직증명서로 인증해 주세요");
   }
   // 새로 요청하면 이전 요청은 끝내고, 회사 메일 흔적(해시)도 바로 지워요
   await c.env.DB.prepare(
