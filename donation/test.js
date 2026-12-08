@@ -28,7 +28,7 @@ const tmp = process.argv[2] || __dirname;
     ["이아라", 101014234567, new Date(2026, 1, 1), 30000],
     ["(주)예시", "124-81-00998", new Date(2026, 5, 30), 1000000],
   ], { cellDates: true }), "Sheet1");
-  const f = path.join(tmp, "a.xlsx"); XLSX.writeFile(wb, f);
+  const f = path.join(tmp, "a.xlsx"); fs.writeFileSync(f, XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
   await page.setInputFiles("#f1", f);
   assert.equal(await text("cOk"), "2명");
   assert.equal(await text("cSum"), "합계 1,100,000원");
@@ -36,7 +36,7 @@ const tmp = process.argv[2] || __dirname;
 
   // 3) 내려받은 엑셀
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#down")]);
-  const out = XLSX.readFile(await dl.path());
+  const out = XLSX.read(fs.readFileSync(await dl.path()));
   const rows = XLSX.utils.sheet_to_json(out.Sheets["국세청제출용"], { header: 1 });
   assert.deepEqual(rows[2], [2, "이아라", "010101-4234567", "41", "금전", 2, 100000]);
   assert.deepEqual(out.SheetNames, ["국세청제출용", "확인필요", "뺀 줄", "교인별 상세"]);
