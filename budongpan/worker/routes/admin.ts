@@ -51,7 +51,9 @@ r.get("/team-posts", async (c) => {
   const { results } = await c.env.DB.prepare(
     "SELECT lounge, MIN(id) AS id, COUNT(*) AS n FROM posts WHERE author_industry = 'team' AND status != 'deleted' GROUP BY lounge",
   ).all<{ lounge: string; id: number; n: number }>();
-  return c.json({ items: results });
+  // '뜨는 이야기' 후보는 제목으로 올렸는지 확인해요
+  const titles = await c.env.DB.prepare("SELECT id, title FROM posts WHERE author_industry = 'team' AND status != 'deleted' ORDER BY id DESC LIMIT 500").all<{ id: number; title: string }>();
+  return c.json({ items: results, titles: titles.results });
 });
 
 r.get("/verifications", async (c) => {

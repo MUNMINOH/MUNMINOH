@@ -5,12 +5,12 @@ import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
-import { FIRST_POSTS } from "../src/pages/firstPosts";
+import { FIRST_POSTS, HOT_POSTS } from "../src/pages/firstPosts";
 import { DEFAULT_DESC, staticMeta } from "../shared/seo";
 import { REALTY_EMAIL_DOMAINS, isPlainEmail, isRealtyEmailDomain } from "../shared/realtyDomains";
 import { Hono } from "hono";
 import { MARKET_API, marketGate } from "../worker/lib/market";
-import { FREE_EMAIL_DOMAINS, LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
+import { FREE_EMAIL_DOMAINS, LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, isIndustryBoard, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -35,6 +35,8 @@ eq("질문은 채택 가능", [isAskTag("질문"), isAskTag("매수 검토"), is
 eq("첫 글이 모든 게시판에 하나씩", FIRST_POSTS.map((p) => p.lounge).sort(), LOUNGES.map((l) => l.id).sort());
 eq("첫 글 말머리", FIRST_POSTS.filter((p) => p.tag !== NOTICE_TAG && !boardTags(p.lounge).includes(p.tag)).map((p) => p.lounge), []);
 eq("첫 글 제목 80자 이내", FIRST_POSTS.filter((p) => p.title.length > 80).map((p) => p.lounge), []);
+eq("뜨는 이야기 후보 10개, 게시판·말머리 맞음", [HOT_POSTS.length, HOT_POSTS.filter((p) => !LOUNGES.some((l) => l.id === p.lounge) || isIndustryBoard(p.lounge) || !boardTags(p.lounge).includes(p.tag)).map((p) => p.title)], [10, []]);
+eq("뜨는 이야기 후보: 운영팀 표기·제목 길이·실명 경고 없음·제목 겹침 없음", HOT_POSTS.filter((p) => !p.body.startsWith("부동판 운영팀이에요.") || p.title.length > 80 || findNameMentions(p.title + "\n" + p.body).length || FIRST_POSTS.some((f) => f.title === p.title)).map((p) => p.title), []);
 eq("첫 글 실명 경고 없음", FIRST_POSTS.filter((p) => findNameMentions(p.title + "\n" + p.body).length).map((p) => [p.lounge, findNameMentions(p.title + "\n" + p.body)]), []);
 
 // 국토부 상업업무용 매매 응답 형태 (영문 필드)
@@ -63,6 +65,7 @@ eq("사업자번호 체크섬 통과", validBizNo("220-81-62517"), "220-81-62517
 eq("사업자번호 틀림", validBizNo("123-45-67890"), null);
 
 eq("회사·사람 이름 경고", findNameMentions("젠스타메이트 김철수 팀장 말로는").map((h) => h.kind), ["company", "person"]);
+eq("'공인중개사'는 사람 이름이 아님", findNameMentions("공인중개사 합격 후 첫 1년, 공인 중개사 시험").length, 0);
 eq("평범한 문장은 경고 없음", findNameMentions("요즘 매수 문의가 많이 줄었어요").length, 0);
 
 // 운영자 이메일 시크릿에 군더더기가 있어도 알아봄
