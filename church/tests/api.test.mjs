@@ -128,7 +128,7 @@ ok("마지막 관리자는 끌 수 없음", (await A.patch(`/users/${me.user.id}
 ok("마지막 관리자: disabled 1 로도 못 끔", (await A.patch(`/users/${me.user.id}`, { disabled: 1 })).status !== 200 || (await A.get("/auth/me")).json?.user);
 
 // 남이 비밀번호를 틀려도 진짜 사용자는 로그인됨 (다른 IP)
-const attacker = client("10.250.250.250");
+const attacker = client(`10.251.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`); // 실행마다 다른 IP (15분 횟수 제한에 안 걸리게)
 for (let i = 0; i < 11; i++) await attacker.post("/auth/login", { email: `pastor-${stamp}@example.com`, password: "wrong-pass" });
 ok("공격자는 막힘", (await attacker.post("/auth/login", { email: `pastor-${stamp}@example.com`, password: "wrong-pass" })).status === 429);
 ok("진짜 사용자는 로그인됨", (await client().post("/auth/login", { email: `pastor-${stamp}@example.com`, password: PW })).status === 200);
