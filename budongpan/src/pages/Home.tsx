@@ -136,11 +136,11 @@ export default function Home() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              nav(q.trim().length >= 2 ? `/map?q=${encodeURIComponent(q.trim())}` : "/map");
+              nav(q.trim().length >= 2 ? `/lounge?q=${encodeURIComponent(q.trim())}` : "/lounge");
             }}
           >
             <Icon name="search" size={20} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소·지번 검색 (예: 역삼동 737)" aria-label="주소 검색" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="궁금한 이야기 검색 (예: 수수료 배분, 공실, 권리금)" aria-label="커뮤니티 글 검색" maxLength={40} />
             <button className="btn primary">찾기</button>
           </form>
           <nav className="hero-roles" aria-label="나에게 맞는 게시판">

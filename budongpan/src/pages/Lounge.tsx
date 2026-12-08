@@ -89,7 +89,9 @@ const EMPTY: Record<string, string> = {
 };
 
 export default function Lounge() {
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
+  const query = (sp.get("q") || "").trim();
+  const [qIn, setQIn] = useState(query);
   const raw = sp.get("ch") || "";
   const ch = CHANNELS.some((c) => c.id === raw) ? raw : "";
   const readable = useIndustryReadable();
@@ -99,13 +101,28 @@ export default function Lounge() {
       <div className="cm-head">
         <h1>커뮤니티 <span className="live-dot" title="새 글이 올라오면 위에 알려 드려요">실시간</span></h1>
         <p className="muted">누구나 읽는 토픽과 건물주·임차인 모임, 업계 인증한 사람만 들어가는 업계 라운지. 글에는 이름 없이 업종·연차나 역할만 보여요.</p>
+        <form
+          className="bf-search grow cm-search"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = new URLSearchParams(sp);
+            if (qIn.trim()) next.set("q", qIn.trim()); else next.delete("q");
+            setSp(next);
+          }}
+        >
+          <Icon name="search" size={15} />
+          <input placeholder="커뮤니티 글 검색" value={qIn} maxLength={40} onChange={(e) => setQIn(e.target.value)} aria-label="커뮤니티 글 검색" />
+          {query && <button type="button" aria-label="검색 지우기" onClick={() => { setQIn(""); const next = new URLSearchParams(sp); next.delete("q"); setSp(next); }}>×</button>}
+        </form>
       </div>
       <ChannelBar active={ch} />
       <div className="cm-layout">
         <div className="cm-main">
           <Composer />
-          {ch === "" && <ChatStrip />}
-          {ch === "" && (
+          {query && <p className="search-note"><b>‘{query}’</b> 검색 결과</p>}
+          {ch === "" && !query && <ChatStrip />}
+          {ch === "" && !query && (
             <section className="hot-strip">
               <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
               <HotRank limit={5} compact />
@@ -119,7 +136,7 @@ export default function Lounge() {
               {!readable && ch !== "open" && ch !== "topic" && (
                 <Link className="feed-note" to="/lounge?ch=industry"><Icon name="shield" size={14} /> 업계 라운지 글은 업계 인증 후 함께 보여요</Link>
               )}
-              <LiveFeed params={channelParams(ch)} empty={<Empty>{EMPTY[ch]}</Empty>} />
+              <LiveFeed key={query} params={query ? { ...channelParams(ch), q: query } : channelParams(ch)} live={!query} empty={<Empty>{query ? "찾는 글이 아직 없어요. 직접 물어보세요 — 이름 없이 역할만 보여요." : EMPTY[ch]}</Empty>} />
             </>
           )}
         </div>
