@@ -36,5 +36,5 @@ python3 budongpan/marketing/make_sheet.py
 - 다른 회사·유명인 이름, "업계 플랫폼", 최초·유일·1위 같은 표현을 쓰지 않아요.
 - 법률·세금·노무가 얽힌 글에는 "판단은 전문가에게 확인" 한 줄을 둬요. 대표는 공인중개사가 아니라서 중개·투자 조언이나 개인 경험담을 쓰지 않아요.
 - 링크는 원고가 가리키는 게시판으로 바로 가게 하고(업계 원고는 `/lounge?ch=industry`, 토픽 `/lounge/pay`·`/lounge/career`·`/lounge/market`, 업계 라운지 `/lounge/coop`·`/lounge/qna`, 업계 인증 `/verify?type=lounge`, 건물주·임차인 `/lounge/owners`·`/lounge/tenants`·`/lounge/money`·`/lounge?ch=open`. 예: `/lounge/pay?from=threads&c=t02`), 가입 경로 표시를 붙여 운영 화면의 가입 경로 표에서 원고별 성과를 봐요. 인스타는 운영 화면 링크 버튼과 같은 `from=insta` 를 써요.
-- 매물·거래 문의에는 부동판이 중개를 하지 않는다고 안내하고, 특정 중개사무소로 연결하지 않아요. 매물 등록·이벤트·매물 지도로 보내지 않아요.
+- 매물·거래 문의에는 부동판이 중개를 하지 않는다고 안내하고, 의견이 필요하면 '이 건물 어때요?' 게시판(`/lounge/deals`, 주소는 동까지만)에 이름 없이 물어볼 수 있다고 알려요. 특정 중개사무소, 매물 등록·이벤트·매물 지도로는 보내지 않아요.
 - 게시는 대표가 해요.
