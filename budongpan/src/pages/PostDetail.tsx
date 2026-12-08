@@ -8,6 +8,19 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { PushNudge } from "../components/PushNudge";
+import { LiveFeed } from "../components/Community";
+
+// 공유: 휴대폰은 공유 창, PC는 링크 복사. 링크에 from=share 를 붙여 가입 경로를 셉니다
+async function sharePost(id: number, title: string, toast: (m: string) => void) {
+  const url = `${location.origin}/lounge/post/${id}?from=share&c=p${id}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: `${title} | 부동판`, url });
+    await navigator.clipboard.writeText(url);
+    toast("링크를 복사했어요");
+  } catch (e) {
+    if ((e as Error)?.name !== "AbortError") toast("링크를 복사하지 못했어요");
+  }
+}
 
 type Post = {
   id: number; lounge: string; author_industry: string; author_years: string; title: string; body: string; status: string;
@@ -52,7 +65,9 @@ export default function PostDetail() {
   const { me } = useAuth();
   const toast = useToast();
   const { data, loading, error, reload, setData } = useAsync(() => api.get<{ post: Post; comments: Comment[] }>(`/lounge/posts/${id}`), [id]);
-  const [comment, setComment] = useState("");
+  // 로그인 전에 쓴 댓글은 가입·로그인하고 돌아오면 그대로 이어서 달 수 있게 남겨 둬요
+  const draftKey = `bp_draft_c_${id}`;
+  const [comment, setComment] = useState(() => localStorage.getItem(draftKey) || "");
   const [warn, setWarn] = useState<NameHit[] | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +93,7 @@ export default function PostDetail() {
     try {
       await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open && !team ? { role } : {}) });
       setComment("");
+      localStorage.removeItem(draftKey);
       setWarn(null);
       setCommented(true);
       reload();
@@ -138,6 +154,7 @@ export default function PostDetail() {
                   nav(`/lounge/${p.lounge}`);
                 }}>삭제</button>
               )}
+              {!hidden && <button className="btn ghost sm" onClick={() => sharePost(p.id, p.title, toast)}><Icon name="share" size={15} /> 공유</button>}
               {!p.mine && <ReportButton type="post" id={p.id} />}
             </div>
           </div>
@@ -147,6 +164,9 @@ export default function PostDetail() {
 
         <section className="card">
           <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>
+          {!hidden && !data.comments.length && (
+            <p className="small muted first-answer">{isAskTag(p.tag) ? "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요." : "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요."}</p>
+          )}
           <div>
             {data.comments.map((c) => (
               <div key={c.id} className={`comment ${c.isAuthor ? "op" : ""} ${p.solved_comment_id === c.id ? "solved" : ""}`}>
@@ -180,13 +200,29 @@ export default function PostDetail() {
                 <button className="btn primary" disabled={busy || !comment.trim()} onClick={() => sendComment()}>댓글 달기</button>
               </div>
             </div>
+          ) : open && !me ? (
+            // 비회원도 먼저 써 보고, 보낼 때 가입·로그인 (쓴 내용은 남겨 둬요)
+            <div className="stack" style={{ marginTop: 12 }}>
+              <textarea className="textarea" style={{ minHeight: 80 }} placeholder="이름 없이 역할(건물주·임차인 등)만 보여요. 먼저 써 두고, 보낼 때 가입하면 돼요" value={comment} onChange={(e) => { setComment(e.target.value); localStorage.setItem(draftKey, e.target.value); }} maxLength={2000} />
+              <div className="row between wrap">
+                <span className="tiny muted">이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
+                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) e.preventDefault(); }}>가입하고 댓글 달기</Link>
+              </div>
+            </div>
           ) : (
             <div className="info" style={{ marginTop: 12 }}>
-              {open ? "댓글은 로그인하면 달 수 있어요." : "댓글은 업계 인증 후에 달 수 있어요."}{" "}
+              댓글은 업계 인증 후에 달 수 있어요.{" "}
               <Link className="link" to={me ? "/verify?type=lounge" : `/login?next=/lounge/post/${p.id}`}>{me ? "업계 인증하기" : "로그인"}</Link>
             </div>
           ))}
         </section>
+
+        {!hidden && (
+          <section className="related">
+            <div className="row between"><h3>{labelOf(LOUNGES, p.lounge)}의 다른 이야기</h3><Link className="tiny link" to={`/lounge/${p.lounge}`}>게시판 가기 ›</Link></div>
+            <LiveFeed params={{ lounge: p.lounge }} showBoard={false} live={false} limit={5} exclude={p.id} empty={<p className="small muted">아직 다른 글이 없어요.</p>} />
+          </section>
+        )}
       </div>
       {warn && <NameWarning hits={warn} onCancel={() => setWarn(null)} onConfirm={() => sendComment(true)} />}
     </main>

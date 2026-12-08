@@ -6,7 +6,7 @@ import { api, type JobSummary, type ListingSummary, type PostSummary } from "../
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
 import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
-import { ChatStrip, Composer, HotRank, LiveFeed, useIndustryReadable } from "../components/Community";
+import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
 import { StaySection } from "../components/StaySection";
 import { FavHeart } from "../components/FavHeart";
 import { AppBanner } from "../components/AppBanner";
@@ -120,6 +120,13 @@ export default function Home() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소·지번 검색 (예: 역삼동 737)" aria-label="주소 검색" />
             <button className="btn primary">찾기</button>
           </form>
+          <div className="hero-roles" aria-label="나에게 맞는 게시판">
+            <span>나는</span>
+            <Link to="/lounge/owners">건물주예요</Link>
+            <Link to="/lounge/tenants">임차인·사장님이에요</Link>
+            <Link to="/lounge/invest">건물 사려고 공부 중</Link>
+            <Link to="/lounge?ch=industry">업계 사람이에요</Link>
+          </div>
           <div className="hero-links">
             <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>
             <Link to="/lounge/chat"><span className="ch-live" aria-hidden /> 실시간 채팅</Link>
@@ -145,6 +152,7 @@ export default function Home() {
               <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
               <HotRank limit={5} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             </section>
+            <Waiting home />
             <div className="sec-head feed-head">
               <div><h2>지금 올라온 이야기</h2></div>
               <Link to="/lounge">커뮤니티 전체 ›</Link>

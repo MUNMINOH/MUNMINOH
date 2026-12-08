@@ -172,7 +172,15 @@ await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 �
   if (![401, 403].includes(api.status())) throw new Error("업계 라운지 글이 비회원에게 열려 있어요: " + api.status());
   await guest.goto(`${BASE}/lounge/free`);
   await guest.locator(".feed-card").first().click();
-  await guest.getByText("댓글은 로그인하면 달 수 있어요").waitFor();
+  await guest.waitForURL(/\/lounge\/post\/\d+/);
+  const postUrl = guest.url();
+  // 비회원도 먼저 써 두고, 보낼 때 가입으로 (쓴 내용은 돌아오면 그대로)
+  await guest.getByPlaceholder(/먼저 써 두고/).fill("저도 비슷한 고민 중이에요");
+  await guest.getByRole("link", { name: "가입하고 댓글 달기" }).click();
+  await guest.waitForURL(/\/signup\?next=/);
+  await guest.goto(postUrl);
+  if ((await guest.getByPlaceholder(/먼저 써 두고/).inputValue()) !== "저도 비슷한 고민 중이에요") throw new Error("비회원이 쓴 댓글이 남아 있지 않아요");
+  await guest.getByText(/의 다른 이야기/).waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
   await guest.goto(`${BASE}/listings/new`);

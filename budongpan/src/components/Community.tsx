@@ -47,9 +47,10 @@ type Params = Record<string, string | number | undefined>;
 const POLL_MS = 15_000;
 
 // limit을 주면 그만큼만 보여 주고, 끝에 '더 보기' 대신 moreTo 링크를 달아요 (첫 화면용)
-export function LiveFeed({ params, showBoard = true, empty, live = true, limit, moreTo }: { params: Params; showBoard?: boolean; empty?: React.ReactNode; live?: boolean; limit?: number; moreTo?: string }) {
+export function LiveFeed({ params, showBoard = true, empty, live = true, limit, moreTo, exclude }: { params: Params; showBoard?: boolean; empty?: React.ReactNode; live?: boolean; limit?: number; moreTo?: string; exclude?: number }) {
   const key = JSON.stringify(params);
-  const [items, setItems] = useState<PostSummary[]>([]);
+  const [allItems, setItems] = useState<PostSummary[]>([]);
+  const items = exclude ? allItems.filter((p) => p.id !== exclude) : allItems;
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -308,10 +309,27 @@ export function HotRank({ limit = 10, compact, empty }: { limit?: number; compac
   );
 }
 
-function Waiting() {
+export function Waiting({ home }: { home?: boolean }) {
   const { data } = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ unanswered: "1" })}`), []);
   const items = data?.items.slice(0, 4) ?? [];
   if (!items.length) return null;
+  if (home)
+    return (
+      <section className="waiting-home">
+        <div className="rail-head"><h3><Icon name="chat" size={15} /> 답을 기다리는 질문</h3><Link className="tiny link" to="/lounge?ch=ask">전체</Link></div>
+        <ul>
+          {items.map((p) => (
+            <li key={p.id}>
+              <Link to={`/lounge/post/${p.id}`}>
+                <span className="wh-t">{p.title}</span>
+                <span className="wh-m">{labelOf(LOUNGES, p.lounge)} · {timeAgo(p.created_at)}</span>
+                <span className="wh-cta">답하기</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   return (
     <section className="rail-card">
       <div className="rail-head"><h3>답을 기다리는 질문</h3><Link className="tiny link" to="/lounge?ch=ask">전체</Link></div>
