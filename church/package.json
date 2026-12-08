@@ -1,0 +1,30 @@
+{
+  "name": "gyojeok",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && npm run db:local && wrangler dev --port 8788",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
+    "db:local": "wrangler d1 migrations apply gyojeok --local",
+    "test:unit": "esbuild tests/unit.test.ts --bundle --platform=node --format=esm --outfile=tests/output/unit.mjs --log-level=warning && node tests/output/unit.mjs",
+    "test:api": "node tests/api.test.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.0"
+  }
+}

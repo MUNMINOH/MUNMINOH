@@ -1,0 +1,21 @@
+# 교적노트(가칭): Worker 하나가 화면(dist/)과 API(/api/*)를 같이 냅니다.
+name = "gyojeok"
+main = "worker/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# 처음 배포 전에 `npx wrangler d1 create gyojeok` 으로 만든 database_id 로 바꿉니다 (대표 승인 후).
+[[d1_databases]]
+binding = "DB"
+database_name = "gyojeok"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+APP_NAME = "교적노트"

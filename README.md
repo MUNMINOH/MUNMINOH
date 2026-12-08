@@ -7,13 +7,13 @@
 | **스마트스토어 구매대행 자동화** | [`shop/`](shop/README.md) | 라이징 상품 소싱, 상품명·옵션 정리, 상세페이지 기획, 지재권 검수, CS 답변, 판매가 계산, 대량 등록 엑셀, 주문 → 발주, 판매 성과 현황판 | [shop/README.md](shop/README.md) · 할 일 보드 `shop/todo.html` |
 | **쇼츠 자동 생성기** | [`shorts/`](shorts/README.md) | 주제 하나로 대본 → 음성 → 자막 → 세로 쇼츠 영상(mp4) | [shorts/README.md](shorts/README.md) |
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
-| **교회 교적 서비스 (가칭, 기획 중)** | [`church/`](church/PRD.md) | 교회 운영비(교적·문자·기부금영수증)를 줄이는 웹 플랫폼 PRD | [church/PRD.md](church/PRD.md) |
+| **교적노트 (가칭) 교회 교적 서비스** | [`church/`](church/README.md) | 교적·권한·엑셀 가져오기·접속 기록 웹 서비스 (Cloudflare Worker + D1), 기획은 PRD.md | [church/README.md](church/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
 
 ## 폴더 구조
 
 ```
-church/                  교회 교적 서비스 기획 (PRD.md)
+church/                  교적노트(가칭) 웹 서비스 (화면 src/, 서버 worker/, DB migrations/, 기획 PRD.md)
 budongpan/               부동판 웹 서비스 (화면 src/, 서버 worker/, DB migrations/)
 shop/                    스마트스토어 구매대행 자동화
   shop.py                  모든 명령 (source, listing, check, cs, price, export, orders, report, dashboard …)
