@@ -52,6 +52,7 @@ body{width:1080px;height:1350px;position:relative;overflow:hidden;background:#ff
 .list li{display:flex;align-items:center;gap:30px;font-size:44px;line-height:1.35;background:#f2f4f6;border-radius:28px;padding:30px 36px}
 .list li b{flex:none;width:64px;height:64px;border-radius:50%;background:#ff5c1b;color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center}
 .list .src{margin-top:auto}
+.list li b.dot{width:18px;height:18px;margin:0 23px}
 .q .label{align-self:flex-start;font-size:36px;font-weight:700;color:#ff5c1b;background:#fff1ea;padding:12px 26px;border-radius:999px}
 .q .mark{margin-top:auto;font-size:150px;line-height:1;font-weight:700;color:#ff5c1b}
 .q h2{margin-top:18px;font-size:84px;line-height:1.24;font-weight:700}
@@ -69,8 +70,9 @@ function slideHtml(s, i, n) {
     return `<body class="dark cover"><div class="glow"></div><div class="pad">${s.kicker ? `<span class="kicker">${esc(s.kicker)}</span>` : ""}<h1>${esc(s.headline)}</h1><p>${esc(s.sub)}</p></div>${foot}</body>`;
   if (s.kind === "stat")
     return `<body class="stat"><div class="pad"><div class="label">${esc(s.label)}</div><div class="num">${esc(s.big)}<small>${esc(s.unit || "")}</small></div><div class="bar"></div><div class="sub">${esc(s.sub)}</div>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
+  // list: plain=true 면 번호 대신 점 (순위가 아닌 목록)
   if (s.kind === "list")
-    return `<body class="list"><div class="pad"><h2>${esc(s.headline)}</h2><ol>${(s.items || []).map((t, k) => `<li><b>${k + 1}</b><span>${esc(String(t).replace(/^\d+[.)]\s*/, ""))}</span></li>`).join("")}</ol>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
+    return `<body class="list"><div class="pad"><h2>${esc(s.headline)}</h2><ol>${(s.items || []).map((t, k) => `<li>${s.plain ? `<b class="dot"></b>` : `<b>${k + 1}</b>`}<span>${esc(String(t).replace(/^\d+[.)]\s*/, ""))}</span></li>`).join("")}</ol>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
   if (s.kind === "q") // 질문 카드: 지어낸 글 인용이 아니라 던지는 질문
     return `<body class="q"><div class="pad">${s.label ? `<span class="label">${esc(s.label)}</span>` : ""}<div class="mark">Q.</div><h2>${esc(s.headline)}</h2><div class="bar"></div><div class="sub">${esc(s.sub)}</div>${s.source ? `<div class="src">${esc(s.source)}</div>` : ""}</div>${foot}</body>`;
   if (s.kind === "cta")
