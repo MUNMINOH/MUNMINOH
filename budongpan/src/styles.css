@@ -1294,6 +1294,7 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .pb-text b { font-size: 15px; white-space: nowrap; }
 .pb-text em, .promo-text em { font-style: normal; color: #ffe14d; }
 .pb-sub { font-size: 13px; opacity: 0.92; white-space: nowrap; }
+.pb-tag-s { display: none; }
 .pb-d { flex: none; font-size: 13px; font-weight: 800; background: rgba(0, 0, 0, 0.18); padding: 3px 9px; border-radius: 999px; }
 @media (max-width: 760px) {
   .promo-bar { justify-content: flex-start; padding: 8px 12px; gap: 8px; }
@@ -1345,6 +1346,24 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .related { margin-top: 4px; }
 .related h3 { font-size: 16px; }
 .related .feed { margin-top: 10px; }
+/* 업계 중심 첫 화면 (2026-12-08) */
+.locked-post h1 { font-size: 22px; margin: 4px 0 0; }
+.locked-post .badge { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; }
+.center { text-align: center; }
+.hero-roles a.hr-main { background: var(--ink); color: #fff; border-color: var(--ink); display: inline-flex; align-items: center; gap: 5px; }
+.hero-roles a.hr-main:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ind-invite { background: linear-gradient(135deg, #10203f, #1d3a6e); color: #fff; border-radius: 20px; padding: 20px 20px 18px; margin-bottom: 16px; }
+.ii-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; background: rgba(255, 255, 255, 0.14); padding: 4px 10px; border-radius: 999px; }
+.ind-invite h3 { font-size: 20px; margin: 10px 0 4px; color: #fff; }
+.ind-invite .ii-head p { margin: 0; font-size: 14.5px; line-height: 1.55; opacity: 0.9; }
+.ii-rooms { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ii-rooms li { font-size: 12.5px; font-weight: 700; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); padding: 4px 10px; border-radius: 999px; }
+.ii-how { margin: 14px 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.7; opacity: 0.85; }
+.ind-invite .btn.primary { background: #fff; color: #10203f; border-color: #fff; }
+.ind-invite .btn.primary:hover { background: #ffe9df; }
+@media (max-width: 760px) {
+  .ind-invite { border-radius: 18px; margin: 0 0 12px; padding: 18px 16px 16px; }
+}
 @media (max-width: 760px) {
   .chat-sec, main.page.community > p.tiny { padding: 0 16px; }
   .hero-roles { gap: 6px; margin-top: 12px; }
@@ -1352,4 +1371,10 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
   .waiting-home { padding: 14px 16px 6px; }
   .pb-sub { display: none; }
   .promo-bar { padding: 7px 12px; }
+  .pb-tag-l { display: none; }
+  .pb-tag-s { display: inline; }
+}
+/* 홈 화면 앱: 위 휴대폰 규칙이 덮어쓴 안전 영역 여백을 다시 넣어요 */
+@media (display-mode: standalone) {
+  .promo-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
 }

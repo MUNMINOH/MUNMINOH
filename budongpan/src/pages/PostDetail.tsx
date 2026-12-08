@@ -1,25 +1,45 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { LOUNGES, isAskTag, labelOf, loungeGroup } from "../../shared/constants";
 import { areaUrl } from "./Lounge";
 import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { PushNudge } from "../components/PushNudge";
 import { LiveFeed } from "../components/Community";
 
 // 공유: 휴대폰은 공유 창, PC는 링크 복사. 링크에 from=share 를 붙여 가입 경로를 셉니다
+// 업계 라운지 글은 인증한 사람만 읽으니, 공유할 때 제목도 내보내지 않아요
 async function sharePost(id: number, title: string, toast: (m: string) => void) {
   const url = `${location.origin}/lounge/post/${id}?from=share&c=p${id}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("링크를 복사했어요");
+    } catch {
+      toast("링크를 복사하지 못했어요");
+    }
+  };
+  if (!navigator.share) return copy();
   try {
-    if (navigator.share) return await navigator.share({ title: `${title} | 부동판`, url });
-    await navigator.clipboard.writeText(url);
-    toast("링크를 복사했어요");
+    await navigator.share({ title: `${title} | 부동판`, url });
   } catch (e) {
-    if ((e as Error)?.name !== "AbortError") toast("링크를 복사하지 못했어요");
+    if ((e as Error)?.name !== "AbortError") await copy();
   }
+}
+
+// 댓글 초안: 탭 안에서만 남기고(sessionStorage) 서버로 보내지 않아요. 탭을 닫거나 댓글을 달면 지워져요
+const draftKey = (id?: string) => `bp_draft_c_${id}`;
+function readDraft(id?: string) {
+  try { return sessionStorage.getItem(draftKey(id)) || ""; } catch { return ""; }
+}
+function writeDraft(id: string | undefined, v: string) {
+  try {
+    if (v) sessionStorage.setItem(draftKey(id), v);
+    else sessionStorage.removeItem(draftKey(id));
+  } catch { /* 저장소를 못 쓰면 그냥 넘어가요 */ }
 }
 
 type Post = {
@@ -59,15 +79,38 @@ function Objection({ id }: { id: number }) {
   );
 }
 
+// 업계 라운지 글을 비회원·미인증으로 열었을 때 (공유 링크 등): 제목도 보여 주지 않고 인증 안내만
+function LockedPost({ loggedIn }: { loggedIn: boolean }) {
+  const verify = "/verify?type=lounge";
+  return (
+    <main className="page narrow">
+      <section className="card stack locked-post">
+        <span className="badge"><Icon name="shield" size={12} /> 업계 라운지</span>
+        <h1>인증한 업계 사람만 읽는 글이에요</h1>
+        <p className="muted">업계 라운지는 중개·시행·자산운용·신탁·PM 같은 부동산 업계 사람이 인증하고 이름 없이 이야기하는 곳이에요. 회사 이메일이나 명함·재직증명서로 확인하고, 서류는 확인하고 바로 지워요. 글에는 업종·연차만 보여요.</p>
+        <Link className="btn primary block" to={loggedIn ? verify : `/signup?next=${encodeURIComponent(verify)}`}>{loggedIn ? "업계 인증하고 읽기" : "가입하고 업계 인증하기"}</Link>
+        {!loggedIn && <p className="tiny muted center">이미 인증했나요? <Link className="link" to={`/login?next=${encodeURIComponent(location.pathname)}`}>로그인</Link></p>}
+        <p className="small muted">업계 사람이 아니라면 <Link className="link" to="/lounge/owners">건물주·임차인 모임</Link>에서 업계 사람에게 익명으로 물어보세요.</p>
+      </section>
+    </main>
+  );
+}
+
+// 다른 글로 옮겨 가면 입력 중이던 댓글·상태를 새로 시작해요 (엉뚱한 글에 달리지 않게)
 export default function PostDetail() {
   const { id } = useParams();
+  return <PostView key={id} id={id} />;
+}
+
+function PostView({ id }: { id?: string }) {
   const nav = useNavigate();
   const { me } = useAuth();
   const toast = useToast();
   const { data, loading, error, reload, setData } = useAsync(() => api.get<{ post: Post; comments: Comment[] }>(`/lounge/posts/${id}`), [id]);
   // 로그인 전에 쓴 댓글은 가입·로그인하고 돌아오면 그대로 이어서 달 수 있게 남겨 둬요
-  const draftKey = `bp_draft_c_${id}`;
-  const [comment, setComment] = useState(() => localStorage.getItem(draftKey) || "");
+  const [comment, setCommentState] = useState(() => readDraft(id));
+  const setComment = (v: string) => { setCommentState(v); writeDraft(id, v); };
+  const guestBox = useRef<HTMLTextAreaElement>(null);
   const [warn, setWarn] = useState<NameHit[] | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -75,6 +118,8 @@ export default function PostDetail() {
   const [commented, setCommented] = useState(false);
 
   if (loading) return <Loading />;
+  const code = (error as ApiError | null)?.code;
+  if (code === "login_required" || code === "lounge_verification_required") return <LockedPost loggedIn={!!me} />;
   if (error || !data) return <main className="page narrow"><ErrorBox error={error} /></main>;
   const p = data.post;
   const hidden = p.status === "temp_hidden";
@@ -93,7 +138,6 @@ export default function PostDetail() {
     try {
       await api.post(`/lounge/posts/${p.id}/comments`, { body: comment, ackNames: ack, ...(open && !team ? { role } : {}) });
       setComment("");
-      localStorage.removeItem(draftKey);
       setWarn(null);
       setCommented(true);
       reload();
@@ -154,7 +198,7 @@ export default function PostDetail() {
                   nav(`/lounge/${p.lounge}`);
                 }}>삭제</button>
               )}
-              {!hidden && <button className="btn ghost sm" onClick={() => sharePost(p.id, p.title, toast)}><Icon name="share" size={15} /> 공유</button>}
+              {!hidden && <button className="btn ghost sm" onClick={() => sharePost(p.id, g === "industry" ? "업계 라운지 글" : p.title, toast)}><Icon name="share" size={15} /> 공유</button>}
               {!p.mine && <ReportButton type="post" id={p.id} />}
             </div>
           </div>
@@ -165,7 +209,7 @@ export default function PostDetail() {
         <section className="card">
           <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>
           {!hidden && !data.comments.length && (
-            <p className="small muted first-answer">{isAskTag(p.tag) ? "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요." : "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요."}</p>
+            <p className="small muted first-answer">{isAskTag(p.tag) ? "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요." : open ? "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요." : "첫 댓글을 남겨 보세요. 이름 없이 업종·연차만 보여요."}</p>
           )}
           <div>
             {data.comments.map((c) => (
@@ -203,10 +247,11 @@ export default function PostDetail() {
           ) : open && !me ? (
             // 비회원도 먼저 써 보고, 보낼 때 가입·로그인 (쓴 내용은 남겨 둬요)
             <div className="stack" style={{ marginTop: 12 }}>
-              <textarea className="textarea" style={{ minHeight: 80 }} placeholder="이름 없이 역할(건물주·임차인 등)만 보여요. 먼저 써 두고, 보낼 때 가입하면 돼요" value={comment} onChange={(e) => { setComment(e.target.value); localStorage.setItem(draftKey, e.target.value); }} maxLength={2000} />
+              <RolePicker value={role} onChange={setRole} compact />
+              <textarea ref={guestBox} className="textarea" style={{ minHeight: 80 }} placeholder="이름 없이 고른 역할만 보여요. 먼저 써 두고, 보낼 때 가입하면 돼요" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
               <div className="row between wrap">
                 <span className="tiny muted">이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
-                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) e.preventDefault(); }}>가입하고 댓글 달기</Link>
+                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} aria-disabled={!comment.trim()} to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) { e.preventDefault(); guestBox.current?.focus(); } }}>가입하고 댓글 달기</Link>
               </div>
             </div>
           ) : (
