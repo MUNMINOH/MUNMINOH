@@ -12,8 +12,11 @@ L = [
     "`content.json` 에서 뽑은 것입니다. 원고를 고치면 `python3 budongpan/marketing/make_sheet.py` 로 이 파일을 다시 만듭니다. "
     "링크의 `c=` 값은 지우지 마세요(어느 글로 가입했는지 셉니다). 박스 안 글을 그대로 복사해 올리고, 첫 댓글이 있으면 올린 직후 댓글로 답니다.", "",
 ]
+TYPE = {"question": "질문", "intro": "소개", "data": "데이터", "promo": "매물 안내"}
 for t in c["threads"]:
-    head = " · ".join(str(t[k]) for k in ("date", "time", "type") if t.get(k))
+    head = " · ".join(str(t[k]) for k in ("date", "time") if t.get(k))
+    if t.get("type"):
+        head += " · " + TYPE.get(t["type"], t["type"])
     L += [f"## {t['id']} — {head}", "", "```", t["text"].strip(), "```", ""]
     if t.get("replyText"):
         L += ["첫 댓글:", "", "```", t["replyText"].strip(), "```", ""]
