@@ -8,7 +8,7 @@
 | **쇼츠 자동 생성기** | [`shorts/`](shorts/README.md) | 주제 하나로 대본 → 음성 → 자막 → 세로 쇼츠 영상(mp4) | [shorts/README.md](shorts/README.md) |
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
-| **기부금(헌금) 국세청 제출 정리** | [`donation/`](donation/README.md) | 헌금 내역 엑셀 → 교인별 1년 합계, 주민번호·동명이인·중복 점검, 국세청 제출용 엑셀 (더블클릭 화면) | [donation/README.md](donation/README.md) |
+| **기부금(헌금) 국세청 제출 정리** | [`donation/`](donation/README.md) | 재정프로그램 헌금 내역 + 교인 명부 대조 → 국세청 전자기부금영수증 일괄발급 엑셀 자동 작성 (더블클릭 화면) | [donation/README.md](donation/README.md) |
 
 ## 폴더 구조
 
