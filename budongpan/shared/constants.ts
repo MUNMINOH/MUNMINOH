@@ -56,6 +56,7 @@ export const LOUNGES: readonly Lounge[] = [
   { id: "trust", label: "신탁", group: "industry", section: "biz", featured: false, desc: "담보·관리·차입형 신탁" },
   { id: "pmfm", label: "PM·FM", group: "industry", section: "biz", featured: false, desc: "임대관리·시설관리" },
   { id: "presale", label: "분양", group: "industry", section: "biz", featured: false, desc: "분양대행·상담" },
+  { id: "appraisal", label: "감정평가", group: "industry", section: "biz", featured: false, desc: "감정평가·담보평가·시가 산정 실무" },
   // 업계 라운지 · 중개 실무
   { id: "coop", label: "공동중개", group: "industry", section: "work", featured: true, desc: "물건 있어요·손님 찾아요. 인증된 업계 사람끼리 공동중개 상대를 찾아요", tags: ["물건 있어요", "손님 찾아요", "공동중개 완료"] },
   { id: "qna", label: "실무 Q&A", group: "industry", section: "work", featured: true, desc: "계약서·특약·세금·분쟁, 선배들에게 물어보고 답을 채택해요", tags: ["질문", "계약·특약", "세금", "분쟁·민원", "정보"] },

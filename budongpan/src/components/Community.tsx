@@ -289,23 +289,44 @@ export function WriteFab({ lounge }: { lounge?: string }) {
 }
 
 // ── 오른쪽 사이드: 실시간 인기 · 답을 기다리는 질문 · 게시판 ──
-export function HotRank({ limit = 10, compact, empty }: { limit?: number; compact?: boolean; empty?: string }) {
+// lead: 1위 글을 크게(제목 두 줄 + 공감·댓글·조회) 보여 줘요. 첫 화면 '지금 뜨는 이야기'용
+export function HotRank({ limit = 10, compact, empty, lead }: { limit?: number; compact?: boolean; empty?: string; lead?: boolean }) {
   const { data, loading } = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ sort: "hot" })}`), []);
   const items = data?.items.slice(0, limit) ?? [];
   if (loading) return compact ? null : <Loading />;
   if (!items.length) return empty ? <p className="small muted hot-empty">{empty}</p> : compact ? null : <p className="small muted">이번 주 인기글이 아직 없어요.</p>;
+  const first = lead ? items[0] : null;
+  const rest = first ? items.slice(1) : items;
   return (
-    <ol className={`hot-rank${compact ? " compact" : ""}`}>
-      {items.map((p, i) => (
-        <li key={p.id}>
-          <Link to={`/lounge/post/${p.id}`}>
-            <b className={i < 3 ? "top" : ""}>{i + 1}</b>
-            <span className="hr-t">{p.title}</span>
-            {p.comment_count > 0 && <span className="hr-c">{p.comment_count}</span>}
-          </Link>
-        </li>
-      ))}
-    </ol>
+    <>
+      {first && (
+        <Link to={`/lounge/post/${first.id}`} className="hot-lead">
+          <span className="hl-top"><b>1위</b>{labelOf(LOUNGES, first.lounge)}</span>
+          <span className="hl-t">{first.title}</span>
+          <span className="hl-m">
+            <span aria-label={`공감 ${first.like_count}`}><Icon name="heart" size={13} />{first.like_count}</span>
+            <span aria-label={`댓글 ${first.comment_count}`}><Icon name="chat" size={13} />{first.comment_count}</span>
+            <span aria-label={`조회 ${first.views}`}><Icon name="eye" size={13} />{first.views}</span>
+          </span>
+        </Link>
+      )}
+      {rest.length > 0 && (
+        <ol className={`hot-rank${compact ? " compact" : ""}`} start={first ? 2 : 1}>
+          {rest.map((p, j) => {
+            const i = first ? j + 1 : j;
+            return (
+              <li key={p.id}>
+                <Link to={`/lounge/post/${p.id}`}>
+                  <b className={i < 3 ? "top" : ""}>{i + 1}</b>
+                  <span className="hr-t">{p.title}</span>
+                  {p.comment_count > 0 && <span className="hr-c">{p.comment_count}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
   );
 }
 

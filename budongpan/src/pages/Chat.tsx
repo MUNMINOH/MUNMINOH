@@ -337,6 +337,7 @@ function ChatView(props: {
   gate: (me: Me | null) => ReactNode | null; // 말할 수 없을 때 입력창 자리에 보일 것
   asNote?: ReactNode; // "이렇게 보여요: OO" 옆
   hostKick?: (m: Msg) => void;
+  panel?: boolean; // 첫 화면 오른쪽에 붙는 작은 채팅창
 }) {
   const { me: user } = useAuth();
   const toast = useToast();
@@ -405,22 +406,23 @@ function ChatView(props: {
   const gate = props.gate(chat.me);
   const asLabel = chat.me?.ind ? whoText(chat.me.ind, chat.me.yrs) : "";
 
+  const Root = props.panel ? "section" : "main";
   return (
-    <main className="chat-page">
+    <Root className={`chat-page${props.panel ? " chat-panel" : ""}`} aria-label={props.panel ? `실시간 채팅 · ${props.title}` : undefined}>
       <header className="chat-head">
-        <Link to="/lounge/chat" className="ch-back" aria-label="채팅 목록"><Icon name="chevron" size={20} /></Link>
-        <span className="ch-emoji" aria-hidden>{props.emoji}</span>
+        {!props.panel && <Link to="/lounge/chat" className="ch-back" aria-label="채팅 목록"><Icon name="chevron" size={20} /></Link>}
+        {!props.panel && <span className="ch-emoji" aria-hidden>{props.emoji}</span>}
         <div className="ch-title">
-          <h1>{props.title}</h1>
+          {props.panel ? props.head : <h1>{props.title}</h1>}
           <span className={`ch-online${chat.status === "open" ? " on" : ""}`}>
             <i />
-            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 대화 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
+            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 접속 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
           </span>
         </div>
-        {props.head}
+        {!props.panel && props.head}
       </header>
 
-      <div className="chat-list" ref={list} onScroll={onScroll} aria-live="polite">
+      <div className="chat-list" ref={list} onScroll={onScroll} aria-live={props.panel ? "off" : "polite"}>
         <div className="chat-inner">
           {chat.more && <div className="chat-more tiny muted">위로 올리면 예전 대화를 불러와요</div>}
           {!chat.more && chat.me && <div className="chat-intro">{props.intro}</div>}
@@ -525,7 +527,7 @@ function ChatView(props: {
           onConfirm={() => { const b = chat.warn!.body; chat.setWarn(null); submit(true, b); }}
         />
       )}
-    </main>
+    </Root>
   );
 }
 
@@ -549,6 +551,37 @@ function RestrictedGate() {
 // ── 정해진 채팅방 ──
 export function ChatRoomPage() {
   const { room: id = "" } = useParams();
+  return <RoomChat id={id} />;
+}
+
+// 첫 화면(넓은 화면) 오른쪽 채팅창: 들어가지 않고 바로 대화해요. 위에서 방을 바꿀 수 있어요
+const PANEL_KEY = "bp_home_room";
+export function HomeChat() {
+  const { me: user } = useAuth();
+  const rooms = CHAT_ROOMS.filter((r) => r.access === "open" || user?.lounge || user?.isAdmin);
+  const [id, setId] = useState(() => localStorage.getItem(PANEL_KEY) || "talk");
+  const room = rooms.find((r) => r.id === id) ?? rooms[0];
+  const pick = (r: string) => {
+    localStorage.setItem(PANEL_KEY, r);
+    setId(r);
+  };
+  return (
+    <RoomChat
+      key={room.id} // 방을 바꾸면 쓰던 글·안 읽은 수를 비워요
+      id={room.id}
+      panel={
+        <div className="cp-tools">
+          <select className="cp-room" value={room.id} onChange={(e) => pick(e.target.value)} aria-label="채팅방 바꾸기">
+            {rooms.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.label}</option>)}
+          </select>
+          <Link className="cp-open" to={`/lounge/chat/${room.id}`} aria-label="채팅방 크게 보기" title="크게 보기"><Icon name="chevron" size={16} /></Link>
+        </div>
+      }
+    />
+  );
+}
+
+function RoomChat({ id, panel }: { id: string; panel?: ReactNode }) {
   const room = CHAT_ROOMS.find((r) => r.id === id);
   const { me: user, ready } = useAuth();
   const [as, setAs] = useState(() => localStorage.getItem(AS_KEY) || "");
@@ -572,7 +605,8 @@ export function ChatRoomPage() {
       url={ready ? `/chat/rooms/${room.id}/ws${qs}` : null}
       emoji={room.emoji}
       title={room.label}
-      head={<Link className="tiny link ch-rule" to="/legal/policy#p5">대화 규칙</Link>}
+      panel={!!panel}
+      head={panel ?? <Link className="tiny link ch-rule" to="/legal/policy#p5">대화 규칙</Link>}
       intro={
         <>
           <span className="ci-emoji">{room.emoji}</span>
@@ -582,7 +616,7 @@ export function ChatRoomPage() {
         </>
       }
       gate={(me) => {
-        if (!user) return <LoginGate text="가입하면 바로 대화할 수 있어요. 지금은 구경 중이에요." />;
+        if (!user) return <LoginGate text={panel ? "가입하면 바로 대화할 수 있어요." : "가입하면 바로 대화할 수 있어요. 지금은 구경 중이에요."} />;
         if (me?.why === "role") {
           return (
             <div className="cc-role">
