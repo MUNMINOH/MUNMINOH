@@ -54,6 +54,9 @@ export function PromoBar() {
 const POP_KEY = "bp_promo_pop";
 
 // 첫 방문 팝업 (오늘 하루 보지 않기 / 닫기). 이미 얼리버드인 회원과 자동화 브라우저에는 안 띄워요.
+// 팝업은 매물 화면(매물 지도·매물 상세·매물 내놓기)에서만. 커뮤니티로 들어온 사람에게는 띄우지 않아요 (2026-12-08 대표 결정)
+const onListingScreen = (p: string) => p === "/map" || p === "/sell" || /^\/listings\/\d+$/.test(p);
+
 export function PromoPopup() {
   const { me, ready } = useAuth();
   const { pathname } = useLocation();
@@ -61,11 +64,11 @@ export function PromoPopup() {
   useEffect(() => {
     if (!ready || promoPhase() !== "on" || me?.earlyBird) return;
     if (!forced()) {
-      if (navigator.webdriver || pathname !== "/") return;
+      if (navigator.webdriver || !onListingScreen(pathname)) return;
       if (Number(localStorage.getItem(POP_KEY) || 0) > Date.now()) return;
       if (sessionStorage.getItem(POP_KEY)) return;
     }
-    const t = setTimeout(() => setOpen(true), forced() ? 0 : 1500); // 첫 화면을 잠깐 보여 준 뒤에 띄워요
+    const t = setTimeout(() => setOpen(true), forced() ? 0 : 1500); // 화면을 잠깐 보여 준 뒤에 띄워요
     return () => clearTimeout(t);
   }, [ready, me?.earlyBird, pathname]);
   const close = (day: boolean) => {
