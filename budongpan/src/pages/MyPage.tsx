@@ -45,7 +45,7 @@ function Sanctions({ restrictedUntil }: { restrictedUntil?: string | null }) {
   return (
     <section className={`card me-sec me-notice${restrictedUntil ? " on" : ""}`}>
       <h2>운영 조치</h2>
-      {restrictedUntil && <p className="small"><b>{end(restrictedUntil)}</b> 글·댓글·매물·공고를 올릴 수 없어요. 보던 매물·글은 그대로 볼 수 있어요.</p>}
+      {restrictedUntil && <p className="small"><b>{end(restrictedUntil)}</b> 글·댓글·채팅을 올릴 수 없어요. 글은 그대로 읽을 수 있어요.</p>}
       <div className="me-rows">
         {items.map((x, i) => (
           <div key={i} className="me-row">
@@ -276,13 +276,19 @@ function Body() {
         </div>
       )}
 
-      {me.earlyBird && market && (
+      {me.earlyBird && (market ? (
         <Link className="me-banner" to="/event">
           <Icon name="spark" size={18} />
           <span><b>얼리버드 회원</b> · 유료 전환 뒤 {PROMO.earlyBirdFreeMonths}개월 100% 할인</span>
           <Icon name="chevron" size={16} />
         </Link>
-      )}
+      ) : (
+        // 지도·매물을 닫아 둔 동안에도 이미 받은 얼리버드 혜택은 그대로예요
+        <div className="me-banner">
+          <Icon name="spark" size={18} />
+          <span><b>얼리버드 확정</b> · 매물 요금이 생기면 {PROMO.earlyBirdFreeMonths}개월 100% 할인돼요</span>
+        </div>
+      ))}
 
       <Sanctions restrictedUntil={me.restrictedUntil} />
 

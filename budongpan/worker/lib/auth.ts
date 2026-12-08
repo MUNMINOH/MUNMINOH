@@ -111,7 +111,7 @@ export function assertCanWrite(u: User) {
   const until = activeRestriction(u);
   if (!until) return;
   const when = until.startsWith("9999") ? "영구적으로" : `${until.slice(0, 10)}까지`;
-  fail(403, "restricted", `운영정책 위반으로 ${when} 글·댓글·매물·공고를 올릴 수 없어요. 내 정보에서 사유를 확인할 수 있고, 이의는 admin@budongpan.com으로 보내 주세요`);
+  fail(403, "restricted", `운영정책 위반으로 ${when} 글·댓글을 올릴 수 없어요. 내 정보에서 사유를 확인할 수 있고, 이의는 admin@budongpan.com으로 보내 주세요`);
 }
 export function requireAdmin(c: C): User {
   const u = requireUser(c);
