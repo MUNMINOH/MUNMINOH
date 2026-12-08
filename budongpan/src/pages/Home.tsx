@@ -6,7 +6,7 @@ import { api, type JobSummary, type ListingSummary, type PostSummary } from "../
 import { useAuth } from "../auth";
 import { MapThumb } from "../components/MapThumb";
 import { AuthorTag, Empty, Icon, Skeleton, timeAgo, useAsync } from "../components/ui";
-import { ChatStrip, Composer, HotRank, LiveFeed, useIndustryReadable } from "../components/Community";
+import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
 import { StaySection } from "../components/StaySection";
 import { FavHeart } from "../components/FavHeart";
 import { AppBanner } from "../components/AppBanner";
@@ -91,8 +91,31 @@ function PostRows({ items, empty }: { items: PostSummary[]; empty: string }) {
   );
 }
 
+// 업계 라운지 입구: 아직 인증 안 한 사람에게 어떤 방이 있는지만 보여 줘요 (글 제목은 인증한 사람만)
+const INDUSTRY_ROOMS = LOUNGES.filter((l) => l.group === "industry").map((l) => l.label);
+function IndustryInvite({ loggedIn }: { loggedIn: boolean }) {
+  return (
+    <section className="ind-invite">
+      <div className="ii-head">
+        <span className="ii-badge"><Icon name="shield" size={14} /> 인증한 업계 사람만</span>
+        <h3>업계 라운지</h3>
+        <p>중개 실무·공동중개·현장 이야기를 같은 업계끼리 이름 없이 나누는 곳이에요. 연봉·이직 토픽은 누구나 읽는 공개 게시판이에요.</p>
+      </div>
+      <ul className="ii-rooms" aria-label="업계 라운지 게시판">
+        {INDUSTRY_ROOMS.map((r) => <li key={r}>{r}</li>)}
+      </ul>
+      <ul className="ii-how">
+        <li>회사 메일·명함·재직증명서로 재직을 확인해요</li>
+        <li>서류는 확인하고 바로 지워요</li>
+        <li>글에는 업종·연차만 보여요</li>
+      </ul>
+      <Link className="btn primary block" to={loggedIn ? "/verify?type=lounge" : `/signup?next=${encodeURIComponent("/verify?type=lounge")}`}>{loggedIn ? "업계 인증하고 들어가기" : "가입하고 업계 인증하기"}</Link>
+    </section>
+  );
+}
+
 export default function Home() {
-  const { me, config } = useAuth();
+  const { me, config, ready } = useAuth();
   const jobsOpen = !!config?.jobsOpen;
   const nav = useNavigate();
   const [q, setQ] = useState("");
@@ -105,9 +128,9 @@ export default function Home() {
       <section className="home-top">
         <div className="home-top-inner">
           <div>
-          <span className="eyebrow">부동산 익명 커뮤니티</span>
-          <h1>부동산 이야기,<br /><em>익명으로 솔직하게</em></h1>
-          <p className="lede">건물주·중개사·업계 사람들이 연봉부터 공실까지 터놓고 이야기해요. 빌딩·토지 매물은 지도에서 바로 찾아요.</p>
+          <span className="eyebrow">부동산 업계 익명 커뮤니티</span>
+          <h1>부동산 업계 이야기,<br /><em>익명으로 솔직하게</em></h1>
+          <p className="lede">중개·시행·자산운용·신탁·PM 등 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 곳이에요. 건물주·임차인은 업계 사람에게 익명으로 물어보세요.</p>
           <form
             className="hero-search"
             role="search"
@@ -120,6 +143,13 @@ export default function Home() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주소·지번 검색 (예: 역삼동 737)" aria-label="주소 검색" />
             <button className="btn primary">찾기</button>
           </form>
+          <nav className="hero-roles" aria-label="나에게 맞는 게시판">
+            <span>나는</span>
+            <Link className="hr-main" to={me?.lounge || me?.isAdmin ? "/lounge?ch=industry" : "/verify?type=lounge"}><Icon name="shield" size={14} /> 업계 사람이에요</Link>
+            <Link to="/lounge/owners">건물주예요</Link>
+            <Link to="/lounge/tenants">임차인·사장님이에요</Link>
+            <Link to="/lounge/invest">건물 살 준비 중이에요</Link>
+          </nav>
           <div className="hero-links">
             <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>
             <Link to="/lounge/chat"><span className="ch-live" aria-hidden /> 실시간 채팅</Link>
@@ -139,12 +169,14 @@ export default function Home() {
 
         <section className="home-sec home-cm">
           <div className="cm-main">
+            {ready && !me?.lounge && !me?.isAdmin && <IndustryInvite loggedIn={!!me} />}
             <Composer />
             <ChatStrip />
             <section className="hot-strip">
               <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
               <HotRank limit={5} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             </section>
+            <Waiting home />
             <div className="sec-head feed-head">
               <div><h2>지금 올라온 이야기</h2></div>
               <Link to="/lounge">커뮤니티 전체 ›</Link>

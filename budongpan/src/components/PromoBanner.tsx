@@ -41,7 +41,7 @@ export function PromoBar() {
   if (promoPhase() !== "on" || pathname.startsWith("/map") || pathname.startsWith("/lounge/chat/") || pathname === "/event" || me?.earlyBird) return null;
   return (
     <Link to="/event" className="promo-bar">
-      <span className="pb-tag">얼리버드</span>
+      <span className="pb-tag"><span className="pb-tag-l">얼리버드</span><span className="pb-tag-s">{md(PROMO.end)}까지 등록</span></span>
       <span className="pb-text">
         <b>유료 전환 후 {PROMO.earlyBirdFreeMonths}개월 <em>100% 할인</em></b>
         <span className="pb-sub"><span className="pb-date">{md(PROMO.end)}까지 매물 올리면 · </span>유료 전환 후 매물 1건 월 {range()} → 3개월 0원</span>
