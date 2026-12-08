@@ -4,8 +4,8 @@ import { PushNudge } from "../components/PushNudge";
 import { Icon, useToast } from "../components/ui";
 import { isAndroid, isIOS, isStandalone, useInstallPrompt } from "../pwa";
 
-// 앱으로 쓰기: 홈 화면에 추가(PWA)하면 앱처럼 열리고 댓글 알림을 받아요.
-// 안드로이드 Play 스토어 앱은 같은 화면을 감싼 것이라, 나오기 전까지는 홈 화면 추가가 곧 앱이에요.
+// 앱 안내: 정식 앱은 출시 예정. 그 전까지는 홈 화면에 추가(PWA)하면 바로 열고 댓글 알림을 받아요.
+// Play 스토어 주소(ANDROID_APP_URL)를 넣으면 안드로이드에서 받기 버튼이 보여요.
 export default function AppPage() {
   const { me, config } = useAuth();
   const { canPrompt, install } = useInstallPrompt();
@@ -18,10 +18,10 @@ export default function AppPage() {
     <main className="page narrow app-page">
       <section className="app-hero">
         <img src="/icons/icon-192.png" alt="" width={72} height={72} />
-        <h1>부동판을 앱으로</h1>
-        <p>홈 화면에서 바로 열고, 내 글에 댓글이 달리면 휴대폰 알림으로 받아요.</p>
+        <h1>부동판 앱, 출시 예정이에요</h1>
+        <p>정식 앱은 준비하고 있어요. 그 전에도 홈 화면에 추가하면 아이콘으로 바로 열고, 내 글에 댓글이 달리면 휴대폰 알림으로 받을 수 있어요.</p>
         {standalone ? (
-          <div className="app-done"><Icon name="check" size={18} /> 지금 앱으로 쓰고 있어요</div>
+          <div className="app-done"><Icon name="check" size={18} /> 지금 홈 화면에서 쓰고 있어요</div>
         ) : canPrompt ? (
           <button className="btn primary lg" onClick={async () => toast((await install()) ? "홈 화면에 추가했어요" : "다음에 언제든 추가할 수 있어요")}>
             <Icon name="download" size={18} /> 홈 화면에 추가
@@ -34,7 +34,7 @@ export default function AppPage() {
       <ul className="app-benefits">
         <li><Icon name="bell" size={18} /><span><b>댓글·채택 알림</b>내 글에 댓글이 달리거나 내 답이 채택되면 바로 알려 드려요</span></li>
         <li><Icon name="home" size={18} /><span><b>한 번에 열기</b>주소를 칠 필요 없이 홈 화면 아이콘으로</span></li>
-        <li><Icon name="shield" size={18} /><span><b>익명은 그대로</b>앱에서도 업종·연차나 고른 역할로만 보여요</span></li>
+        <li><Icon name="shield" size={18} /><span><b>익명은 그대로</b>홈 화면에서 열어도 업종·연차나 고른 역할로만 보여요</span></li>
       </ul>
 
       {!standalone && (

@@ -21,7 +21,7 @@ export function PushNudge({ text = "이 글에 댓글이 달리면 바로 알려
       <span className="pn-icon"><Icon name="bell" size={18} /></span>
       <div className="pn-text">
         <b>{text}</b>
-        {state === "needs-install" ? <span>아이폰은 홈 화면에 추가한 앱에서 알림을 받을 수 있어요.</span> : <span>휴대폰 알림으로 받아요. 언제든 내 정보에서 끌 수 있어요.</span>}
+        {state === "needs-install" ? <span>아이폰은 홈 화면에 추가한 뒤에 알림을 받을 수 있어요.</span> : <span>휴대폰 알림으로 받아요. 언제든 내 정보에서 끌 수 있어요.</span>}
       </div>
       {state === "needs-install" ? (
         <Link className="btn sm primary" to="/app">방법 보기</Link>

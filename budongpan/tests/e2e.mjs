@@ -255,9 +255,9 @@ await step("알림: 다른 회원이 댓글을 달면 글쓴이 알림 종에 �
   if (n.items.length !== 1) throw new Error("알림 개수 " + n.items.length);
   await b2.context().close();
 });
-await step("앱: 앱으로 쓰기 안내, 매니페스트·서비스 워커·앱 링크 파일이 있다", async () => {
+await step("앱: 출시 예정·홈 화면 추가 안내, 매니페스트·서비스 워커·앱 링크 파일이 있다", async () => {
   await guest.goto(`${BASE}/app`);
-  await guest.getByRole("heading", { name: "부동판을 앱으로" }).waitFor();
+  await guest.getByRole("heading", { name: "부동판 앱, 출시 예정이에요" }).waitFor();
   await guest.getByText("댓글·채택 알림").waitFor();
   const r = await guest.evaluate(async () => {
     const m = await fetch("/manifest.webmanifest").then((x) => x.json());

@@ -23,12 +23,12 @@ export function AppSettings() {
     on: "이 기기로 댓글·채택 알림을 받고 있어요.",
     off: "켜면 내 글에 댓글이 달리거나 내 답이 채택될 때 이 기기로 알려 드려요.",
     denied: "브라우저 설정에서 부동판 알림이 막혀 있어요. 사이트 설정 → 알림에서 허용해 주세요.",
-    "needs-install": "아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요.",
-    unsupported: "이 브라우저는 알림을 지원하지 않아요. 크롬이나 사파리(홈 화면 앱)에서 켜 주세요.",
+    "needs-install": "아이폰은 홈 화면에 추가한 뒤에만 알림을 받을 수 있어요.",
+    unsupported: "이 브라우저는 알림을 지원하지 않아요. 크롬에서 열거나, 아이폰은 iOS 16.4 이상에서 홈 화면에 추가한 뒤 켜 주세요.",
   };
   return (
     <section className="card stack" id="me-app">
-      <h2 style={{ margin: 0 }}>알림·앱</h2>
+      <h2 style={{ margin: 0 }}>알림·홈 화면</h2>
       <div className="setting-row">
         <span className="setting-text"><b>휴대폰 알림</b><span className="small muted">{state ? desc[state] : "확인 중…"}</span></span>
         {state === "on" ? (
@@ -43,8 +43,8 @@ export function AppSettings() {
         ) : null}
       </div>
       <div className="setting-row">
-        <span className="setting-text"><b>앱으로 쓰기</b><span className="small muted">{isStandalone() ? "지금 홈 화면 앱으로 쓰고 있어요." : "홈 화면에 추가하면 앱처럼 열려요."}</span></span>
-        {!isStandalone() && <Link className="btn sm" to="/app"><Icon name="download" size={15} /> 설치 방법</Link>}
+        <span className="setting-text"><b>홈 화면에 추가</b><span className="small muted">{isStandalone() ? "지금 홈 화면에서 쓰고 있어요." : "아이콘으로 바로 열려요. 정식 앱은 출시 예정이에요."}</span></span>
+        {!isStandalone() && <Link className="btn sm" to="/app"><Icon name="download" size={15} /> 추가 방법</Link>}
       </div>
       <Link className="link small" to="/notifications">받은 알림 보기</Link>
     </section>

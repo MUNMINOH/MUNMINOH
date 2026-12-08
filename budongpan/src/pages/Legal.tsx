@@ -2,13 +2,11 @@ import { type ReactNode, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { BUSINESS } from "../site";
 
-// 출시 전 초안. 변호사 검토 후 확정합니다. 운영자 정보는 src/site.ts, 직업정보제공사업 신고번호는 채용 게시판을 열 때 채웁니다.
+// 운영자 정보는 src/site.ts, 직업정보제공사업 신고번호는 채용 게시판을 열 때 채웁니다.
 // 조항 구성과 기준은 밸류맵·디스코 약관, KISO 정책규정·부동산 광고 자율규약, 개인정보보호위원회 처리방침 작성지침을 참고했고
 // 문장은 모두 부동판에 맞게 새로 썼어요.
 const NOTICE_DATE = "2026년 12월 7일";
 const EFFECTIVE_DATE = "2026년 12월 14일";
-
-const DRAFT = <div className="notice">아직 초안이에요. 전문가 검토를 거쳐 확정해요.</div>;
 
 function Dates({ history }: { history: [string, string][] }) {
   return (
@@ -54,7 +52,6 @@ function Terms() {
   return (
     <>
       <h1>이용약관</h1>
-      {DRAFT}
       <Dates history={[[EFFECTIVE_DATE, "용어 정의, 약관 변경 절차, 인증 정보 변경 신고, 게시물 권리, 회원의 의무, 이용 제한 절차, 유료 서비스 환불 원칙, 책임의 한계, 분쟁 해결 조항을 추가했어요."]]} />
       <Toc items={TERMS_TOC} />
 
@@ -180,7 +177,6 @@ function Privacy() {
   return (
     <>
       <h1>개인정보 처리방침</h1>
-      {DRAFT}
       <Dates history={[[EFFECTIVE_DATE, "처리 근거 구분, 국외 이전 조항 분리, 쿠키·접속 기록, 제재 기록, 파기 절차, 안전성 확보 조치, 만 14세 미만, 자동화된 결정, 권익침해 구제 기관, 변경 고지 원칙, 알림함·휴대폰 알림 항목을 추가했어요."]]} />
       <p>{BUSINESS.name}(이하 "운영자")는 부동판 이용자의 개인정보를 개인정보 보호법에 따라 처리하고, 처리 내용을 다음과 같이 알려 드려요.</p>
       <Toc items={PRIVACY_TOC} />
@@ -350,7 +346,6 @@ function Policy() {
   return (
     <>
       <h1>운영정책 · 게시물 신고</h1>
-      {DRAFT}
       <Dates history={[[EFFECTIVE_DATE, "금지 게시물 목록, 매물 광고 기준, 채용 공고 기준, 운영팀 글·채택·모임 안전 수칙, 신고 처리 절차, 제재 단계표, 정보 제공 기준을 추가했어요."]]} />
       <Toc items={POLICY_TOC} />
 
