@@ -8,7 +8,7 @@ import { AuthorTag, Empty, Icon, timeAgo, useAsync } from "../components/ui";
 import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
 import { AppBanner } from "../components/AppBanner";
 
-type HomeData = { hot: PostSummary[]; open: PostSummary[]; listings: ListingSummary[]; stays: ListingSummary[]; stayCount: number; jobs: JobSummary[] };
+type HomeData = { hot: PostSummary[]; open: PostSummary[]; jobs: JobSummary[] };
 
 export function priceText(l: Pick<ListingSummary, "deal_type" | "price" | "monthly_rent">) {
   if (l.deal_type === "monthly") return `${formatManwon(l.price)} / ${formatManwon(l.monthly_rent)}`;

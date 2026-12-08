@@ -102,8 +102,14 @@ await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색),
   await guest.getByRole("search").getByRole("textbox").waitFor();
   await guest.getByText("인증한 업계 사람만").first().waitFor();
   await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
-  // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로)
+  // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로). 데이터가 다 그려진 뒤 센다
+  await guest.locator(".top-hot .row-link, .top-hot li").first().waitFor();
+  await guest.waitForTimeout(500);
   if (await guest.locator(".stay-card, .lcard, .promo-bar").count()) throw new Error("첫 화면에 매물 칸이나 광고 띠가 남아 있어요");
+  // 광고 띠는 매물 내놓기 화면에서는 보인다
+  await guest.goto(`${BASE}/sell`);
+  await guest.locator(".promo-bar").waitFor();
+  await guest.goto(BASE);
   await shot(guest, "01-home");
 });
 await step("첫 화면 검색은 커뮤니티 글 검색: 비회원에게 업계 라운지 글은 검색되지 않는다", async () => {
