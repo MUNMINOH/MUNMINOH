@@ -7,7 +7,7 @@ import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push"
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS } from "../src/pages/firstPosts";
 import { DEFAULT_DESC, staticMeta } from "../shared/seo";
-import { REALTY_EMAIL_DOMAINS, isRealtyEmailDomain } from "../shared/realtyDomains";
+import { REALTY_EMAIL_DOMAINS, isPlainEmail, isRealtyEmailDomain } from "../shared/realtyDomains";
 import { Hono } from "hono";
 import { MARKET_API, marketGate } from "../worker/lib/market";
 import { FREE_EMAIL_DOMAINS, LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
@@ -122,6 +122,9 @@ eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화�
   eq("목록은 소문자 도메인만", REALTY_EMAIL_DOMAINS.every((x) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)), true);
   eq("개인 메일은 목록에 없음", REALTY_EMAIL_DOMAINS.some((x) => FREE_EMAIL_DOMAINS.includes(x)), false);
   eq("부동산 회사 도메인·하위 도메인은 통과", [isRealtyEmailDomain(d), isRealtyEmailDomain("kr." + d), isRealtyEmailDomain(d.toUpperCase())], [true, true, true]);
+  const tricks = ["me@attacker.com,x.cbre.com", "me@attacker.com;x.cbre.com", "<me@attacker.com>.cbre.com", '"me@attacker.com"x.cbre.com', "me@attacker.com%x.cbre.com", "me @cbre.com", "me@ｃｂｒｅ.com"];
+  eq("받는 사람을 끼워 넣는 주소는 형식에서 막힘", tricks.map(isPlainEmail), tricks.map(() => false));
+  eq("평범한 주소는 통과", [isPlainEmail("kim.ap@haemin.net"), isPlainEmail("a_b+1@kr.cbre.com")], [true, true]);
   eq("비슷한 다른 도메인은 막힘", [isRealtyEmailDomain("x" + d), isRealtyEmailDomain(d + ".evil.com"), isRealtyEmailDomain("samplecompany.co.kr")], [false, false, false]);
 }
 

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { FREE_EMAIL_DOMAINS, INDUSTRIES, YEARS_BANDS } from "../../shared/constants";
-import { isRealtyEmailDomain } from "../../shared/realtyDomains";
+import { isPlainEmail, isRealtyEmailDomain } from "../../shared/realtyDomains";
 import { loadUser, publicUser, requireUser } from "../lib/auth";
 import { sendMail } from "../lib/mail";
 import {
@@ -58,7 +58,7 @@ r.post("/lounge/email", async (c) => {
   const years = oneOf(b.years, YEARS_BANDS, "연차");
   const email = str(b.email, 200, { required: true, name: "회사 이메일" }).toLowerCase();
   const domain = email.split("@")[1] || "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
+  if (!isPlainEmail(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
   if (FREE_EMAIL_DOMAINS.includes(domain)) {
     fail(400, "free_email", "개인 메일(네이버·지메일 등)은 쓸 수 없어요. 회사 메일이 없으면 명함이나 재직증명으로 인증해 주세요");
   }

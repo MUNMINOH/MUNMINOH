@@ -11,6 +11,8 @@ const REALTY_EMAIL_DOMAINS = [...(await import("node:fs")).readFileSync(new URL(
   .split("REALTY_EMAIL_DOMAINS")[1].split("];")[0].matchAll(/"([a-z0-9.-]+)"/g)].map((m) => m[1]);
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
+// e2e 는 실제 회사 메일 도메인으로 인증번호를 요청하고 글·계정을 만들어요. 로컬에서만 돌려요
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) throw new Error(`e2e 는 로컬에서만 돌려요 (BASE_URL=${BASE})`);
 const OUT = new URL("./output/", import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const PW = "test1234!";

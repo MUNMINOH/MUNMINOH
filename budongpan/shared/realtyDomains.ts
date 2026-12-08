@@ -2,13 +2,15 @@
 // 회사 공식 자료에서 실제 메일 주소 형태를 확인한 도메인만 넣어요. 그룹 공통 도메인(은행·증권·건설 계열 전체)은 넣지 않아요.
 // 이 목록은 화면에 보이지 않아요. 목록에 없는 회사는 명함·재직증명서로 인증해요.
 // 근거(회사 자료·한국리츠협회 회원사 채용공고·한국감정평가사협회 모집 글에서 본 실제 메일 주소)는 2026-12-08 조사.
-// 새 이름으로 바뀐 예전 도메인(koramco.co.kr, koreitim.com)과 여러 법인이 함께 쓰는 kapaland.co.kr 은 넣지 않았어요.
+// 넣지 않은 것: 새 이름으로 바뀐 예전 도메인(koramco.co.kr, koreitim.com), 여러 법인이 함께 쓰는 kapaland.co.kr,
+// 등록이 끝났거나 메일 서버가 없는 도메인(inmarkreits.com, modetourreit.com), 실무자가 아닌 협회 사무국 도메인.
+// 도메인이 만료되면 남이 등록할 수 있으니, 근거가 오래된 도메인은 가끔 메일 서버(MX)가 살아 있는지 확인해요.
 export const REALTY_EMAIL_DOMAINS: readonly string[] = [
   // 부동산 자산운용사·리츠 AMC·리츠·디벨로퍼
-  "igisam.com", "mastern.co.kr", "koramco.com", "jramc.com", "ktinm.com", "inmarkreits.com", "aravest.com", "esr.com",
+  "igisam.com", "mastern.co.kr", "koramco.com", "jramc.com", "ktinm.com", "aravest.com", "esr.com",
   "esr-ks.com", "ks-reit.com", "dndinv.com", "nhreits.com", "togetheramc.co.kr", "vestasinvest.com", "adfinv.com",
   "adfamc.com", "kreitsnp.com", "dlamc.co.kr", "hkamc.co.kr", "koreitasset.com", "seoulreits.co.kr", "areit.co.kr",
-  "ktopreits.co.kr", "modetourreit.com", "skdnd.com",
+  "ktopreits.co.kr", "skdnd.com",
   // 부동산신탁
   "kait.com", "koreit.co.kr", "reitpia.com", "ktrust.co.kr", "wooriat.com", "mghat.com",
   // 상업용 부동산 중개·컨설팅·PM
@@ -22,9 +24,12 @@ export const REALTY_EMAIL_DOMAINS: readonly string[] = [
   // 공공 (부동산이 주업인 기관)
   "lh.or.kr", "i-sh.co.kr", "gh.or.kr", "reb.or.kr", "khug.or.kr", "bmc.busan.kr", "dudc.or.kr", "dcco.kr",
   "umca.co.kr", "gndc.co.kr", "cbdc.co.kr", "jndc.co.kr",
-  // 업계 협회
-  "kapanet.or.kr", "kareit.or.kr", "koda.or.kr",
 ];
+
+// 인증번호를 보낼 주소는 평범한 ASCII 주소만 받아요 (쉼표·꺾쇠·따옴표로 받는 사람을 끼워 넣지 못하게)
+export function isPlainEmail(email: string): boolean {
+  return /^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(email);
+}
 
 export function isRealtyEmailDomain(domain: string): boolean {
   const d = domain.trim().toLowerCase().replace(/\.$/, "");
