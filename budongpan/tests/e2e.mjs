@@ -6,8 +6,13 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
+// 업계 인증에 바로 쓰이는 부동산 회사 메일 도메인 (shared/realtyDomains.ts 에서 읽어요)
+const REALTY_EMAIL_DOMAINS = [...(await import("node:fs")).readFileSync(new URL("../shared/realtyDomains.ts", import.meta.url), "utf8")
+  .split("REALTY_EMAIL_DOMAINS")[1].split("];")[0].matchAll(/"([a-z0-9.-]+)"/g)].map((m) => m[1]);
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
+// e2e 는 실제 회사 메일 도메인으로 인증번호를 요청하고 글·계정을 만들어요. 로컬에서만 돌려요
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) throw new Error(`e2e 는 로컬에서만 돌려요 (BASE_URL=${BASE})`);
 const OUT = new URL("./output/", import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const PW = "test1234!";
@@ -234,6 +239,9 @@ await step("가입 후 회사 이메일로 업계 인증 (공유 링크로 들�
   await member.getByRole("button", { name: "인증번호 받기" }).click();
   await member.getByText("개인 메일(네이버·지메일 등)은 쓸 수 없어요").waitFor();
   await member.getByPlaceholder("name@company.co.kr").fill("me@samplecompany.co.kr");
+  await member.getByRole("button", { name: "인증번호 받기" }).click();
+  await member.getByText("부동산 회사 메일로 확인되지 않는 주소예요").waitFor(); // 부동산 회사 메일만 바로 인증
+  await member.getByPlaceholder("name@company.co.kr").fill(`me@${REALTY_EMAIL_DOMAINS[0]}`);
   await member.getByRole("button", { name: "인증번호 받기" }).click();
   const code = (await member.locator(".notice b").innerText()).trim();
   await member.getByPlaceholder("인증번호 6자리").fill(code);
