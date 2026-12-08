@@ -478,6 +478,17 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await item.getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
   await admin.locator(".author.team", { hasText: "부동판 운영팀" }).first().waitFor();
+  // '뜨는 이야기' 후보도 같은 탭에서 올리고, 올린 뒤엔 '올림'으로 바뀌어요 (실명 경고 없이)
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: "첫 글" }).click();
+  const hot = admin.locator(".first-post", { hasText: "공인중개사 합격 후 첫 1년" });
+  await hot.getByRole("button", { name: "이대로 올리기" }).click();
+  await hot.getByRole("link", { name: "올린 글 보기" }).waitFor();
+  await admin.goBack().catch(() => {});
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: "첫 글" }).click();
+  await admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" }).getByRole("link", { name: "올린 글 보기" }).click();
+  await admin.waitForURL(/\/lounge\/post\/\d+/);
   // 업계 인증 회원에게도 운영팀으로 보이고, 회원은 답할 수 있어요
   await member.goto(admin.url());
   await member.locator(".author.team").first().waitFor();
