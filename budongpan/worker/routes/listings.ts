@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { DEAL_TYPES, PROPERTY_TYPES, ZONINGS, isExclusive, kstToday, mentionsExclusive, promoPhase } from "../../shared/constants";
 import { requireSeller, requireUser, assertCanWrite } from "../lib/auth";
-import { type AppEnv, type C, body, clientIp, fail, int, isDev, oneOf, randomToken, rateLimit, sha256, str } from "../lib/util";
+import { type AppEnv, type C, body, clientIp, fail, int, isDev, josa, oneOf, randomToken, rateLimit, sha256, str } from "../lib/util";
 import { DOC_TYPES, MAX_DOC } from "./verify";
 
 const r = new Hono<AppEnv>();
@@ -183,7 +183,7 @@ r.get("/:id", async (c) => {
   }
   const { call_clicks, views, review_note, ...pub } = row!;
   const fav = u ? await c.env.DB.prepare("SELECT 1 FROM favorites WHERE user_id = ? AND listing_id = ?").bind(u.id, id).first() : null;
-  return c.json({ item: mine ? row : pub, mine: !!mine, favorited: !!fav });
+  return c.json({ item: mine ? row : pub, mine: !!mine, own: !!u && u.id === row!.broker_id, favorited: !!fav });
 });
 
 function readListing(b: Record<string, unknown>) {
@@ -256,9 +256,9 @@ r.post("/", async (c) => {
 
 async function ownListing(c: C, id: number) {
   const u = requireSeller(c);
-  const row = await c.env.DB.prepare("SELECT id, status, seller_kind, exclusive_until FROM listings WHERE id = ? AND broker_id = ?")
+  const row = await c.env.DB.prepare("SELECT id, status, seller_kind, exclusive_until, address, pnu FROM listings WHERE id = ? AND broker_id = ?")
     .bind(id, u.id)
-    .first<{ status: string; seller_kind: string; exclusive_until: string | null }>();
+    .first<{ status: string; seller_kind: string; exclusive_until: string | null; address: string | null; pnu: string | null }>();
   if (!row) fail(404, "not_found", "내 매물이 아니에요");
   return row!;
 }
@@ -268,22 +268,29 @@ r.put("/:id", async (c) => {
   const cur = await ownListing(c, id);
   assertCanWrite(requireUser(c));
   const l = readListing(await body(c));
-  if (mentionsExclusive(l.title, l.description) && !isExclusive(cur.exclusive_until)) noExclusiveYet();
+  // 주소·필지가 바뀌면 운영자가 확인한 부동산이 아니므로 전속 표시를 내려요
+  const moved = (l.address ?? null) !== (cur.address ?? null) || (l.pnu ?? null) !== (cur.pnu ?? null);
+  const exclusiveUntil = moved ? null : cur.exclusive_until;
+  if (mentionsExclusive(l.title, l.description) && !isExclusive(exclusiveUntil)) noExclusiveYet();
   // 건물주 매물은 고치면 다시 검수 (공개 뒤 다른 부동산으로 바꿔치기 막기)
-  const nextStatus = cur.seller_kind === "owner" && cur.status !== "hidden" && cur.status !== "closed" ? "review" : cur.status;
+  // 중개사 매물이 '반려'인 경우는 전속 계약이 끝났는데 '전속' 문구가 남았을 때뿐(index.ts cleanup): 문구를 지우면 다시 공개
+  const nextStatus =
+    cur.seller_kind === "owner" && cur.status !== "hidden" && cur.status !== "closed" ? "review"
+    : cur.seller_kind === "broker" && cur.status === "rejected" ? "active"
+    : cur.status;
   await c.env.DB.prepare(
-    `UPDATE listings SET status=?, title=?, property_type=?, deal_type=?, price=?, monthly_rent=?, land_area=?, floor_area=?,
+    `UPDATE listings SET status=?, exclusive_until=?, review_note=CASE WHEN ? = 'active' THEN NULL ELSE review_note END, title=?, property_type=?, deal_type=?, price=?, monthly_rent=?, land_area=?, floor_area=?,
        floors_above=?, floors_below=?, approval_date=?, zoning=?, road=?, address=?, lat=?, lng=?, pnu=?, is_stay=?, description=?,
        updated_at=datetime('now') WHERE id = ?`,
   )
-    .bind(nextStatus, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
+    .bind(nextStatus, exclusiveUntil, nextStatus, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area,
       l.floors_above, l.floors_below, l.approval_date, l.zoning, l.road, l.address, l.lat, l.lng, l.pnu, l.is_stay, l.description, id)
     .run();
-  return c.json({ ok: true, review: nextStatus === "review" });
+  return c.json({ ok: true, review: nextStatus === "review", exclusiveCleared: moved && !!cur.exclusive_until });
 });
 
 function noExclusiveYet(): never {
-  fail(400, "exclusive_unverified", "제목이나 설명에 '전속'을 쓰려면 먼저 매물 화면에서 전속중개계약서를 내고 운영자 확인을 받아 주세요");
+  return fail(400, "exclusive_unverified", "제목이나 설명에 '전속'을 쓰려면 먼저 매물 화면에서 전속중개계약서를 내고 운영자 확인을 받아 주세요");
 }
 
 // 전속 표시 신청: 전속중개계약서 사본 + 등기사항전부증명서(의뢰인이 소유자인지 대조). 확인이 끝나면 서류는 바로 지워요.
@@ -309,21 +316,24 @@ r.post("/:id/exclusive", async (c) => {
   const pending = await c.env.DB.prepare("SELECT 1 FROM exclusive_claims WHERE listing_id = ? AND status = 'pending'").bind(id).first();
   if (pending) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
   const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
-  if (form.get("confirm") !== "1") fail(400, "confirm_required", "의뢰인과 전속중개계약을 맺었고 계약서를 보관하고 있는지 확인해 주세요");
+  if (form.get("confirm") !== "1") fail(400, "confirm_required", "의뢰인과 전속중개계약을 맺었고, 계약서 사본을 낸다는 것을 의뢰인에게 알렸는지 확인해 주세요");
   const date = (k: string, name: string) => {
     const v = str(form.get(k), 10, { required: true, name });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) fail(400, "bad_date", `${name}을 2026-12-01처럼 써 주세요`);
+    // 2026-02-31처럼 없는 날짜도 걸러요 (Date.parse는 3월 3일로 넘겨 버림)
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+    if (!ok) fail(400, "bad_date", `${josa(name, "을", "를")} 2026-12-01처럼 써 주세요`);
     return v;
   };
-  const start = date("start", "계약 시작일");
-  const end = date("end", "계약 만료일");
+  const start = date("start", "계약일");
+  const end = date("end", "유효기간 만료일");
   const today = kstToday();
-  if (end <= start) fail(400, "bad_period", "만료일이 시작일보다 뒤여야 해요");
+  if (start > today) fail(400, "future_start", "계약일(계약서 작성일)은 오늘이나 그 전이어야 해요");
+  if (end <= start) fail(400, "bad_period", "유효기간 만료일이 계약일보다 뒤여야 해요");
   if (end < today) fail(400, "expired", "이미 끝난 계약이에요");
   if (Date.parse(end) - Date.parse(start) > 366 * 86_400_000) fail(400, "too_long", "전속 표시는 계약 기간 1년까지만 받아요");
   const file = (k: string, name: string) => {
     const f = form.get(k);
-    if (!(f instanceof File) || !f.size) fail(400, "file_required", `${name}을 올려 주세요`);
+    if (!(f instanceof File) || !f.size) fail(400, "file_required", `${josa(name, "을", "를")} 올려 주세요`);
     const ff = f as File;
     if (ff.size > MAX_DOC) fail(400, "file_too_big", "파일은 5MB까지 올릴 수 있어요");
     const ext = DOC_TYPES[ff.type];

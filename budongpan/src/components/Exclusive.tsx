@@ -69,19 +69,19 @@ function ExclusiveForm({ listingId, onClose, onDone }: { listingId: number; onCl
       <form className="stack" onSubmit={submit}>
         <h2 style={{ margin: 0 }}>전속 표시 신청</h2>
         <p className="small muted" style={{ margin: 0 }}>
-          '전속'은 의뢰인과 전속중개계약을 맺은 매물에만 붙어요. 아래 두 서류로 계약 당사자가 등기부상 소유자인지 확인해요. 확인이 끝나면 서류는 바로 지워요.
+          '전속'은 의뢰인과 전속중개계약을 맺은 매물에만 붙어요. 아래 두 서류로 계약 당사자가 등기부상 소유자인지 확인해요. 서류는 확인이 끝나면 바로 지우고, 확인 전이라도 14일이 지나거나 탈퇴하면 지워요.
         </p>
-        <label className="field"><span>전속중개계약서 사본 <span className="hint">양쪽 서명·날인이 보이게. 의뢰인 주민번호 뒷자리는 가려도 돼요</span></span>
+        <label className="field"><span>전속중개계약서 사본 <span className="hint">양쪽 서명·날인, 의뢰인 이름, 중개대상물 소재지, 유효기간이 보이게. 의뢰인과 소유자의 생년월일·주소·전화번호는 가리고 올려 주세요</span></span>
           <input className="input" type="file" accept={ACCEPT} required onChange={(e) => setContract(e.target.files?.[0] ?? null)} /></label>
-        <label className="field"><span>등기사항전부증명서 <span className="hint">발급 1개월 이내</span></span>
+        <label className="field"><span>등기사항전부증명서 <span className="hint">발급 1개월 이내, 주민등록번호 뒷자리가 가려진 것</span></span>
           <input className="input" type="file" accept={ACCEPT} required onChange={(e) => setRegistry(e.target.files?.[0] ?? null)} /></label>
         <div className="form-grid">
-          <label className="field"><span>계약 시작일</span><input className="input" type="date" required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
-          <label className="field"><span>계약 만료일</span><input className="input" type="date" required value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></label>
+          <label className="field"><span>계약일(계약서 작성일)</span><input className="input" type="date" required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
+          <label className="field"><span>유효기간 만료일</span><input className="input" type="date" required value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></label>
         </div>
         <label className="check small">
           <input type="checkbox" checked={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.checked })} />
-          <span>의뢰인과 전속중개계약을 맺었고 계약서를 보관하고 있어요. 계약이 해지되면 바로 매물을 고치거나 내릴게요.</span>
+          <span>의뢰인과 전속중개계약을 맺었고, 확인용으로 계약서 사본을 부동판에 낸다는 것을 의뢰인에게 알렸어요. 계약이 해지되면 바로 매물을 고치거나 내릴게요.</span>
         </label>
         <ErrorBox error={err} />
         <div className="modal-actions">

@@ -82,7 +82,7 @@ function ExclusiveReview({ onChange }: { onChange: () => void }) {
   return (
     <div className="stack">
       <ErrorBox error={error} />
-      <p className="small muted">전속중개계약서(국토교통부령 서식)에 양쪽 서명·날인이 있는지, 의뢰인이 등기부상 소유자와 같은지, 소재지가 매물과 같은지, 계약 기간이 신청한 날짜와 같은지 확인하세요. 처리하면 서류는 바로 지워져요.</p>
+      <p className="small muted">전속중개계약서(국토교통부령 별지 제15호서식)에 양쪽 서명·날인이 있는지, 의뢰인이 등기부상 소유자와 같은지, 소재지가 매물과 같은지, 계약일·유효기간이 신청한 날짜와 같은지, 정보 공개에 동의했는지(비공개면 반려), 등기부가 1개월 안에 발급됐는지 확인하세요. 처리하면 서류는 바로 지워져요.</p>
       {!data?.items.length ? <Empty>확인할 신청이 없어요.</Empty> : (
         <table className="table">
           <thead><tr><th>매물</th><th>중개사</th><th>계약 기간</th><th>서류</th><th></th></tr></thead>

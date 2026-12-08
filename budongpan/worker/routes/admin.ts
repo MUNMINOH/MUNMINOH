@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { chatBroadcast, chatKick } from "../chat";
-import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, suggestSanction } from "../../shared/constants";
+import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, kstToday, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
 
@@ -192,7 +192,15 @@ r.get("/exclusive/:id/:doc", async (c) => {
   if (!e?.k) fail(404, "not_found", "서류가 없어요 (이미 확인이 끝나 지웠을 수 있어요)");
   const obj = await c.env.DOCS.get(e!.k!);
   if (!obj) fail(404, "not_found", "서류 파일을 찾을 수 없어요");
-  return new Response(obj!.body, { headers: { "content-type": e!.t, "cache-control": "no-store", "content-disposition": "inline" } });
+  return new Response(obj!.body, {
+    headers: {
+      "Content-Type": e!.t,
+      "Cache-Control": "no-store",
+      "Content-Disposition": "inline",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+    },
+  });
 });
 
 r.post("/exclusive/:id/:decision", async (c) => {
@@ -204,6 +212,7 @@ r.post("/exclusive/:id/:decision", async (c) => {
     .bind(id)
     .first<{ id: number; listing_id: number; contract_end: string; contract_key: string | null; registry_key: string | null }>();
   if (!e) fail(404, "not_found", "확인할 신청이 없어요");
+  if (decision === "approve" && e!.contract_end < kstToday()) fail(400, "expired", "유효기간이 이미 끝난 계약이라 승인할 수 없어요. 반려해 주세요");
   for (const k of [e!.contract_key, e!.registry_key]) if (k) await c.env.DOCS.delete(k);
   const stmts = [
     c.env.DB.prepare(

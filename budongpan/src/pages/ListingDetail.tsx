@@ -73,7 +73,7 @@ function InquiryForm({ id, owner }: { id: number; owner?: boolean }) {
 
 export default function ListingDetail() {
   const { id } = useParams();
-  const { data, loading, error, reload } = useAsync(() => api.get<{ item: Listing; mine: boolean; favorited?: boolean }>(`/listings/${id}`), [id]);
+  const { data, loading, error, reload } = useAsync(() => api.get<{ item: Listing; mine: boolean; own?: boolean; favorited?: boolean }>(`/listings/${id}`), [id]);
   const toast = useToast();
   if (loading) return <Loading />;
   if (error || !data) return <main className="page narrow"><ErrorBox error={error} /></main>;
@@ -119,7 +119,7 @@ export default function ListingDetail() {
             <div className="info">운영자가 인증한 부동산과 같은 매물인지 확인하고 있어요. 확인이 끝나면 지도에 공개돼요 (보통 하루 안).</div>
           )}
           {data.mine && l.status === "rejected" && (
-            <div className="error">공개되지 않았어요{l.review_note ? `: ${l.review_note}` : ""}. 내용을 고쳐 저장하면 다시 확인해요.</div>
+            <div className="error">공개되지 않았어요{l.review_note ? `: ${l.review_note}` : ""}. {owner ? "내용을 고쳐 저장하면 다시 확인해요." : "고쳐 저장하면 바로 다시 공개돼요."}</div>
           )}
           {data.mine && (
             <div className="card pad-sm row wrap between">
@@ -131,7 +131,7 @@ export default function ListingDetail() {
               </div>
             </div>
           )}
-          {data.mine && !owner && l.status === "active" && <ExclusivePanel listingId={l.id} until={l.exclusive_until} />}
+          {data.own && !owner && l.status === "active" && <ExclusivePanel listingId={l.id} until={l.exclusive_until} />}
 
           <section className="card stack">
             <h2>매물 정보</h2>

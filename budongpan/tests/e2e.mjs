@@ -575,8 +575,8 @@ await step("전속: 확인 없이 '전속'은 못 쓰고, 계약서·등기부�
   await broker.getByLabel(/전속중개계약서 사본/).setInputFiles(pdf);
   await broker.getByLabel(/등기사항전부증명서/).setInputFiles(pdf);
   const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  await broker.getByLabel("계약 시작일").fill(d(-1));
-  await broker.getByLabel("계약 만료일").fill(d(90));
+  await broker.getByLabel(/계약일/).fill(d(-1));
+  await broker.getByLabel("유효기간 만료일").fill(d(90));
   await broker.getByText("의뢰인과 전속중개계약을 맺었고").click();
   await broker.getByRole("button", { name: "신청하기" }).click();
   await broker.getByText("운영자가 서류를 확인하고 있어요").waitFor();
