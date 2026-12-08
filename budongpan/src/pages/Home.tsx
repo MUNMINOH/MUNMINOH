@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, isExclusive } from "../../shared/constants";
 import { ExclusiveTag } from "../components/Exclusive";
@@ -7,6 +7,8 @@ import { useAuth } from "../auth";
 import { AuthorTag, Empty, Icon, timeAgo, useAsync } from "../components/ui";
 import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
 import { AppBanner } from "../components/AppBanner";
+// 채팅 코드는 넓은 화면에서만 따로 불러와요 (첫 화면 번들을 가볍게)
+const HomeChat = lazy(() => import("./Chat").then((m) => ({ default: m.HomeChat })));
 
 type HomeData = { hot: PostSummary[]; open: PostSummary[]; jobs: JobSummary[] };
 
@@ -46,27 +48,31 @@ function PostRows({ items, empty }: { items: PostSummary[]; empty: string }) {
   );
 }
 
-// 업계 라운지 입구: 아직 인증 안 한 사람에게 어떤 방이 있는지만 보여 줘요 (글 제목은 인증한 사람만)
-const INDUSTRY_ROOMS = LOUNGES.filter((l) => l.group === "industry").map((l) => l.label);
+// 업계 라운지 입구: 아직 인증 안 한 사람에게 어떤 방이 있는지만 짧게 보여 줘요 (글 제목은 인증한 사람만)
+const INDUSTRY_ROOMS = LOUNGES.filter((l) => l.group === "industry");
 function IndustryInvite({ loggedIn }: { loggedIn: boolean }) {
   return (
     <section className="ind-invite">
-      <div className="ii-head">
-        <span className="ii-badge"><Icon name="shield" size={14} /> 인증한 업계 사람만</span>
-        <h3>업계 라운지</h3>
-        <p>중개 실무·공동중개·현장 이야기를 같은 업계끼리 이름 없이 나누는 곳이에요. 연봉·이직 토픽은 누구나 읽는 공개 게시판이에요.</p>
+      <div className="ii-text">
+        <span className="ii-badge"><Icon name="shield" size={13} /> 업계 라운지 · 인증한 사람만</span>
+        <p><b>중개·시행·운용·신탁·감정평가</b> 등 {INDUSTRY_ROOMS.length}개 방. 재직만 확인하고, 글에는 업종·연차만 보여요.</p>
       </div>
-      <ul className="ii-rooms" aria-label="업계 라운지 게시판">
-        {INDUSTRY_ROOMS.map((r) => <li key={r}>{r}</li>)}
-      </ul>
-      <ul className="ii-how">
-        <li>회사 메일·명함·재직증명서로 재직을 확인해요</li>
-        <li>서류는 확인하고 바로 지워요</li>
-        <li>글에는 업종·연차만 보여요</li>
-      </ul>
-      <Link className="btn primary block" to={loggedIn ? "/verify?type=lounge" : `/signup?next=${encodeURIComponent("/verify?type=lounge")}`}>{loggedIn ? "업계 인증하고 들어가기" : "가입하고 업계 인증하기"}</Link>
+      <Link className="btn sm ii-cta" to={loggedIn ? "/verify?type=lounge" : `/signup?next=${encodeURIComponent("/verify?type=lounge")}`}>{loggedIn ? "업계 인증하기" : "가입하고 인증하기"}</Link>
     </section>
   );
+}
+
+// 넓은 화면에서만 오른쪽 채팅창을 붙여요 (휴대폰은 채팅방 목록으로 들어가요)
+const WIDE = "(min-width: 981px)";
+function useWide() {
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(WIDE);
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
 }
 
 export default function Home() {
@@ -76,6 +82,7 @@ export default function Home() {
   const [q, setQ] = useState("");
   const { data, loading } = useAsync(() => api.get<HomeData>("/home"), []);
   const readable = useIndustryReadable();
+  const wide = useWide();
 
   return (
     <main className="home">
@@ -112,8 +119,8 @@ export default function Home() {
           </div>
           </div>
           <section className="top-hot">
-            <div className="rail-head"><h3><Icon name="flame" size={15} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-            <HotRank limit={6} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
+            <div className="rail-head"><h3><Icon name="flame" size={16} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
+            <HotRank limit={5} compact lead empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             <Link className="btn block top-hot-cta" to="/lounge">커뮤니티 둘러보기</Link>
           </section>
         </div>
@@ -124,11 +131,24 @@ export default function Home() {
         <section className="home-sec home-cm">
           <div className="cm-main">
             {ready && !me?.lounge && !me?.isAdmin && <IndustryInvite loggedIn={!!me} />}
+            {(me?.lounge || me?.isAdmin) && (
+              <section className="side-group industry ind-mine">
+                <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
+                <h3>{LOUNGE_GROUPS.industry.label} 인기글</h3>
+                {!loading && me?.lounge ? (
+                  <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
+                ) : null}
+                <div className="row wrap">
+                  {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
+                  {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
+                </div>
+              </section>
+            )}
             <Composer />
-            <ChatStrip />
+            {!wide && <ChatStrip />}
             <section className="hot-strip">
-              <div className="rail-head"><h3><Icon name="flame" size={15} /> 실시간 인기글</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-              <HotRank limit={5} compact empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
+              <div className="rail-head"><h3><Icon name="flame" size={15} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
+              <HotRank limit={5} compact lead empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
             </section>
             <Waiting home />
             <div className="sec-head feed-head">
@@ -140,31 +160,13 @@ export default function Home() {
             )}
             <LiveFeed params={{}} limit={8} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
           </div>
-          <aside className="hc-side">
-            {/* 인증 전에는 왼쪽 입구 카드(IndustryInvite)가 같은 안내를 하니, 오른쪽은 인증한 사람에게만 */}
-            {(me?.lounge || me?.isAdmin) && (
-              <section className="side-group industry">
-                <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
-                <h3>{LOUNGE_GROUPS.industry.label}</h3>
-                <p>중개·시행·자산운용·신탁·PM 등 업계 사람이 재직을 확인받고 들어가요. 회사명 없이 업종·연차만 보이고, 공동중개 상대도 여기서 찾아요.</p>
-                {!loading && me?.lounge ? (
-                  <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
-                ) : null}
-                <div className="row wrap">
-                  {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
-                  {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
-                </div>
-              </section>
-            )}
-            <section className="side-group open">
-              <span className="cd-eyebrow"><Icon name="users" size={13} /> {LOUNGE_GROUPS.open.tagline}</span>
-              <h3>{LOUNGE_GROUPS.open.label}</h3>
-              <p>공실·임대료·권리금·첫 건물 고민을 겪어 본 사람에게 묻고, 가장 도움 된 답을 채택해요. 누구나 읽고, 가입하면 써요.</p>
-              <div className="chips wrap">
-                {LOUNGES.filter((l) => l.group === "open" && l.featured).map((l) => <Link key={l.id} to={`/lounge/${l.id}`} className="chip">{l.label}</Link>)}
-              </div>
-            </section>
-          </aside>
+          {wide && (
+            <aside className="hc-side">
+              <Suspense fallback={<div className="chat-page chat-panel" />}>
+                <HomeChat />
+              </Suspense>
+            </aside>
+          )}
         </section>
 
         {jobsOpen && data?.jobs.length ? (
