@@ -1347,6 +1347,9 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .related h3 { font-size: 16px; }
 .related .feed { margin-top: 10px; }
 /* 업계 중심 첫 화면 (2026-12-08) */
+.cm-search { display: flex; width: 100%; margin-top: 12px; max-width: 520px; height: 42px; }
+.search-note { margin: 4px 0 10px; font-size: 14px; color: var(--muted); }
+.search-note b { color: var(--ink); }
 .locked-post h1 { font-size: 22px; margin: 4px 0 0; }
 .locked-post .badge { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; }
 .center { text-align: center; }

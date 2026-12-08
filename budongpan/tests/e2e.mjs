@@ -92,7 +92,7 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 주소 검색과 지도·숙박 매물관이 이어진다", async () => {
+await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 글 검색과 지도·숙박 매물관이 이어진다", async () => {
   await guest.goto(BASE);
   await guest.getByText("익명으로 솔직하게").waitFor();
   await guest.getByText("지금 뜨는 이야기").waitFor();
@@ -107,6 +107,20 @@ await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 주�
   await guest.getByText("새 매물").waitFor();
   await guest.locator('a[href^="/listings/"]').first().waitFor();
   await shot(guest, "01-home");
+});
+await step("첫 화면 검색은 커뮤니티 글 검색: 비회원에게 업계 라운지 글은 검색되지 않는다", async () => {
+  await guest.goto(BASE);
+  await guest.getByRole("search").getByRole("textbox").fill("공실");
+  await guest.getByRole("search").getByRole("button", { name: "찾기" }).click();
+  await guest.waitForURL(/\/lounge\?q=/);
+  await guest.getByText("검색 결과").waitFor();
+  await guest.locator(".feed-card").first().waitFor();
+  const r = await guest.request.get(`${BASE}/api/lounge/posts?q=${encodeURIComponent("매수자")}`);
+  const consts = (await import("node:fs")).readFileSync(new URL("../shared/constants.ts", import.meta.url), "utf8");
+  const industryIds = [...consts.matchAll(/id: "(\w+)", label: "[^"]+", group: "industry"/g)].map((m) => m[1]);
+  if (industryIds.length < 10) throw new Error("업계 게시판 목록을 읽지 못했어요");
+  const leaked = (await r.json()).items.filter((p) => industryIds.includes(p.lounge));
+  if (leaked.length) throw new Error("비회원 검색에 업계 라운지 글이 나와요");
 });
 await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔·숙박 필터가 된다", async () => {
   await guest.goto(`${BASE}/map`);
