@@ -25,12 +25,15 @@ export default function App() {
   useEffect(() => void reload(), []);
   useEffect(() => void (me?.user && reloadGroups()), [me?.user?.id]);
   if (!me) return null;
-  if (!me.user) return <Login onDone={reload} />;
+  // shortcut: 시험판 안내를 화면에 고정, 정식 출시(약관·2단계 인증) 때 지움
+  const trial = <p className="trial no-print">시험판이에요. 실제 교인 정보는 아직 넣지 말고 시험용 자료로만 써 주세요.</p>;
+  if (!me.user) return <>{trial}<Login onDone={reload} /></>;
   const admin = me.user.role === "admin";
   const finance = !!me.finance;
   const over = me.church && me.church.members > me.church.freeLimit;
   return (
     <AppCtx.Provider value={{ me, reload, groups, reloadGroups }}>
+      {trial}
       <header className="top no-print">
         <strong>{APP_NAME}</strong>
         <span className="muted">{me.church?.name}</span>

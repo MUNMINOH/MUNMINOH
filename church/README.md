@@ -23,6 +23,12 @@ cp .dev.vars.example .dev.vars   # RRN_KEY 에 아무 32바이트 base64 (예: o
 npm run dev          # http://localhost:8788
 ```
 
+## 배포 (시험판)
+기본 브랜치에 `church/` 변경이 들어가면 GitHub Actions '교적노트 배포'가 Cloudflare 에 올립니다 (`scripts/cf-deploy.mjs`: D1 `gyojeok` 만들기 → 표 → 배포).
+부동판과 같은 저장소 시크릿 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID` 를 씁니다.
+주민등록번호 저장은 저장소 시크릿 `CHURCH_RRN_KEY`(32바이트 base64)를 대표가 넣고 다시 실행해야 켜집니다. 한 번 정하면 바꾸지 마세요.
+화면 위에 '시험판' 안내가 떠 있어요. 정식 출시(약관·2단계 인증) 전엔 실제 교인 정보를 넣지 않습니다.
+
 ## 점검
 ```
 npm run typecheck
@@ -37,4 +43,4 @@ npm run test:api     # npm run dev 를 켠 상태에서: 교회 분리·역할�
 - 사용자 초대 메일 (지금은 관리자가 첫 비밀번호를 정해 알려 줌)
 - 이용약관·개인정보 처리방침 문서 (동의 시각과 버전은 저장 중)
 - 관리자·재정 2단계 인증, 첫 로그인 때 비밀번호 바꾸게 하기, 교회 탈퇴·전체 삭제
-- 배포 (D1 만들기·도메인·`RRN_KEY` 시크릿은 대표 승인 후. `RRN_KEY` 는 한 번 정하면 바꾸면 안 되고 잃어버리면 저장된 주민번호를 못 읽음)
+- 정식 출시 (도메인, 약관, 2단계 인증)

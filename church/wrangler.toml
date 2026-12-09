@@ -10,7 +10,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# 처음 배포 전에 `npx wrangler d1 create gyojeok` 으로 만든 database_id 로 바꿉니다 (대표 승인 후).
+# database_id 는 배포 때 scripts/cf-deploy.mjs 가 채웁니다 (저장소에는 0 으로 둠).
 [[d1_databases]]
 binding = "DB"
 database_name = "gyojeok"
