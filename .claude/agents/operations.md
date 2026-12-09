@@ -1,6 +1,7 @@
 ---
 name: operations
 description: 운영 담당. 부동판 배포·운영 확인, GitHub Actions 상태, 스마트스토어 자동화(shop/) 실행과 현황판, CADENCE 매거진 배포·데이터 점검 등 서비스와 자동화가 제대로 도는지 챙긴다. 배포, 오류 확인, 정기 점검이 필요할 때 맡긴다.
+model: sonnet
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch
 ---
 
