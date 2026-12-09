@@ -219,6 +219,8 @@ async function sitemap(env: Env) {
   const urls: { loc: string; lastmod?: string }[] = ["/", ...(market ? ["/map", "/sell", "/event"] : []), "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
+  // 누구나 읽는 게시판(토픽·건물주·임차인 모임) 주소도 넣어요. 업계 라운지는 인증한 사람만 읽으니 빼요
+  for (const l of LOUNGES) if (l.group !== "industry") urls.push({ loc: `${base}/lounge/${l.id}` });
   if (market) {
     const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
       .all<{ id: number; t: string }>();

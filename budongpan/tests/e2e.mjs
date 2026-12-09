@@ -689,6 +689,9 @@ await step("사이트맵에 공개 매물과 고정 페이지가 들어간다", 
   const xml = await res.text();
   if (!res.ok() || !/application\/xml/.test(res.headers()["content-type"] || "")) throw new Error("sitemap 응답 이상");
   if (!xml.includes("https://budongpan.com/sell") || !/\/listings\/\d+/.test(xml)) throw new Error("sitemap 내용 부족");
+  // 누구나 읽는 게시판은 들어가고, 업계 라운지 게시판은 빠진다
+  if (!xml.includes("https://budongpan.com/lounge/pay<") || !xml.includes("https://budongpan.com/lounge/owners<")) throw new Error("sitemap 에 공개 게시판이 없음");
+  if (xml.includes("https://budongpan.com/lounge/coop<") || xml.includes("https://budongpan.com/lounge/appraisal<")) throw new Error("sitemap 에 업계 라운지 게시판이 들어감");
 });
 
 // 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
