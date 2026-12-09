@@ -184,6 +184,8 @@ r.post("/posts", async (c) => {
   await rateLimit(c, "post", String(u.id), 20, 60 * 24);
   const area = areaOf(b.area);
   const tag = tagOf(lounge, b.tag, u.role === "admin");
+  // 업계 라운지 글은 실제 업계 사람이 써요. 운영팀은 게시판 안내(공지)만 올려요
+  if (u.role === "admin" && isIndustryBoard(lounge) && tag !== NOTICE_TAG) fail(403, "team_industry", "업계 라운지 글은 업계 사람이 직접 써요. 운영팀은 공지만 올릴 수 있어요");
   const title = str(b.title, 80, { required: true, name: "제목" });
   const text = str(b.body, 10000, { required: true, name: "내용" });
   checkNames(title + "\n" + text, b.ackNames);

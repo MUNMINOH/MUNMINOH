@@ -473,7 +473,13 @@ await step("운영자: 서류 확인 후 승인 (서류 삭제), 이의 제기 �
 await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 빈 게시판은 접혀 있다", async () => {
   await admin.goto(`${BASE}/admin`);
   await admin.getByRole("button", { name: "첫 글" }).click();
-  const item = admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" });
+  // 업계 라운지 초안은 운영팀이 올리지 않고 '업계 사람 전달용'으로 복사만 해요 (서버도 막아요)
+  const relay = admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" });
+  await relay.getByText("업계 사람 전달용").waitFor();
+  if (await relay.getByRole("button", { name: "이대로 올리기" }).count()) throw new Error("업계 라운지 초안에 올리기 버튼이 있어요");
+  const blocked = await admin.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "qna", tag: "질문", title: "운영팀 업계 글 " + stamp, body: "막혀야 해요" } });
+  if (blocked.status() !== 403) throw new Error("운영팀이 업계 라운지에 글을 쓸 수 있어요: " + blocked.status());
+  const item = admin.locator(".first-post", { hasText: "요즘 눈여겨보는 부동산 뉴스" });
   await item.getByRole("button", { name: "이대로 올리기" }).click();
   await item.getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
@@ -487,7 +493,7 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await admin.goBack().catch(() => {});
   await admin.goto(`${BASE}/admin`);
   await admin.getByRole("button", { name: "첫 글" }).click();
-  await admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" }).getByRole("link", { name: "올린 글 보기" }).click();
+  await admin.locator(".first-post", { hasText: "요즘 눈여겨보는 부동산 뉴스" }).getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
   // 업계 인증 회원에게도 운영팀으로 보이고, 회원은 답할 수 있어요
   await member.goto(admin.url());
@@ -499,7 +505,7 @@ await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새
   await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
   await guest.locator(".feed-card", { hasText: "운용사 AM 연차별 연봉" }).waitFor();
   // 비회원 피드에는 업계 라운지 글이 섞이지 않아요
-  if (await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
+  if (await guest.locator(".feed-card", { hasText: "근생 꼬마빌딩 매도 의뢰" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
   await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
   // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
   const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
