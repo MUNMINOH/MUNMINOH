@@ -1,0 +1,2 @@
+# 주민등록번호 암호화 키 (32바이트 base64). 운영은 대표가 `npx wrangler secret put RRN_KEY` 로 넣습니다. 한 번 정하면 바꾸지 마세요 (바꾸면 저장된 번호를 못 읽음).
+RRN_KEY=
