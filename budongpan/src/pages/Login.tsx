@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, type Me } from "../api";
 import { useAuth } from "../auth";
 import { GoogleButton } from "../components/GoogleButton";
+import { InAppNotice } from "../components/InAppNotice";
 import { KakaoButton } from "../components/KakaoButton";
 import { ErrorBox } from "../components/ui";
 import { clearSource, signupSource } from "../source";
@@ -63,6 +64,7 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
             : "다시 오셨네요."}
         </p>
         {socialErr && <div className="notice small">{socialErr}</div>}
+        <InAppNotice />
         {(config?.kakaoLogin || config?.googleLogin) && (
           <>
             {config?.kakaoLogin && <KakaoButton next={safeNext} block label={signup ? "카카오로 3초 만에 가입" : "카카오로 로그인"} />}

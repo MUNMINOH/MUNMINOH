@@ -56,3 +56,12 @@ export function clearSource() {
     /* 무시 */
   }
 }
+
+// 앱 안 브라우저에서 외부 브라우저로 옮길 때, 들어온 경로가 끊기지 않게 주소에 다시 붙여요
+export function sourceQuery(): string {
+  const v = read();
+  if (!v?.s) return "";
+  const q = new URLSearchParams({ from: v.s });
+  if (v.c) q.set("c", v.c);
+  return q.toString();
+}

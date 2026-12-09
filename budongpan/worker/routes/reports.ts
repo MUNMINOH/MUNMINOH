@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { AUTO_HIDE_REPORT_COUNT, IMMEDIATE_HIDE_REASONS, REPORT_REASONS } from "../../shared/constants";
 import { chatBroadcast } from "../chat";
+import { notifyAdmins } from "../lib/notify";
 import { type AppEnv, body, clientIp, fail, oneOf, rateLimit, sha256, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -43,7 +44,15 @@ r.post("/", async (c) => {
     )
       .bind(type, id)
       .first<{ n: number }>();
-    if (IMMEDIATE_HIDE_REASONS.includes(reason) || (n?.n ?? 0) >= AUTO_HIDE_REPORT_COUNT) {
+    // 권리침해 신고로 바로 가리는 건 믿을 만한 신고자일 때만: 업계 인증 회원이거나 가입 3일이 지난 회원, 또는 연락처를 남긴 비회원(당사자).
+    // 갓 만든 계정의 권리침해 신고는 운영자 확인 대기열로 보내요 (새 계정으로 글을 몰아 내리는 것 막기)
+    let trusted = !u;
+    if (u) {
+      const age = await c.env.DB.prepare("SELECT created_at <= datetime('now', '-3 days') AS old FROM users WHERE id = ?").bind(u.id).first<{ old: number }>();
+      trusted = !!u.lounge_verified_at || !!age?.old || u.role === "admin";
+    }
+    const immediate = IMMEDIATE_HIDE_REASONS.includes(reason) && trusted;
+    if (immediate || (n?.n ?? 0) >= AUTO_HIDE_REPORT_COUNT) {
       await c.env.DB.prepare(`UPDATE ${TABLE[type]} SET status = 'temp_hidden', hidden_at = datetime('now') WHERE id = ?`).bind(id).run();
       hidden = true;
       // 채팅은 방에 있는 사람들 화면에서도 바로 내려요
@@ -53,6 +62,16 @@ r.post("/", async (c) => {
       }
     }
   }
+  // 운영자 기기로 알려요 (가려졌으면 더 급하게)
+  const what = { listing: "매물", post: "글", comment: "댓글", job: "공고", chat: "채팅", group: "모임" }[type];
+  c.executionCtx.waitUntil(
+    notifyAdmins(c.env, {
+      title: hidden ? `신고로 임시 비공개: ${what}` : `새 신고: ${what}`,
+      body: reason === "rights" ? "권리침해 신고예요. 운영 화면에서 확인해 주세요." : "운영 화면에서 확인해 주세요.",
+      url: "/admin",
+      tag: "admin-report",
+    }),
+  );
   return c.json({ ok: true, hidden });
 });
 

@@ -800,6 +800,26 @@ await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
   if (r.status() !== 403) throw new Error("status " + r.status());
 });
 
+await step("설정: 메일 인증 가능 여부(mailEnabled)를 알려 준다", async () => {
+  const cfg = await (await guest.request.get(`${BASE}/api/config`)).json();
+  if (cfg.mailEnabled !== true) throw new Error("로컬(개발)에서 mailEnabled 가 true 가 아님: " + cfg.mailEnabled);
+});
+
+await step("갓 가입한 계정의 권리침해 신고는 바로 가리지 않고 운영자 확인으로 간다", async () => {
+  const p = await newPage();
+  const H = { "X-Requested-With": "budongpan" };
+  const su = await p.request.post(`${BASE}/api/auth/signup`, { headers: H, data: { email: `fresh-${stamp}@example.com`, password: PW, agreeTerms: true, agreePrivacy: true } });
+  if (!su.ok()) throw new Error("가입 실패 " + su.status());
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "새 계정 신고 확인 " + stamp, body: "그대로 보여야 해요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패 " + mk.status());
+  const { id } = await mk.json();
+  const r = await p.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: id, reason: "rights" } });
+  const j = await r.json();
+  if (!r.ok() || j.hidden !== false) throw new Error("새 계정 신고로 바로 가려짐: " + JSON.stringify(j));
+  const view = await guest.request.get(`${BASE}/api/lounge/posts/${id}`);
+  if (!view.ok()) throw new Error("신고 뒤 글이 안 보임 " + view.status());
+});
+
 // 7. 모바일 화면
 const mobile = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만, 신고·운영자 삭제는 모두의 화면에서 바로 사라진다", async () => {

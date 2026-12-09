@@ -6,6 +6,7 @@ import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
 import { FIRST_POSTS, HOT_POSTS } from "../src/pages/firstPosts";
+import { detectInApp } from "../src/inapp";
 import { DEFAULT_DESC, staticMeta } from "../shared/seo";
 import { REALTY_EMAIL_DOMAINS, isPlainEmail, isRealtyEmailDomain } from "../shared/realtyDomains";
 import { Hono } from "hono";
@@ -65,6 +66,14 @@ eq("사업자번호 체크섬 통과", validBizNo("220-81-62517"), "220-81-62517
 eq("사업자번호 틀림", validBizNo("123-45-67890"), null);
 
 eq("회사·사람 이름 경고", findNameMentions("젠스타메이트 김철수 팀장 말로는").map((h) => h.kind), ["company", "person"]);
+eq("앱 안 브라우저 알아보기", [
+  detectInApp("Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 KAKAOTALK 10.4.5")?.app,
+  detectInApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 330.0.0")?.app,
+  detectInApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Barcelona 330.0")?.app,
+  detectInApp("Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 Version/4.0 Chrome/120 Mobile Safari/537.36")?.app,
+  detectInApp("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"),
+  detectInApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1"),
+], ["kakao", "instagram", "threads", "webview", null, null]);
 eq("'공인중개사'는 사람 이름이 아님", findNameMentions("공인중개사 합격 후 첫 1년, 공인 중개사 시험").length, 0);
 eq("평범한 문장은 경고 없음", findNameMentions("요즘 매수 문의가 많이 줄었어요").length, 0);
 

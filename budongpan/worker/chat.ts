@@ -254,8 +254,18 @@ export async function chatBroadcast(env: Env, room: string, ev: Record<string, u
 export const chat = new Hono<AppEnv>();
 
 // 방 목록: 지금 접속자 수와 마지막 메시지
-chat.get("/rooms", async (c) => {
-  const u = c.get("user");
+// 누가 보든 같은 부분(접속자 수·마지막 메시지)은 20초 동안 Cache API 에 두고, 읽을 수 있는지는 사람마다 따로 붙인다.
+type RoomStat = { id: string; online: number; today: number; lastBody: string | null; lastAt: string | null };
+const ROOMS_CACHE_SEC = 20;
+async function roomStats(c: C): Promise<RoomStat[]> {
+  const key = new Request(`${new URL(c.req.url).origin}/__cache/chat-rooms`);
+  const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return await hit.json<RoomStat[]>();
+    } catch {}
+  }
   const { results } = await c.env.DB.prepare(
     `SELECT m.room, substr(m.body, 1, 60) AS last_body, m.created_at AS last_at,
        (SELECT COUNT(*) FROM chat_messages t WHERE t.room = m.room AND t.status = 'visible' AND t.created_at > datetime('now', '-1 day')) AS today
@@ -263,24 +273,40 @@ chat.get("/rooms", async (c) => {
      WHERE m.id IN (SELECT MAX(id) FROM chat_messages WHERE status = 'visible' GROUP BY room)`,
   ).all<{ room: string; last_body: string; last_at: string; today: number }>();
   const by = Object.fromEntries(results.map((r) => [r.room, r]));
-  const items = await Promise.all(
+  const stats = await Promise.all(
     CHAT_ROOMS.map(async (room) => {
       let online = 0;
       try {
         online = (await (await stub(c, room.id).fetch("https://chat/stats")).json<{ online: number }>()).online;
       } catch {}
-      const readable = canRead(room, u);
       const last = by[room.id];
-      return {
-        ...room,
-        online,
-        readable,
-        today: last?.today ?? 0,
-        lastBody: readable && last ? last.last_body : null,
-        lastAt: last?.last_at ?? null,
-      };
+      return { id: room.id, online, today: last?.today ?? 0, lastBody: last?.last_body ?? null, lastAt: last?.last_at ?? null };
     }),
   );
+  if (cache) {
+    const res = new Response(JSON.stringify(stats), {
+      headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${ROOMS_CACHE_SEC}` },
+    });
+    c.executionCtx.waitUntil(cache.put(key, res).catch(() => {}));
+  }
+  return stats;
+}
+
+chat.get("/rooms", async (c) => {
+  const u = c.get("user");
+  const stats = Object.fromEntries((await roomStats(c)).map((s) => [s.id, s]));
+  const items = CHAT_ROOMS.map((room) => {
+    const s = stats[room.id];
+    const readable = canRead(room, u);
+    return {
+      ...room,
+      online: s?.online ?? 0,
+      readable,
+      today: s?.today ?? 0,
+      lastBody: readable ? (s?.lastBody ?? null) : null,
+      lastAt: s?.lastAt ?? null,
+    };
+  });
   return c.json({ items });
 });
 

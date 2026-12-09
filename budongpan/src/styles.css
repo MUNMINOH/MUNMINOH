@@ -1434,3 +1434,9 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
   .home-cm .feed-head h2 { font-size: 22px; }
   .home-top .lede { font-size: 17.5px; }
 }
+
+/* 앱 안 브라우저 안내 (가입·로그인) */
+.inapp-notice { display: grid; gap: 8px; justify-items: start; }
+.mail-off { margin: 0; }
+.crash { padding-top: 60px; }
+.crash .empty { display: grid; gap: 8px; justify-items: center; }

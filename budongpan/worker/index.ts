@@ -43,6 +43,8 @@ app.get("/config", (c) =>
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
     marketOpen: c.env.MARKET_OPEN === "1",
+    // 회사 메일 인증번호를 보낼 수 있는지 (메일 키가 없으면 명함·재직증명서로만 받아요. 개발 모드는 화면에 번호를 보여 줘요)
+    mailEnabled: !!c.env.RESEND_API_KEY || c.env.DEV_MODE === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
     googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
     androidAppUrl: c.env.ANDROID_APP_URL || null, // Play 스토어 주소 (나오면 wrangler.toml vars 에)

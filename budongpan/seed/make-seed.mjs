@@ -23,7 +23,7 @@ out.push("DELETE FROM sqlite_sequence;");
 
 for (const u of users) {
   const salt = `seedsalt${u.id}`.padEnd(32, "0");
-  const cols = { id: u.id, email: u.email, pw_hash: hash(salt), pw_salt: salt, role: u.role || "user", agreed_at: "2026-12-01 00:00:00" };
+  const cols = { id: u.id, email: u.email, pw_hash: hash(salt), pw_salt: salt, role: u.role || "user", agreed_at: "2026-12-01 00:00:00", created_at: "2026-12-01 00:00:00" }; // 가입 3일 지난 계정(권리침해 신고 바로 가리기 조건)
   if (u.lounge) Object.assign(cols, { lounge_industry: u.lounge[0], lounge_years: u.lounge[1], lounge_verified_at: "2026-12-01 00:00:00" });
   if (u.broker) Object.assign(cols, { broker_verified_at: "2026-12-01 00:00:00", broker_office: u.broker[0], broker_reg_no: u.broker[1], broker_name: u.broker[2], broker_phone: u.broker[3], broker_address: u.broker[4] });
   if (u.recruiter) Object.assign(cols, { recruiter_verified_at: "2026-12-01 00:00:00", recruiter_company: u.recruiter[0], recruiter_biz_no: u.recruiter[1] });

@@ -69,3 +69,16 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+      - name: 배포 뒤 확인 (/api/health, 첫 화면)
+        if: steps.keys.outputs.ready == '1'
+        run: |
+          for path in /api/health /; do
+            ok=0
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "https://budongpan.com$path" || true)
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              echo "$path → $code, 10초 뒤 다시"; sleep 10
+            done
+            if [ "$ok" != "1" ]; then echo "::error title=배포 뒤 확인 실패::$path 가 200 이 아닙니다($code)"; exit 1; fi
+            echo "$path → 200"
+          done

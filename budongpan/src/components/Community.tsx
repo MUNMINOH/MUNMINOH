@@ -412,10 +412,14 @@ export function ChatStrip() {
     let alive = true;
     const load = () => api.get<{ items: ChatRoomSummary[] }>("/chat/rooms").then((r) => alive && setRooms(r.items)).catch(() => {});
     load();
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
+    // 휴대폰 첫 화면 띠: 1분마다, 화면이 보일 때만 새로 받는다(돌아오면 바로 한 번)
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
+    const onVis = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       alive = false;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
   const total = rooms?.reduce((n, r) => n + r.online, 0) ?? 0;

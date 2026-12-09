@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { chatBroadcast, chatKick } from "../chat";
 import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, kstToday, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
+import { notifyVerify } from "../lib/notify";
 import { type AppEnv, type C, audit, body, fail, oneOf, str } from "../lib/util";
 
 const r = new Hono<AppEnv>();
@@ -128,6 +129,7 @@ r.post("/verifications/:id/approve", async (c) => {
   // 라운지 인증은 승인 후 업종·연차 말고는 남기지 않습니다
   if (v.kind === "lounge") await c.env.DB.prepare("UPDATE verifications SET payload = '{}' WHERE id = ?").bind(id).run();
   await audit(c, "verification_approve", `verification:${id}`, v.kind);
+  c.executionCtx.waitUntil(notifyVerify(c.env, v.user_id, v.kind, true, null));
   return c.json({ ok: true });
 });
 
@@ -137,6 +139,7 @@ r.post("/verifications/:id/reject", async (c) => {
   const v = await closeVerification(c, id, "rejected", reason);
   if (v.kind === "lounge") await c.env.DB.prepare("UPDATE verifications SET payload = '{}' WHERE id = ?").bind(id).run();
   await audit(c, "verification_reject", `verification:${id}`, reason);
+  c.executionCtx.waitUntil(notifyVerify(c.env, v.user_id, v.kind, false, reason));
   return c.json({ ok: true });
 });
 

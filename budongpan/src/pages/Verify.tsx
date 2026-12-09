@@ -17,17 +17,20 @@ function FileField({ label, hint, onFile }: { label: string; hint: string; onFil
   return (
     <label className="field">
       <span>{label} <span className="hint">{hint}</span></span>
-      <input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} required />
+      <input className="input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} required />
     </label>
   );
 }
 
 function LoungeForm({ done }: { done: () => void }) {
-  const { setMe } = useAuth();
+  const { setMe, config } = useAuth();
+  // 메일을 보낼 수 없을 때는 회사 메일 칸을 숨기고 명함·재직증명서로 받아요
+  const mailOn = config?.mailEnabled !== false;
   const toast = useToast();
   const [industry, setIndustry] = useState("");
   const [years, setYears] = useState("");
-  const [method, setMethod] = useState<"email" | "doc">("email");
+  const [pick, setMethod] = useState<"email" | "doc">("email");
+  const method = mailOn ? pick : "doc";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<{ id: number; devCode?: string } | null>(null);
   const [code, setCode] = useState("");
@@ -49,10 +52,14 @@ function LoungeForm({ done }: { done: () => void }) {
           <select className="select" value={years} onChange={(e) => setYears(e.target.value)}><option value="">선택</option>{YEARS_BANDS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
         </label>
       </div>
-      <div className="chips">
-        <button type="button" className={`chip ${method === "email" ? "on" : ""}`} onClick={() => setMethod("email")}>회사 이메일</button>
-        <button type="button" className={`chip ${method === "doc" ? "on" : ""}`} onClick={() => setMethod("doc")}>명함·재직증명</button>
-      </div>
+      {mailOn ? (
+        <div className="chips">
+          <button type="button" className={`chip ${method === "email" ? "on" : ""}`} onClick={() => setMethod("email")}>회사 이메일</button>
+          <button type="button" className={`chip ${method === "doc" ? "on" : ""}`} onClick={() => setMethod("doc")}>명함·재직증명</button>
+        </div>
+      ) : (
+        <p className="tiny muted mail-off">지금은 회사 메일 인증을 잠시 쉬고 있어요. 명함이나 재직증명서로 인증해 주세요.</p>
+      )}
       {method === "email" ? (
         <div className="stack">
           <div className="row">

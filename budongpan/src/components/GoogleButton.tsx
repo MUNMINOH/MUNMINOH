@@ -1,5 +1,9 @@
+import { detectInApp } from "../inapp";
+
 // 구글 로그인 버튼 (구글 브랜드 가이드: 흰 바탕, 회색 테두리, 네 가지 색 G 로고)
+// 앱 안 브라우저(인스타·스레드·카카오톡 등)에서는 구글이 로그인을 막아서 버튼을 숨겨요 (가입 화면에 외부 브라우저 안내가 떠요)
 export function GoogleButton({ next, label = "구글로 시작하기", block }: { next?: string; label?: string; block?: boolean }) {
+  if (detectInApp()) return null;
   const href = `/api/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   return (
     <a className={`btn google${block ? " block lg" : ""}`} href={href}>
