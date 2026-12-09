@@ -1,6 +1,7 @@
 ---
 name: review
 description: 검수 담당. 밖으로 나가기 전의 자료·문안·코드 변경을 점검한다. 숫자·출처 확인, 과장·법적 위험 표현(중개사법·표시광고법·개인정보), 지재권 위험 단어, 저장소 규칙(CLAUDE.md) 위반을 찾는다. 결과물을 내보내기 전에 맡긴다.
+model: opus
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 

@@ -1,6 +1,7 @@
 ---
 name: marketing
 description: 마케팅 담당. 빌딩·상업용 부동산 인플루언서 콘텐츠(쇼츠 대본, CADENCE 매거진 글, SNS 게시글), 부동판 홍보 문구와 검색 노출을 맡는다. 콘텐츠 기획이나 홍보 문안이 필요할 때 맡긴다.
+model: sonnet
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
 ---
 

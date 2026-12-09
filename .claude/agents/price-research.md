@@ -1,6 +1,7 @@
 ---
 name: price-research
 description: 시세조사 담당. 빌딩·상가·토지의 실거래가, 호가, 임대료, 공실률, 상권, 수익률을 조사하고 출처와 기준일을 붙여 정리한다. 매물 가격 검토, 비교 사례, 시세 근거가 필요할 때 맡긴다.
+model: sonnet
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
