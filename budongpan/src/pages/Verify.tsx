@@ -75,7 +75,7 @@ function LoungeForm({ done }: { done: () => void }) {
               })}>확인</button>
             </div>
           )}
-          <p className="tiny muted">회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요. 네이버·지메일 같은 개인 메일은 쓸 수 없어요.</p>
+          <p className="tiny muted">등록된 부동산 회사 메일만 바로 인증돼요. 그 밖의 메일이면 명함·재직증명서로 인증해 주세요. 회사 이메일은 인증번호 확인에만 쓰고 저장하지 않아요.</p>
         </div>
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => {
@@ -86,7 +86,7 @@ function LoungeForm({ done }: { done: () => void }) {
           done();
         }); }}>
           <FileField label="명함 또는 재직증명서" hint="JPG·PNG·PDF, 5MB까지" onFile={setFile} />
-          <p className="tiny muted">운영자가 업종·연차만 확인하고 서류는 바로 지워요. 주민등록번호 등은 가리고 올려 주세요.</p>
+          <p className="tiny muted">운영자가 재직만 확인하고 서류는 바로 지워요. 업종·연차는 위에서 직접 골라요. 주민등록번호 등은 가리고 올려 주세요.</p>
           <button className="btn primary" disabled={busy || !industry || !years || !file}>서류 보내기</button>
         </form>
       )}
@@ -202,7 +202,8 @@ function Body() {
   const { me, config } = useAuth();
   const [sp] = useSearchParams();
   const nav = useNavigate();
-  const initial = (["lounge", "broker", "recruiter", "owner"].includes(sp.get("type") || "") ? sp.get("type") : null) as Kind | null;
+  const open = (k: string) => k === "lounge" || ((k === "broker" || k === "owner") && !!config?.marketOpen) || (k === "recruiter" && !!config?.jobsOpen);
+  const initial = (open(sp.get("type") || "") ? sp.get("type") : null) as Kind | null;
   const [kind, setKind] = useState<Kind | null>(initial);
   const mine = useAsync(() => api.get<{ items: V[] }>("/verify/mine"), []);
   const next = sp.get("next");
@@ -215,18 +216,22 @@ function Body() {
   const pending = (k: Kind) => mine.data?.items.some((v) => v.kind === k && v.status === "pending" && v.method === "doc");
 
   const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = ([
-    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "업계 라운지에 들어가 읽고 쓸 수 있어요. 회사 이메일이나 명함·재직증명으로 확인하고, 글에는 업종·연차만 보여요." },
+    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "업계 라운지에 들어가 읽고 쓸 수 있어요. 회사 메일·명함·재직증명서로 재직을 확인하고, 글에는 업종·연차만 보여요." },
     { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓을 수 있어요. 등기부등본으로 소유자를 확인해요." },
     { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물을 올리고 문의를 받을 수 있어요. 중개사무소 등록번호와 사업자등록을 확인해요." },
     { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고를 올릴 수 있어요. 직업안정법에 따라 사업자등록증명원을 확인해요." },
-  ] as { k: Kind; icon: string; bg: string; color: string; desc: string }[]).filter((o) => o.k !== "recruiter" || !!config?.jobsOpen);
+  ] as { k: Kind; icon: string; bg: string; color: string; desc: string }[]).filter((o) => (o.k !== "recruiter" || !!config?.jobsOpen) && ((o.k !== "broker" && o.k !== "owner") || !!config?.marketOpen || has(o.k)));
 
   return (
     <div className="stack lg">
       <div className="page-head">
         <div>
           <h1>{sp.get("welcome") ? "가입을 환영해요" : "인증"}</h1>
-          <p className="muted">지도·매물{config?.jobsOpen ? "·채용" : ""}과 토픽·모임 글은 인증 없이 볼 수 있어요. 필요한 것만 인증하면 돼요.</p>
+          <p className="muted">
+            {config?.marketOpen
+              ? <>지도·매물{config?.jobsOpen ? "·채용" : ""}과 토픽·모임 글은 인증 없이 볼 수 있어요. 필요한 것만 인증하면 돼요.</>
+              : <>토픽·모임 글은 인증 없이 읽고, 가입하면 써요. 업계 라운지는 회사 메일·명함·재직증명서로 재직을 확인받으면 들어가요.</>}
+          </p>
         </div>
         {sp.get("welcome") && <Link className="btn" to="/">나중에 할게요</Link>}
       </div>

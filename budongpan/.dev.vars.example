@@ -9,6 +9,8 @@ ADMIN_EMAILS=admin@budongpan.test
 # RESEND_API_KEY=
 # 로컬에서는 채용 게시판을 열어 둡니다 (운영은 wrangler.toml 의 JOBS_OPEN).
 JOBS_OPEN=1
+# 로컬에서는 지도·매물도 열어 둡니다 (운영은 wrangler.toml 의 MARKET_OPEN).
+MARKET_OPEN=1
 # 카카오 로그인. 로컬 e2e 는 가짜 카카오 서버(8799)를 씁니다. 실제 키로 로컬에서 해 보려면 아래 두 BASE 줄을 지우세요.
 KAKAO_REST_KEY=test-rest-key
 KAKAO_AUTH_BASE=http://localhost:8799

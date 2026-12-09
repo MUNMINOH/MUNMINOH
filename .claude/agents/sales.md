@@ -1,6 +1,7 @@
 ---
 name: sales
 description: 영업 담당. 매물 원페이저·소개 글·PPT 문안, 매수·매도·임차 고객 응대 문안, 제휴 중개사 모집 문안을 쓴다. 고객이나 상대방에게 보낼 자료·메시지 초안이 필요할 때 맡긴다.
+model: sonnet
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch
 ---
 

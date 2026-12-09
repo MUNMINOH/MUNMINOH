@@ -1,7 +1,7 @@
 // 화면 페이지를 처음 열 때(검색 로봇·카카오톡/문자 링크 미리보기 포함) HTML 의 제목·설명·공유 정보를
 // 페이지에 맞게 바꿔서 내보냅니다. 화면 자체는 그대로 SPA 라서, 여기서는 <head> 만 고칩니다.
 import { CHAT_ROOMS, DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, loungeGroup, pyeong } from "../shared/constants";
-import { DEFAULT_DESC, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
+import { DEFAULT_DESC, MARKET_CLOSED_META, MARKET_PATH, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
 import type { Env } from "./lib/util";
 
 type PageMeta = Meta & { noindex?: boolean };
@@ -42,7 +42,9 @@ async function postMeta(env: Env, id: number): Promise<PageMeta> {
 }
 
 async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
-  const s = staticMeta(path);
+  const market = env.MARKET_OPEN === "1";
+  if (!market && MARKET_PATH.test(path)) return { ...MARKET_CLOSED_META, noindex: true };
+  const s = staticMeta(path, { market });
   if (s) return s;
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/listings\/(\d{1,10})\/?$/))) return listingMeta(env, Number(m[1]));

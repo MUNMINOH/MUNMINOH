@@ -30,6 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await disablePush();
     await api.post("/auth/logout");
+    // 공용 PC: 이 탭에 남은 댓글 초안도 같이 지워요
+    try {
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith("bp_draft_c_")) sessionStorage.removeItem(k);
+    } catch { /* 저장소를 못 쓰면 넘어가요 */ }
     setMe(null);
   }, []);
 

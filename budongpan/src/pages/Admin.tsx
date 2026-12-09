@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { sourceLabel } from "../../shared/source";
 import { INDUSTRIES, LOUNGES, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
-import { FIRST_POSTS } from "./firstPosts";
+import { FIRST_POSTS, HOT_POSTS, type FirstPost } from "./firstPosts";
 import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 
@@ -258,14 +258,16 @@ function ListingReview({ onChange }: { onChange: () => void }) {
 // 운영팀 첫 글: 게시판마다 초안 하나. 읽어 보고 바로 올리거나, 글쓰기 화면에서 고쳐서 올려요
 function FirstPosts() {
   const toast = useToast();
-  const { data, loading, reload } = useAsync(() => api.get<{ items: { lounge: string; id: number; n: number }[] }>("/admin/team-posts"), []);
+  const { data, loading, reload } = useAsync(() => api.get<{ items: { lounge: string; id: number; n: number }[]; titles: { id: number; title: string }[] }>("/admin/team-posts"), []);
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState("");
   if (loading) return <Loading />;
   const done = Object.fromEntries((data?.items ?? []).map((x) => [x.lounge, x.id]));
   const left = FIRST_POSTS.filter((p) => !done[p.lounge]).length;
-  const post = async (p: (typeof FIRST_POSTS)[number]) => {
-    setBusy(p.lounge);
+  const byTitle = Object.fromEntries((data?.titles ?? []).map((x) => [x.title, x.id]));
+  const hotLeft = HOT_POSTS.filter((p) => !byTitle[p.title]).length;
+  const post = async (p: FirstPost, key = p.lounge) => {
+    setBusy(key);
     try {
       await api.post("/lounge/posts", { lounge: p.lounge, tag: p.tag, title: p.title, body: p.body });
       toast(`${labelOf(LOUNGES, p.lounge)}에 올렸어요`);
@@ -301,6 +303,36 @@ function FirstPosts() {
             </div>
           </div>
         ))}
+      </div>
+
+      <h3 style={{ marginTop: 24 }}>뜨는 이야기 후보</h3>
+      <p className="small muted">
+        첫 글 다음에 올리는 질문 글이에요. 공감·댓글이 붙으면 첫 화면 '지금 뜨는 이야기'에 올라가요. 하루 한두 개씩 나눠 올리면 피드가 계속 새로워 보여요. 남은 글 {hotLeft}개 / 전체 {HOT_POSTS.length}개.
+      </p>
+      <div className="list">
+        {HOT_POSTS.map((p, i) => {
+          const key = `hot${i}`;
+          const id = byTitle[p.title];
+          return (
+            <div key={key} className="list-item first-post">
+              <div className="li-board">{labelOf(LOUNGES, p.lounge)} {id && <span className="badge green">올림</span>}</div>
+              <button type="button" className="li-title as-link" onClick={() => setOpen(open === key ? "" : key)}>
+                <span className="post-tag">{p.tag}</span>{p.title}
+              </button>
+              {open === key && <div className="pre small" style={{ marginTop: 6 }}>{p.body}</div>}
+              <div className="row" style={{ marginTop: 8 }}>
+                {id ? (
+                  <Link className="btn sm" to={`/lounge/post/${id}`}>올린 글 보기</Link>
+                ) : (
+                  <>
+                    <button className="btn sm primary" disabled={!!busy} onClick={() => post(p, key)}>{busy === key ? "올리는 중…" : "이대로 올리기"}</button>
+                    <Link className="btn sm" to={`/lounge/write${qs({ lounge: p.lounge, tag: p.tag, title: p.title, body: p.body })}`}>고쳐서 올리기</Link>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

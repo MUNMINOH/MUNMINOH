@@ -2,6 +2,7 @@ import { LOUNGES, kstToday, mentionsExclusive } from "../shared/constants";
 import { sendMail } from "./lib/mail";
 import { Hono } from "hono";
 import { csrf, session } from "./lib/auth";
+import { MARKET_API, marketGate } from "./lib/market";
 import { type AppEnv, type Env, HttpError } from "./lib/util";
 import admin from "./routes/admin";
 import auth from "./routes/auth";
@@ -41,6 +42,7 @@ app.get("/config", (c) =>
     vworldKey: c.env.VWORLD_KEY || null, // 지도 배경(브이월드 타일)용. 브이월드에 등록한 도메인에서만 동작하는 키
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
+    marketOpen: c.env.MARKET_OPEN === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
     googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
     androidAppUrl: c.env.ANDROID_APP_URL || null, // Play 스토어 주소 (나오면 wrangler.toml vars 에)
@@ -48,22 +50,19 @@ app.get("/config", (c) =>
   }),
 );
 
-// 첫 화면 요약: 토픽·업계 라운지 인기글 (업계 라운지는 인증한 사람에게만), 모임 새 글, 새 매물, 숙박 매물, 새 공고
+// 첫 화면 요약: 토픽·업계 라운지 인기글 (업계 라운지는 인증한 사람에게만), 모임 새 글, 새 공고
+// 커뮤니티를 먼저 키우는 동안(2026-12-08) 첫 화면에 매물 칸이 없어서 매물은 묻지 않아요
 app.get("/home", async (c) => {
   const canReadLounge = c.env.LOUNGE_PUBLIC_READ === "1" || !!c.get("user")?.lounge_verified_at;
   const inGroup = (g: string) => LOUNGES.filter((l) => l.group === g).map((l) => `'${l.id}'`).join(",");
   const POST = "id, lounge, title, author_industry, author_years, comment_count, like_count, views, created_at, area";
-  const LISTING = `l.id, l.title, l.property_type, l.deal_type, l.price, l.monthly_rent, l.land_area, l.floor_area, l.address, l.is_stay, l.seller_kind, l.lat, l.lng`;
-  const [hot, open, listingsRes, staysRes, staysCount, jobsRes] = await Promise.all([
+  const [hot, open, jobsRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT ${POST} FROM posts
        WHERE status = 'visible' AND lounge IN (${canReadLounge ? `${inGroup("topic")},${inGroup("industry")}` : inGroup("topic")}) AND created_at > datetime('now', '-14 days')
        ORDER BY (like_count * 3 + comment_count * 2 + views / 20) DESC LIMIT 6`,
     ).all(),
     c.env.DB.prepare(`SELECT ${POST} FROM posts WHERE status = 'visible' AND lounge IN (${inGroup("open")}) ORDER BY id DESC LIMIT 6`).all(),
-    c.env.DB.prepare(`SELECT ${LISTING} FROM listings l WHERE l.status = 'active' ORDER BY l.id DESC LIMIT 8`).all(),
-    c.env.DB.prepare(`SELECT ${LISTING} FROM listings l WHERE l.status = 'active' AND l.is_stay = 1 ORDER BY l.id DESC LIMIT 8`).all(),
-    c.env.DB.prepare(`SELECT COUNT(*) AS n FROM listings WHERE status = 'active' AND is_stay = 1`).first<{ n: number }>(),
     c.env.DB.prepare(
       `SELECT id, company_name, role, employment_type, title, location, deadline, created_at FROM jobs
        WHERE status = 'open' AND (deadline IS NULL OR deadline >= date('now', '+9 hours')) ORDER BY id DESC LIMIT 6`,
@@ -72,9 +71,6 @@ app.get("/home", async (c) => {
   return c.json({
     hot: hot.results,
     open: open.results,
-    listings: listingsRes.results,
-    stays: staysRes.results,
-    stayCount: staysCount?.n ?? 0,
     jobs: c.env.JOBS_OPEN === "1" ? jobsRes.results : [],
   });
 });
@@ -83,6 +79,11 @@ app.route("/auth/kakao", kakao);
 app.route("/auth/google", google);
 app.route("/auth", auth);
 app.route("/verify", verify);
+// 1단계(업계 익명 커뮤니티)에서는 지도·매물을 닫아 둡니다 (worker/lib/market.ts)
+for (const p of MARKET_API) {
+  app.use(p, marketGate);
+  app.use(`${p}/*`, marketGate);
+}
 app.route("/listings", listings);
 app.route("/lounge", lounge);
 app.route("/chat/groups", groups);
@@ -168,7 +169,8 @@ async function cleanup(env: Env) {
       .bind(e.id)
       .run();
   }
-  await expireExclusive(env);
+  // 지도·매물을 닫아 둔 동안에는 전속 만료 안내 메일(매물 화면으로 가는 링크)을 보내지 않아요
+  if (env.MARKET_OPEN === "1") await expireExclusive(env);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     // 매물 문의(이름·연락처)는 1년 보관 후 삭제 (문의 폼에 안내한 기간)
@@ -210,15 +212,18 @@ function assetLinks(env: Env) {
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 }
 
-// 검색엔진용 사이트맵: 고정 페이지 + 공개 매물 + 공개 라운지 글
+// 검색엔진용 사이트맵: 고정 페이지 + 공개 라운지 글 (+ 지도·매물을 연 뒤에는 공개 매물)
 async function sitemap(env: Env) {
   const base = (env.SITE_URL || "https://budongpan.com").replace(/\/$/, "");
-  const urls: { loc: string; lastmod?: string }[] = ["/", "/map", "/sell", "/event", "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
+  const market = env.MARKET_OPEN === "1";
+  const urls: { loc: string; lastmod?: string }[] = ["/", ...(market ? ["/map", "/sell", "/event"] : []), "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
-  const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
-    .all<{ id: number; t: string }>();
-  for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  if (market) {
+    const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
+      .all<{ id: number; t: string }>();
+    for (const r of l.results) urls.push({ loc: `${base}/listings/${r.id}`, lastmod: r.t?.slice(0, 10) });
+  }
   {
     // 토픽·모임 글은 언제나, 업계 라운지 글은 공개 읽기를 켠 경우에만
     const groups = env.LOUNGE_PUBLIC_READ === "1" ? LOUNGES : LOUNGES.filter((x) => x.group !== "industry");

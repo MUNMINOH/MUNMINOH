@@ -34,14 +34,17 @@ export function PriceRows() {
 }
 const range = () => (minPrice() === maxPrice() ? won(minPrice()) : `${won(minPrice())}~${won(maxPrice())}`);
 
-// 사이트 맨 위 광고 띠 (지도 화면 빼고 모든 화면)
+// 사이트 맨 위 광고 띠 (매물 내놓기·매물 상세 화면에서만)
 export function PromoBar() {
   const { pathname } = useLocation();
-  const { me } = useAuth();
-  if (promoPhase() !== "on" || pathname.startsWith("/map") || pathname.startsWith("/lounge/chat/") || pathname === "/event" || me?.earlyBird) return null;
+  const { me, config } = useAuth();
+  // 1단계(지도·매물을 닫아 둔 동안)에는 띄우지 않아요 (MARKET_OPEN)
+  if (!config?.marketOpen) return null;
+  // 커뮤니티를 먼저 키우는 동안 광고 띠는 매물 화면(내놓기·매물 상세)에서만 (2026-12-08 대표 결정)
+  if (promoPhase() !== "on" || !(pathname === "/sell" || pathname === "/listings/new" || /^\/listings\/\d+$/.test(pathname)) || me?.earlyBird) return null;
   return (
     <Link to="/event" className="promo-bar">
-      <span className="pb-tag">얼리버드</span>
+      <span className="pb-tag"><span className="pb-tag-l">얼리버드</span><span className="pb-tag-s">{md(PROMO.end)}까지 등록</span></span>
       <span className="pb-text">
         <b>유료 전환 후 {PROMO.earlyBirdFreeMonths}개월 <em>100% 할인</em></b>
         <span className="pb-sub"><span className="pb-date">{md(PROMO.end)}까지 매물 올리면 · </span>유료 전환 후 매물 1건 월 {range()} → 3개월 0원</span>
@@ -54,20 +57,24 @@ export function PromoBar() {
 const POP_KEY = "bp_promo_pop";
 
 // 첫 방문 팝업 (오늘 하루 보지 않기 / 닫기). 이미 얼리버드인 회원과 자동화 브라우저에는 안 띄워요.
+// 팝업은 매물 화면(매물 지도·매물 상세·매물 내놓기)에서만. 커뮤니티로 들어온 사람에게는 띄우지 않아요 (2026-12-08 대표 결정)
+const onListingScreen = (p: string) => p === "/map" || p === "/sell" || /^\/listings\/\d+$/.test(p);
+
 export function PromoPopup() {
-  const { me, ready } = useAuth();
+  const { me, ready, config } = useAuth();
+  const market = !!config?.marketOpen;
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!ready || promoPhase() !== "on" || me?.earlyBird) return;
+    if (!ready || !market || promoPhase() !== "on" || me?.earlyBird) return;
     if (!forced()) {
-      if (navigator.webdriver || pathname !== "/") return;
+      if (navigator.webdriver || !onListingScreen(pathname)) return;
       if (Number(localStorage.getItem(POP_KEY) || 0) > Date.now()) return;
       if (sessionStorage.getItem(POP_KEY)) return;
     }
-    const t = setTimeout(() => setOpen(true), forced() ? 0 : 1500); // 첫 화면을 잠깐 보여 준 뒤에 띄워요
+    const t = setTimeout(() => setOpen(true), forced() ? 0 : 1500); // 화면을 잠깐 보여 준 뒤에 띄워요
     return () => clearTimeout(t);
-  }, [ready, me?.earlyBird, pathname]);
+  }, [ready, market, me?.earlyBird, pathname]);
   const close = (day: boolean) => {
     if (day) localStorage.setItem(POP_KEY, String(Date.now() + 864e5));
     sessionStorage.setItem(POP_KEY, "1");

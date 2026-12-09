@@ -56,6 +56,7 @@ export const LOUNGES: readonly Lounge[] = [
   { id: "trust", label: "신탁", group: "industry", section: "biz", featured: false, desc: "담보·관리·차입형 신탁" },
   { id: "pmfm", label: "PM·FM", group: "industry", section: "biz", featured: false, desc: "임대관리·시설관리" },
   { id: "presale", label: "분양", group: "industry", section: "biz", featured: false, desc: "분양대행·상담" },
+  { id: "appraisal", label: "감정평가", group: "industry", section: "biz", featured: false, desc: "감정평가·담보평가·시가 산정 실무" },
   // 업계 라운지 · 중개 실무
   { id: "coop", label: "공동중개", group: "industry", section: "work", featured: true, desc: "물건 있어요·손님 찾아요. 인증된 업계 사람끼리 공동중개 상대를 찾아요", tags: ["물건 있어요", "손님 찾아요", "공동중개 완료"] },
   { id: "qna", label: "실무 Q&A", group: "industry", section: "work", featured: true, desc: "계약서·특약·세금·분쟁, 선배들에게 물어보고 답을 채택해요", tags: ["질문", "계약·특약", "세금", "분쟁·민원", "정보"] },
@@ -290,8 +291,8 @@ export function promoDaysLeft(today = kstToday()): number {
 // ── 실시간 채팅방 ──
 // access: open = 가입한 누구나 말하고 비회원은 구경만 / industry = 업계 인증한 사람만 보고 말함
 export const CHAT_ROOMS = [
-  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 오늘 본 매물, 사는 이야기. 누구나 편하게" },
-  { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 연봉·수수료·이직·현장 이야기" },
+  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 요즘 본 건물, 사는 이야기. 누구나 편하게" },
+  { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
   { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
   { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
 ] as const;

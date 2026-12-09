@@ -4,6 +4,7 @@ import { LOUNGES, LOUNGE_GROUPS, LOUNGE_SECTIONS, boardTags } from "../../shared
 import { api } from "../api";
 import { type BoardInfo, ChannelBar, Composer, LiveFeed, Rail, WriteFab, useIndustryReadable } from "../components/Community";
 import { Empty, Icon, useAsync } from "../components/ui";
+import { useAuth } from "../auth";
 import { IndustryLocked, LoungeIntro, areaUrl } from "./Lounge";
 
 // 게시판 화면: 커뮤니티 피드와 같은 모양에 말머리·정렬·동네·검색 필터
@@ -12,6 +13,7 @@ export default function LoungeBoard() {
   const [sp, setSp] = useSearchParams();
   const lounge = LOUNGES.find((l) => l.id === slug);
   const readable = useIndustryReadable();
+  const { me: user } = useAuth();
   const info = useAsync(() => api.get<{ items: BoardInfo[] }>("/lounge"), []);
   const [q, setQ] = useState("");
   const area = sp.get("area") || "";
@@ -49,7 +51,8 @@ export default function LoungeBoard() {
             <IndustryLocked />
           ) : (
             <>
-              <Composer lounge={lounge.id} />
+              {/* 비회원은 위 안내(가입하기)로 충분해서 글쓰기 입구는 회원에게만 */}
+              {(user || lounge.group === "industry") && <Composer lounge={lounge.id} />}
               <div className="board-filters">
                 <div className="chips tag-chips">
                   <button className={`chip ${!tag ? "on" : ""}`} onClick={() => setParam("tag", "")}>전체</button>

@@ -6,8 +6,13 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
+// 업계 인증에 바로 쓰이는 부동산 회사 메일 도메인 (shared/realtyDomains.ts 에서 읽어요)
+const REALTY_EMAIL_DOMAINS = [...(await import("node:fs")).readFileSync(new URL("../shared/realtyDomains.ts", import.meta.url), "utf8")
+  .split("REALTY_EMAIL_DOMAINS")[1].split("];")[0].matchAll(/"([a-z0-9.-]+)"/g)].map((m) => m[1]);
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
+// e2e 는 실제 회사 메일 도메인으로 인증번호를 요청하고 글·계정을 만들어요. 로컬에서만 돌려요
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) throw new Error(`e2e 는 로컬에서만 돌려요 (BASE_URL=${BASE})`);
 const OUT = new URL("./output/", import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const PW = "test1234!";
@@ -92,21 +97,41 @@ const shot = (page, name) => page.screenshot({ path: OUT + name + ".png", fullPa
 
 // 1. 첫 화면, 지도 (로그인 없이)
 const guest = await newPage();
-await step("첫 화면: 커뮤니티가 먼저(인기글·채팅·새 글), 주소 검색과 지도·숙박 매물관이 이어진다", async () => {
+await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색), 매물 칸과 광고 띠는 없다", async () => {
   await guest.goto(BASE);
   await guest.getByText("익명으로 솔직하게").waitFor();
-  await guest.getByText("지금 뜨는 이야기").waitFor();
+  await guest.locator(".top-hot").getByText("지금 뜨는 이야기").waitFor();
+  await guest.locator(".top-hot .hot-lead").waitFor(); // 1위 글은 크게
   await guest.getByText("지금 올라온 이야기").waitFor();
   await guest.locator(".home-cm .feed-card").first().waitFor();
-  await guest.locator(".home-cm .cs-room").first().waitFor();
+  await guest.locator(".home-cm .chat-panel .ch-online.on").waitFor(); // 넓은 화면은 오른쪽 채팅창에서 바로 대화
+  if (await guest.locator(".home-cm .cs-room").count()) throw new Error("넓은 화면에 채팅방 목록이 같이 보여요");
   await guest.getByRole("search").getByRole("textbox").waitFor();
-  await guest.getByText("인증한 업계 사람만").first().waitFor();
-  await guest.getByRole("heading", { name: "건물주·임차인 모임" }).waitFor();
-  await guest.getByText("지금 뜨는 숙박 매물").waitFor();
-  await guest.locator(".stay-card").first().waitFor();
-  await guest.getByText("새 매물").waitFor();
-  await guest.locator('a[href^="/listings/"]').first().waitFor();
+  await guest.locator(".ind-invite").getByText("감정평가").waitFor(); // 업계 라운지 입구는 한 줄 (방 이름만, 글 제목 없음)
+  await guest.locator(".hero-roles").getByRole("link", { name: "건물주예요" }).waitFor();
+  // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로). 데이터가 다 그려진 뒤 센다
+  await guest.locator(".top-hot .row-link, .top-hot li").first().waitFor();
+  await guest.waitForTimeout(500);
+  if (await guest.locator(".stay-card, .lcard, .promo-bar").count()) throw new Error("첫 화면에 매물 칸이나 광고 띠가 남아 있어요");
+  // 광고 띠는 매물 내놓기 화면에서는 보인다
+  await guest.goto(`${BASE}/sell`);
+  await guest.locator(".promo-bar").waitFor();
+  await guest.goto(BASE);
   await shot(guest, "01-home");
+});
+await step("첫 화면 검색은 커뮤니티 글 검색: 비회원에게 업계 라운지 글은 검색되지 않는다", async () => {
+  await guest.goto(BASE);
+  await guest.getByRole("search").getByRole("textbox").fill("공실");
+  await guest.getByRole("search").getByRole("button", { name: "찾기" }).click();
+  await guest.waitForURL(/\/lounge\?q=/);
+  await guest.getByText("검색 결과").waitFor();
+  await guest.locator(".feed-card").first().waitFor();
+  const r = await guest.request.get(`${BASE}/api/lounge/posts?q=${encodeURIComponent("매수자")}`);
+  const consts = (await import("node:fs")).readFileSync(new URL("../shared/constants.ts", import.meta.url), "utf8");
+  const industryIds = [...consts.matchAll(/id: "(\w+)", label: "[^"]+", group: "industry"/g)].map((m) => m[1]);
+  if (industryIds.length < 10) throw new Error("업계 게시판 목록을 읽지 못했어요");
+  const leaked = (await r.json()).items.filter((p) => industryIds.includes(p.lounge));
+  if (leaked.length) throw new Error("비회원 검색에 업계 라운지 글이 나와요");
 });
 await step("지도: 로그인 없이 매물 핀과 목록이 보이고 호스텔·숙박 필터가 된다", async () => {
   await guest.goto(`${BASE}/map`);
@@ -170,9 +195,26 @@ await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 �
   await guest.getByText("업계 사람만 보는 라운지예요").waitFor();
   const api = await guest.request.get(`${BASE}/api/lounge/posts?lounge=building`);
   if (![401, 403].includes(api.status())) throw new Error("업계 라운지 글이 비회원에게 열려 있어요: " + api.status());
+  // 업계 라운지 글 주소(공유 링크 등)를 열면 제목 없이 인증 안내만
+  await guest.goto(`${BASE}/lounge/post/1`);
+  await guest.getByText("인증한 업계 사람만 읽는 글이에요").waitFor();
+  if (await guest.getByText("요즘 매수자들 대출 문의가 확 줄었네요").count()) throw new Error("잠긴 업계 글 제목이 비회원에게 보여요");
+  // 첫 화면: 업계 라운지 입구는 게시판 이름만, 업계 글 제목은 없음
+  await guest.goto(`${BASE}/`);
+  await guest.locator(".ind-invite").waitFor();
+  await guest.waitForTimeout(800);
+  for (const t of ["요즘 매수자들 대출 문의가 확 줄었네요", "운용사가 중소형 빌딩 안 사는 진짜 이유"]) if (await guest.getByText(t).count()) throw new Error("첫 화면에 업계 글 제목이 비회원에게 보여요: " + t);
   await guest.goto(`${BASE}/lounge/free`);
   await guest.locator(".feed-card").first().click();
-  await guest.getByText("댓글은 로그인하면 달 수 있어요").waitFor();
+  await guest.waitForURL(/\/lounge\/post\/\d+/);
+  const postUrl = guest.url();
+  // 비회원도 먼저 써 두고, 보낼 때 가입으로 (쓴 내용은 돌아오면 그대로)
+  await guest.getByPlaceholder(/먼저 써 두고/).fill("저도 비슷한 고민 중이에요");
+  await guest.getByRole("link", { name: "가입하고 댓글 달기" }).click();
+  await guest.waitForURL(/\/signup\?next=/);
+  await guest.goto(postUrl);
+  if ((await guest.getByPlaceholder(/먼저 써 두고/).inputValue()) !== "저도 비슷한 고민 중이에요") throw new Error("비회원이 쓴 댓글이 남아 있지 않아요");
+  await guest.getByText(/의 다른 이야기/).waitFor();
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
   await guest.goto(`${BASE}/listings/new`);
@@ -199,6 +241,9 @@ await step("가입 후 회사 이메일로 업계 인증 (공유 링크로 들�
   await member.getByRole("button", { name: "인증번호 받기" }).click();
   await member.getByText("개인 메일(네이버·지메일 등)은 쓸 수 없어요").waitFor();
   await member.getByPlaceholder("name@company.co.kr").fill("me@samplecompany.co.kr");
+  await member.getByRole("button", { name: "인증번호 받기" }).click();
+  await member.getByText("부동산 회사 메일로 확인되지 않는 주소예요").waitFor(); // 부동산 회사 메일만 바로 인증
+  await member.getByPlaceholder("name@company.co.kr").fill(`me@${REALTY_EMAIL_DOMAINS[0]}`);
   await member.getByRole("button", { name: "인증번호 받기" }).click();
   const code = (await member.locator(".notice b").innerText()).trim();
   await member.getByPlaceholder("인증번호 6자리").fill(code);
@@ -433,6 +478,17 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await item.getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
   await admin.locator(".author.team", { hasText: "부동판 운영팀" }).first().waitFor();
+  // '뜨는 이야기' 후보도 같은 탭에서 올리고, 올린 뒤엔 '올림'으로 바뀌어요 (실명 경고 없이)
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: "첫 글" }).click();
+  const hot = admin.locator(".first-post", { hasText: "공인중개사 합격 후 첫 1년" });
+  await hot.getByRole("button", { name: "이대로 올리기" }).click();
+  await hot.getByRole("link", { name: "올린 글 보기" }).waitFor();
+  await admin.goBack().catch(() => {});
+  await admin.goto(`${BASE}/admin`);
+  await admin.getByRole("button", { name: "첫 글" }).click();
+  await admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" }).getByRole("link", { name: "올린 글 보기" }).click();
+  await admin.waitForURL(/\/lounge\/post\/\d+/);
   // 업계 인증 회원에게도 운영팀으로 보이고, 회원은 답할 수 있어요
   await member.goto(admin.url());
   await member.locator(".author.team").first().waitFor();
@@ -758,7 +814,8 @@ await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만
   await m.goto(`${BASE}/lounge/chat/talk`);
   await m.getByRole("button", { name: /업계 ·/ }).click();
   await m.locator(".cc-input").waitFor();
-  await a.locator(".ch-online", { hasText: "3명" }).waitFor();
+  // 첫 화면 오른쪽 채팅창으로 붙은 다른 창도 접속에 잡히니 3명 이상이면 돼요
+  await a.locator(".ch-online", { hasText: /([3-9]|\d\d)명 접속 중/ }).waitFor();
   const hello = `e2e 채팅 ${stamp}`;
   await a.locator(".cc-input").fill(hello);
   await a.keyboard.press("Enter");

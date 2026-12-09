@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { FREE_EMAIL_DOMAINS, INDUSTRIES, YEARS_BANDS } from "../../shared/constants";
+import { isPlainEmail, isRealtyEmailDomain } from "../../shared/realtyDomains";
 import { loadUser, publicUser, requireUser } from "../lib/auth";
 import { sendMail } from "../lib/mail";
 import {
@@ -57,9 +58,13 @@ r.post("/lounge/email", async (c) => {
   const years = oneOf(b.years, YEARS_BANDS, "연차");
   const email = str(b.email, 200, { required: true, name: "회사 이메일" }).toLowerCase();
   const domain = email.split("@")[1] || "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
+  if (!isPlainEmail(email)) fail(400, "bad_email", "이메일 형식이 맞지 않아요");
   if (FREE_EMAIL_DOMAINS.includes(domain)) {
     fail(400, "free_email", "개인 메일(네이버·지메일 등)은 쓸 수 없어요. 회사 메일이 없으면 명함이나 재직증명으로 인증해 주세요");
+  }
+  // 회사 메일로 바로 인증하는 건 부동산 회사 메일만 (2026-12-08 대표 결정). 그 밖의 회사는 명함·재직증명서로 확인해요
+  if (!isRealtyEmailDomain(domain)) {
+    fail(400, "not_realty_email", "부동산 회사 메일로 확인되지 않는 주소예요. 명함이나 재직증명서로 인증해 주세요");
   }
   // 새로 요청하면 이전 요청은 끝내고, 회사 메일 흔적(해시)도 바로 지워요
   await c.env.DB.prepare(
@@ -128,6 +133,7 @@ r.post("/doc", async (c) => {
   await rateLimit(c, "verify_doc", String(u.id), 10, 60 * 24);
   const form = await c.req.formData().catch(() => fail(400, "bad_form", "요청 형식이 잘못됐어요"));
   const kind = oneOf(form.get("kind"), ["lounge", "broker", "recruiter", "owner"] as const, "인증 종류");
+  if ((kind === "broker" || kind === "owner") && c.env.MARKET_OPEN !== "1") fail(400, "market_closed", "지도·매물이 아직 열리지 않아 중개사·건물주 인증은 받지 않아요");
   if (kind === "recruiter" && c.env.JOBS_OPEN !== "1") fail(400, "jobs_closed", "채용 게시판이 아직 열리지 않아 구인 회사 인증은 받지 않아요");
   if (await hasPending(c, u.id, kind)) fail(409, "already_pending", "이미 확인 중인 신청이 있어요");
   const file = form.get("file");

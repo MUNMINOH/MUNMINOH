@@ -16,6 +16,9 @@ const SURNAMES = "김|이|박|최|정|강|조|윤|장|임|한|오|서|신|권|�
 // "김철수 대표", "박OO 팀장", "이모 실장" 같은 형태
 const PERSON_RE = new RegExp(`(?:^|[^가-힣])((?:${SURNAMES})(?:[가-힣]{1,2}|[OoＯ○◯*xX]{1,2}|모)\\s?(?:${TITLES}))`, "g");
 
+// 성씨+이름+직함 꼴이지만 사람 이름이 아닌 흔한 말
+const NOT_NAMES = new Set(["공인중개사"]);
+
 export type NameHit = { kind: "company" | "person"; text: string };
 
 export function findNameMentions(text: string): NameHit[] {
@@ -30,6 +33,7 @@ export function findNameMentions(text: string): NameHit[] {
   }
   for (const m of text.matchAll(PERSON_RE)) {
     const t = m[1].trim();
+    if (NOT_NAMES.has(t.replace(/\s/g, ""))) continue;
     if (!seen.has(t)) {
       seen.add(t);
       hits.push({ kind: "person", text: t });

@@ -5,8 +5,12 @@ import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
-import { FIRST_POSTS } from "../src/pages/firstPosts";
-import { LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
+import { FIRST_POSTS, HOT_POSTS } from "../src/pages/firstPosts";
+import { DEFAULT_DESC, staticMeta } from "../shared/seo";
+import { REALTY_EMAIL_DOMAINS, isPlainEmail, isRealtyEmailDomain } from "../shared/realtyDomains";
+import { Hono } from "hono";
+import { MARKET_API, marketGate } from "../worker/lib/market";
+import { FREE_EMAIL_DOMAINS, LOUNGES, NOTICE_TAG, areaFromAddress, boardTags, isAskTag, isExclusive, isIndustryBoard, kstToday, mentionsExclusive, priceList, promoDaysLeft, promoPhase } from "../shared/constants";
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -31,6 +35,8 @@ eq("질문은 채택 가능", [isAskTag("질문"), isAskTag("매수 검토"), is
 eq("첫 글이 모든 게시판에 하나씩", FIRST_POSTS.map((p) => p.lounge).sort(), LOUNGES.map((l) => l.id).sort());
 eq("첫 글 말머리", FIRST_POSTS.filter((p) => p.tag !== NOTICE_TAG && !boardTags(p.lounge).includes(p.tag)).map((p) => p.lounge), []);
 eq("첫 글 제목 80자 이내", FIRST_POSTS.filter((p) => p.title.length > 80).map((p) => p.lounge), []);
+eq("뜨는 이야기 후보 10개, 게시판·말머리 맞음", [HOT_POSTS.length, HOT_POSTS.filter((p) => !LOUNGES.some((l) => l.id === p.lounge) || isIndustryBoard(p.lounge) || !boardTags(p.lounge).includes(p.tag)).map((p) => p.title)], [10, []]);
+eq("뜨는 이야기 후보: 운영팀 표기·제목 길이·실명 경고 없음·제목 겹침 없음", HOT_POSTS.filter((p) => !p.body.startsWith("부동판 운영팀이에요.") || p.title.length > 80 || findNameMentions(p.title + "\n" + p.body).length || FIRST_POSTS.some((f) => f.title === p.title)).map((p) => p.title), []);
 eq("첫 글 실명 경고 없음", FIRST_POSTS.filter((p) => findNameMentions(p.title + "\n" + p.body).length).map((p) => [p.lounge, findNameMentions(p.title + "\n" + p.body)]), []);
 
 // 국토부 상업업무용 매매 응답 형태 (영문 필드)
@@ -59,6 +65,7 @@ eq("사업자번호 체크섬 통과", validBizNo("220-81-62517"), "220-81-62517
 eq("사업자번호 틀림", validBizNo("123-45-67890"), null);
 
 eq("회사·사람 이름 경고", findNameMentions("젠스타메이트 김철수 팀장 말로는").map((h) => h.kind), ["company", "person"]);
+eq("'공인중개사'는 사람 이름이 아님", findNameMentions("공인중개사 합격 후 첫 1년, 공인 중개사 시험").length, 0);
 eq("평범한 문장은 경고 없음", findNameMentions("요즘 매수 문의가 많이 줄었어요").length, 0);
 
 // 운영자 이메일 시크릿에 군더더기가 있어도 알아봄
@@ -99,6 +106,48 @@ eq("앱 경로 이름", [sourceLabel("pwa"), sourceLabel("android")], ["홈 화�
   eq("제목·설명 중 하나라도", [mentionsExclusive("역삼 빌딩", "전속 매물입니다"), mentionsExclusive(null, undefined)], [true, false]);
   eq("전속 기간", [isExclusive("2026-12-31", "2026-12-08"), isExclusive("2026-12-08", "2026-12-08"), isExclusive("2026-12-07", "2026-12-08"), isExclusive(null, "2026-12-08")], [true, true, false, false]);
   eq("요금 문구 (같은 가격)", priceList(), "중개사·건물주 모두 2,900원");
+}
+
+// 1단계(업계 익명 커뮤니티): 지도·매물을 닫아 두면 그 화면 제목도 '준비 중' (MARKET_OPEN)
+{
+  const closed = ["/map", "/sell", "/event", "/listings/3", "/listings/new"].map((p) => staticMeta(p)?.title);
+  eq("닫힌 지도·매물 화면 제목", closed, closed.map(() => "지도·매물 준비 중 | 부동판"));
+  eq("연 뒤에는 원래 제목", staticMeta("/map", { market: true })?.title.startsWith("토지·건물 지도"), true);
+  eq("커뮤니티 화면은 그대로", staticMeta("/lounge")?.title.startsWith("커뮤니티"), true);
+  eq("기본 설명에 지도·매물 없음", /지도|매물/.test(DEFAULT_DESC), false);
+}
+
+// 업계 인증: 부동산 회사 메일만 바로 인증 (shared/realtyDomains.ts)
+{
+  const d = REALTY_EMAIL_DOMAINS[0];
+  eq("부동산 회사 도메인 목록이 있음", REALTY_EMAIL_DOMAINS.length >= 30, true);
+  eq("목록 중복 없음", new Set(REALTY_EMAIL_DOMAINS).size, REALTY_EMAIL_DOMAINS.length);
+  eq("목록은 소문자 도메인만", REALTY_EMAIL_DOMAINS.every((x) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)), true);
+  eq("개인 메일은 목록에 없음", REALTY_EMAIL_DOMAINS.some((x) => FREE_EMAIL_DOMAINS.includes(x)), false);
+  eq("부동산 회사 도메인·하위 도메인은 통과", [isRealtyEmailDomain(d), isRealtyEmailDomain("kr." + d), isRealtyEmailDomain(d.toUpperCase())], [true, true, true]);
+  const tricks = ["me@attacker.com,x.cbre.com", "me@attacker.com;x.cbre.com", "<me@attacker.com>.cbre.com", '"me@attacker.com"x.cbre.com', "me@attacker.com%x.cbre.com", "me @cbre.com", "me@ｃｂｒｅ.com"];
+  eq("받는 사람을 끼워 넣는 주소는 형식에서 막힘", tricks.map(isPlainEmail), tricks.map(() => false));
+  eq("평범한 주소는 통과", [isPlainEmail("kim.ap@haemin.net"), isPlainEmail("a_b+1@kr.cbre.com")], [true, true]);
+  eq("비슷한 다른 도메인은 막힘", [isRealtyEmailDomain("x" + d), isRealtyEmailDomain(d + ".evil.com"), isRealtyEmailDomain("samplecompany.co.kr")], [false, false, false]);
+}
+
+// 지도·매물 API 문: 닫혀 있으면 404, 운영자는 읽기만 통과, 열면 모두 통과 (worker/lib/market.ts)
+{
+  const mk = (role: string | null) => {
+    const app = new Hono<any>().basePath("/api");
+    app.use("*", async (c, next) => { if (role) c.set("user", { role }); await next(); });
+    for (const p of MARKET_API) { app.use(p, marketGate); app.use(`${p}/*`, marketGate); }
+    for (const p of MARKET_API) app.all(`${p}/*`, (c) => c.text("ok"));
+    app.get("/lounge", (c) => c.text("ok"));
+    return app;
+  };
+  const st = async (app: Hono<any>, url: string, method: string, open: string) => (await app.request(url, { method }, { MARKET_OPEN: open })).status;
+  const guest = mk(null), admin = mk("admin");
+  const urls = ["/api/listings", "/api/listings/3", "/api/parcel/info", "/api/deals", "/api/geocode"];
+  eq("닫힘: 매물 API 404", await Promise.all(urls.map((u) => st(guest, u, "GET", "0"))), urls.map(() => 404));
+  eq("닫힘: 커뮤니티는 그대로", await st(guest, "/api/lounge", "GET", "0"), 200);
+  eq("닫힘: 운영자 읽기 통과, 쓰기는 막힘", [await st(admin, "/api/listings/3", "GET", "0"), await st(admin, "/api/listings", "POST", "0")], [200, 404]);
+  eq("열림: 모두 통과", await Promise.all(urls.map((u) => st(guest, u, "GET", "1"))), urls.map(() => 200));
 }
 
 console.log(fail ? `\n실패 ${fail}개` : "\n모두 통과");

@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, qs, type PostSummary } from "../api";
+import { useAuth } from "../auth";
 import { ErrorBox, Icon, Loading, useAsync } from "../components/ui";
 import { LoungeIntro, PostList } from "./Lounge";
 
 export default function LoungeArea() {
+  const { config } = useAuth();
   const { area: raw = "" } = useParams();
   const area = raw.trim().slice(0, 12);
   const [page, setPage] = useState(1);
@@ -26,7 +28,7 @@ export default function LoungeArea() {
           <p className="muted">'{area}' 동네를 단 글을 모든 게시판에서 모았어요. 상권·공실·임대료처럼 이 동네 이야기를 나눠요.</p>
         </div>
         <div className="row wrap">
-          <Link className="btn" to={`/map?q=${enc}`}>지도에서 보기</Link>
+          {config?.marketOpen && <Link className="btn" to={`/map?q=${enc}`}>지도에서 보기</Link>}
           <Link className="btn primary" to={`/lounge/write?lounge=town&area=${enc}`}><Icon name="plus" size={16} /> 이 동네 글쓰기</Link>
         </div>
       </div>
