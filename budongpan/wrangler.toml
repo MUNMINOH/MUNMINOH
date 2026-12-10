@@ -36,6 +36,10 @@ class_name = "ChatRoom"
 tag = "v1-chat"
 new_sqlite_classes = ["ChatRoom"]
 
+# 오류·요청 로그를 Cloudflare 대시보드(Workers → 로그)에서 본다.
+[observability]
+enabled = true
+
 # 매일 03:23 (한국 시간): 오래된 인증 서류·세션 정리
 [triggers]
 crons = ["23 18 * * *"]

@@ -235,7 +235,7 @@ export function ReportButton({ type, id, label = "신고", className = "btn ghos
           </div>
           {reason === "rights" && (
             <div className="notice">
-              권리침해 신고가 들어오면 확인 전이라도 글을 바로 임시로 가려요 (정보통신망법 임시조치). 글쓴이는 이의를 제기할 수 있어요.
+              권리침해 신고가 들어오면 확인 전이라도 글을 임시로 가려요 (정보통신망법 임시조치). 가입한 지 얼마 안 된 계정의 신고는 운영자가 먼저 확인해요. 글쓴이는 이의를 제기할 수 있어요.
             </div>
           )}
           <label className="field">

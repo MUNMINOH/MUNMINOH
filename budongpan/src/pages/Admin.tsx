@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { sourceLabel } from "../../shared/source";
-import { INDUSTRIES, LOUNGES, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, labelOf } from "../../shared/constants";
+import { INDUSTRIES, LOUNGES, NOTICE_TAG, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, isIndustryBoard, labelOf } from "../../shared/constants";
 import { FIRST_POSTS, HOT_POSTS, type FirstPost } from "./firstPosts";
 import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
@@ -263,7 +263,18 @@ function FirstPosts() {
   const [open, setOpen] = useState("");
   if (loading) return <Loading />;
   const done = Object.fromEntries((data?.items ?? []).map((x) => [x.lounge, x.id]));
-  const left = FIRST_POSTS.filter((p) => !done[p.lounge]).length;
+  // 업계 라운지 초안(공지 제외)은 운영팀이 올리지 않고, 업계 지인에게 전달해 직접 쓰게 해요
+  const relay = (p: FirstPost) => isIndustryBoard(p.lounge) && p.tag !== NOTICE_TAG;
+  const own = FIRST_POSTS.filter((p) => !relay(p));
+  const left = own.filter((p) => !done[p.lounge]).length;
+  const copy = async (p: FirstPost) => {
+    try {
+      await navigator.clipboard.writeText(`[${labelOf(LOUNGES, p.lounge)}] ${p.title}\n\n${p.body.replace(/^부동판 운영팀이에요\.\n\n/, "")}`);
+      toast("문안을 복사했어요. 업계 지인에게 보내 직접 올려 달라고 부탁해 주세요");
+    } catch {
+      toast("복사하지 못했어요. 글을 열어 직접 복사해 주세요");
+    }
+  };
   const byTitle = Object.fromEntries((data?.titles ?? []).map((x) => [x.title, x.id]));
   const hotLeft = HOT_POSTS.filter((p) => !byTitle[p.title]).length;
   const post = async (p: FirstPost, key = p.lounge) => {
@@ -281,12 +292,13 @@ function FirstPosts() {
   return (
     <div className="stack">
       <p className="small muted">
-        게시판마다 첫 글 초안이에요. 올리면 <b>{TEAM_LABEL}</b>으로 보여요(회원인 척하지 않아요). 남은 초안 {left}개 / 전체 {FIRST_POSTS.length}개.
+        게시판마다 첫 글 초안이에요. 올리면 <b>{TEAM_LABEL}</b>으로 보여요(회원인 척하지 않아요). 남은 초안 {left}개 / 운영팀이 올릴 초안 {own.length}개.
+        업계 라운지 초안은 <b>업계 사람 전달용</b>이에요. 운영팀은 업계 라운지에 공지만 올리고, 글은 인증한 업계 사람이 직접 써요.
       </p>
       <div className="list">
         {FIRST_POSTS.map((p) => (
           <div key={p.lounge} className="list-item first-post">
-            <div className="li-board">{labelOf(LOUNGES, p.lounge)} {done[p.lounge] && <span className="badge green">올림</span>}</div>
+            <div className="li-board">{labelOf(LOUNGES, p.lounge)} {done[p.lounge] && <span className="badge green">올림</span>}{relay(p) && <span className="badge blue">업계 사람 전달용</span>}</div>
             <button type="button" className="li-title as-link" onClick={() => setOpen(open === p.lounge ? "" : p.lounge)}>
               <span className="post-tag">{p.tag}</span>{p.title}
             </button>
@@ -294,6 +306,8 @@ function FirstPosts() {
             <div className="row" style={{ marginTop: 8 }}>
               {done[p.lounge] ? (
                 <Link className="btn sm" to={`/lounge/post/${done[p.lounge]}`}>올린 글 보기</Link>
+              ) : relay(p) ? (
+                <button className="btn sm" onClick={() => copy(p)}>문안 복사</button>
               ) : (
                 <>
                   <button className="btn sm primary" disabled={!!busy} onClick={() => post(p)}>{busy === p.lounge ? "올리는 중…" : "이대로 올리기"}</button>

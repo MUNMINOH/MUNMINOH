@@ -10,11 +10,11 @@ export const notifications = new Hono<AppEnv>();
 notifications.get("/", async (c) => {
   const u = requireUser(c);
   const { results } = await c.env.DB.prepare(
-    `SELECT n.id, n.kind, n.post_id, n.n, n.created_at, n.read_at, p.title, p.lounge,
+    `SELECT n.id, n.kind, n.post_id, n.n, n.created_at, n.read_at, n.note, p.title, p.lounge,
             CASE WHEN cm.status = 'visible' THEN substr(cm.body, 1, 80) ELSE NULL END AS snippet
-     FROM notifications n JOIN posts p ON p.id = n.post_id AND p.status = 'visible'
+     FROM notifications n LEFT JOIN posts p ON p.id = n.post_id
      LEFT JOIN comments cm ON cm.id = n.comment_id
-     WHERE n.user_id = ? ORDER BY n.created_at DESC, n.id DESC LIMIT 50`,
+     WHERE n.user_id = ? AND (n.kind = 'verify' OR p.status = 'visible') ORDER BY n.created_at DESC, n.id DESC LIMIT 50`,
   )
     .bind(u.id)
     .all();
@@ -26,7 +26,7 @@ notifications.get("/unread", async (c) => {
   const u = c.get("user");
   if (!u) return c.json({ unread: 0 });
   const r = await c.env.DB.prepare(
-    "SELECT COUNT(*) n FROM notifications n JOIN posts p ON p.id = n.post_id AND p.status = 'visible' WHERE n.user_id = ? AND n.read_at IS NULL",
+    "SELECT COUNT(*) n FROM notifications n LEFT JOIN posts p ON p.id = n.post_id WHERE n.user_id = ? AND n.read_at IS NULL AND (n.kind = 'verify' OR p.status = 'visible')",
   )
     .bind(u.id)
     .first<{ n: number }>();

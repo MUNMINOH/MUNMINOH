@@ -17,17 +17,20 @@ function FileField({ label, hint, onFile }: { label: string; hint: string; onFil
   return (
     <label className="field">
       <span>{label} <span className="hint">{hint}</span></span>
-      <input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} required />
+      <input className="input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} required />
     </label>
   );
 }
 
 function LoungeForm({ done }: { done: () => void }) {
-  const { setMe } = useAuth();
+  const { setMe, config } = useAuth();
+  // 메일을 보낼 수 없을 때는 회사 메일 칸을 숨기고 명함·재직증명서로 받아요
+  const mailOn = config?.mailEnabled !== false;
   const toast = useToast();
   const [industry, setIndustry] = useState("");
   const [years, setYears] = useState("");
-  const [method, setMethod] = useState<"email" | "doc">("email");
+  const [pick, setMethod] = useState<"email" | "doc">("email");
+  const method = mailOn ? pick : "doc";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<{ id: number; devCode?: string } | null>(null);
   const [code, setCode] = useState("");
@@ -49,10 +52,14 @@ function LoungeForm({ done }: { done: () => void }) {
           <select className="select" value={years} onChange={(e) => setYears(e.target.value)}><option value="">선택</option>{YEARS_BANDS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
         </label>
       </div>
-      <div className="chips">
-        <button type="button" className={`chip ${method === "email" ? "on" : ""}`} onClick={() => setMethod("email")}>회사 이메일</button>
-        <button type="button" className={`chip ${method === "doc" ? "on" : ""}`} onClick={() => setMethod("doc")}>명함·재직증명</button>
-      </div>
+      {mailOn ? (
+        <div className="chips">
+          <button type="button" className={`chip ${method === "email" ? "on" : ""}`} onClick={() => setMethod("email")}>회사 이메일</button>
+          <button type="button" className={`chip ${method === "doc" ? "on" : ""}`} onClick={() => setMethod("doc")}>명함·재직증명</button>
+        </div>
+      ) : (
+        <p className="tiny muted mail-off">지금은 회사 메일 인증을 잠시 쉬고 있어요. 명함이나 재직증명서로 인증해 주세요.</p>
+      )}
       {method === "email" ? (
         <div className="stack">
           <div className="row">
@@ -200,6 +207,7 @@ function RecruiterForm({ done }: { done: () => void }) {
 
 function Body() {
   const { me, config } = useAuth();
+  const mailOn = config?.mailEnabled !== false;
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const open = (k: string) => k === "lounge" || ((k === "broker" || k === "owner") && !!config?.marketOpen) || (k === "recruiter" && !!config?.jobsOpen);
@@ -216,7 +224,7 @@ function Body() {
   const pending = (k: Kind) => mine.data?.items.some((v) => v.kind === k && v.status === "pending" && v.method === "doc");
 
   const options: { k: Kind; icon: string; bg: string; color: string; desc: string }[] = ([
-    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: "업계 라운지에 들어가 읽고 쓸 수 있어요. 회사 메일·명함·재직증명서로 재직을 확인하고, 글에는 업종·연차만 보여요." },
+    { k: "lounge", icon: "shield", bg: "#eaf0ff", color: "#2557d6", desc: `업계 라운지에 들어가 읽고 쓸 수 있어요. ${mailOn ? "회사 메일·명함·재직증명서" : "명함·재직증명서"}로 재직을 확인하고, 글에는 업종·연차만 보여요.` },
     { k: "owner", icon: "home", bg: "#e5f7ef", color: "#04794e", desc: "내 건물·토지를 중개사 없이 직접 내놓을 수 있어요. 등기부등본으로 소유자를 확인해요." },
     { k: "broker", icon: "building", bg: "#fff0e8", color: "#c2410c", desc: "매물을 올리고 문의를 받을 수 있어요. 중개사무소 등록번호와 사업자등록을 확인해요." },
     { k: "recruiter", icon: "work", bg: "#e3f6ee", color: "#12805c", desc: "채용 공고를 올릴 수 있어요. 직업안정법에 따라 사업자등록증명원을 확인해요." },
@@ -230,7 +238,7 @@ function Body() {
           <p className="muted">
             {config?.marketOpen
               ? <>지도·매물{config?.jobsOpen ? "·채용" : ""}과 토픽·모임 글은 인증 없이 볼 수 있어요. 필요한 것만 인증하면 돼요.</>
-              : <>토픽·모임 글은 인증 없이 읽고, 가입하면 써요. 업계 라운지는 회사 메일·명함·재직증명서로 재직을 확인받으면 들어가요.</>}
+              : <>토픽·모임 글은 인증 없이 읽고, 가입하면 써요. 업계 라운지는 {mailOn ? "회사 메일·명함·재직증명서" : "명함·재직증명서"}로 재직을 확인받으면 들어가요.</>}
           </p>
         </div>
         {sp.get("welcome") && <Link className="btn" to="/">나중에 할게요</Link>}

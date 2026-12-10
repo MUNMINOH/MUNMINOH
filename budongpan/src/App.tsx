@@ -1,4 +1,4 @@
-import { type ComponentType, lazy as reactLazy, Suspense, useEffect } from "react";
+import { Component, type ReactNode, Suspense, useEffect } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { APP_NAME, PROMO, priceList } from "../shared/constants";
 import { AuthProvider, useAuth } from "./auth";
@@ -9,20 +9,32 @@ import { useUnread } from "./pwa";
 import { staticMeta } from "../shared/seo";
 import { PromoBar, PromoPopup } from "./components/PromoBanner";
 
-// 새로 배포되면 예전 화면 파일 이름이 바뀌어, 열어 둔 창에서 화면을 옮길 때 불러오기가 실패할 수 있어요.
-// 그럴 땐 한 번만 새로고침해서 새 파일을 받아요 (같은 창에서 1분 안에 또 실패하면 그대로 오류를 보여 줘요)
-function lazy<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
-  return reactLazy(() =>
-    load().catch((e) => {
-      const last = Number(sessionStorage.getItem("bp_reload_at") || 0);
-      if (Date.now() - last > 60_000) {
-        sessionStorage.setItem("bp_reload_at", String(Date.now()));
-        location.reload();
-        return new Promise<{ default: T }>(() => {});
-      }
-      throw e;
-    }),
-  );
+import { lazy, reloadOnce } from "./lazy";
+
+// 화면 조각을 미리 불러오다 실패해도(새 배포 직후) 한 번 새로고침해요
+if (typeof window !== "undefined") window.addEventListener("vite:preloadError", (e) => { if (reloadOnce()) e.preventDefault(); });
+
+// 화면을 그리다 오류가 나도 하얀 화면 대신 새로고침 안내를 보여요
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    console.error(e);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="page narrow crash">
+        <div className="empty">
+          <p><b>화면을 불러오지 못했어요.</b></p>
+          <p className="small muted">새 버전이 나왔거나 연결이 잠깐 끊겼을 수 있어요.</p>
+          <button className="btn primary" onClick={() => location.reload()}>새로고침</button>
+        </div>
+      </main>
+    );
+  }
 }
 
 const MapPage = lazy(() => import("./pages/MapPage"));

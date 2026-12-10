@@ -1,7 +1,11 @@
 // 부동판 서비스 워커: 홈 화면 앱(PWA)·안드로이드 앱의 오프라인 화면과 푸시 알림
 // 화면(HTML)은 언제나 새로 받고, 끊겼을 때만 오프라인 안내를 보여요. API 는 건드리지 않아요.
-const CACHE = "bp-v1";
-const OFFLINE = "/offline.html";
+// 캐시 이름을 바꾸면 예전 캐시(잘못 담긴 화면 조각 포함)를 지워요
+const CACHE = "bp-v2";
+// /offline.html 은 /offline 으로 넘겨지니 처음부터 /offline 을 담아요 (넘겨진 응답은 화면 이동에 못 씀)
+const OFFLINE = "/offline";
+// 새 배포 뒤 없는 조각을 부르면 HTML 이 돌아올 수 있어요. 스크립트·스타일·글꼴일 때만 담아요
+const CACHEABLE = /javascript|css|font|woff/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png"])).then(() => self.skipWaiting()));
@@ -29,7 +33,7 @@ self.addEventListener("fetch", (e) => {
         const hit = await c.match(req);
         if (hit) return hit;
         const res = await fetch(req);
-        if (res.ok) c.put(req, res.clone());
+        if (res.ok && CACHEABLE.test(res.headers.get("content-type") || "")) c.put(req, res.clone());
         return res;
       }),
     );

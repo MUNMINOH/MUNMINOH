@@ -43,6 +43,8 @@ app.get("/config", (c) =>
     devMode: c.env.DEV_MODE === "1",
     jobsOpen: c.env.JOBS_OPEN === "1",
     marketOpen: c.env.MARKET_OPEN === "1",
+    // 회사 메일 인증번호를 보낼 수 있는지 (메일 키가 없으면 명함·재직증명서로만 받아요. 개발 모드는 화면에 번호를 보여 줘요)
+    mailEnabled: !!c.env.RESEND_API_KEY || c.env.DEV_MODE === "1",
     kakaoLogin: !!c.env.KAKAO_REST_KEY,
     googleLogin: !!c.env.GOOGLE_CLIENT_ID && !!c.env.GOOGLE_CLIENT_SECRET,
     androidAppUrl: c.env.ANDROID_APP_URL || null, // Play 스토어 주소 (나오면 wrangler.toml vars 에)
@@ -219,6 +221,8 @@ async function sitemap(env: Env) {
   const urls: { loc: string; lastmod?: string }[] = ["/", ...(market ? ["/map", "/sell", "/event"] : []), "/lounge", "/lounge/chat", "/legal/terms", "/legal/privacy", "/legal/policy"]
     .map((p) => ({ loc: base + p }));
   if (env.JOBS_OPEN === "1") urls.push({ loc: base + "/jobs" });
+  // 누구나 읽는 게시판(토픽·건물주·임차인 모임) 주소도 넣어요. 업계 라운지는 인증한 사람만 읽으니 빼요
+  for (const l of LOUNGES) if (l.group !== "industry") urls.push({ loc: `${base}/lounge/${l.id}` });
   if (market) {
     const l = await env.DB.prepare("SELECT id, COALESCE(updated_at, created_at) AS t FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 5000")
       .all<{ id: number; t: string }>();

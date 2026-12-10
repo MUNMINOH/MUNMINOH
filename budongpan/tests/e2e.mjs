@@ -473,7 +473,13 @@ await step("운영자: 서류 확인 후 승인 (서류 삭제), 이의 제기 �
 await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 빈 게시판은 접혀 있다", async () => {
   await admin.goto(`${BASE}/admin`);
   await admin.getByRole("button", { name: "첫 글" }).click();
-  const item = admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" });
+  // 업계 라운지 초안은 운영팀이 올리지 않고 '업계 사람 전달용'으로 복사만 해요 (서버도 막아요)
+  const relay = admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" });
+  await relay.getByText("업계 사람 전달용").waitFor();
+  if (await relay.getByRole("button", { name: "이대로 올리기" }).count()) throw new Error("업계 라운지 초안에 올리기 버튼이 있어요");
+  const blocked = await admin.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "qna", tag: "질문", title: "운영팀 업계 글 " + stamp, body: "막혀야 해요" } });
+  if (blocked.status() !== 403) throw new Error("운영팀이 업계 라운지에 글을 쓸 수 있어요: " + blocked.status());
+  const item = admin.locator(".first-post", { hasText: "요즘 눈여겨보는 부동산 뉴스" });
   await item.getByRole("button", { name: "이대로 올리기" }).click();
   await item.getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
@@ -487,7 +493,7 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   await admin.goBack().catch(() => {});
   await admin.goto(`${BASE}/admin`);
   await admin.getByRole("button", { name: "첫 글" }).click();
-  await admin.locator(".first-post", { hasText: "사무소 광고, 요즘 어디에" }).getByRole("link", { name: "올린 글 보기" }).click();
+  await admin.locator(".first-post", { hasText: "요즘 눈여겨보는 부동산 뉴스" }).getByRole("link", { name: "올린 글 보기" }).click();
   await admin.waitForURL(/\/lounge\/post\/\d+/);
   // 업계 인증 회원에게도 운영팀으로 보이고, 회원은 답할 수 있어요
   await member.goto(admin.url());
@@ -499,7 +505,7 @@ await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새
   await guest.locator(".channel-bar .ch.on", { hasText: "전체" }).waitFor();
   await guest.locator(".feed-card", { hasText: "운용사 AM 연차별 연봉" }).waitFor();
   // 비회원 피드에는 업계 라운지 글이 섞이지 않아요
-  if (await guest.locator(".feed-card", { hasText: "사무소 광고, 요즘 어디에" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
+  if (await guest.locator(".feed-card", { hasText: "근생 꼬마빌딩 매도 의뢰" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
   await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
   // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
   const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
@@ -683,6 +689,9 @@ await step("사이트맵에 공개 매물과 고정 페이지가 들어간다", 
   const xml = await res.text();
   if (!res.ok() || !/application\/xml/.test(res.headers()["content-type"] || "")) throw new Error("sitemap 응답 이상");
   if (!xml.includes("https://budongpan.com/sell") || !/\/listings\/\d+/.test(xml)) throw new Error("sitemap 내용 부족");
+  // 누구나 읽는 게시판은 들어가고, 업계 라운지 게시판은 빠진다
+  if (!xml.includes("https://budongpan.com/lounge/pay<") || !xml.includes("https://budongpan.com/lounge/owners<")) throw new Error("sitemap 에 공개 게시판이 없음");
+  if (xml.includes("https://budongpan.com/lounge/coop<") || xml.includes("https://budongpan.com/lounge/appraisal<")) throw new Error("sitemap 에 업계 라운지 게시판이 들어감");
 });
 
 // 6. 보안: CSRF 헤더 없는 쓰기 요청은 거절
@@ -789,6 +798,43 @@ await step("검색: 페이지마다 제목·설명이 다르고, 쓰기 화면�
 await step("CSRF: 헤더 없는 쓰기 요청 거절", async () => {
   const r = await guest.request.post(`${BASE}/api/reports`, { data: { target_type: "post", target_id: 1, reason: "spam" } });
   if (r.status() !== 403) throw new Error("status " + r.status());
+});
+
+await step("설정: 메일 인증 가능 여부(mailEnabled)를 알려 준다", async () => {
+  const cfg = await (await guest.request.get(`${BASE}/api/config`)).json();
+  if (cfg.mailEnabled !== true) throw new Error("로컬(개발)에서 mailEnabled 가 true 가 아님: " + cfg.mailEnabled);
+});
+
+await step("갓 가입한 계정의 권리침해 신고는 바로 가리지 않고 운영자 확인으로 간다", async () => {
+  const p = await newPage();
+  const H = { "X-Requested-With": "budongpan" };
+  const su = await p.request.post(`${BASE}/api/auth/signup`, { headers: H, data: { email: `fresh-${stamp}@example.com`, password: PW, agreeTerms: true, agreePrivacy: true } });
+  if (!su.ok()) throw new Error("가입 실패 " + su.status());
+  const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: "새 계정 신고 확인 " + stamp, body: "그대로 보여야 해요" } });
+  if (!mk.ok()) throw new Error("글 쓰기 실패 " + mk.status());
+  const { id } = await mk.json();
+  const r = await p.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: id, reason: "rights" } });
+  const j = await r.json();
+  if (!r.ok() || j.hidden !== false) throw new Error("새 계정 신고로 바로 가려짐: " + JSON.stringify(j));
+  const view = await guest.request.get(`${BASE}/api/lounge/posts/${id}`);
+  if (!view.ok()) throw new Error("신고 뒤 글이 안 보임 " + view.status());
+});
+
+await step("비회원 권리침해 신고: 연락처는 메일·전화 꼴, 같은 IP 에서 바로 가리기는 하루 한 번", async () => {
+  const H = { "X-Requested-With": "budongpan" };
+  const mk = async (n) => {
+    const r = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: `비회원 신고 확인 ${n} ` + stamp, body: "확인용 글이에요" } });
+    if (!r.ok()) throw new Error("글 쓰기 실패 " + r.status());
+    return (await r.json()).id;
+  };
+  const g = await newPage();
+  const a = await mk(1), b = await mk(2);
+  const bad = await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: a, reason: "rights", contact: "아무말" } });
+  if (bad.status() !== 400) throw new Error("이상한 연락처가 통과: " + bad.status());
+  const r1 = await (await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: a, reason: "rights", contact: "010-1234-5678" } })).json();
+  if (r1.hidden !== true) throw new Error("첫 신고가 바로 가려지지 않음: " + JSON.stringify(r1));
+  const r2 = await (await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: b, reason: "rights", contact: "who@example.com" } })).json();
+  if (r2.hidden !== false) throw new Error("같은 IP 두 번째 신고도 바로 가려짐: " + JSON.stringify(r2));
 });
 
 // 7. 모바일 화면

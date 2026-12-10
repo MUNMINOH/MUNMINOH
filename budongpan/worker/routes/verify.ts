@@ -3,6 +3,7 @@ import { FREE_EMAIL_DOMAINS, INDUSTRIES, YEARS_BANDS } from "../../shared/consta
 import { isPlainEmail, isRealtyEmailDomain } from "../../shared/realtyDomains";
 import { loadUser, publicUser, requireUser } from "../lib/auth";
 import { sendMail } from "../lib/mail";
+import { VERIFY_LABEL, notifyAdmins } from "../lib/notify";
 import {
   type AppEnv, type C, body, fail, isDev, oneOf, randomCode, randomToken, rateLimit, sha256, str, timingSafeEqual,
 } from "../lib/util";
@@ -183,6 +184,10 @@ r.post("/doc", async (c) => {
   )
     .bind(u.id, kind, JSON.stringify(payload), key, f.type)
     .first<{ id: number }>();
+  // 운영자 기기로 알려요. 서류 확인이 늦으면 인증하려던 사람이 떠나요
+  c.executionCtx.waitUntil(
+    notifyAdmins(c.env, { title: `인증 서류가 들어왔어요 (${VERIFY_LABEL[kind] ?? kind})`, body: "운영 화면 '인증 서류'에서 확인해 주세요.", url: "/admin", tag: "admin-verify" }),
+  );
   return c.json({ id: row!.id, status: "pending" });
 });
 

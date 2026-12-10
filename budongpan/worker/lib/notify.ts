@@ -1,4 +1,5 @@
 import { isIndustryBoard } from "../../shared/constants";
+import { adminEmails } from "./auth";
 import { type PushMessage, makeVapidKeys, sendPush } from "./push";
 import type { Env } from "./util";
 
@@ -107,6 +108,39 @@ export async function notifySolved(env: Env, postId: number, commentId: number) 
     }
   } catch (e) {
     console.error("notifySolved", e);
+  }
+}
+
+// 운영자 기기로 푸시: 인증 서류 접수, 신고, 권리침해로 임시 비공개 (운영 화면을 열지 않아도 알게)
+export async function notifyAdmins(env: Env, msg: PushMessage) {
+  try {
+    const emails = adminEmails(env.ADMIN_EMAILS);
+    if (!emails.length) return;
+    const { results } = await env.DB.prepare(`SELECT id FROM users WHERE lower(email) IN (${emails.map(() => "?").join(",")}) AND deleted_at IS NULL`)
+      .bind(...emails)
+      .all<{ id: number }>();
+    await pushTo(env, results.map((r) => r.id), () => msg);
+  } catch (e) {
+    console.error("notifyAdmins", e);
+  }
+}
+
+export const VERIFY_LABEL: Record<string, string> = { lounge: "업계 인증", broker: "중개사 인증", owner: "건물주 인증", recruiter: "구인 회사 인증" };
+
+// 인증 승인·반려를 신청한 사람에게 알려요 (알림함 + 푸시)
+export async function notifyVerify(env: Env, userId: number, kind: string, ok: boolean, reason: string | null) {
+  try {
+    const note = ok ? `ok|${kind}` : `no|${kind}|${(reason || "").replace(/\|/g, "/")}`;
+    await env.DB.prepare("INSERT INTO notifications (user_id, kind, post_id, note) VALUES (?, 'verify', 0, ?)").bind(userId, note).run();
+    const label = VERIFY_LABEL[kind] ?? "인증";
+    await pushTo(env, [userId], () => ({
+      title: ok ? `${label}이 승인됐어요` : `${label}이 반려됐어요`,
+      body: ok ? (kind === "lounge" ? "이제 업계 라운지에서 읽고 쓸 수 있어요." : "내 정보에서 확인해 주세요.") : "사유는 알림함에서 확인하고 다시 신청해 주세요.",
+      url: ok && kind === "lounge" ? "/lounge?ch=industry" : "/verify",
+      tag: `verify-${kind}`,
+    }));
+  } catch (e) {
+    console.error("notifyVerify", e);
   }
 }
 

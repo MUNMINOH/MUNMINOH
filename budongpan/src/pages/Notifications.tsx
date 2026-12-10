@@ -6,9 +6,18 @@ import { PushNudge } from "../components/PushNudge";
 import { Empty, ErrorBox, Gate, Icon, Loading, timeAgo, useAsync } from "../components/ui";
 import { setUnread } from "../pwa";
 
-type Item = { id: number; kind: "comment" | "reply" | "solved"; post_id: number; n: number; created_at: string; read_at: string | null; title: string; lounge: string; snippet: string | null };
+type Item = { id: number; kind: "comment" | "reply" | "solved" | "verify"; post_id: number; n: number; created_at: string; read_at: string | null; title: string | null; lounge: string | null; snippet: string | null; note: string | null };
 
-const WHAT: Record<Item["kind"], (n: number) => string> = {
+const VERIFY_LABEL: Record<string, string> = { lounge: "업계 인증", broker: "중개사 인증", owner: "건물주 인증", recruiter: "구인 회사 인증" };
+// 인증 결과 알림: note = "ok|lounge" 또는 "no|lounge|사유"
+function verifyInfo(note: string | null) {
+  const [res, kind = "", ...rest] = (note || "").split("|");
+  const ok = res === "ok";
+  const label = VERIFY_LABEL[kind] ?? "인증";
+  return { ok, title: ok ? `${label}이 승인됐어요` : `${label}이 반려됐어요`, detail: ok ? (kind === "lounge" ? "이제 업계 라운지에서 읽고 쓸 수 있어요" : "내 정보에서 확인해 주세요") : rest.join("|") || "사유를 확인하고 다시 신청해 주세요", to: ok && kind === "lounge" ? "/lounge?ch=industry" : "/verify" };
+}
+
+const WHAT: Record<Exclude<Item["kind"], "verify">, (n: number) => string> = {
   comment: (n) => (n > 1 ? `내 글에 새 댓글 ${n}개` : "내 글에 새 댓글"),
   reply: (n) => (n > 1 ? `댓글 단 글에 새 댓글 ${n}개` : "댓글 단 글에 새 댓글"),
   solved: () => "내 답이 채택됐어요",
@@ -25,7 +34,7 @@ function Body() {
   const items = data?.items ?? [];
   const open = async (it: Item) => {
     if (!it.read_at) await api.post("/notifications/read", { id: it.id }).catch(() => {});
-    nav(`/lounge/post/${it.post_id}`);
+    nav(it.kind === "verify" ? verifyInfo(it.note).to : `/lounge/post/${it.post_id}`);
   };
   return (
     <div className="stack">
@@ -38,17 +47,27 @@ function Body() {
       <PushNudge text="새 알림을 휴대폰으로도 받아 보세요" />
       {items.length ? (
         <div className="noti-list">
-          {items.map((it) => (
-            <button key={it.id} className={`noti ${it.read_at ? "" : "unread"}`} onClick={() => open(it)}>
-              <span className={`noti-icon ${it.kind}`}><Icon name={it.kind === "solved" ? "check" : "chat"} size={17} /></span>
-              <span className="noti-body">
-                <b>{WHAT[it.kind](it.n)}</b>
-                <span className="noti-title">「{it.title}」 · {labelOf(LOUNGES, it.lounge)}</span>
-                {it.snippet && it.kind !== "solved" && <span className="noti-snippet">{it.snippet}</span>}
-              </span>
-              <span className="noti-time">{timeAgo(it.created_at)}</span>
-            </button>
-          ))}
+          {items.map((it) => {
+            const v = it.kind === "verify" ? verifyInfo(it.note) : null;
+            return (
+              <button key={it.id} className={`noti ${it.read_at ? "" : "unread"}`} onClick={() => open(it)}>
+                <span className={`noti-icon ${it.kind}`}><Icon name={v ? "shield" : it.kind === "solved" ? "check" : "chat"} size={17} /></span>
+                {v ? (
+                  <span className="noti-body">
+                    <b>{v.title}</b>
+                    <span className="noti-snippet">{v.detail}</span>
+                  </span>
+                ) : (
+                  <span className="noti-body">
+                    <b>{WHAT[it.kind as Exclude<Item["kind"], "verify">](it.n)}</b>
+                    <span className="noti-title">「{it.title}」 · {labelOf(LOUNGES, it.lounge ?? "")}</span>
+                    {it.snippet && it.kind !== "solved" && <span className="noti-snippet">{it.snippet}</span>}
+                  </span>
+                )}
+                <span className="noti-time">{timeAgo(it.created_at)}</span>
+              </button>
+            );
+          })}
         </div>
       ) : (
         <Empty>

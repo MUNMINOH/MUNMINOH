@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazy } from "../lazy";
 import { Link, useNavigate } from "react-router-dom";
 import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, formatManwon, labelOf, isExclusive } from "../../shared/constants";
 import { ExclusiveTag } from "../components/Exclusive";
