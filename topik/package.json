@@ -1,0 +1,13 @@
+{
+  "name": "levelup-korean",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply levelup --local && wrangler dev --port 8789",
+    "test": "node tests/unit.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}
