@@ -11,7 +11,7 @@
 <body>
 <header><b>레벨업 코리안 운영</b></header>
 <main>
-<p class="mute">크리에이터가 낸 영상의 틱톡 링크를 열어 <b>게시 7일 뒤 조회수</b>를 적고 승인합니다. 2,000뷰 미만은 0원, 5달러 + 1,000뷰당 0.4달러, 영상당 500달러까지.</p>
+<p class="mute">크리에이터가 낸 영상의 틱톡 링크를 열어 <b>게시 7일 뒤 조회수</b>를 적고 승인합니다. 2,000뷰 미만은 0원, 5달러 + 1,000뷰당 0.4달러, 영상당 500달러까지. 조회수에 비해 '내 링크 방문'이 거의 없으면 구매 조회수를 의심하세요.</p>
 <form id="login"><label for="k">운영자 열쇠</label> <input id="k" type="password" autocomplete="current-password"> <button class="s">열기</button></form>
 <div id="out"></div>
 </main>
@@ -29,20 +29,30 @@ async function load() {
   const { payouts } = await p.json();
   document.getElementById("out").innerHTML = `
     <h2>영상 (${videos.filter((x) => x.status === "pending").length}건 확인 대기)</h2>
-    <table><tr><th>제출일</th><th>크리에이터</th><th>링크</th><th>적은 조회수</th><th>확인 조회수</th><th>상태</th><th>정산</th></tr>
+    <table><tr><th>제출일</th><th>크리에이터</th><th>링크</th><th>적은 조회수</th><th>내 링크 방문</th><th>확인 조회수</th><th>상태</th><th>정산</th></tr>
     ${videos.map((x) => `<tr><td>${day(x.ts)}</td><td>@${esc(x.tiktok)}<br><span class="mute">${esc(x.code)}</span></td>
-      <td><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">열기</a></td><td>${x.views}</td>
-      <td>${x.status === "pending" ? `<input type="number" min="0" id="v${x.id}" value="${x.views}" aria-label="확인 조회수">` : x.verified_views ?? "-"}</td>
+      <td><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">열기</a></td><td>${x.views}</td><td>${x.visits}</td>
+      <td>${x.status === "pending" ? `<input type="number" min="0" id="v${x.id}" placeholder="직접 확인" aria-label="확인 조회수">` : x.verified_views ?? "-"}</td>
       <td>${x.status === "pending" ? `<button class="s" data-id="${x.id}" data-s="approved">승인</button><button class="s" data-id="${x.id}" data-s="rejected">반려</button>` : esc(x.status)}</td>
-      <td>${x.payout ? "$" + x.payout : ""}</td></tr>`).join("")}</table>
-    <h2>정산표 (승인 합계)</h2>
-    <table><tr><th>크리에이터</th><th>이름</th><th>연락처</th><th>영상</th><th>USD</th></tr>
-    ${payouts.map((x) => `<tr><td>@${esc(x.tiktok)}</td><td>${esc(x.name)}</td><td>${esc(x.contact)}</td><td>${x.videos}</td><td>$${x.usd}</td></tr>`).join("")}</table>`;
+      <td>${x.payout ? "$" + x.payout + (x.paid_ts ? " (보냄)" : "") : ""}</td></tr>`).join("")}</table>
+    <h2>보낼 돈 (승인됐고 아직 안 보낸 것)</h2>
+    <table><tr><th>크리에이터</th><th>이름</th><th>연락처</th><th>영상</th><th>USD</th><th></th></tr>
+    ${payouts.map((x) => `<tr><td>@${esc(x.tiktok)}</td><td>${esc(x.name)}</td><td>${esc(x.contact)}</td><td>${x.videos}</td><td>$${x.usd}</td><td><button class="s" data-paid="${esc(x.code)}">송금 완료</button></td></tr>`).join("")}</table>`;
+  document.querySelectorAll("button[data-paid]").forEach((b) => {
+    b.onclick = async () => {
+      if (!confirm(`@${b.closest("tr").cells[0].textContent.slice(1)} 송금 완료로 표시할까요?`)) return;
+      (await api("/api/admin/paid", { code: b.dataset.paid })).ok ? load() : alert("저장 실패");
+    };
+  });
   document.querySelectorAll("button[data-id]").forEach((b) => {
     b.onclick = async () => {
       const id = Number(b.dataset.id);
       const body = { id, status: b.dataset.s };
-      if (body.status === "approved") body.verified_views = Number(document.getElementById("v" + id).value);
+      if (body.status === "approved") {
+        const el = document.getElementById("v" + id);
+        if (el.value === "") return alert("틱톡에서 확인한 조회수를 적어 주세요");
+        body.verified_views = Number(el.value);
+      }
       const r = await api("/api/admin/video", body);
       r.ok ? load() : alert("저장 실패");
     };

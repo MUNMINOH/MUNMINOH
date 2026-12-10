@@ -12,12 +12,14 @@ CREATE TABLE creators (
 CREATE TABLE videos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL,
-  url TEXT NOT NULL UNIQUE,
+  video_id TEXT NOT NULL UNIQUE, -- 틱톡 영상 번호: 같은 영상을 링크만 바꿔 두 번 내는 것을 막음
+  url TEXT NOT NULL,
   views INTEGER NOT NULL DEFAULT 0,
   verified_views INTEGER,
   status TEXT NOT NULL DEFAULT 'pending', -- pending | approved | rejected
   ts INTEGER NOT NULL,
-  reviewed_ts INTEGER
+  reviewed_ts INTEGER,
+  paid_ts INTEGER -- 송금 완료 표시 (두 번 보내지 않게)
 );
 CREATE INDEX videos_code ON videos (code);
 CREATE INDEX videos_status ON videos (status);

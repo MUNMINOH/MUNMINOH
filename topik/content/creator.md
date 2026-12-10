@@ -34,7 +34,7 @@
 | 3~4주 | F2 헷갈리는 표현 | 이 포맷만 올린다 |
 | 5~6주 | F3 D-30 루틴 | 이 포맷만 올린다 |
 
-- 공통: 영상 15~30초, 끝에 링크 + 내 코드, 캡션에 #quangcao(또는 틱톡 브랜드 콘텐츠 토글), 합격 보장·공식 앱 표현 금지, 기출 그대로 사용 금지.
+- 공통: 영상 15~30초, 끝에 링크 + 내 코드, 캡션에 #quangcao + 틱톡 브랜드 콘텐츠 토글 둘 다, 합격 보장·공식 앱 표현 금지, 기출 그대로 사용 금지.
 - 판단 기준(2주 끝날 때, `topik/scripts/stats.sql` 로 크리에이터 코드별 집계): 포맷별로 ① 영상당 평균 방문 수 ② 퀴즈 완료 수 ③ 결제 버튼 클릭 수 ④ 퀴즈 완료율(완료/방문)을 비교한다.
   - 다음 2주로 넘어가기 전에 우열을 보되, 표본이 작으면(포맷당 클릭 수 합계가 매우 적으면) 한 번 더 2주 연장한다.
   - 결제 버튼 클릭이 가장 많은 포맷을 이후 크리에이터 안내의 기본값으로 삼는다.
@@ -70,13 +70,13 @@
 
 #### F3. 시험 D-30 공부 루틴 (약 30초)
 ```
-[0-4s] Còn 30 ngày nữa thi TOPIK, mình học thế này.
-[4-20s] Tuần 1: 20 từ mỗi ngày. Tuần 2: 5 mẫu ngữ pháp mỗi ngày. Tuần 3: đọc hiểu, bấm giờ. Tuần 4: làm lại câu sai.
+[0-4s] Còn 30 ngày nữa thi TOPIK? Thử chia 4 tuần thế này nhé.
+[4-20s] Gợi ý: Tuần 1 từ vựng, tuần 2 ngữ pháp, tuần 3 đọc hiểu bấm giờ, tuần 4 làm lại câu sai. [Nếu bạn thật sự học theo cách khác, nói cách của bạn.]
 [20-30s] Trước khi bắt đầu, mình làm quiz 13 câu để xem trình độ ước tính: [kết quả thật của bạn]. Bạn thử xem mình ở mức nào. Link và mã ở dưới. #quangcao
 ```
 ```
-[0-4초] TOPIK까지 30일 남았을 때 제가 하는 공부법이에요.
-[4-20초] 1주차: 매일 단어 20개. 2주차: 매일 문법 5개. 3주차: 시간 재고 읽기. 4주차: 틀린 문제 다시 풀기.
+[0-4초] TOPIK까지 30일 남았다면? 4주로 이렇게 나눠 보세요.
+[4-20초] 제안: 1주차 단어, 2주차 문법, 3주차 시간 재고 읽기, 4주차 틀린 문제 다시 풀기. [본인이 실제로 다르게 공부했다면 본인 방법으로.]
 [20-30초] 시작 전에 13문항 퀴즈로 예상 수준을 봤어요: [본인 실제 결과]. 여러분도 해 보세요. 링크와 코드는 아래에 있어요. #광고
 ```
 
@@ -113,7 +113,7 @@ App: LevelUp Korean - luyện TOPIK cho người Việt.
 
 Nói thẳng nhé:
 - Mình KHÔNG trả trước.
-- Mình không biết bạn sẽ kiếm được bao nhiêu. Kiếm được thì mình chia, đúng điều kiện dưới đây.
+- Mình không biết bạn sẽ nhận được bao nhiêu. Video đạt điều kiện dưới đây thì mình trả, video không đạt thì không.
 
 Điều kiện thanh toán:
 - Video đạt từ 2.000 lượt xem: 5 USD/video + 0,4 USD cho mỗi 1.000 lượt xem.
@@ -125,10 +125,11 @@ Nói thẳng nhé:
 Yêu cầu:
 - Từ 18 tuổi trở lên (không nhận người dưới 18).
 - Không hứa "chắc chắn đỗ"; không nói đây là app chính thức của TOPIK.
-- Gắn nhãn quảng cáo (#quangcao hoặc nội dung thương hiệu của TikTok).
+- Gắn nhãn quảng cáo: ghi #quangcao VÀ bật "nội dung thương hiệu" của TikTok.
+- Không trả cho video mua lượt xem/bot, thiếu nhãn quảng cáo, có câu bị cấm, hoặc bị xóa trước khi đối chiếu.
 - Cuối video gắn link + mã creator của bạn.
 
-Quan tâm thì nhắn mình để nhận link + mã.
+Đăng ký và nhận link + mã ngay tại: https://levelup-korean.alsdh1127.workers.dev/creator.html
 ```
 ```
 TikTok 크리에이터(만 18세 이상) 모집: 한국어/TOPIK 학습 영상
@@ -137,7 +138,7 @@ TikTok 크리에이터(만 18세 이상) 모집: 한국어/TOPIK 학습 영상
 
 솔직하게 말씀드립니다.
 - 선지급은 없습니다.
-- 얼마를 버실지 저도 모릅니다. 벌면 아래 조건대로 나눕니다.
+- 얼마를 받으실지 저도 모릅니다. 아래 조건이 되는 영상만 지급합니다.
 
 정산 조건:
 - 조회수 2,000 이상 영상: 영상당 5달러 + 1,000뷰당 0.4달러.
@@ -149,10 +150,11 @@ TikTok 크리에이터(만 18세 이상) 모집: 한국어/TOPIK 학습 영상
 조건:
 - 만 18세 이상(미성년자는 받지 않습니다).
 - "무조건 합격" 약속 금지, TOPIK 공식 앱이라고 말하기 금지.
-- 광고 표시(#quangcao 또는 틱톡 브랜드 콘텐츠 토글) 필수.
+- 광고 표시: #quangcao 와 틱톡 브랜드 콘텐츠 토글 둘 다 필수.
+- 구매 조회·봇, 광고 표시 누락, 금지 표현, 확인 전 삭제한 영상은 지급하지 않습니다.
 - 영상 끝에 내 링크 + 크리에이터 코드.
 
-관심 있으면 메시지로 링크 + 코드를 받아 가세요.
+가입하면 바로 링크와 코드가 나옵니다: https://levelup-korean.alsdh1127.workers.dev/creator.html
 ```
 
 ## 4. 정산 조건 (실장안, Go Prep 구조 그대로, 대표 미확정)
@@ -160,7 +162,7 @@ TikTok 크리에이터(만 18세 이상) 모집: 한국어/TOPIK 학습 영상
 | 항목 | 안 |
 |---|---|
 | 기준 | 게시 7일 뒤 조회수 2,000 이상 영상만 지급 |
-| 금액 | 영상당 5달러 + 1,000뷰당 0.4달러(예: 10,000뷰 = 5 + 4 = 9달러, 조회수는 1,000 단위 내림) |
+| 금액 | 영상당 5달러 + 1,000뷰당 0.4달러(예: 10,000뷰 = 5 + 4 = 9달러, 2,500뷰 = 5 + 1 = 6달러. 내림 없이 비례 계산, 센트 단위 반올림) |
 | 상한 | 영상당 500달러 |
 | 주기 | 월 1회, 전월 게시분 중 7일이 지난 영상 |
 | 선지급 | 없음 |
@@ -181,7 +183,7 @@ TikTok 크리에이터(만 18세 이상) 모집: 한국어/TOPIK 학습 영상
 
 ## 6. 가입 포털 화면 문구
 
-`/home/user/MUNMINOH/topik/content/creator-copy.json` (베트남어, 영문 snake_case 키). 화면은 아직 없음(구현 전). `{operator}`, `{contact}` 는 운영자·연락처로 대표가 채운다.
+`/home/user/MUNMINOH/topik/content/creator-copy.json` (베트남어, 영문 snake_case 키). 화면: /creator.html (가입 즉시 링크·코드 발급, 영상 제출, 내 실적·정산액), 운영자 화면: /admin.html. `{operator}`, `{contact}` 는 운영자·연락처로 대표가 채운다.
 
 ## 7. 원어민 확인 필요
 

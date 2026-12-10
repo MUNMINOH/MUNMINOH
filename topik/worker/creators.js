@@ -10,7 +10,8 @@ export function payout(views) {
   return Math.min(PAY.cap, Math.round((PAY.base + (views / 1000) * PAY.per1k) * 100) / 100);
 }
 
-const TIKTOK = /^https:\/\/(www\.|vm\.|vt\.|m\.)?tiktok\.com\/[^\s<>"]{3,200}$/;
+// 전체 링크만 받음(단축링크 X): 링크의 @계정이 가입한 계정과 같아야 하고, 영상 번호로 중복을 막음
+const TIKTOK = /^https:\/\/(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._]{2,24})\/video\/(\d{8,25})(?:[/?#][^\s<>"]*)?$/;
 const FUNNEL = ["landing", "quiz_done", "paywall", "checkout"];
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -35,12 +36,12 @@ export async function creatorApi(req, env, p, body, json) {
   const now = Date.now();
 
   if (p === "/api/creator/content" && req.method === "GET") {
-    return json({ copy: ccopy, pay: PAY, open: !!env.CONTACT_EMAIL, operator: env.OPERATOR || "", contact: env.CONTACT_EMAIL || "" });
+    return json({ copy: ccopy, pay: PAY, open: !!(env.CONTACT_EMAIL && env.OPERATOR), operator: env.OPERATOR || "", contact: env.CONTACT_EMAIL || "" });
   }
 
   if (p === "/api/creator/join" && req.method === "POST") {
     // 운영자 연락처(개인정보 고지)가 없으면 가입을 받지 않음
-    if (!env.CONTACT_EMAIL) return json({ error: "closed" }, 400);
+    if (!env.CONTACT_EMAIL || !env.OPERATOR) return json({ error: "closed" }, 400);
     const b = await body(req);
     const name = str(b?.name, 60);
     const tiktok = str(b?.tiktok, 40)?.replace(/^@/, "");
@@ -85,12 +86,15 @@ export async function creatorApi(req, env, p, body, json) {
     if (!c) return json({ error: "auth" }, 401);
     const b = await body(req);
     const url = str(b?.url, 240);
+    const m = url?.match(TIKTOK);
     const views = b?.views === undefined ? 0 : b.views;
-    if (!url || !TIKTOK.test(url) || !Number.isInteger(views) || views < 0 || views > 1e9) return json({ error: "bad" }, 400);
+    if (!m || m[1].toLowerCase() !== c.tiktok.toLowerCase() || !Number.isInteger(views) || views < 0 || views > 1e9) {
+      return json({ error: "bad" }, 400);
+    }
     const r = await env.DB.prepare(
-      "INSERT INTO videos (code, url, views, ts) VALUES (?, ?, ?, ?) ON CONFLICT (url) DO UPDATE SET views = excluded.views WHERE videos.code = excluded.code AND videos.status = 'pending'",
+      "INSERT INTO videos (code, video_id, url, views, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT (video_id) DO UPDATE SET views = excluded.views WHERE videos.code = excluded.code AND videos.status = 'pending'",
     )
-      .bind(c.code, url, views, now)
+      .bind(c.code, m[2], url.split(/[?#]/)[0], views, now)
       .run();
     return r.meta.changes ? json({ ok: true }) : json({ error: "taken" }, 409);
   }
@@ -101,7 +105,7 @@ export async function creatorApi(req, env, p, body, json) {
 
     if (p === "/api/admin/videos" && req.method === "GET") {
       const r = await env.DB.prepare(
-        "SELECT v.id, v.code, c.tiktok, v.url, v.views, v.verified_views, v.status, v.ts FROM videos v JOIN creators c USING (code) ORDER BY v.status = 'pending' DESC, v.id DESC LIMIT 500",
+        "SELECT v.id, v.code, c.tiktok, v.url, v.views, v.verified_views, v.status, v.ts, v.paid_ts, (SELECT COUNT(*) FROM events e WHERE e.ref = v.code AND e.type = 'landing') AS visits FROM videos v JOIN creators c USING (code) ORDER BY v.status = 'pending' DESC, v.id DESC LIMIT 500",
       ).all();
       return json({ videos: r.results.map((v) => ({ ...v, payout: v.status === "approved" ? payout(v.verified_views) : 0 })) });
     }
@@ -115,10 +119,10 @@ export async function creatorApi(req, env, p, body, json) {
       return json({ ok: true });
     }
 
-    // 정산표: 크리에이터별 승인된 영상 합계 (월 1회 송금할 때 봄)
+    // 정산표: 크리에이터별 '승인됐고 아직 안 보낸' 영상 합계 (월 1회 송금할 때 봄)
     if (p === "/api/admin/payouts" && req.method === "GET") {
       const r = await env.DB.prepare(
-        "SELECT c.code, c.name, c.tiktok, c.contact, v.verified_views FROM videos v JOIN creators c USING (code) WHERE v.status = 'approved'",
+        "SELECT c.code, c.name, c.tiktok, c.contact, v.verified_views FROM videos v JOIN creators c USING (code) WHERE v.status = 'approved' AND v.paid_ts IS NULL",
       ).all();
       const by = {};
       for (const v of r.results) {
@@ -127,6 +131,14 @@ export async function creatorApi(req, env, p, body, json) {
         k.usd = Math.round((k.usd + payout(v.verified_views)) * 100) / 100;
       }
       return json({ payouts: Object.values(by).sort((a, b) => b.usd - a.usd) });
+    }
+
+    // 송금 완료: 그 크리에이터의 승인·미송금 영상을 모두 '보냄'으로 표시
+    if (p === "/api/admin/paid" && req.method === "POST") {
+      const b = await body(req);
+      if (typeof b?.code !== "string") return json({ error: "bad" }, 400);
+      await env.DB.prepare("UPDATE videos SET paid_ts = ? WHERE code = ? AND status = 'approved' AND paid_ts IS NULL").bind(now, b.code).run();
+      return json({ ok: true });
     }
   }
   return null;
