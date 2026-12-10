@@ -257,9 +257,17 @@ export const chat = new Hono<AppEnv>();
 // 누가 보든 같은 부분(접속자 수·마지막 메시지)은 20초 동안 Cache API 에 두고, 읽을 수 있는지는 사람마다 따로 붙인다.
 type RoomStat = { id: string; online: number; today: number; lastBody: string | null; lastAt: string | null };
 const ROOMS_CACHE_SEC = 20;
+const roomsCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+const roomsKey = (c: C) => new Request(`${new URL(c.req.url).origin}/__cache/chat-rooms`);
+// 메시지를 내리거나 가리면 방 목록의 '마지막 메시지' 캐시도 바로 지워요 (가린 글이 20초 동안 남지 않게)
+export async function dropRoomsCache(c: C) {
+  try {
+    await roomsCache()?.delete(roomsKey(c));
+  } catch {}
+}
 async function roomStats(c: C): Promise<RoomStat[]> {
-  const key = new Request(`${new URL(c.req.url).origin}/__cache/chat-rooms`);
-  const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+  const key = roomsKey(c);
+  const cache = roomsCache();
   if (cache) {
     try {
       const hit = await cache.match(key);
@@ -349,5 +357,6 @@ chat.delete("/messages/:id", async (c) => {
   await c.env.DB.prepare("UPDATE chat_messages SET status = 'removed', hidden_at = datetime('now') WHERE id = ?").bind(id).run();
   await audit(c, "chat_remove", `chat:${id}`);
   await chatBroadcast(c.env, row!.room, { t: "del", id });
+  await dropRoomsCache(c);
   return c.json({ ok: true });
 });

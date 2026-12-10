@@ -820,6 +820,23 @@ await step("갓 가입한 계정의 권리침해 신고는 바로 가리지 않�
   if (!view.ok()) throw new Error("신고 뒤 글이 안 보임 " + view.status());
 });
 
+await step("비회원 권리침해 신고: 연락처는 메일·전화 꼴, 같은 IP 에서 바로 가리기는 하루 한 번", async () => {
+  const H = { "X-Requested-With": "budongpan" };
+  const mk = async (n) => {
+    const r = await member.request.post(`${BASE}/api/lounge/posts`, { headers: H, data: { lounge: "free", title: `비회원 신고 확인 ${n} ` + stamp, body: "확인용 글이에요" } });
+    if (!r.ok()) throw new Error("글 쓰기 실패 " + r.status());
+    return (await r.json()).id;
+  };
+  const g = await newPage();
+  const a = await mk(1), b = await mk(2);
+  const bad = await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: a, reason: "rights", contact: "아무말" } });
+  if (bad.status() !== 400) throw new Error("이상한 연락처가 통과: " + bad.status());
+  const r1 = await (await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: a, reason: "rights", contact: "010-1234-5678" } })).json();
+  if (r1.hidden !== true) throw new Error("첫 신고가 바로 가려지지 않음: " + JSON.stringify(r1));
+  const r2 = await (await g.request.post(`${BASE}/api/reports`, { headers: H, data: { target_type: "post", target_id: b, reason: "rights", contact: "who@example.com" } })).json();
+  if (r2.hidden !== false) throw new Error("같은 IP 두 번째 신고도 바로 가려짐: " + JSON.stringify(r2));
+});
+
 // 7. 모바일 화면
 const mobile = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await step("채팅: 방에 들어가 바로 대화하고, 비회원은 구경만, 신고·운영자 삭제는 모두의 화면에서 바로 사라진다", async () => {

@@ -81,13 +81,15 @@ function Objection({ id }: { id: number }) {
 
 // 업계 라운지 글을 비회원·미인증으로 열었을 때 (공유 링크 등): 제목도 보여 주지 않고 인증 안내만
 function LockedPost({ loggedIn }: { loggedIn: boolean }) {
+  const { config } = useAuth();
+  const how = config?.mailEnabled === false ? "명함·재직증명서" : "회사 메일·명함·재직증명서";
   const verify = `/verify?type=lounge&next=${encodeURIComponent(location.pathname)}`;
   return (
     <main className="page narrow">
       <section className="card stack locked-post">
         <span className="badge"><Icon name="shield" size={12} /> 업계 라운지</span>
         <h1>인증한 업계 사람만 읽는 글이에요</h1>
-        <p className="muted">업계 라운지는 중개·시행·자산운용·신탁·PM 같은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 곳이에요. 회사 메일·명함·재직증명서로 재직을 확인하고, 서류는 확인하고 바로 지워요. 글에는 업종·연차만 보여요.</p>
+        <p className="muted">업계 라운지는 중개·시행·자산운용·신탁·PM 같은 부동산 업계 사람이 재직을 확인하고 이름 없이 이야기하는 곳이에요. {how}로 재직을 확인하고, 서류는 확인하고 바로 지워요. 글에는 업종·연차만 보여요.</p>
         <Link className="btn primary block" to={loggedIn ? verify : `/signup?next=${encodeURIComponent(verify)}`}>{loggedIn ? "업계 인증하고 읽기" : "가입하고 업계 인증하기"}</Link>
         {!loggedIn && <p className="tiny muted center">이미 인증했나요? <Link className="link" to={`/login?next=${encodeURIComponent(location.pathname)}`}>로그인</Link></p>}
         <p className="small muted">업계 사람이 아니라면 <Link className="link" to="/lounge?ch=open">건물주·임차인 모임</Link>에서 업계 사람에게 익명으로 물어보세요.</p>

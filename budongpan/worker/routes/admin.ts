@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { chatBroadcast, chatKick } from "../chat";
+import { chatBroadcast, chatKick, dropRoomsCache } from "../chat";
 import { INDUSTRIES, PERMANENT_UNTIL, PROMO, SANCTION_LEVELS, YEARS_BANDS, kstToday, suggestSanction } from "../../shared/constants";
 import { requireAdmin, sqlNow } from "../lib/auth";
 import { notifyVerify } from "../lib/notify";
@@ -261,12 +261,14 @@ async function sanction(c: C, userId: number, level: string, reason: string, tar
   await audit(c, `sanction_${lv!.id}`, `user:${userId}`, `${target} ${reason}`);
 }
 
+// 권리침해 신고를 맨 위로 (임시조치 대상이라 24시간 안에 확인)
 r.get("/reports", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT target_type, target_id, COUNT(*) AS n, GROUP_CONCAT(reason) AS reasons, MIN(created_at) AS first_at,
        GROUP_CONCAT(CASE WHEN detail != '' THEN detail END, ' / ') AS details,
        GROUP_CONCAT(CASE WHEN contact != '' THEN contact END, ', ') AS contacts
-     FROM reports WHERE status = 'open' GROUP BY target_type, target_id ORDER BY first_at ASC LIMIT 100`,
+     FROM reports WHERE status = 'open' GROUP BY target_type, target_id
+     ORDER BY MAX(reason = 'rights') DESC, first_at ASC LIMIT 100`,
   ).all<{ target_type: string; target_id: number }>();
   const items = await Promise.all(
     results.map(async (x) => {
@@ -305,6 +307,7 @@ r.post("/reports/resolve", async (c) => {
     if (type === "chat") {
       const m = await c.env.DB.prepare("SELECT room FROM chat_messages WHERE id = ?").bind(id).first<{ room: string }>();
       if (m) await chatBroadcast(c.env, m.room, { t: "del", id });
+      await dropRoomsCache(c);
     }
     if (type === "group") await chatKick(c.env, `g${id}`, { all: true, message: "운영정책에 따라 모임이 닫혔어요" });
   } else if (action === "restore") {

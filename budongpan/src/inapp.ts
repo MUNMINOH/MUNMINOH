@@ -32,6 +32,6 @@ export function externalUrl(inApp: InApp, href = location.href): string | null {
   const q = sourceQuery();
   if (q && !u.searchParams.has("from")) for (const [k, v] of new URLSearchParams(q)) u.searchParams.set(k, v);
   if (inApp.app === "kakao") return `kakaotalk://web/openExternal?url=${encodeURIComponent(u.href)}`;
-  if (inApp.android) return `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=https;package=com.android.chrome;end`;
+  if (inApp.android) return `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
   return null;
 }

@@ -60,7 +60,7 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
           {signup
             ? config?.marketOpen
               ? "가입하면 필지 정보·실거래가를 제한 없이 보고, 관심 매물을 저장하고, 커뮤니티에 글을 쓸 수 있어요. 업계 인증은 업계 라운지에 들어갈 때만 필요해요."
-              : "가입하면 이름 없이 글과 댓글을 쓸 수 있어요. 업계 라운지는 회사 메일·명함·재직증명서로 재직을 확인받으면 들어가요."
+              : `가입하면 이름 없이 글과 댓글을 쓸 수 있어요. 업계 라운지는 ${config?.mailEnabled === false ? "명함·재직증명서" : "회사 메일·명함·재직증명서"}로 재직을 확인받으면 들어가요.`
             : "다시 오셨네요."}
         </p>
         {socialErr && <div className="notice small">{socialErr}</div>}

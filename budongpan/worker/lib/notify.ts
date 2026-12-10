@@ -135,7 +135,7 @@ export async function notifyVerify(env: Env, userId: number, kind: string, ok: b
     const label = VERIFY_LABEL[kind] ?? "인증";
     await pushTo(env, [userId], () => ({
       title: ok ? `${label}이 승인됐어요` : `${label}이 반려됐어요`,
-      body: ok ? (kind === "lounge" ? "이제 업계 라운지에서 읽고 쓸 수 있어요." : "내 정보에서 확인해 주세요.") : clip(reason || "사유를 확인하고 다시 신청해 주세요.", 80),
+      body: ok ? (kind === "lounge" ? "이제 업계 라운지에서 읽고 쓸 수 있어요." : "내 정보에서 확인해 주세요.") : "사유는 알림함에서 확인하고 다시 신청해 주세요.",
       url: ok && kind === "lounge" ? "/lounge?ch=industry" : "/verify",
       tag: `verify-${kind}`,
     }));
