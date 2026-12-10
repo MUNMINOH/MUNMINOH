@@ -1,6 +1,7 @@
 // 실행: node tests/unit.test.mjs — 채점·주 수 계산과 API 입력 검사 (가짜 DB)
 import assert from "node:assert/strict";
 import worker, { estimate, planWeeks } from "../worker/index.js";
+import { payout } from "../worker/creators.js";
 import quiz from "../content/quiz.json" with { type: "json" };
 import practice from "../content/practice.json" with { type: "json" };
 
@@ -10,6 +11,10 @@ assert.equal(planWeeks(0, 1, 60), 10);
 assert.equal(planWeeks(1, 3, 60), 20);
 assert.equal(planWeeks(1, 2, 120), 7);
 assert.equal(planWeeks(2, 3, 15), 20);
+
+// 크리에이터 정산: 2,000뷰 미만 0, 5달러 + 1,000뷰당 0.4달러, 상한 500달러
+assert.deepEqual([0, 1999, 2000, 10000, 500000, 2e6, 1e8].map(payout), [0, 0, 5.8, 9, 205, 500, 500]);
+assert.equal(payout(null), 0);
 
 // 콘텐츠 형식: 퀴즈 13문항(배치 7), 연습문제 60개, 정답 번호가 보기 안에 있음
 assert.equal(quiz.questions.length, 13);

@@ -1,6 +1,7 @@
 # 레벨업 코리안(topik/)을 Cloudflare 에 배포합니다.
 #  - 기본 브랜치에 topik/ 변경이 들어가면 자동으로, 또는 Actions 탭에서 "Run workflow" 로 직접.
 #  - 부동판과 같은 저장소 시크릿 CLOUDFLARE_API_TOKEN·CLOUDFLARE_ACCOUNT_ID 를 씁니다. 없으면 건너뜀.
+#  - 운영자 화면 열쇠는 저장소 시크릿 TOPIK_ADMIN_KEY (대표가 직접 넣음).
 name: 레벨업 코리안 배포
 
 on:
@@ -53,3 +54,5 @@ jobs:
       - name: 배포
         if: steps.keys.outputs.ready == '1'
         run: node scripts/cf-deploy.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.TOPIK_ADMIN_KEY }}
