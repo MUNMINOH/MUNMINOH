@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>크루런</title>
-<meta name="claude:search" content="러닝크루 운영 앱. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 대회 배번호 카드처럼 숫자가 큰 모바일 화면.">
+<meta name="claude:search" content="GSC(관악송파러닝크루) 러닝크루 운영 앱. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 대회 배번호 카드처럼 숫자가 큰 모바일 화면.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
@@ -202,8 +202,8 @@ function gate() {
 
 function setupView() {
   return `<h1>크루 만들기</h1><p class="mute">필수는 세 가지예요. 나머지는 기본값으로 시작하고 운영 → 설정에서 바꿀 수 있어요.</p>
-  <form data-f="setup" class="card"><label for="s1">크루 이름</label><input id="s1" name="name" required maxlength="30">
-  <label for="s2">지역</label><input id="s2" name="region" required placeholder="예: 여의도" maxlength="30">
+  <form data-f="setup" class="card"><label for="s1">크루 이름</label><input id="s1" name="name" required maxlength="30" value="GSC">
+  <label for="s2">지역</label><input id="s2" name="region" required maxlength="30" value="관악·송파">
   <div class="grid2"><div><label for="s3">정기런 요일</label><select id="s3" name="day">${DAYS.map((d, i) => `<option value="${i}"${i === 4 ? ' selected' : ''}>${d}요일</option>`).join('')}</select></div>
   <div><label for="s4">출발 시각</label><input id="s4" name="start" type="time" value="19:30" required></div></div>
   <label for="s5">집결지</label><input id="s5" name="place" placeholder="예: 여의나루역 2번 출구" maxlength="60">
@@ -755,7 +755,7 @@ function newRun(f, status) {
 const F = {
   async setup(d) {
     const tpl = { day: Number(d.day), start: d.start, meet: '', place: d.place, placeDetail: '', course: '', km: 5, durMin: 60, cap: 40, groups: DEF_GROUPS };
-    await write('crew/main', ref => ref.set({ name: d.name.trim(), region: d.region.trim(), intro: '', leader: S.uid, tpl, rules: {}, fee: { amount: 0 }, invite: '', emergency: '', createdAt: now() }));
+    await write('crew/main', ref => ref.set({ name: d.name.trim(), region: d.region.trim(), intro: '관악송파러닝크루', leader: S.uid, tpl, rules: {}, fee: { amount: 0 }, invite: '', emergency: '', createdAt: now() }));
   },
   onb1(d) { if (!/^\d{4}$/.test(d.tail4)) return toast('뒷 4자리는 숫자 4개예요'); Object.assign(S.onb, { name: d.name.trim(), tail4: d.tail4, pace: d.pace === '' ? '' : Number(d.pace), region: d.region.trim(), step: 2 }); },
   onb2(d) { Object.assign(S.onb, { purpose: d.purpose || '', first: d.first || '', step: 3 }); },
