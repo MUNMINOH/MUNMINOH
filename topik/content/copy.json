@@ -1,18 +1,18 @@
 {
  "landing_title": "Bạn đang ở TOPIK cấp mấy?",
- "landing_sub": "Làm 13 câu, chưa tới 3 phút. Xem trình độ ước tính và kế hoạch học đến mục tiêu của bạn.",
+ "landing_sub": "Làm 13 câu, chưa tới 3 phút. Xem trình độ TOPIK ước tính của bạn.",
  "landing_cta": "Bắt đầu làm quiz",
  "quiz_progress": "Câu {n}/13",
  "result_title": "Kết quả của bạn",
  "result_level": "Trình độ ước tính của bạn: TOPIK {level}",
- "result_gap": "Để đạt TOPIK {target}, bạn cần khoảng {weeks} tuần theo kế hoạch gợi ý.",
+ "result_gap": "Ước tính sơ bộ: khoảng {weeks} tuần để đạt TOPIK {target} nếu học đều mỗi ngày.",
  "result_note": "Đây chỉ là ước tính để tham khảo, có thể khác với điểm thi thật của bạn.",
  "paywall_title": "Mở khóa luyện tập theo đúng trình độ của bạn",
  "paywall_benefits": [
-  "Bài luyện tập tương tự theo từng cấp, do AI tạo, có giải thích bằng tiếng Việt",
-  "Kế hoạch học hằng tuần dựa trên kết quả quiz của bạn",
-  "Luyện tập tập trung vào phần bạn yếu nhất",
-  "Dùng được đến ngày thi (tối đa 3 tháng)"
+  "Bài luyện tập do AI soạn cho TOPIK cấp 1–3 (từ vựng, ngữ pháp, đọc hiểu), có giải thích bằng tiếng Việt",
+  "Kế hoạch học hằng tuần theo kết quả quiz (sắp có)",
+  "Luyện riêng phần bạn yếu nhất (sắp có)",
+  "Dùng trong 3 tháng kể từ ngày thanh toán"
  ],
  "paywall_price": "9,9 USD / 3 tháng",
  "paywall_terms": "Thanh toán 1 lần, không tự động gia hạn. Dùng trong 3 tháng kể từ ngày thanh toán.",
@@ -31,6 +31,9 @@
  "correct": "Đúng rồi!",
  "wrong": "Chưa đúng.",
  "email_placeholder": "Email của bạn",
- "waitlist_privacy": "Email chỉ dùng để báo cho bạn khi mở thanh toán, không dùng cho việc khác.",
- "error": "Có lỗi, bạn thử lại nhé."
+ "waitlist_privacy": "{operator} thu thập email này chỉ để báo cho bạn khi mở thanh toán, và sẽ xóa sau khi gửi thông báo (tối đa 6 tháng). Muốn xóa sớm, hãy gửi email đến {contact}.",
+ "error": "Có lỗi, bạn thử lại nhé.",
+ "result_level_low": "Trình độ ước tính của bạn: chưa tới TOPIK 1",
+ "result_reached": "Có thể bạn đã gần mức TOPIK {target} mục tiêu. Hãy luyện đề đều để giữ phong độ.",
+ "waitlist_consent": "Tôi từ 16 tuổi trở lên và đồng ý với nội dung trên."
 }

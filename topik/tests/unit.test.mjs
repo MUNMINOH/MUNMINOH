@@ -4,8 +4,9 @@ import worker, { estimate, planWeeks } from "../worker/index.js";
 import quiz from "../content/quiz.json" with { type: "json" };
 import practice from "../content/practice.json" with { type: "json" };
 
-assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(estimate), [1, 1, 1, 2, 2, 3, 4, 4]);
-assert.equal(planWeeks(3, 2, 60), 4); // 이미 도달 → 복습 4주
+assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(estimate), [0, 0, 1, 2, 2, 3, 4, 4]);
+assert.equal(planWeeks(3, 2, 60), 0); // 이미 도달
+assert.equal(planWeeks(0, 1, 60), 10);
 assert.equal(planWeeks(1, 3, 60), 20);
 assert.equal(planWeeks(1, 2, 120), 7);
 assert.equal(planWeeks(2, 3, 15), 20);
@@ -36,14 +37,18 @@ assert.equal((await call("/api/event", { sid, type: "landing", ref: "a b" })).st
 
 // 전부 맞힌 답 → 4급
 const answers = { target: "5", exam: "3", why: "study", hours: "60", level: "1", weak: "grammar" };
+assert.equal((await call("/api/quiz", { sid, ref: "", answers: { ...answers, weak: "listening" } })).status, 400);
 for (const q of quiz.questions) if (q.type === "placement") answers[q.id] = q.answer;
 const res = await (await call("/api/quiz", { sid, ref: "", answers })).json();
 assert.deepEqual(res, { correct: 7, total: 7, est: 4, target: 5, weeks: 10 });
 assert.equal((await call("/api/quiz", { sid, ref: "", answers: { ...answers, target: "9" } })).status, 400);
 assert.equal((await call("/api/quiz", { sid, ref: "", answers: { ...answers, p1: 7 } })).status, 400);
 
-assert.equal((await call("/api/waitlist", { sid, ref: "", email: "a@b.vn" })).status, 200);
-assert.equal((await call("/api/waitlist", { sid, ref: "", email: "nope" })).status, 400);
+assert.equal((await call("/api/waitlist", { sid, ref: "", email: "a@b.vn", consent: true })).status, 400); // 연락처 없으면 닫힘
+env.CONTACT_EMAIL = "x@y.z";
+assert.equal((await call("/api/waitlist", { sid, ref: "", email: "a@b.vn", consent: true })).status, 200);
+assert.equal((await call("/api/waitlist", { sid, ref: "", email: "a@b.vn" })).status, 400); // 동의 없음
+assert.equal((await call("/api/waitlist", { sid, ref: "", email: "nope", consent: true })).status, 400);
 
 const pr = await (await call("/api/practice?level=2")).json();
 assert.equal(pr.items.length, 6);

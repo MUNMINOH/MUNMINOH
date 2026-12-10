@@ -15,13 +15,13 @@ const post = (path, data) =>
   fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sid, ref, ...data }) });
 const track = (type) => post("/api/event", { type }).catch(() => {});
 
-let C, Q, checkout;
+let C, Q, checkout, operator, contact;
 const answers = {};
 let result;
 
 async function start() {
   const r = await fetch("/api/content").then((r) => r.json());
-  ({ copy: C, quiz: Q, checkout } = r);
+  ({ copy: C, quiz: Q, checkout, operator, contact } = r);
   document.getElementById("foot").textContent = C.footer;
   landing();
 }
@@ -59,9 +59,9 @@ async function finish() {
   result = await r.json();
   track("quiz_done");
   app.innerHTML = `<h1>${esc(C.result_title)}</h1>
-    <div class="card"><div class="big">${esc(fill(C.result_level, { level: result.est }))}</div>
+    <div class="card"><div class="big">${esc(result.est ? fill(C.result_level, { level: result.est }) : C.result_level_low)}</div>
     <p>${esc(fill(C.result_score, result))}</p>
-    <p>${esc(fill(C.result_gap, result))}</p>
+    <p>${esc(fill(result.weeks ? C.result_gap : C.result_reached, result))}</p>
     <p class="mute">${esc(C.result_note)}</p></div>
     <button class="btn" id="pay">${esc(C.result_cta)}</button>
     <button class="btn ghost" id="free">${esc(C.free_cta)}</button>`;
@@ -88,14 +88,21 @@ function paywall() {
 }
 
 function waitlist() {
+  // 운영자 연락처를 넣기 전에는 이메일을 받지 않고 '곧 열림'만 보여 줌
+  if (!contact) {
+    app.innerHTML = `<h1>${esc(C.waitlist_title)}</h1><button class="btn ghost" id="free">${esc(C.free_cta)}</button>`;
+    app.querySelector("#free").onclick = practice;
+    return;
+  }
   app.innerHTML = `<h1>${esc(C.waitlist_title)}</h1><p>${esc(C.waitlist_sub)}</p>
     <form id="f"><label class="mute" for="em">${esc(C.email_placeholder)}</label>
     <input type="email" id="em" required autocomplete="email" placeholder="${esc(C.email_placeholder)}">
-    <button class="btn">${esc(C.waitlist_cta)}</button></form>
-    <p class="mute">${esc(C.waitlist_privacy)}</p>`;
+    <p class="mute">${esc(fill(C.waitlist_privacy, { operator, contact }))}</p>
+    <label class="mute"><input type="checkbox" id="ok" required> ${esc(C.waitlist_consent)}</label>
+    <button class="btn">${esc(C.waitlist_cta)}</button></form>`;
   app.querySelector("#f").onsubmit = async (e) => {
     e.preventDefault();
-    const r = await post("/api/waitlist", { email: app.querySelector("#em").value });
+    const r = await post("/api/waitlist", { email: app.querySelector("#em").value, consent: app.querySelector("#ok").checked });
     if (!r.ok) return alert(C.error);
     track("waitlist");
     app.innerHTML = `<h2>${esc(C.waitlist_done)}</h2><button class="btn ghost" id="free">${esc(C.free_cta)}</button>`;
@@ -105,7 +112,7 @@ function waitlist() {
 
 async function practice() {
   track("practice");
-  const level = Math.min(3, result?.est || 1);
+  const level = Math.min(3, Math.max(1, result?.est || 1));
   const r = await fetch(`/api/practice?level=${level}`).then((r) => r.json());
   app.innerHTML = `<h1>${esc(C.practice_title)} · TOPIK ${level}</h1>
     ${r.items

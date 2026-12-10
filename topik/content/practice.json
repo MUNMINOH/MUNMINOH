@@ -1,62 +1,964 @@
-{"items":[
-{"id":"v1-001","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"목이 말라서 ( )을 마셨어요.","options":["물","책","신발","모자"],"answer":0,"explain":"Vì khát nước nên uống 물 (nước). 책 (sách), 신발 (giày), 모자 (mũ) không thể uống được."},
-{"id":"v1-002","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"저는 매운 ( )을 잘 먹어요.","options":["옷","음식","영화","공부"],"answer":1,"explain":"Chỉ có 음식 (món ăn) mới đi với động từ 먹다 (ăn) và tính từ 맵다 (cay). 옷 (quần áo), 영화 (phim), 공부 (việc học) không ăn được."},
-{"id":"v1-003","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"비가 와서 우산을 ( ).","options":["입어요","신어요","써요","마셔요"],"answer":2,"explain":"Với 우산 (ô) ta dùng động từ 쓰다 (che, dùng ô): 우산을 써요. 입다 dùng cho quần áo, 신다 dùng cho giày dép, 마시다 là uống."},
-{"id":"v1-004","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"저는 ( )에서 책을 빌려요.","options":["식당","병원","시장","도서관"],"answer":3,"explain":"Nơi mượn sách là 도서관 (thư viện). 식당 là nhà hàng, 병원 là bệnh viện, 시장 là chợ."},
-{"id":"v1-005","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"오늘은 월요일이에요. ( )은 화요일이에요.","options":["내일","어제","지난주","작년"],"answer":0,"explain":"Sau thứ Hai là thứ Ba, nên ngày đó là 내일 (ngày mai). 어제 là hôm qua, 지난주 là tuần trước, 작년 là năm ngoái."},
-{"id":"v1-006","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"이 사과는 한 개에 천 원이에요. 두 ( )에 이천 원이에요.","options":["명","잔","개","권"],"answer":2,"explain":"Quả táo đếm bằng 개 (cái, quả). 명 đếm người, 잔 đếm cốc/ly, 권 đếm sách."},
-{"id":"v1-007","section":"vocab","level":1,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"머리가 아파서 ( )에 가요.","options":["은행","극장","학교","병원"],"answer":3,"explain":"Khi đau đầu thì đi 병원 (bệnh viện). 은행 là ngân hàng, 극장 là rạp chiếu phim, 학교 là trường học."},
-{"id":"g1-001","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"저는 도서관( ) 공부해요.","options":["에","에서","을","가"],"answer":1,"explain":"Trợ từ 에서 chỉ nơi diễn ra hành động (học ở thư viện). 에 chỉ nơi đến hoặc nơi tồn tại, 을 là trợ từ tân ngữ, 가 là trợ từ chủ ngữ."},
-{"id":"g1-002","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"친구( ) 같이 영화를 봤어요.","options":["이","에","하고","를"],"answer":2,"explain":"하고 nghĩa là cùng với, đi với 같이: 친구하고 같이 (cùng với bạn). Các trợ từ 이, 에, 를 không tạo nghĩa cùng với."},
-{"id":"g1-003","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"지난주에 친구를 ( ).","options":["만났어요","만날 거예요","만나고 싶어요","만나세요"],"answer":0,"explain":"지난주 (tuần trước) là quá khứ nên dùng -았/었어요: 만났어요. 만날 거예요 là tương lai, 만나고 싶어요 là muốn gặp, 만나세요 là kính ngữ/mệnh lệnh."},
-{"id":"g1-004","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"저는 한국어를 배우( ) 싶어요.","options":["아","는","ㄴ","고"],"answer":3,"explain":"-고 싶다 nghĩa là muốn làm gì: 배우고 싶어요 (muốn học). Các dạng còn lại không kết hợp được với 싶다."},
-{"id":"g1-005","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"사과가 귤( ) 더 비싸요.","options":["에게","보다","부터","까지"],"answer":1,"explain":"A가 B보다 더 + tính từ là cấu trúc so sánh: táo đắt hơn quýt. 에게 là cho (ai), 부터 là từ, 까지 là đến."},
-{"id":"g1-006","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"월요일부터 금요일( ) 일해요.","options":["까지","에서","에게","보다"],"answer":0,"explain":"부터 ... 까지 nghĩa là từ ... đến ...: làm việc từ thứ Hai đến thứ Sáu. Các trợ từ còn lại không đi cặp với 부터."},
-{"id":"g1-007","section":"grammar","level":1,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"지금 밥을 ( ) 있어요.","options":["먹어","먹은","먹을","먹고"],"answer":3,"explain":"-고 있다 diễn tả hành động đang diễn ra: 먹고 있어요 (đang ăn cơm). Các dạng 먹어, 먹은, 먹을 không đứng trước 있다 theo cách này."},
-{"id":"r1-001","section":"reading","level":1,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"저는 민수예요. 한국 학생이에요. 저는 서울에 살아요. 우리 집 옆에 큰 공원이 있어요. 주말에 공원에서 친구와 운동해요.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["민수는 공원 옆에서 일해요.","민수는 베트남 학생이에요.","민수는 주말에 친구와 운동해요.","민수는 집에서 혼자 운동해요."],"answer":2,"explain":"Đoạn văn viết: cuối tuần ở công viên tập thể dục cùng bạn. Đáp án khác sai: Minsu là học sinh Hàn Quốc, không làm việc cạnh công viên, và không tập một mình ở nhà."},
-{"id":"r1-002","section":"reading","level":1,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"오늘은 제 생일이에요. 친구들이 저에게 꽃과 책을 줬어요. 저녁에는 가족과 같이 케이크를 먹을 거예요.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["저녁에 가족과 케이크를 먹을 거예요.","친구들이 저에게 케이크를 줬어요.","오늘은 친구의 생일이에요.","저녁에 친구를 만날 거예요."],"answer":0,"explain":"Câu cuối nói buổi tối sẽ ăn bánh kem cùng gia đình. Bạn bè tặng hoa và sách (không phải bánh), hôm nay là sinh nhật của người viết, và tối ở với gia đình."},
-{"id":"r1-003","section":"reading","level":1,"q":"Đọc thông báo và chọn nội dung giống với thông báo.","passage":"도서관 이용 안내 / 평일: 오전 9시 ~ 오후 6시 / 토요일: 오전 10시 ~ 오후 2시 / 일요일: 쉽니다.","ko":"안내문의 내용과 같은 것을 고르십시오.","options":["일요일에도 문을 열어요.","평일에는 오후 2시에 문을 닫아요.","토요일에는 오전 9시에 문을 열어요.","토요일에는 오후 2시까지 이용할 수 있어요."],"answer":3,"explain":"Thứ Bảy mở từ 10 giờ sáng đến 2 giờ chiều, nên dùng được đến 2 giờ chiều. Chủ nhật nghỉ, ngày thường đóng cửa lúc 6 giờ chiều, thứ Bảy mở lúc 10 giờ."},
-{"id":"r1-004","section":"reading","level":1,"q":"Đọc đoạn văn và chọn từ điền vào chỗ trống.","passage":"저는 오늘 시장에 갔어요. 시장에서 사과와 우유를 샀어요. ( ) 집에 와서 사과를 먹었어요.","ko":"( )에 들어갈 말로 알맞은 것을 고르십시오.","options":["그런데","그리고","하지만","그러면"],"answer":1,"explain":"Hai việc nối tiếp nhau (mua đồ, rồi về nhà ăn) nên dùng 그리고 (và, rồi). 그런데 là nhưng mà/à này, 하지만 là nhưng, 그러면 là nếu vậy thì."},
-{"id":"r1-005","section":"reading","level":1,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"저는 김치찌개를 좋아해요. 그런데 너무 매워서 많이 못 먹어요. 그래서 물을 같이 마셔요.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["저는 김치찌개를 안 좋아해요.","저는 김치찌개를 많이 먹어요.","저는 김치찌개를 먹을 때 물을 마셔요.","김치찌개는 하나도 안 매워요."],"answer":2,"explain":"Người viết thích canh kim chi nhưng quá cay nên vừa ăn vừa uống nước. Họ không ăn được nhiều (못 먹어요) và canh thì cay."},
-{"id":"r1-006","section":"reading","level":1,"q":"Đọc tin nhắn và chọn mục đích của người viết.","passage":"수미 씨, 오늘 회의는 3시에 시작해요. 2층 회의실로 오세요. 노트북이 필요해요. - 박 대리","ko":"이 글을 쓴 이유로 알맞은 것을 고르십시오.","options":["회의 시간과 장소를 알려 주려고","노트북을 빌리려고","회의를 취소하려고","2층에 가는 방법을 물으려고"],"answer":0,"explain":"Tin nhắn báo giờ họp (3 giờ) và nơi họp (phòng họp tầng 2). Không hề mượn laptop, hủy họp hay hỏi đường."},
-{"id":"v2-001","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"내일 시험이 있어서 오늘 밤에 시험 ( )을 해요.","options":["소개","준비","약속","계산"],"answer":1,"explain":"시험 준비 nghĩa là chuẩn bị cho kỳ thi. 소개 là giới thiệu, 약속 là hẹn, 계산 là tính tiền, không hợp với 시험."},
-{"id":"v2-002","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"식당에서 음식 값을 ( )할 때 카드를 냈어요.","options":["주문","예약","포장","계산"],"answer":3,"explain":"Trả tiền món ăn gọi là 계산 (thanh toán). 주문 là gọi món, 예약 là đặt trước, 포장 là gói mang về."},
-{"id":"v2-003","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"버스가 오지 않아서 한 시간 동안 ( ).","options":["기다렸어요","도착했어요","출발했어요","내렸어요"],"answer":0,"explain":"Xe buýt không đến nên phải 기다리다 (chờ) một tiếng. 도착하다 là đến nơi, 출발하다 là xuất phát, 내리다 là xuống xe, đều không hợp ngữ cảnh."},
-{"id":"v2-004","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"방이 너무 ( ) 청소를 했어요.","options":["조용해서","비싸서","더러워서","가까워서"],"answer":2,"explain":"Vì phòng quá 더럽다 (bẩn) nên mới dọn dẹp. Phòng yên tĩnh, đắt hay gần không phải lý do để dọn."},
-{"id":"v2-005","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"이 옷은 저에게 너무 커서 더 ( ) 사이즈로 바꾸고 싶어요.","options":["높은","작은","짧은","가는"],"answer":1,"explain":"Áo quá 크다 (to, rộng) nên muốn đổi cỡ 더 작은 (nhỏ hơn), từ trái nghĩa của 큰. 높다 dùng cho độ cao, 짧다 là ngắn, 가늘다 là mảnh."},
-{"id":"v2-006","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"친구가 이사해서 이삿짐 정리를 ( ).","options":["가르쳐 줬어요","빌려줬어요","알려 줬어요","도와줬어요"],"answer":3,"explain":"도와주다 nghĩa là giúp đỡ: giúp bạn sắp xếp đồ chuyển nhà. 가르쳐 주다 là dạy, 빌려주다 là cho mượn, 알려 주다 là cho biết."},
-{"id":"v2-007","section":"vocab","level":2,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"회사 일이 끝나지 않아서 오늘도 ( )을 해야 해요.","options":["휴가","졸업","야근","출장"],"answer":2,"explain":"Việc chưa xong nên phải 야근 (làm thêm ban đêm, tăng ca). 휴가 là nghỉ phép, 졸업 là tốt nghiệp, 출장 là đi công tác (đi với động từ 가다)."},
-{"id":"g2-001","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"비가 오( ) 우산을 가져가세요.","options":["니까","거나","지만","면서"],"answer":0,"explain":"-(으)니까 chỉ lý do trong câu mệnh lệnh: vì trời mưa nên hãy mang ô. 거나 là hoặc, 지만 là nhưng, 면서 là vừa ... vừa ..."},
-{"id":"g2-002","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"한국에 오기 ( ) 한국어를 배웠어요.","options":["후에","때문에","전에","만에"],"answer":2,"explain":"-기 전에 nghĩa là trước khi: học tiếng Hàn trước khi đến Hàn Quốc. -기 후에 và -기 때문에 không đúng ngữ pháp/nghĩa (đúng phải là -(으)ㄴ 후에, -기 때문에 chỉ lý do)."},
-{"id":"g2-003","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"저는 수영을 할 ( ) 없어요.","options":["것이","때","뜻","수"],"answer":3,"explain":"-(으)ㄹ 수 없다 nghĩa là không thể làm gì: 수영을 할 수 없어요 (không biết bơi). Các từ còn lại không tạo ra cấu trúc này."},
-{"id":"g2-004","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"시험이 어려웠( ) 모두 합격했어요.","options":["기 때문에","지만","으면","으려고"],"answer":1,"explain":"-지만 diễn tả sự đối lập: bài thi khó nhưng mọi người đều đỗ. -기 때문에 chỉ nguyên nhân (không hợp nghĩa), -(으)면 là nếu, -(으)려고 là để."},
-{"id":"g2-005","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"비가 올까 ( ) 우산을 가져왔어요.","options":["봐","서","면","도"],"answer":0,"explain":"-(으)ㄹ까 봐 nghĩa là sợ rằng, lo là: lo trời sẽ mưa nên đã mang ô. Các dạng còn lại không kết hợp với -(으)ㄹ까."},
-{"id":"g2-006","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"동생은 노래를 잘 부르( ) 춤도 잘 춰요.","options":["려고","거나","고","으면"],"answer":2,"explain":"-고 nối hai việc cùng tồn tại: em hát hay và cũng nhảy giỏi. -(으)려고 là để, -거나 là hoặc, -(으)면 là nếu."},
-{"id":"g2-007","section":"grammar","level":2,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"한국 친구를 사귀어서 한국어를 잘 하( ) 되었어요.","options":["고","지","는","게"],"answer":3,"explain":"-게 되다 diễn tả sự thay đổi, trở nên: trở nên nói tiếng Hàn giỏi. Các dạng còn lại không đi với 되다 theo nghĩa này."},
-{"id":"r2-001","section":"reading","level":2,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"저는 작년에 한국에 왔습니다. 처음에는 한국어를 몰라서 식당에서 주문하는 것도 어려웠습니다. 그래서 매일 저녁 한 시간씩 한국어 공부를 했습니다. 지금은 한국 친구와 이야기할 수 있습니다.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["저는 한국에서 식당 일을 합니다.","저는 매일 저녁 한국어를 공부했습니다.","저는 지금도 주문하는 것이 어렵습니다.","저는 한국 친구가 없습니다."],"answer":1,"explain":"Đoạn văn nói mỗi tối học tiếng Hàn một tiếng. Hiện giờ người viết đã nói chuyện được với bạn Hàn, nên hai đáp án cuối sai; không nói là làm ở nhà hàng."},
-{"id":"r2-002","section":"reading","level":2,"q":"Đọc thông báo và chọn nội dung giống với thông báo.","passage":"주말 벼룩시장 / 5월 4일(토) 오전 10시 ~ 오후 4시 / 장소: 한강공원 / 안 쓰는 물건을 가져오세요. 사고팔 수 있습니다. 비가 오면 다음 주 토요일에 합니다.","ko":"안내문의 내용과 같은 것을 고르십시오.","options":["일요일에 열립니다.","오후 6시까지 합니다.","비가 오면 취소됩니다.","안 쓰는 물건을 팔 수 있습니다."],"answer":3,"explain":"Thông báo nói mang đồ không dùng đến để mua bán. Chợ họp thứ Bảy đến 4 giờ chiều, nếu mưa thì dời sang thứ Bảy tuần sau chứ không hủy."},
-{"id":"r2-003","section":"reading","level":2,"q":"Đọc đoạn văn và chọn từ điền vào chỗ trống.","passage":"저는 건강이 안 좋아서 운동을 시작했습니다. 처음에는 힘들었지만 지금은 매일 아침 공원을 달립니다. ( ) 몸이 많이 좋아졌습니다.","ko":"( )에 들어갈 말로 알맞은 것을 고르십시오.","options":["그래서","하지만","그런데","만약"],"answer":0,"explain":"Vì chạy mỗi sáng nên cơ thể tốt lên rõ rệt: quan hệ nguyên nhân kết quả, dùng 그래서. 하지만 và 그런데 chỉ sự tương phản, 만약 là giả sử."},
-{"id":"r2-004","section":"reading","level":2,"q":"Đọc email và chọn nội dung giống với email.","passage":"제목: 모임 시간 변경 / 안녕하세요. 이번 주 금요일 저녁 7시 모임을 목요일 저녁 7시로 바꾸려고 합니다. 금요일에 식당 예약이 안 돼서 장소는 학교 앞 카페로 합니다. 시간이 안 되는 분은 수요일까지 말씀해 주세요.","ko":"이메일의 내용과 같은 것을 고르십시오.","options":["모임은 금요일에 합니다.","모임 장소는 식당입니다.","시간이 안 되는 사람은 수요일까지 말해야 합니다.","모임 시간이 저녁 8시로 바뀌었습니다."],"answer":2,"explain":"Email yêu cầu ai không đi được thì báo trước thứ Tư. Buổi họp dời sang thứ Năm, địa điểm là quán cà phê trước trường, giờ vẫn là 7 giờ tối."},
-{"id":"r2-005","section":"reading","level":2,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"우리 동네에는 오래된 시장이 있습니다. 값이 싸고 상인들이 친절해서 저는 자주 갑니다. 하지만 주차장이 없어서 차로 가기는 불편합니다.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["시장은 새로 생겼습니다.","시장은 물건 값이 쌉니다.","시장에는 주차장이 넓습니다.","시장 상인들은 불친절합니다."],"answer":1,"explain":"Đoạn văn nói chợ có giá rẻ và tiểu thương thân thiện. Chợ cũ, không có bãi đỗ xe nên đi bằng ô tô bất tiện."},
-{"id":"r2-006","section":"reading","level":2,"q":"Đọc đoạn văn và chọn ý chính.","passage":"요즘 혼자 사는 사람이 많아지고 있습니다. 그래서 혼자 사는 사람을 위한 작은 집과 한 사람이 먹기 좋은 음식이 인기를 끌고 있습니다.","ko":"윗글의 중심 생각으로 알맞은 것을 고르십시오.","options":["혼자 사는 사람이 늘면서 이들을 위한 상품이 인기를 끌고 있다.","작은 집은 큰 집보다 비싸다.","사람들은 혼자 사는 것을 싫어한다.","한 사람이 먹기 좋은 음식은 맛이 없다."],"answer":0,"explain":"Ý chính: người sống một mình tăng lên nên nhà nhỏ và đồ ăn một phần ăn được ưa chuộng. Các đáp án khác không có trong bài."},
-{"id":"v3-001","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"이번 프로젝트를 성공시키려면 팀원들의 ( )이 필요합니다.","options":["반응","변경","협력","경쟁"],"answer":2,"explain":"협력 là hợp tác, cần cho thành công của dự án nhóm. 반응 là phản ứng, 변경 là thay đổi, 경쟁 là cạnh tranh, không hợp ngữ cảnh."},
-{"id":"v3-002","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"회의 일정이 갑자기 ( )되어서 약속을 다시 잡아야 했습니다.","options":["변경","유지","기대","포함"],"answer":0,"explain":"일정이 변경되다 nghĩa là lịch trình bị thay đổi, nên phải hẹn lại. 유지 là duy trì, 기대 là kỳ vọng, 포함 là bao gồm."},
-{"id":"v3-003","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"그는 어려운 상황에서도 ( ) 않고 끝까지 노력했습니다.","options":["자랑하지","거절하지","반복하지","포기하지"],"answer":3,"explain":"포기하지 않고 끝까지 노력하다 nghĩa là không bỏ cuộc mà nỗ lực đến cùng. 자랑하다 là khoe, 거절하다 là từ chối, 반복하다 là lặp lại."},
-{"id":"v3-004","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"이 가게는 값이 싸고 품질도 좋아서 손님이 ( ).","options":["줄어들었습니다","끊이지 않습니다","사라졌습니다","모자랍니다"],"answer":1,"explain":"손님이 끊이지 않다 nghĩa là khách đến liên tục, hợp với việc giá rẻ và chất lượng tốt. Các đáp án khác (giảm, biến mất, thiếu) mang nghĩa ngược lại."},
-{"id":"v3-005","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"아이가 잠든 것을 보고 ( ) 방에서 나왔습니다.","options":["시끄럽게","서투르게","조심스럽게","부끄럽게"],"answer":2,"explain":"Thấy con ngủ nên bước ra 조심스럽게 (một cách cẩn thận, nhẹ nhàng). 시끄럽게 là ồn ào, 서투르게 là vụng về, 부끄럽게 là xấu hổ."},
-{"id":"v3-006","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"민수 씨는 ( ) 사람이라서 비밀 이야기를 해도 안심이 돼요.","options":["입이 무거운","발이 넓은","손이 큰","눈이 높은"],"answer":0,"explain":"입이 무겁다 là thành ngữ chỉ người kín miệng, giữ bí mật tốt. 발이 넓다 là quen biết rộng, 손이 크다 là hào phóng, 눈이 높다 là kén chọn."},
-{"id":"v3-007","section":"vocab","level":3,"q":"Chọn từ thích hợp điền vào chỗ trống.","passage":"","ko":"정확한 결과를 알려면 먼저 자료를 ( ) 합니다.","options":["꾸며야","맡겨야","막아야","분석해야"],"answer":3,"explain":"Muốn biết kết quả chính xác thì trước hết phải 분석하다 (phân tích) dữ liệu. 꾸미다 là trang trí, 맡기다 là giao phó, 막다 là chặn."},
-{"id":"g3-001","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"아무리 어렵( ) 포기하면 안 됩니다.","options":["려면","더라도","거든","느라고"],"answer":1,"explain":"아무리 -더라도 nghĩa là dù ... đi nữa: dù khó đến đâu cũng không được bỏ cuộc. -(으)려면 là nếu muốn, -거든 là nếu/hễ, -느라고 là vì mải làm gì."},
-{"id":"g3-002","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"어제 밤새 보고서를 쓰( ) 한숨도 못 잤어요.","options":["려고","거나","면서","느라고"],"answer":3,"explain":"-느라고 chỉ lý do bận làm việc gì nên dẫn đến kết quả không tốt: mải viết báo cáo nên không ngủ được. -(으)려고 là để, -거나 là hoặc, -(으)면서 là vừa ... vừa."},
-{"id":"g3-003","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"그 식당은 ( ) 가격도 싸서 항상 사람이 많아요.","options":["맛있을 뿐만 아니라","맛있는 바람에","맛있다고 해도","맛있게 되어서"],"answer":0,"explain":"-(으)ㄹ 뿐만 아니라 nghĩa là không chỉ ... mà còn: không chỉ ngon mà giá cũng rẻ. -는 바람에 chỉ nguyên nhân tiêu cực, -다고 해도 là dù nói rằng."},
-{"id":"g3-004","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"이 일을 ( ) 집에 갈 수 없어요.","options":["끝내자마자","끝내더니","끝내기 전에는","끝내느라고"],"answer":2,"explain":"-기 전에는 ... 없다 nghĩa là chừng nào chưa ... thì không thể: chưa làm xong việc này thì không về nhà được. Các đáp án khác không hợp với 갈 수 없어요."},
-{"id":"g3-005","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"바람이 불어서 문이 저절로 ( ).","options":["열었어요","열렸어요","열게 했어요","열고 있어요"],"answer":1,"explain":"문이 저절로 열렸어요 dùng thể bị động 열리다: cửa tự mở ra. 열다 là chủ động (mở cái gì), 열게 하다 là bắt ai mở, 열고 있다 là đang mở."},
-{"id":"g3-006","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"선생님이 학생들에게 조용히 하( ) 말씀하셨어요.","options":["라고","냐고","다고","는지"],"answer":0,"explain":"Câu gián tiếp của mệnh lệnh dùng -(으)라고: giáo viên bảo học sinh hãy im lặng. -냐고 là câu hỏi gián tiếp, -다고 là câu kể gián tiếp."},
-{"id":"g3-007","section":"grammar","level":3,"q":"Chọn đáp án đúng điền vào chỗ trống.","passage":"","ko":"노력( ) 따라 결과가 달라집니다.","options":["에 대해","에 비해","에도","에 따라"],"answer":3,"explain":"-에 따라 nghĩa là tùy theo: kết quả khác nhau tùy theo nỗ lực. -에 대해 là về, -에 비해 là so với, -에도 là ngay cả ở."},
-{"id":"r3-001","section":"reading","level":3,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"요즘 많은 사람들이 종이책 대신 전자책을 읽는다. 전자책은 가볍고 한 번에 많은 책을 가지고 다닐 수 있어서 편리하다. 하지만 눈이 쉽게 피로해지고 책을 읽었다는 느낌이 적다는 사람도 있다. 그래서 어떤 사람들은 상황에 따라 종이책과 전자책을 함께 읽는다.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["전자책은 눈이 덜 피로하다.","이제 종이책을 읽는 사람은 없다.","전자책은 많은 책을 들고 다니기에 편하다.","모든 사람이 전자책만 읽는다."],"answer":2,"explain":"Bài viết nói sách điện tử nhẹ, mang được nhiều sách cùng lúc nên tiện. Nhưng mắt dễ mỏi và vẫn có người đọc cả sách giấy lẫn sách điện tử, nên các đáp án khác sai."},
-{"id":"r3-002","section":"reading","level":3,"q":"Đọc đoạn văn và chọn từ/cụm từ điền vào chỗ trống.","passage":"우리 아파트에서는 매달 첫째 주 토요일에 이웃 장터가 열린다. 주민들이 안 쓰는 옷과 책, 장난감을 가지고 나와 싸게 사고판다. 물건을 파는 것도 즐겁지만, 같은 층에 살면서도 인사한 적 없던 사람과 이야기를 나누게 되어 좋다는 사람이 많다.","ko":"이웃 장터는 물건을 사고파는 것뿐 아니라 이웃끼리 ( ) 기회도 된다. ( )에 들어갈 말로 알맞은 것을 고르십시오.","options":["서로 알게 되는","돈을 모으는","이사를 가는","물건을 버리는"],"answer":0,"explain":"Đoạn văn nói nhiều người vui vì được nói chuyện với người hàng xóm chưa từng chào hỏi, tức là cơ hội để làm quen nhau (서로 알게 되다). Các đáp án khác không có trong bài."},
-{"id":"r3-003","section":"reading","level":3,"q":"Đọc đoạn văn và chọn nội dung giống với đoạn văn.","passage":"얼마 전 회사에서 발표를 하다가 실수를 했다. 너무 부끄러워서 한동안 사람들 얼굴을 보기 힘들었다. 그런데 동료들은 오히려 나를 위로해 주었고 다음에는 더 잘할 수 있을 거라고 말해 주었다. 그 말에 힘을 얻어 지금은 다시 발표를 준비하고 있다.","ko":"윗글의 내용과 같은 것을 고르십시오.","options":["동료들이 나의 실수를 비웃었다.","나는 발표를 포기했다.","발표에서 실수가 없었다.","나는 동료들의 말에 용기를 얻었다."],"answer":3,"explain":"Đồng nghiệp an ủi và động viên, người viết nhờ đó có thêm sức mạnh (힘을 얻다) và chuẩn bị thuyết trình lại. Đồng nghiệp không cười nhạo, cũng không bỏ cuộc, và đã có sai sót."},
-{"id":"r3-004","section":"reading","level":3,"q":"Đọc thông báo và chọn nội dung giống với thông báo.","passage":"주민 여러분께 알립니다. 다음 주 화요일(12일) 오전 9시부터 오후 1시까지 건물 옥상 방수 공사를 합니다. 공사 중에는 옥상 출입이 금지되며 소음이 발생할 수 있습니다. 불편하시더라도 양해 부탁드립니다. 차량은 평소처럼 주차장을 이용하실 수 있습니다.","ko":"안내문의 내용과 같은 것을 고르십시오.","options":["공사는 하루 종일 진행됩니다.","공사 시간에는 옥상에 올라갈 수 없습니다.","공사 중에는 주차장을 쓸 수 없습니다.","공사는 다음 주 수요일에 합니다."],"answer":1,"explain":"Thông báo ghi trong lúc thi công cấm ra vào sân thượng (출입 금지). Công trình chỉ từ 9 giờ đến 1 giờ chiều thứ Ba, và bãi đỗ xe vẫn dùng bình thường."},
-{"id":"r3-005","section":"reading","level":3,"q":"Đọc đoạn văn và chọn ý chính.","passage":"최근 도시에서 키우기 쉬운 작은 식물을 집 안에 두는 사람이 늘고 있다. 식물을 보면 마음이 편안해지고 공기도 맑아지는 것 같기 때문이다. 또 물을 주고 잎이 자라는 것을 지켜보는 일이 하루의 작은 즐거움이 된다고 한다.","ko":"윗글의 중심 생각으로 알맞은 것을 고르십시오.","options":["식물을 키우는 방법을 소개하려고 쓴 글이다.","도시의 공기가 나빠진 원인을 설명한 글이다.","작은 식물을 집에서 키우는 사람이 늘어난 이유를 설명한 글이다.","식물을 파는 가게를 알리는 글이다."],"answer":2,"explain":"Bài giải thích vì sao người thành phố ngày càng nuôi cây nhỏ trong nhà (thấy dễ chịu, không khí trong lành, niềm vui nhỏ mỗi ngày). Bài không hướng dẫn cách trồng cũng không quảng cáo cửa hàng."},
-{"id":"r3-006","section":"reading","level":3,"q":"Đọc đoạn văn và chọn đáp án đúng.","passage":"새 직장에 다니기 시작한 뒤 나는 점심시간마다 혼자 밥을 먹었다. 낯설어서 먼저 말을 걸기가 어려웠기 때문이다. 어느 날 옆자리 선배가 같이 먹자고 했고, 그 뒤로 점심시간이 기다려지기 시작했다.","ko":"글쓴이가 처음에 혼자 점심을 먹은 이유로 알맞은 것을 고르십시오.","options":["낯설어서 먼저 말을 걸기 어려웠기 때문에","혼자 먹는 것을 좋아해서","선배가 같이 먹기를 싫어해서","점심시간이 너무 짧아서"],"answer":0,"explain":"Bài viết nêu rõ lý do: còn lạ lẫm nên khó chủ động bắt chuyện (먼저 말을 걸기 어렵다). Người viết không nói thích ăn một mình, và chính đàn anh là người rủ ăn cùng."}
-]}
+{
+ "items": [
+  {
+   "id": "v1-001",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "목이 말라서 ( )을 마셨어요.",
+   "options": [
+    "물",
+    "책",
+    "신발",
+    "모자"
+   ],
+   "answer": 0,
+   "explain": "Vì khát nước nên uống 물 (nước). 책 (sách), 신발 (giày), 모자 (mũ) không thể uống được."
+  },
+  {
+   "id": "v1-002",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "저는 매운 ( )을 잘 먹어요.",
+   "options": [
+    "옷",
+    "음식",
+    "영화",
+    "공부"
+   ],
+   "answer": 1,
+   "explain": "Chỉ có 음식 (món ăn) mới đi với động từ 먹다 (ăn) và tính từ 맵다 (cay). 옷 (quần áo), 영화 (phim), 공부 (việc học) không ăn được."
+  },
+  {
+   "id": "v1-003",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "비가 와서 우산을 ( ).",
+   "options": [
+    "입어요",
+    "신어요",
+    "써요",
+    "마셔요"
+   ],
+   "answer": 2,
+   "explain": "Với 우산 (ô) ta dùng động từ 쓰다 (che, dùng ô): 우산을 써요. 입다 dùng cho quần áo, 신다 dùng cho giày dép, 마시다 là uống."
+  },
+  {
+   "id": "v1-004",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "저는 ( )에서 책을 빌려요.",
+   "options": [
+    "식당",
+    "병원",
+    "시장",
+    "도서관"
+   ],
+   "answer": 3,
+   "explain": "Nơi mượn sách là 도서관 (thư viện). 식당 là nhà hàng, 병원 là bệnh viện, 시장 là chợ."
+  },
+  {
+   "id": "v1-005",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "오늘은 월요일이에요. ( )은 화요일이에요.",
+   "options": [
+    "내일",
+    "어제",
+    "지난주",
+    "작년"
+   ],
+   "answer": 0,
+   "explain": "Sau thứ Hai là thứ Ba, nên ngày đó là 내일 (ngày mai). 어제 là hôm qua, 지난주 là tuần trước, 작년 là năm ngoái."
+  },
+  {
+   "id": "v1-006",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "이 사과는 한 개에 천 원이에요. 두 ( )에 이천 원이에요.",
+   "options": [
+    "명",
+    "잔",
+    "개",
+    "권"
+   ],
+   "answer": 2,
+   "explain": "Quả táo đếm bằng 개 (cái, quả). 명 đếm người, 잔 đếm cốc/ly, 권 đếm sách."
+  },
+  {
+   "id": "v1-007",
+   "section": "vocab",
+   "level": 1,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "머리가 아파서 ( )에 가요.",
+   "options": [
+    "은행",
+    "극장",
+    "학교",
+    "병원"
+   ],
+   "answer": 3,
+   "explain": "Khi đau đầu thì đi 병원 (bệnh viện). 은행 là ngân hàng, 극장 là rạp chiếu phim, 학교 là trường học."
+  },
+  {
+   "id": "g1-001",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "저는 도서관( ) 공부해요.",
+   "options": [
+    "에",
+    "에서",
+    "을",
+    "가"
+   ],
+   "answer": 1,
+   "explain": "Trợ từ 에서 chỉ nơi diễn ra hành động (học ở thư viện). 에 chỉ nơi đến hoặc nơi tồn tại, 을 là trợ từ tân ngữ, 가 là trợ từ chủ ngữ."
+  },
+  {
+   "id": "g1-002",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "친구( ) 같이 영화를 봤어요.",
+   "options": [
+    "이",
+    "에",
+    "하고",
+    "를"
+   ],
+   "answer": 2,
+   "explain": "하고 nghĩa là cùng với, đi với 같이: 친구하고 같이 (cùng với bạn). Các trợ từ 이, 에, 를 không tạo nghĩa cùng với."
+  },
+  {
+   "id": "g1-003",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "지난주에 친구를 ( ).",
+   "options": [
+    "만났어요",
+    "만날 거예요",
+    "만나고 싶어요",
+    "만나세요"
+   ],
+   "answer": 0,
+   "explain": "지난주 (tuần trước) là quá khứ nên dùng -았/었어요: 만났어요. 만날 거예요 là tương lai, 만나고 싶어요 là muốn gặp, 만나세요 là kính ngữ/mệnh lệnh."
+  },
+  {
+   "id": "g1-004",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "저는 한국어를 배우( ) 싶어요.",
+   "options": [
+    "아",
+    "는",
+    "ㄴ",
+    "고"
+   ],
+   "answer": 3,
+   "explain": "-고 싶다 nghĩa là muốn làm gì: 배우고 싶어요 (muốn học). Các dạng còn lại không kết hợp được với 싶다."
+  },
+  {
+   "id": "g1-005",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "사과가 귤( ) 더 비싸요.",
+   "options": [
+    "에게",
+    "보다",
+    "부터",
+    "까지"
+   ],
+   "answer": 1,
+   "explain": "A가 B보다 더 + tính từ là cấu trúc so sánh: táo đắt hơn quýt. 에게 là cho (ai), 부터 là từ, 까지 là đến."
+  },
+  {
+   "id": "g1-006",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "월요일부터 금요일( ) 일해요.",
+   "options": [
+    "까지",
+    "에서",
+    "에게",
+    "보다"
+   ],
+   "answer": 0,
+   "explain": "부터 ... 까지 nghĩa là từ ... đến ...: làm việc từ thứ Hai đến thứ Sáu. Các trợ từ còn lại không đi cặp với 부터."
+  },
+  {
+   "id": "g1-007",
+   "section": "grammar",
+   "level": 1,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "지금 밥을 ( ) 있어요.",
+   "options": [
+    "먹어",
+    "먹은",
+    "먹을",
+    "먹고"
+   ],
+   "answer": 3,
+   "explain": "-고 있다 diễn tả hành động đang diễn ra: 먹고 있어요 (đang ăn cơm). Các dạng 먹어, 먹은, 먹을 không đứng trước 있다 theo cách này."
+  },
+  {
+   "id": "r1-001",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "저는 민수예요. 한국 학생이에요. 저는 서울에 살아요. 우리 집 옆에 큰 공원이 있어요. 주말에 공원에서 친구와 운동해요.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "민수는 공원 옆에서 일해요.",
+    "민수는 베트남 학생이에요.",
+    "민수는 주말에 친구와 운동해요.",
+    "민수는 집에서 혼자 운동해요."
+   ],
+   "answer": 2,
+   "explain": "Đoạn văn viết: cuối tuần ở công viên tập thể dục cùng bạn. Đáp án khác sai: Minsu là học sinh Hàn Quốc, không làm việc cạnh công viên, và không tập một mình ở nhà."
+  },
+  {
+   "id": "r1-002",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "오늘은 제 생일이에요. 친구들이 저에게 꽃과 책을 줬어요. 저녁에는 가족과 같이 케이크를 먹을 거예요.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "저녁에 가족과 케이크를 먹을 거예요.",
+    "친구들이 저에게 케이크를 줬어요.",
+    "오늘은 친구의 생일이에요.",
+    "저녁에 친구를 만날 거예요."
+   ],
+   "answer": 0,
+   "explain": "Câu cuối nói buổi tối sẽ ăn bánh kem cùng gia đình. Bạn bè tặng hoa và sách (không phải bánh), hôm nay là sinh nhật của người viết, và tối ở với gia đình."
+  },
+  {
+   "id": "r1-003",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc thông báo và chọn nội dung giống với thông báo.",
+   "passage": "도서관 이용 안내 / 평일: 오전 9시 ~ 오후 6시 / 토요일: 오전 10시 ~ 오후 2시 / 일요일: 쉽니다.",
+   "ko": "안내문의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "일요일에도 문을 열어요.",
+    "평일에는 오후 2시에 문을 닫아요.",
+    "토요일에는 오전 9시에 문을 열어요.",
+    "토요일에는 오후 2시까지 이용할 수 있어요."
+   ],
+   "answer": 3,
+   "explain": "Thứ Bảy mở từ 10 giờ sáng đến 2 giờ chiều, nên dùng được đến 2 giờ chiều. Chủ nhật nghỉ, ngày thường đóng cửa lúc 6 giờ chiều, thứ Bảy mở lúc 10 giờ."
+  },
+  {
+   "id": "r1-004",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc đoạn văn và chọn từ điền vào chỗ trống.",
+   "passage": "저는 오늘 시장에 갔어요. 시장에서 사과와 우유를 샀어요. ( ) 집에 와서 사과를 먹었어요.",
+   "ko": "( )에 들어갈 말로 알맞은 것을 고르십시오.",
+   "options": [
+    "그런데",
+    "그리고",
+    "하지만",
+    "그러면"
+   ],
+   "answer": 1,
+   "explain": "Hai việc nối tiếp nhau (mua đồ, rồi về nhà ăn) nên dùng 그리고 (và, rồi). 그런데 là nhưng mà/à này, 하지만 là nhưng, 그러면 là nếu vậy thì."
+  },
+  {
+   "id": "r1-005",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "저는 김치찌개를 좋아해요. 그런데 너무 매워서 많이 못 먹어요. 그래서 물을 같이 마셔요.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "저는 김치찌개를 안 좋아해요.",
+    "저는 김치찌개를 많이 먹어요.",
+    "저는 김치찌개를 먹을 때 물을 마셔요.",
+    "김치찌개는 하나도 안 매워요."
+   ],
+   "answer": 2,
+   "explain": "Người viết thích canh kim chi nhưng quá cay nên vừa ăn vừa uống nước. Họ không ăn được nhiều (못 먹어요) và canh thì cay."
+  },
+  {
+   "id": "r1-006",
+   "section": "reading",
+   "level": 1,
+   "q": "Đọc tin nhắn và chọn mục đích của người viết.",
+   "passage": "수미 씨, 오늘 회의는 3시에 시작해요. 2층 회의실로 오세요. 노트북이 필요해요. - 박 대리",
+   "ko": "이 글을 쓴 이유로 알맞은 것을 고르십시오.",
+   "options": [
+    "회의 시간과 장소를 알려 주려고",
+    "노트북을 빌리려고",
+    "회의를 취소하려고",
+    "2층에 가는 방법을 물으려고"
+   ],
+   "answer": 0,
+   "explain": "Tin nhắn báo giờ họp (3 giờ) và nơi họp (phòng họp tầng 2). Không hề mượn laptop, hủy họp hay hỏi đường."
+  },
+  {
+   "id": "v2-001",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "내일 시험이 있어서 오늘 밤에 시험 ( )을 해요.",
+   "options": [
+    "소개",
+    "준비",
+    "약속",
+    "계산"
+   ],
+   "answer": 1,
+   "explain": "시험 준비 nghĩa là chuẩn bị cho kỳ thi. 소개 là giới thiệu, 약속 là hẹn, 계산 là tính tiền, không hợp với 시험."
+  },
+  {
+   "id": "v2-002",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "식당에서 음식 값을 ( )할 때 카드를 냈어요.",
+   "options": [
+    "주문",
+    "예약",
+    "포장",
+    "계산"
+   ],
+   "answer": 3,
+   "explain": "Trả tiền món ăn gọi là 계산 (thanh toán). 주문 là gọi món, 예약 là đặt trước, 포장 là gói mang về."
+  },
+  {
+   "id": "v2-003",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "버스가 오지 않아서 한 시간 동안 ( ).",
+   "options": [
+    "기다렸어요",
+    "도착했어요",
+    "출발했어요",
+    "내렸어요"
+   ],
+   "answer": 0,
+   "explain": "Xe buýt không đến nên phải 기다리다 (chờ) một tiếng. 도착하다 là đến nơi, 출발하다 là xuất phát, 내리다 là xuống xe, đều không hợp ngữ cảnh."
+  },
+  {
+   "id": "v2-004",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "방이 너무 ( ) 청소를 했어요.",
+   "options": [
+    "조용해서",
+    "비싸서",
+    "더러워서",
+    "가까워서"
+   ],
+   "answer": 2,
+   "explain": "Vì phòng quá 더럽다 (bẩn) nên mới dọn dẹp. Phòng yên tĩnh, đắt hay gần không phải lý do để dọn."
+  },
+  {
+   "id": "v2-005",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "이 옷은 저에게 너무 커서 더 ( ) 사이즈로 바꾸고 싶어요.",
+   "options": [
+    "높은",
+    "작은",
+    "짧은",
+    "가는"
+   ],
+   "answer": 1,
+   "explain": "Áo quá 크다 (to, rộng) nên muốn đổi cỡ 더 작은 (nhỏ hơn), từ trái nghĩa của 큰. 높다 dùng cho độ cao, 짧다 là ngắn, 가늘다 là mảnh."
+  },
+  {
+   "id": "v2-006",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "친구가 이사해서 이삿짐 정리를 ( ).",
+   "options": [
+    "가르쳐 줬어요",
+    "빌려줬어요",
+    "알려 줬어요",
+    "도와줬어요"
+   ],
+   "answer": 3,
+   "explain": "도와주다 nghĩa là giúp đỡ: giúp bạn sắp xếp đồ chuyển nhà. 가르쳐 주다 là dạy, 빌려주다 là cho mượn, 알려 주다 là cho biết."
+  },
+  {
+   "id": "v2-007",
+   "section": "vocab",
+   "level": 2,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "회사 일이 끝나지 않아서 오늘도 ( )을 해야 해요.",
+   "options": [
+    "휴가",
+    "졸업",
+    "야근",
+    "출장"
+   ],
+   "answer": 2,
+   "explain": "Việc chưa xong nên phải 야근 (làm thêm ban đêm, tăng ca). 휴가 là nghỉ phép, 졸업 là tốt nghiệp, 출장 là đi công tác (đi với động từ 가다)."
+  },
+  {
+   "id": "g2-001",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "비가 오( ) 우산을 가져가세요.",
+   "options": [
+    "니까",
+    "거나",
+    "지만",
+    "면서"
+   ],
+   "answer": 0,
+   "explain": "-(으)니까 chỉ lý do trong câu mệnh lệnh: vì trời mưa nên hãy mang ô. 거나 là hoặc, 지만 là nhưng, 면서 là vừa ... vừa ..."
+  },
+  {
+   "id": "g2-002",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "한국에 오기 ( ) 한국어를 배웠어요.",
+   "options": [
+    "후에",
+    "때문에",
+    "전에",
+    "만에"
+   ],
+   "answer": 2,
+   "explain": "-기 전에 nghĩa là trước khi: học tiếng Hàn trước khi đến Hàn Quốc. -기 후에 sai ngữ pháp (đúng phải là -(으)ㄴ 후에). -기 때문에 đúng ngữ pháp nhưng chỉ lý do nên không hợp nghĩa. -만에 không dùng với -기."
+  },
+  {
+   "id": "g2-003",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "저는 수영을 할 ( ) 없어요.",
+   "options": [
+    "것이",
+    "때",
+    "뜻",
+    "수"
+   ],
+   "answer": 3,
+   "explain": "-(으)ㄹ 수 없다 nghĩa là không thể làm gì: 수영을 할 수 없어요 (không biết bơi). Các từ còn lại không tạo ra cấu trúc này."
+  },
+  {
+   "id": "g2-004",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "시험이 어려웠( ) 모두 합격했어요.",
+   "options": [
+    "기 때문에",
+    "지만",
+    "으면",
+    "으려고"
+   ],
+   "answer": 1,
+   "explain": "-지만 diễn tả sự đối lập: bài thi khó nhưng mọi người đều đỗ. -기 때문에 chỉ nguyên nhân (không hợp nghĩa), -(으)면 là nếu, -(으)려고 là để."
+  },
+  {
+   "id": "g2-005",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "비가 올까 ( ) 우산을 가져왔어요.",
+   "options": [
+    "봐",
+    "서",
+    "면",
+    "도"
+   ],
+   "answer": 0,
+   "explain": "-(으)ㄹ까 봐 nghĩa là sợ rằng, lo là: lo trời sẽ mưa nên đã mang ô. Các dạng còn lại không kết hợp với -(으)ㄹ까."
+  },
+  {
+   "id": "g2-006",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "동생은 노래를 잘 부르( ) 춤도 잘 춰요.",
+   "options": [
+    "려고",
+    "거나",
+    "고",
+    "으면"
+   ],
+   "answer": 2,
+   "explain": "-고 nối hai việc cùng tồn tại: em hát hay và cũng nhảy giỏi. -(으)려고 là để, -거나 là hoặc, -(으)면 là nếu."
+  },
+  {
+   "id": "g2-007",
+   "section": "grammar",
+   "level": 2,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "한국 친구를 사귀어서 한국어를 잘하( ) 되었어요.",
+   "options": [
+    "고",
+    "지",
+    "는",
+    "게"
+   ],
+   "answer": 3,
+   "explain": "-게 되다 diễn tả sự thay đổi, trở nên: trở nên nói tiếng Hàn giỏi. Các dạng còn lại không đi với 되다 theo nghĩa này."
+  },
+  {
+   "id": "r2-001",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "저는 작년에 한국에 왔습니다. 처음에는 한국어를 몰라서 식당에서 주문하는 것도 어려웠습니다. 그래서 매일 저녁 한 시간씩 한국어 공부를 했습니다. 지금은 한국 친구와 이야기할 수 있습니다.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "저는 한국에서 식당 일을 합니다.",
+    "저는 매일 저녁 한국어를 공부했습니다.",
+    "저는 지금도 주문하는 것이 어렵습니다.",
+    "저는 한국 친구가 없습니다."
+   ],
+   "answer": 1,
+   "explain": "Đoạn văn nói mỗi tối học tiếng Hàn một tiếng. Hiện giờ người viết đã nói chuyện được với bạn Hàn, nên hai đáp án cuối sai; không nói là làm ở nhà hàng."
+  },
+  {
+   "id": "r2-002",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc thông báo và chọn nội dung giống với thông báo.",
+   "passage": "주말 벼룩시장 / 5월 4일(토) 오전 10시 ~ 오후 4시 / 장소: 한강공원 / 안 쓰는 물건을 가져오세요. 사고팔 수 있습니다. 비가 오면 다음 주 토요일에 합니다.",
+   "ko": "안내문의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "일요일에 열립니다.",
+    "오후 6시까지 합니다.",
+    "비가 오면 취소됩니다.",
+    "안 쓰는 물건을 팔 수 있습니다."
+   ],
+   "answer": 3,
+   "explain": "Thông báo nói mang đồ không dùng đến để mua bán. Chợ họp thứ Bảy đến 4 giờ chiều, nếu mưa thì dời sang thứ Bảy tuần sau chứ không hủy."
+  },
+  {
+   "id": "r2-003",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc đoạn văn và chọn từ điền vào chỗ trống.",
+   "passage": "저는 건강이 안 좋아서 운동을 시작했습니다. 처음에는 힘들었지만 지금은 매일 아침 공원을 달립니다. ( ) 몸이 많이 좋아졌습니다.",
+   "ko": "( )에 들어갈 말로 알맞은 것을 고르십시오.",
+   "options": [
+    "그래서",
+    "하지만",
+    "그런데",
+    "만약"
+   ],
+   "answer": 0,
+   "explain": "Vì chạy mỗi sáng nên cơ thể tốt lên rõ rệt: quan hệ nguyên nhân kết quả, dùng 그래서. 하지만 và 그런데 chỉ sự tương phản, 만약 là giả sử."
+  },
+  {
+   "id": "r2-004",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc email và chọn nội dung giống với email.",
+   "passage": "제목: 모임 시간 변경 / 안녕하세요. 이번 주 금요일 저녁 7시 모임을 목요일 저녁 7시로 바꾸려고 합니다. 금요일에 식당 예약이 안 돼서 장소는 학교 앞 카페로 합니다. 시간이 안 되는 분은 수요일까지 말씀해 주세요.",
+   "ko": "이메일의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "모임은 금요일에 합니다.",
+    "모임 장소는 식당입니다.",
+    "시간이 안 되는 사람은 수요일까지 말해야 합니다.",
+    "모임 시간이 저녁 8시로 바뀌었습니다."
+   ],
+   "answer": 2,
+   "explain": "Email yêu cầu ai không đi được thì báo chậm nhất vào thứ Tư. Buổi họp dời sang thứ Năm, địa điểm là quán cà phê trước trường, giờ vẫn là 7 giờ tối."
+  },
+  {
+   "id": "r2-005",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "우리 동네에는 오래된 시장이 있습니다. 값이 싸고 상인들이 친절해서 저는 자주 갑니다. 하지만 주차장이 없어서 차로 가기는 불편합니다.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "시장은 새로 생겼습니다.",
+    "시장은 물건 값이 쌉니다.",
+    "시장에는 주차장이 넓습니다.",
+    "시장 상인들은 불친절합니다."
+   ],
+   "answer": 1,
+   "explain": "Đoạn văn nói chợ có giá rẻ và tiểu thương thân thiện. Chợ cũ, không có bãi đỗ xe nên đi bằng ô tô bất tiện."
+  },
+  {
+   "id": "r2-006",
+   "section": "reading",
+   "level": 2,
+   "q": "Đọc đoạn văn và chọn ý chính.",
+   "passage": "요즘 혼자 사는 사람이 많아지고 있습니다. 그래서 혼자 사는 사람을 위한 작은 집과 한 사람이 먹기 좋은 음식이 인기를 끌고 있습니다.",
+   "ko": "윗글의 중심 생각으로 알맞은 것을 고르십시오.",
+   "options": [
+    "혼자 사는 사람이 늘면서 이들을 위한 상품이 인기를 끌고 있다.",
+    "작은 집은 큰 집보다 비싸다.",
+    "사람들은 혼자 사는 것을 싫어한다.",
+    "한 사람이 먹기 좋은 음식은 맛이 없다."
+   ],
+   "answer": 0,
+   "explain": "Ý chính: người sống một mình tăng lên nên nhà nhỏ và đồ ăn một phần ăn được ưa chuộng. Các đáp án khác không có trong bài."
+  },
+  {
+   "id": "v3-001",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "이번 프로젝트를 성공시키려면 팀원들의 ( )이 필요합니다.",
+   "options": [
+    "반응",
+    "변경",
+    "협력",
+    "경쟁"
+   ],
+   "answer": 2,
+   "explain": "협력 là hợp tác, cần cho thành công của dự án nhóm. 반응 là phản ứng, 변경 là thay đổi, 경쟁 là cạnh tranh, không hợp ngữ cảnh."
+  },
+  {
+   "id": "v3-002",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "회의 일정이 갑자기 ( )되어서 약속을 다시 잡아야 했습니다.",
+   "options": [
+    "변경",
+    "유지",
+    "기대",
+    "포함"
+   ],
+   "answer": 0,
+   "explain": "일정이 변경되다 nghĩa là lịch trình bị thay đổi, nên phải hẹn lại. 유지 là duy trì, 기대 là kỳ vọng, 포함 là bao gồm."
+  },
+  {
+   "id": "v3-003",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "그는 어려운 상황에서도 ( ) 않고 끝까지 노력했습니다.",
+   "options": [
+    "자랑하지",
+    "거절하지",
+    "반복하지",
+    "포기하지"
+   ],
+   "answer": 3,
+   "explain": "포기하지 않고 끝까지 노력하다 nghĩa là không bỏ cuộc mà nỗ lực đến cùng. 자랑하다 là khoe, 거절하다 là từ chối, 반복하다 là lặp lại."
+  },
+  {
+   "id": "v3-004",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "이 가게는 값이 싸고 품질도 좋아서 손님이 ( ).",
+   "options": [
+    "줄어들었습니다",
+    "끊이지 않습니다",
+    "사라졌습니다",
+    "모자랍니다"
+   ],
+   "answer": 1,
+   "explain": "손님이 끊이지 않다 nghĩa là khách đến liên tục, hợp với việc giá rẻ và chất lượng tốt. Các đáp án khác (giảm, biến mất, thiếu) mang nghĩa ngược lại."
+  },
+  {
+   "id": "v3-005",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "아이가 잠든 것을 보고 ( ) 방에서 나왔습니다.",
+   "options": [
+    "시끄럽게",
+    "서투르게",
+    "조심스럽게",
+    "부끄럽게"
+   ],
+   "answer": 2,
+   "explain": "Thấy con ngủ nên bước ra 조심스럽게 (một cách cẩn thận, nhẹ nhàng). 시끄럽게 là ồn ào, 서투르게 là vụng về, 부끄럽게 là xấu hổ."
+  },
+  {
+   "id": "v3-006",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "민수 씨는 ( ) 사람이라서 비밀 이야기를 해도 안심이 돼요.",
+   "options": [
+    "입이 무거운",
+    "발이 넓은",
+    "손이 큰",
+    "눈이 높은"
+   ],
+   "answer": 0,
+   "explain": "입이 무겁다 là thành ngữ chỉ người kín miệng, giữ bí mật tốt. 발이 넓다 là quen biết rộng, 손이 크다 là hào phóng, 눈이 높다 là kén chọn."
+  },
+  {
+   "id": "v3-007",
+   "section": "vocab",
+   "level": 3,
+   "q": "Chọn từ thích hợp điền vào chỗ trống.",
+   "passage": "",
+   "ko": "정확한 결과를 알려면 먼저 자료를 ( ) 합니다.",
+   "options": [
+    "꾸며야",
+    "맡겨야",
+    "막아야",
+    "분석해야"
+   ],
+   "answer": 3,
+   "explain": "Muốn biết kết quả chính xác thì trước hết phải 분석하다 (phân tích) dữ liệu. 꾸미다 là trang trí, 맡기다 là giao phó, 막다 là chặn."
+  },
+  {
+   "id": "g3-001",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "아무리 어렵( ) 포기하면 안 됩니다.",
+   "options": [
+    "려면",
+    "더라도",
+    "거든",
+    "느라고"
+   ],
+   "answer": 1,
+   "explain": "아무리 -더라도 nghĩa là dù ... đi nữa: dù khó đến đâu cũng không được bỏ cuộc. -(으)려면 là nếu muốn, -거든 là nếu/hễ, -느라고 là vì mải làm gì."
+  },
+  {
+   "id": "g3-002",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "어제 밤새 보고서를 쓰( ) 한숨도 못 잤어요.",
+   "options": [
+    "려고",
+    "거나",
+    "러",
+    "느라고"
+   ],
+   "answer": 3,
+   "explain": "-느라고 chỉ lý do bận làm việc gì nên dẫn đến kết quả không tốt: mải viết báo cáo nên không ngủ được. -(으)려고 là để, -거나 là hoặc, -(으)러 là đi để làm gì."
+  },
+  {
+   "id": "g3-003",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "그 식당은 ( ) 가격도 싸서 항상 사람이 많아요.",
+   "options": [
+    "맛있을 뿐만 아니라",
+    "맛있는 바람에",
+    "맛있다고 해도",
+    "맛있게 되어서"
+   ],
+   "answer": 0,
+   "explain": "-(으)ㄹ 뿐만 아니라 nghĩa là không chỉ ... mà còn: không chỉ ngon mà giá cũng rẻ. -는 바람에 chỉ nguyên nhân tiêu cực, -다고 해도 là dù nói rằng."
+  },
+  {
+   "id": "g3-004",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "이 일을 ( ) 집에 갈 수 없어요.",
+   "options": [
+    "끝내자마자",
+    "끝내더니",
+    "끝내기 전에는",
+    "끝내거나"
+   ],
+   "answer": 2,
+   "explain": "-기 전에는 ... 없다 nghĩa là chừng nào chưa ... thì không thể: chưa làm xong việc này thì không về nhà được. -자마자 là ngay sau khi, -더니 là kể lại sự thay đổi, -거나 là hoặc; đều không hợp nghĩa."
+  },
+  {
+   "id": "g3-005",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "바람이 불어서 문이 저절로 ( ).",
+   "options": [
+    "열었어요",
+    "열렸어요",
+    "열게 했어요",
+    "열고 있어요"
+   ],
+   "answer": 1,
+   "explain": "문이 저절로 열렸어요 dùng thể bị động 열리다: cửa tự mở ra. 열다 là chủ động (mở cái gì), 열게 하다 là bắt ai mở, 열고 있다 là đang mở."
+  },
+  {
+   "id": "g3-006",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "선생님이 학생들에게 조용히 하( ) 말씀하셨어요.",
+   "options": [
+    "라고",
+    "냐고",
+    "다고",
+    "는지"
+   ],
+   "answer": 0,
+   "explain": "Câu gián tiếp của mệnh lệnh dùng -(으)라고: giáo viên bảo học sinh hãy im lặng. -냐고 là câu hỏi gián tiếp, -다고 là câu kể gián tiếp."
+  },
+  {
+   "id": "g3-007",
+   "section": "grammar",
+   "level": 3,
+   "q": "Chọn đáp án đúng điền vào chỗ trống.",
+   "passage": "",
+   "ko": "노력( ) 결과가 달라집니다.",
+   "options": [
+    "에 대해",
+    "에 비해",
+    "에도",
+    "에 따라"
+   ],
+   "answer": 3,
+   "explain": "-에 따라 nghĩa là tùy theo: kết quả khác nhau tùy theo nỗ lực. -에 대해 là về, -에 비해 là so với, -에도 là ngay cả ở."
+  },
+  {
+   "id": "r3-001",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "요즘 많은 사람들이 종이책 대신 전자책을 읽는다. 전자책은 가볍고 한 번에 많은 책을 가지고 다닐 수 있어서 편리하다. 하지만 눈이 쉽게 피로해지고 책을 읽었다는 느낌이 적다는 사람도 있다. 그래서 어떤 사람들은 상황에 따라 종이책과 전자책을 함께 읽는다.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "전자책은 눈이 덜 피로하다.",
+    "이제 종이책을 읽는 사람은 없다.",
+    "전자책은 많은 책을 들고 다니기에 편하다.",
+    "모든 사람이 전자책만 읽는다."
+   ],
+   "answer": 2,
+   "explain": "Bài viết nói sách điện tử nhẹ, mang được nhiều sách cùng lúc nên tiện. Nhưng mắt dễ mỏi và vẫn có người đọc cả sách giấy lẫn sách điện tử, nên các đáp án khác sai."
+  },
+  {
+   "id": "r3-002",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc đoạn văn và chọn từ/cụm từ điền vào chỗ trống.",
+   "passage": "우리 아파트에서는 매달 첫째 주 토요일에 이웃 장터가 열린다. 주민들이 안 쓰는 옷과 책, 장난감을 가지고 나와 싸게 사고판다. 물건을 파는 것도 즐겁지만, 같은 층에 살면서도 인사한 적 없던 사람과 이야기를 나누게 되어 좋다는 사람이 많다.",
+   "ko": "이웃 장터는 물건을 사고파는 것뿐 아니라 이웃끼리 ( ) 기회도 된다. ( )에 들어갈 말로 알맞은 것을 고르십시오.",
+   "options": [
+    "서로 알게 되는",
+    "돈을 모으는",
+    "이사를 가는",
+    "물건을 버리는"
+   ],
+   "answer": 0,
+   "explain": "Đoạn văn nói nhiều người vui vì được nói chuyện với người hàng xóm chưa từng chào hỏi, tức là cơ hội để làm quen nhau (서로 알게 되다). Các đáp án khác không có trong bài."
+  },
+  {
+   "id": "r3-003",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc đoạn văn và chọn nội dung giống với đoạn văn.",
+   "passage": "얼마 전 회사에서 발표를 하다가 실수를 했다. 너무 부끄러워서 한동안 사람들 얼굴을 보기 힘들었다. 그런데 동료들은 오히려 나를 위로해 주었고 다음에는 더 잘할 수 있을 거라고 말해 주었다. 그 말에 힘을 얻어 지금은 다시 발표를 준비하고 있다.",
+   "ko": "윗글의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "동료들이 나의 실수를 비웃었다.",
+    "나는 발표를 포기했다.",
+    "발표에서 실수가 없었다.",
+    "나는 동료들의 말에 용기를 얻었다."
+   ],
+   "answer": 3,
+   "explain": "Đồng nghiệp an ủi và động viên, người viết nhờ đó có thêm sức mạnh (힘을 얻다) và chuẩn bị thuyết trình lại. Đồng nghiệp không cười nhạo, cũng không bỏ cuộc, và đã có sai sót."
+  },
+  {
+   "id": "r3-004",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc thông báo và chọn nội dung giống với thông báo.",
+   "passage": "주민 여러분께 알립니다. 다음 주 화요일(12일) 오전 9시부터 오후 1시까지 건물 옥상 방수 공사를 합니다. 공사 중에는 옥상 출입이 금지되며 소음이 발생할 수 있습니다. 불편하시더라도 양해 부탁드립니다. 차량은 평소처럼 주차장을 이용하실 수 있습니다.",
+   "ko": "안내문의 내용과 같은 것을 고르십시오.",
+   "options": [
+    "공사는 하루 종일 진행됩니다.",
+    "공사 시간에는 옥상에 올라갈 수 없습니다.",
+    "공사 중에는 주차장을 쓸 수 없습니다.",
+    "공사는 다음 주 수요일에 합니다."
+   ],
+   "answer": 1,
+   "explain": "Thông báo ghi trong lúc thi công cấm ra vào sân thượng (출입 금지). Công trình chỉ từ 9 giờ đến 1 giờ chiều thứ Ba, và bãi đỗ xe vẫn dùng bình thường."
+  },
+  {
+   "id": "r3-005",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc đoạn văn và chọn mục đích của bài viết.",
+   "passage": "최근 도시에서 키우기 쉬운 작은 식물을 집 안에 두는 사람이 늘고 있다. 식물을 보면 마음이 편안해지고 공기도 맑아지는 것 같기 때문이다. 또 물을 주고 잎이 자라는 것을 지켜보는 일이 하루의 작은 즐거움이 된다고 한다.",
+   "ko": "윗글을 쓴 목적으로 알맞은 것을 고르십시오.",
+   "options": [
+    "식물을 키우는 방법을 소개하려고 쓴 글이다.",
+    "도시의 공기가 나빠진 원인을 설명한 글이다.",
+    "작은 식물을 집에서 키우는 사람이 늘어난 이유를 설명한 글이다.",
+    "식물을 파는 가게를 알리는 글이다."
+   ],
+   "answer": 2,
+   "explain": "Bài giải thích vì sao người thành phố ngày càng nuôi cây nhỏ trong nhà (thấy dễ chịu, không khí trong lành, niềm vui nhỏ mỗi ngày). Bài không hướng dẫn cách trồng cũng không quảng cáo cửa hàng."
+  },
+  {
+   "id": "r3-006",
+   "section": "reading",
+   "level": 3,
+   "q": "Đọc đoạn văn và chọn đáp án đúng.",
+   "passage": "새 직장에 다니기 시작한 뒤 나는 점심시간마다 혼자 밥을 먹었다. 낯설어서 먼저 말을 걸기가 어려웠기 때문이다. 어느 날 옆자리 선배가 같이 먹자고 했고, 그 뒤로 점심시간이 기다려지기 시작했다.",
+   "ko": "글쓴이가 처음에 혼자 점심을 먹은 이유로 알맞은 것을 고르십시오.",
+   "options": [
+    "낯설어서 먼저 말을 걸기 어려웠기 때문에",
+    "혼자 먹는 것을 좋아해서",
+    "선배가 같이 먹기를 싫어해서",
+    "점심시간이 너무 짧아서"
+   ],
+   "answer": 0,
+   "explain": "Bài viết nêu rõ lý do: còn lạ lẫm nên khó chủ động bắt chuyện (먼저 말을 걸기 어렵다). Người viết không nói thích ăn một mình, và chính đàn anh là người rủ ăn cùng."
+  }
+ ]
+}

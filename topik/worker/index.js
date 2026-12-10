@@ -29,7 +29,7 @@ export default {
     const now = Date.now();
 
     if (p === "/api/content" && req.method === "GET") {
-      return json({ quiz: publicQuiz, copy, checkout: env.CHECKOUT_URL || "" });
+      return json({ quiz: publicQuiz, copy, checkout: env.CHECKOUT_URL || "", operator: env.OPERATOR || "", contact: env.CONTACT_EMAIL || "" });
     }
 
     if (p === "/api/event" && req.method === "POST") {
@@ -67,7 +67,9 @@ export default {
     if (p === "/api/waitlist" && req.method === "POST") {
       const b = await body(req);
       const email = String(b?.email || "").trim().toLowerCase();
-      if (!b || !SID.test(b.sid || "") || !REF.test(b.ref || "") || email.length > 254 || !EMAIL.test(email)) return json({ error: "bad" }, 400);
+      // 운영자 연락처가 없으면 개인정보 고지를 못 하므로 받지 않음
+      if (!env.CONTACT_EMAIL || b?.consent !== true) return json({ error: "closed" }, 400);
+      if (!SID.test(b.sid || "") || !REF.test(b.ref || "") || email.length > 254 || !EMAIL.test(email)) return json({ error: "bad" }, 400);
       await env.DB.prepare("INSERT OR IGNORE INTO waitlist (email, sid, ref, ts) VALUES (?, ?, ?, ?)").bind(email, b.sid, b.ref || "", now).run();
       return json({ ok: true });
     }
@@ -85,15 +87,15 @@ export default {
   },
 };
 
-// 맞힌 개수(0~7, 문항 등급 1,1,2,2,3,3,4) → 예상 등급. 퀴즈가 4급 문제까지라 4급이 상한. 참고용 추정.
+// 맞힌 개수(0~7, 문항 등급 1,1,2,2,3,3,4) → 예상 등급(0 = 1급 미만). 퀴즈가 4급 문제까지라 4급이 상한. 참고용 추정.
 export function estimate(correct) {
-  return correct <= 2 ? 1 : correct <= 4 ? 2 : correct === 5 ? 3 : 4;
+  return correct <= 1 ? 0 : correct === 2 ? 1 : correct <= 4 ? 2 : correct === 5 ? 3 : 4;
 }
 
-// 목표까지 주 수: 한 등급 올리는 데 하루 1시간 기준 10주로 잡고, 공부 시간에 따라 늘이고 줄임. 이미 도달했으면 4주 복습.
+// 목표까지 주 수(대략 추정): 한 등급 올리는 데 하루 1시간 기준 10주로 잡고, 공부 시간에 따라 늘이고 줄임. 이미 도달했으면 0.
 export function planWeeks(est, target, minutes) {
   const gap = target - est;
-  if (gap <= 0) return 4;
+  if (gap <= 0) return 0;
   const factor = { 15: 2, 30: 1.5, 60: 1, 120: 0.7 }[minutes] ?? 1;
   return Math.max(4, Math.round(gap * 10 * factor));
 }

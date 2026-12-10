@@ -1,5 +1,7 @@
 # 레벨업 코리안 크리에이터 자료 (초안, 대표 승인 전 게시 금지)
 
+> 게시 전 대표 확정 필요: 정산 조건(2절), 예산이 차면 조기 마감, 조회수를 세는 시점(예: 게시 후 7일), 환불되면 결제 보상에서 뺌, 결제가 아직 안 열렸다는 안내. 확정되면 모집 글의 [ ] 자리를 채운다.
+
 ## 1. 크리에이터 모집 글
 
 ### 베트남어 원문
@@ -10,13 +12,15 @@ Mình đang thử nghiệm app luyện TOPIK tên LevelUp Korean cho người Vi
 
 Nói thẳng nhé:
 - Mình KHÔNG trả trước đồng nào.
-- Mình cũng chưa biết video của bạn sẽ kiếm được bao nhiêu. Nếu kiếm được thì mình chia, đúng như bảng dưới.
+- Mình cũng chưa biết video của bạn sẽ kiếm được bao nhiêu. Nếu kiếm được thì mình chia, đúng như điều kiện dưới đây.
 - Bạn làm video 15-30 giây, cuối video gắn link + mã creator của bạn.
 
 Bạn được gì:
 - 2 USD cho mỗi video đạt từ 2.000 lượt xem (tối đa 20 video).
 - 30% giá trị lần thanh toán đầu của gói 3 tháng mua bằng mã của bạn.
 - Thanh toán mỗi tháng 1 lần.
+- Hiện app chưa mở thanh toán; phần 30% chỉ tính từ khi mở thanh toán.
+- [Lượt xem tính sau ___ ngày kể từ khi đăng.] [Nếu người mua hoàn tiền, phần 30% của lần đó không được tính.] [Hết ngân sách thì dừng nhận video mới, có báo trước.]
 
 Yêu cầu:
 - Từ 18 tuổi trở lên.
@@ -34,13 +38,15 @@ TikTok 크리에이터 모집: 한국어/TOPIK 학습 콘텐츠
 
 솔직하게 말씀드립니다.
 - 선지급은 0원입니다.
-- 영상으로 얼마를 벌지 저도 모릅니다. 벌면 아래 표대로 나눕니다.
+- 영상으로 얼마를 벌지 저도 모릅니다. 벌면 아래 조건대로 나눕니다.
 - 15~30초 영상을 만들고, 영상 끝에 본인 링크 + 크리에이터 코드를 붙입니다.
 
 보상:
 - 조회수 2,000 이상 영상 1건당 2달러(최대 20건).
 - 내 코드로 결제된 3개월 패스 첫 결제 금액의 30%.
 - 월 1회 정산.
+- 앱 결제는 아직 열리지 않았습니다. 30%는 결제가 열린 뒤부터 계산합니다.
+- [조회수는 게시 후 ___일 기준.] [구매자가 환불하면 그 건의 30%는 빼고 줍니다.] [예산이 다 차면 미리 알리고 새 영상 접수를 마감합니다.]
 
 조건:
 - 만 18세 이상.
@@ -71,30 +77,30 @@ TikTok 크리에이터 모집: 한국어/TOPIK 학습 콘텐츠
 베트남어:
 ```
 [0-3s] Mình thử đoán trình độ TOPIK của bạn trong 3 phút nhé.
-[3-12s] Câu này nè: "다리가 아파서 의자에 ( )". Chọn 앉았어요 hay 달렸어요? Bình luận đáp án đi.
-[12-20s] Mình làm thử bài quiz 13 câu trong app, ra kết quả ước tính TOPIK 3. Chỉ để tham khảo thôi nha.
+[3-12s] Câu này nè: "배가 고파서 밥을 ( )". Chọn 먹었어요 hay 잤어요? Bình luận đáp án đi.
+[12-20s] Mình làm thử bài quiz 13 câu trong app, ra kết quả ước tính [kết quả thật của bạn]. Chỉ để tham khảo thôi nha.
 [20-25s] Bạn thử xem ra cấp mấy. Link và mã của mình ở dưới. #quangcao
 ```
 한국어 뜻:
 ```
 [0-3초] 3분 만에 당신의 TOPIK 수준을 맞혀 볼게요.
-[3-12초] 이 문제예요: "다리가 아파서 의자에 ( )". 앉았어요? 달렸어요? 댓글로 답해 주세요.
-[12-20초] 앱에서 13문항 퀴즈를 풀었더니 예상 결과가 TOPIK 3급이 나왔어요. 참고용일 뿐이에요.
+[3-12초] 이 문제예요: "배가 고파서 밥을 ( )". 먹었어요? 잤어요? 댓글로 답해 주세요.
+[12-20초] 앱에서 13문항 퀴즈를 풀었더니 예상 결과가 [본인 실제 결과]로 나왔어요. 참고용일 뿐이에요.
 [20-25초] 여러분은 몇 급인지 해 보세요. 링크와 제 코드는 아래에 있어요. #광고
 ```
 
-### 포맷 B. 한국인도 헷갈리는 문법 (약 20초)
+### 포맷 B. 많이 헷갈리는 문법 (약 20초)
 
 베트남어:
 ```
-[0-4s] Người Hàn cũng hay nhầm chỗ này đó.
-[4-14s] "-아/어서" và "-(으)니까" đều là "vì". Nhưng "-아/어서" không dùng với câu rủ rê, ra lệnh. Ví dụ: "비가 오니까 우산을 가져가세요". Không nói "비가 와서 가져가세요".
+[0-4s] Chỗ này nhiều bạn hay nhầm lắm.
+[4-14s] "-아/어서" và "-(으)니까" đều là "vì". Nhưng "-아/어서" không dùng với câu rủ rê, ra lệnh. Ví dụ: "비가 오니까 우산을 가져가세요". Không nói "비가 와서 우산을 가져가세요".
 [14-20s] Muốn luyện thêm bài theo trình độ, link và mã của mình ở dưới. #quangcao
 ```
 한국어 뜻:
 ```
-[0-4초] 한국 사람도 자주 헷갈리는 부분이에요.
-[4-14초] "-아/어서"와 "-(으)니까"는 둘 다 "~때문에"예요. 그런데 "-아/어서"는 청유문·명령문에 못 써요. 예: "비가 오니까 우산을 가져가세요". "비가 와서 가져가세요"는 어색해요.
+[0-4초] 많이들 헷갈리는 부분이에요.
+[4-14초] "-아/어서"와 "-(으)니까"는 둘 다 "~때문에"예요. 그런데 "-아/어서"는 청유문·명령문에 못 써요. 예: "비가 오니까 우산을 가져가세요". "비가 와서 우산을 가져가세요"는 어색해요.
 [14-20초] 수준별로 더 연습하고 싶으면 링크와 제 코드는 아래에 있어요. #광고
 ```
 
@@ -104,13 +110,13 @@ TikTok 크리에이터 모집: 한국어/TOPIK 학습 콘텐츠
 ```
 [0-4s] Còn 30 ngày nữa thi TOPIK, mình học thế này.
 [4-20s] Tuần 1: ôn từ vựng mỗi ngày 20 từ. Tuần 2: ngữ pháp, mỗi ngày 5 mẫu câu. Tuần 3: đọc hiểu, bấm giờ làm bài. Tuần 4: làm lại các câu sai.
-[20-30s] Mình dùng app có quiz tìm phần yếu rồi mới lên kế hoạch. Cách này hợp với mình, bạn thử xem có hợp không. Link và mã ở dưới. #quangcao
+[20-30s] Trước khi bắt đầu, mình làm quiz 13 câu để xem trình độ ước tính. [Nói kết quả thật của bạn.] Bạn thử xem mình ở mức nào. Link và mã ở dưới. #quangcao
 ```
 한국어 뜻:
 ```
 [0-4초] TOPIK까지 30일 남았을 때 제가 하는 공부법이에요.
 [4-20초] 1주차: 매일 단어 20개. 2주차: 매일 문법 5개. 3주차: 시간 재고 읽기 연습. 4주차: 틀린 문제 다시 풀기.
-[20-30초] 약한 부분을 찾는 퀴즈를 먼저 하고 계획을 짰어요. 저한테는 맞았는데, 여러분도 맞는지 해 보세요. 링크와 코드는 아래에 있어요. #광고
+[20-30초] 시작하기 전에 13문항 퀴즈로 예상 수준을 봤어요. [본인 실제 결과를 말하기] 여러분도 어느 정도인지 해 보세요. 링크와 코드는 아래에 있어요. #광고
 ```
 
 ## 4. 크리에이터가 지켜야 할 것
@@ -131,4 +137,6 @@ TikTok 크리에이터 모집: 한국어/TOPIK 학습 콘텐츠
 - "Mở khóa gói 3 tháng", "Bài luyện tập tương tự theo từng cấp"(copy.json)
 - "Làm 13 câu, chưa tới 3 phút"(소요 시간이 실제와 맞는지 먼저 측정 필요)
 - "Mình/bạn" 인칭 사용이 대상(대학생~직장인)에 맞는지
-- 포맷 B 예문 "비가 와서 가져가세요" 설명 (한국어 선생님 확인도 권장)
+- 포맷 B 예문 "비가 와서 우산을 가져가세요" 설명 (한국어 선생님 확인도 권장)
+
+- 영상 대본의 [ ] 자리는 크리에이터가 본인이 실제로 받은 결과로만 채운다(지어낸 후기 금지).
