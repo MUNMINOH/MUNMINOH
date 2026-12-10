@@ -2,6 +2,7 @@
 import quiz from "../content/quiz.json" with { type: "json" };
 import copy from "../content/copy.json" with { type: "json" };
 import practice from "../content/practice.json" with { type: "json" };
+import { creatorApi } from "./creators.js";
 
 const EVENTS = new Set(["landing", "quiz_start", "quiz_done", "paywall", "checkout", "waitlist", "practice"]);
 const SID = /^[a-z0-9-]{8,40}$/i;
@@ -82,6 +83,10 @@ export default {
       return json({ level, items: free, locked: all.length - free.length });
     }
 
+    if (p.startsWith("/api/creator/") || p.startsWith("/api/admin/")) {
+      const r = await creatorApi(req, env, p, body, json);
+      if (r) return r;
+    }
     if (p.startsWith("/api/")) return json({ error: "not found" }, 404);
     return env.ASSETS.fetch(req);
   },

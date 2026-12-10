@@ -1,8 +1,11 @@
 // 레벨업 코리안을 Cloudflare 에 배포합니다. 교적노트 scripts/cf-deploy.mjs 를 줄인 것.
 // 필요한 환경 변수: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+// 있으면 Worker 시크릿으로 넣음: ADMIN_KEY (저장소 시크릿 TOPIK_ADMIN_KEY, 대표가 직접 넣음. 없으면 운영자 화면이 꺼져 있음)
 // 하는 일 (여러 번 실행해도 안전): D1 levelup 없으면 아시아·태평양에 만들기 → 표 만들기·변경 → 화면·Worker 배포
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const DB = "levelup";
 function w(args, { quiet = false } = {}) {
@@ -34,7 +37,18 @@ writeFileSync("wrangler.toml", toml.replace(/database_id = "[^"]*"/, `database_i
 try {
   w(["d1", "migrations", "apply", DB, "--remote"]);
   const url = w(["deploy"]).match(/https:\/\/[^\s]+\.workers\.dev/)?.[0];
+  if (process.env.ADMIN_KEY) {
+    const dir = mkdtempSync(join(tmpdir(), "lk-"));
+    const f = join(dir, "secrets.json");
+    writeFileSync(f, JSON.stringify({ ADMIN_KEY: process.env.ADMIN_KEY }), { mode: 0o600 });
+    try {
+      w(["secret", "bulk", f]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   console.log("\n배포 완료" + (url ? `: ${url}` : ""));
+  console.log(process.env.ADMIN_KEY ? "운영자 열쇠: 넣음" : "운영자 열쇠 없음: 저장소 시크릿 TOPIK_ADMIN_KEY 를 넣고 다시 실행하면 운영자 화면(/admin.html)이 켜짐");
 } finally {
   writeFileSync("wrangler.toml", toml);
 }
