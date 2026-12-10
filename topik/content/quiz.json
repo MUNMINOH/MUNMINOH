@@ -1,0 +1,248 @@
+{
+ "questions": [
+  {
+   "id": "target",
+   "type": "profile",
+   "q": "Bạn muốn đạt TOPIK cấp mấy?",
+   "options": [
+    {
+     "v": "1",
+     "t": "Cấp 1"
+    },
+    {
+     "v": "2",
+     "t": "Cấp 2"
+    },
+    {
+     "v": "3",
+     "t": "Cấp 3"
+    },
+    {
+     "v": "4",
+     "t": "Cấp 4"
+    },
+    {
+     "v": "5",
+     "t": "Cấp 5"
+    },
+    {
+     "v": "6",
+     "t": "Cấp 6"
+    }
+   ]
+  },
+  {
+   "id": "exam",
+   "type": "profile",
+   "q": "Bao lâu nữa bạn thi?",
+   "options": [
+    {
+     "v": "1",
+     "t": "Trong 1 tháng"
+    },
+    {
+     "v": "2",
+     "t": "Trong 2 tháng"
+    },
+    {
+     "v": "3",
+     "t": "Trong 3 tháng"
+    },
+    {
+     "v": "6",
+     "t": "Khoảng 6 tháng"
+    },
+    {
+     "v": "0",
+     "t": "Chưa quyết định"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "type": "profile",
+   "q": "Bạn học tiếng Hàn để làm gì?",
+   "options": [
+    {
+     "v": "study",
+     "t": "Du học Hàn Quốc"
+    },
+    {
+     "v": "job",
+     "t": "Đi làm ở Hàn Quốc"
+    },
+    {
+     "v": "culture",
+     "t": "Yêu văn hóa Hàn, K-pop"
+    },
+    {
+     "v": "other",
+     "t": "Lý do khác"
+    }
+   ]
+  },
+  {
+   "id": "hours",
+   "type": "profile",
+   "q": "Mỗi ngày bạn học được bao lâu?",
+   "options": [
+    {
+     "v": "15",
+     "t": "15 phút"
+    },
+    {
+     "v": "30",
+     "t": "30 phút"
+    },
+    {
+     "v": "60",
+     "t": "1 tiếng"
+    },
+    {
+     "v": "120",
+     "t": "2 tiếng trở lên"
+    }
+   ]
+  },
+  {
+   "id": "level",
+   "type": "profile",
+   "q": "Bạn thấy trình độ hiện tại của mình ở đâu?",
+   "options": [
+    {
+     "v": "0",
+     "t": "Chưa có TOPIK"
+    },
+    {
+     "v": "1",
+     "t": "Khoảng cấp 1"
+    },
+    {
+     "v": "2",
+     "t": "Khoảng cấp 2"
+    },
+    {
+     "v": "3",
+     "t": "Cấp 3 trở lên"
+    }
+   ]
+  },
+  {
+   "id": "weak",
+   "type": "profile",
+   "q": "Bạn yếu nhất phần nào?",
+   "options": [
+    {
+     "v": "vocab",
+     "t": "Từ vựng"
+    },
+    {
+     "v": "grammar",
+     "t": "Ngữ pháp"
+    },
+    {
+     "v": "reading",
+     "t": "Đọc hiểu"
+    }
+   ]
+  },
+  {
+   "id": "p1",
+   "type": "placement",
+   "level": 1,
+   "q": "Chọn từ đúng điền vào chỗ trống.",
+   "ko": "저는 ( )에서 책을 빌렸어요.",
+   "options": [
+    "식당",
+    "병원",
+    "도서관",
+    "은행"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "p2",
+   "type": "placement",
+   "level": 1,
+   "q": "Chọn đáp án đúng.",
+   "ko": "저는 내일 친구를 ( ).",
+   "options": [
+    "만날 거예요",
+    "만났어요",
+    "만났습니다",
+    "만나고 있었어요"
+   ],
+   "answer": 0
+  },
+  {
+   "id": "p3",
+   "type": "placement",
+   "level": 2,
+   "q": "Chọn từ phù hợp nhất.",
+   "ko": "다리가 아파서 의자에 ( ).",
+   "options": [
+    "일어났어요",
+    "걸었어요",
+    "달렸어요",
+    "앉았어요"
+   ],
+   "answer": 3
+  },
+  {
+   "id": "p4",
+   "type": "placement",
+   "level": 2,
+   "q": "Chọn đáp án đúng.",
+   "ko": "한국 음식을 좋아( ) 자주 먹어요.",
+   "options": [
+    "하지만",
+    "해서",
+    "하면",
+    "하러"
+   ],
+   "answer": 1
+  },
+  {
+   "id": "p5",
+   "type": "placement",
+   "level": 3,
+   "q": "Chọn đáp án hợp nghĩa nhất.",
+   "ko": "열심히 공부했는데도 시험 점수가 ( ).",
+   "options": [
+    "좋았어요",
+    "높았어요",
+    "낮았어요",
+    "올랐어요"
+   ],
+   "answer": 2
+  },
+  {
+   "id": "p6",
+   "type": "placement",
+   "level": 3,
+   "q": "Đọc đoạn văn. Câu nào đúng?",
+   "ko": "저는 주말마다 공원에서 운동을 합니다. 운동을 하면 기분이 좋아지고 잠도 잘 잡니다. 그래서 앞으로도 계속 운동할 생각입니다.",
+   "options": [
+    "운동을 하면 잠을 잘 잘 수 있습니다.",
+    "저는 운동을 그만둘 겁니다.",
+    "저는 주말에 공원에 가지 않습니다.",
+    "운동을 하면 기분이 나빠집니다."
+   ],
+   "answer": 0
+  },
+  {
+   "id": "p7",
+   "type": "placement",
+   "level": 4,
+   "q": "Chọn đáp án đúng.",
+   "ko": "갑자기 일이 생기는 바람에 모임에 ( ).",
+   "options": [
+    "참석하기로 했어요",
+    "참석할 수 있었어요",
+    "참석할 것 같아요",
+    "참석하지 못했어요"
+   ],
+   "answer": 3
+  }
+ ]
+}

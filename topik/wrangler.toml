@@ -1,0 +1,23 @@
+# 레벨업 코리안(가칭): Worker 하나가 화면(public/)과 API(/api/*)를 같이 냅니다.
+name = "levelup-korean"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# database_id 는 배포 때 scripts/cf-deploy.mjs 가 채웁니다 (저장소에는 0 으로 둠).
+[[d1_databases]]
+binding = "DB"
+database_name = "levelup"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+# 결제 대행사(Polar 등) 3개월 패스 결제 링크. 비어 있으면 결제 대신 '열리면 알림' 이메일만 받습니다.
+CHECKOUT_URL = ""
+# 알림 이메일을 모으는 운영자 이름과 삭제 요청 연락 메일. 둘 다 대표가 정해 넣기 전에는 이메일을 받지 않습니다.
+OPERATOR = ""
+CONTACT_EMAIL = ""
