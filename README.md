@@ -1,6 +1,6 @@
 # MUNMINOH 프로젝트 모음
 
-이 저장소에는 서로 관계없는 프로젝트 다섯 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
+이 저장소에는 서로 관계없는 프로젝트 여섯 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
 
 | 프로젝트 | 폴더 | 무엇 | 시작하기 |
 |---|---|---|---|
@@ -8,11 +8,13 @@
 | **쇼츠 자동 생성기** | [`shorts/`](shorts/README.md) | 주제 하나로 대본 → 음성 → 자막 → 세로 쇼츠 영상(mp4) | [shorts/README.md](shorts/README.md) |
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **교적노트 (가칭) 교회 교적 서비스** | [`church/`](church/README.md) | 교적·권한·엑셀 가져오기·접속 기록 웹 서비스 (Cloudflare Worker + D1), 기획은 PRD.md | [church/README.md](church/README.md) |
+| **레벨업 코리안 (가칭) TOPIK 대비 웹앱** | [`topik/`](topik/README.md) | 베트남 TOPIK 준비생용 퀴즈·연습문제·3개월 패스, 틱톡 크리에이터 코드별 퍼널 (Cloudflare Worker + D1), 6주 실험판 | [topik/README.md](topik/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
 
 ## 폴더 구조
 
 ```
+topik/                   레벨업 코리안(가칭) TOPIK 대비 웹앱 (화면 public/, 서버 worker/, 문항·문구 content/)
 church/                  교적노트(가칭) 웹 서비스 (화면 src/, 서버 worker/, DB migrations/, 기획 PRD.md)
 budongpan/               부동판 웹 서비스 (화면 src/, 서버 worker/, DB migrations/)
 shop/                    스마트스토어 구매대행 자동화
