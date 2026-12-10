@@ -1,6 +1,6 @@
 # MUNMINOH 프로젝트 모음
 
-이 저장소에는 서로 관계없는 프로젝트 여섯 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
+이 저장소에는 서로 관계없는 프로젝트 다섯 개가 폴더별로 들어 있습니다. 쓰려는 프로젝트의 폴더 안 README 를 보세요.
 
 | 프로젝트 | 폴더 | 무엇 | 시작하기 |
 |---|---|---|---|
@@ -9,12 +9,10 @@
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **교적노트 (가칭) 교회 교적 서비스** | [`church/`](church/README.md) | 교적·권한·엑셀 가져오기·접속 기록 웹 서비스 (Cloudflare Worker + D1), 기획은 PRD.md | [church/README.md](church/README.md) |
 | **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
-| **GSC 크루런 (관악송파러닝크루 운영 앱)** | [`crewrun/`](crewrun/README.md) | 런 투표·대기·페이스 조·현장 출석·노쇼 집계·기록 랭킹·회비·뒤풀이 정산 (Claude 아티팩트 + 공유 DB) | [crewrun/README.md](crewrun/README.md) |
 
 ## 폴더 구조
 
 ```
-crewrun/                 크루런(가칭) 러닝크루 운영 앱 (index.html, logic.js, 규칙 테스트)
 church/                  교적노트(가칭) 웹 서비스 (화면 src/, 서버 worker/, DB migrations/, 기획 PRD.md)
 budongpan/               부동판 웹 서비스 (화면 src/, 서버 worker/, DB migrations/)
 shop/                    스마트스토어 구매대행 자동화
