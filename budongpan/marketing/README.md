@@ -23,7 +23,7 @@ python3 budongpan/marketing/make_sheet.py
 
 결과는 `budongpan/marketing/out/` 에 생겨요 (저장소에는 올리지 않음).
 - `out/c01/BP_261210_c01_v1_01.png …`, `caption.txt`: 인스타 카드뉴스와 본문
-- `out/s01/BP_261211_s01_23s_v1.mp4`, `upload.txt`: 쇼츠 영상과 유튜브·릴스 업로드 문구
+- `out/s01/BP_261212_s01_23s_v1.mp4`, `upload.txt`: 쇼츠 영상과 유튜브·릴스 업로드 문구
 
 파일 이름은 저장소 규칙(CLAUDE.md '마케팅 소재·실험 이름')을 따라요. 실험에 쓰는 원고에는 `content.json` 에 아래 칸을 넣으면 이름에 들어가요.
 - `exp`: 실험 번호와 안. 예: `"BP001-B"`. `experiments.md` 에 먼저 등록해요. 없으면 `BP`
