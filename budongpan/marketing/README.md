@@ -10,6 +10,7 @@
 | `data-digest.md` | 원고에 쓴 숫자의 출처 (CADENCE 수집 실데이터 요약) |
 | `render.mjs` | 원고 → 카드뉴스 PNG(1080x1350), 쇼츠 장면 배경 PNG(1080x1920). 카드 종류: `cover` `q`(질문 카드) `stat` `list` `cta` |
 | `make_shorts.py` | 장면 배경 + 대본 → 쇼츠 영상(mp4). `shorts/make_short.py` 를 씀 |
+| `experiments.md` | 홍보 실험 기록(실험 번호 `BP001`…, 가설·안별 소재·결과) |
 | `fonts/` | LINE Seed Sans KR (SIL OFL 1.1) |
 
 ## 만들기
@@ -21,8 +22,15 @@ python3 budongpan/marketing/make_sheet.py
 ```
 
 결과는 `budongpan/marketing/out/` 에 생겨요 (저장소에는 올리지 않음).
-- `out/c01/01.png …`, `caption.txt`: 인스타 카드뉴스와 본문
-- `out/s01/s01.mp4`, `upload.txt`: 쇼츠 영상과 유튜브·릴스 업로드 문구
+- `out/c01/BP_261210_c01_v1_01.png …`, `caption.txt`: 인스타 카드뉴스와 본문
+- `out/s01/BP_261211_s01_23s_v1.mp4`, `upload.txt`: 쇼츠 영상과 유튜브·릴스 업로드 문구
+
+파일 이름은 저장소 규칙(CLAUDE.md '마케팅 소재·실험 이름')을 따라요. 실험에 쓰는 원고에는 `content.json` 에 아래 칸을 넣으면 이름에 들어가요.
+- `exp`: 실험 번호와 안. 예: `"BP001-B"`. `experiments.md` 에 먼저 등록해요. 없으면 `BP`
+- `variant`: 바꾼 것 한 단어. 예: `"후킹질문형"`
+- `v`: 수정 차수. 없으면 1
+
+매체에 올린 뒤에는 원고의 `exp`·`variant`·`v` 를 바꾸지 마세요. 다시 만들면 파일 이름이 바뀌어 성과표와 이어지지 않아요.
 
 ## 원칙
 

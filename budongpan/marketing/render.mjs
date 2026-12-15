@@ -14,6 +14,14 @@ const src = resolve(process.argv[2] || join(here, "content.json"));
 const out = resolve(process.argv[3] || join(here, "out"));
 const content = JSON.parse(readFileSync(src, "utf8"));
 
+// 소재 파일명 (CLAUDE.md '마케팅 소재·실험 이름'): 실험번호_처음 쓴 날짜(YYMMDD)_원고ID_바꾼 것_v차수
+// 원고에 exp(예: "BP012-B")·variant(바꾼 것)·v(차수)가 없으면 프로젝트 코드 BP 와 v1 을 써요. make_shorts.py 의 asset_name 과 같아야 해요.
+export function assetName(item) {
+  const day = String(item.date || "").replace(/-/g, "").slice(2, 8);
+  const word = (s) => String(s || "").replace(/[\\/:*?"<>|\s]+/g, "");
+  return [item.exp || "BP", day, item.id, word(item.variant), `v${item.v || 1}`].filter(Boolean).join("_");
+}
+
 const font = (f) => pathToFileURL(join(here, "fonts", f)).href;
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/\n/g, "<br>");
 const LOGO = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ff5c1b"/><path d="M14 46V24l18-10 18 10v22H38V34H26v12z" fill="#fff"/></svg>`;
@@ -110,12 +118,13 @@ const made = [];
 for (const c of content.carousels || []) {
   const dir = join(out, c.id);
   mkdirSync(dir, { recursive: true });
+  const base = assetName(c);
   for (const [i, s] of c.slides.entries()) {
-    const f = join(dir, `${String(i + 1).padStart(2, "0")}.png`);
+    const f = join(dir, `${base}_${String(i + 1).padStart(2, "0")}.png`);
     await shot(cardCss, slideHtml(s, i, c.slides.length), 1080, 1350, f);
   }
   writeFileSync(join(dir, "caption.txt"), c.caption + "\n");
-  made.push(`${c.id}: 카드 ${c.slides.length}장`);
+  made.push(`${c.id}: 카드 ${c.slides.length}장 (${base}_01.png …)`);
 }
 for (const s of content.shorts || []) {
   if (s.lines.length !== s.scenes.length) throw new Error(`${s.id}: 문장 수(${s.lines.length})와 장면 수(${s.scenes.length})가 달라요`);
