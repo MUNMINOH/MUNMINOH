@@ -128,3 +128,15 @@ Get-Content topics.txt -Encoding UTF8 | ForEach-Object { python make_short.py $_
 - **음성 생성 실패**: edge-tts 는 인터넷 연결이 필요합니다. 회사망 등에서 막혀 있으면 다른 네트워크에서 시도하세요.
 - **자막 글자가 네모(□)로 보임**: `--font` 로 한글 폰트(.ttf) 경로를 지정하세요.
 - **ANTHROPIC_API_KEY 오류**: `setx` 후 PowerShell 을 새로 열었는지 확인하세요.
+
+## 파일 이름 (광고·실험 소재로 쓸 때)
+
+`--name` 을 주면 결과 폴더와 영상 파일이 그 이름이 됩니다. 저장소 규칙(CLAUDE.md '마케팅 소재·실험 이름')대로 실험 번호로 시작하세요. 실험은 `experiments.md` 에 먼저 등록합니다.
+
+```
+python make_short.py --script 대본.txt --name IF001-B_261216_s01_후킹질문형_v1
+```
+
+→ `output/IF001-B_261216_s01_후킹질문형_v1/IF001-B_261216_s01_후킹질문형_v1.mp4`
+
+`--name` 이 없으면 지금처럼 `output/<제목>/short.mp4` 로 만듭니다.

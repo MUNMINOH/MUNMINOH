@@ -401,6 +401,7 @@ def main() -> None:
     p.add_argument("--bgm-volume", type=float, default=0.12, help="배경음악 볼륨 (기본 0.12)")
     p.add_argument("--font", help="자막 폰트 파일 경로 (.ttf/.ttc)")
     p.add_argument("--out", type=Path, default=Path("output"), help="결과 폴더 (기본 output)")
+    p.add_argument("--name", help="결과 폴더·영상 파일 이름 (확장자 빼고). 소재 파일명 규칙대로, 예: IF003-B_261216_s01_후킹질문형_v1")
     args = p.parse_args()
 
     if not args.topic and not args.script:
@@ -421,7 +422,8 @@ def main() -> None:
     for i, line in enumerate(script.lines, 1):
         print(f"      {i}. {line}")
 
-    out_dir = args.out / safe_name(script.title)
+    # --name 은 소재 파일명이라 40자로 자르지 않아요
+    out_dir = args.out / (re.sub(r'[\\/:*?"<>|\s]+', "", args.name) if args.name else safe_name(script.title))
     work = out_dir / "work"
     work.mkdir(parents=True, exist_ok=True)
 
@@ -452,7 +454,7 @@ def main() -> None:
 
     # 5. 합치기 + 부가 파일
     print("[5/5] 하나의 영상으로 합치는 중")
-    video = out_dir / "short.mp4"
+    video = out_dir / f"{out_dir.name}.mp4" if args.name else out_dir / "short.mp4"
     concat_scenes(scenes, work, video, args.bgm, args.bgm_volume)
 
     t, srt = 0.0, []

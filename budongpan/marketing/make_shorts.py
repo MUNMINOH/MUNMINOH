@@ -35,6 +35,18 @@ def ttf(name: str) -> Path:
     return dest
 
 
+def asset_name(item: dict, seconds: float | None = None) -> str:
+    """소재 파일명 (CLAUDE.md '마케팅 소재·실험 이름'): 실험번호_처음 쓴 날짜(YYMMDD)_원고ID_바꾼 것_길이_v차수.
+    원고에 exp·variant·v 가 없으면 프로젝트 코드 BP 와 v1 을 써요. render.mjs 의 assetName 과 같아야 해요."""
+    import re
+
+    day = str(item.get("date", "")).replace("-", "")[2:8]
+    word = re.sub(r'[\\/:*?"<>|\s]+', "", str(item.get("variant", "")))
+    length = f"{round(seconds)}s" if seconds else ""
+    parts = [item.get("exp") or "BP", day, item["id"], word, length, f"v{item.get('v', 1)}"]
+    return "_".join(p for p in parts if p)
+
+
 def main() -> None:
     content = json.loads(Path(os.environ.get("MK_CONTENT") or HERE / "content.json").read_text(encoding="utf-8"))
     want = set(sys.argv[1:])
@@ -66,7 +78,15 @@ def main() -> None:
         runpy.run_path(str(ROOT / "shorts" / "make_short.py"), run_name="__main__")
         made = next(video_dir.glob("*/short.mp4"), None)
         if made:
-            final = d / f"{s['id']}.mp4"
+            try:
+                from imageio_ffmpeg import count_frames_and_secs
+
+                secs = count_frames_and_secs(str(made))[1]
+            except Exception:
+                secs = None
+            for old in d.glob("*.mp4"):
+                old.unlink()
+            final = d / f"{asset_name(s, secs)}.mp4"
             shutil.copy(made, final)
             yt = s.get("youtube", {})
             (d / "upload.txt").write_text(
