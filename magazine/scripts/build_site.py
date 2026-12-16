@@ -699,7 +699,23 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
                 + (f'<section><h2>빌딩러너 칼럼</h2>{columns_list(cols, 5)}</section>' if cols else "")
                 + f'<section><h2>기관별 시장 지표</h2>{market_board(market)}</section>')
     if slug == "price":
-        return head(name, desc) + (f'<section><h2>구별 빌딩 평당가</h2>{gu_table(rows)}</section>' if rows else "") + f'<section><h2>구별 상세</h2>{gu_links()}</section>'
+        R, areas = area_list(data)
+        area_rows_ = "".join(
+            f'<tr><td><a href="/area/{e(area_slug(x["name"]))}/">{e(x["name"])}</a></td><td>{e(", ".join(x["groups"]))}</td>'
+            f'<td>{fnum((x.get("mid") or {}).get("vac"))}</td><td>{fnum((x.get("mid") or {}).get("rent"))}</td><td>{fnum((x.get("office") or {}).get("vac"))}</td></tr>'
+            for x in areas)
+        by = {}
+        for r in rows:
+            by.setdefault((r["gu"], r["dong"]), []).append(r)
+        dongs = sorted(((g, d, med([land_py(r) for r in v]), len(v)) for (g, d), v in by.items() if len(v) >= 5), key=lambda x: -x[2])[:20]
+        dong_rows = "".join(f'<tr><td>{e(g)} {e(d)}</td><td>{l:,.0f}만 원</td><td>{n}건</td></tr>' for g, d, l, n in dongs)
+        return (head(name, desc)
+                + (f'<section><h2>구별 빌딩 평당가</h2>{gu_table(rows)}</section>' if rows else "")
+                + (f'<section><h2>토지 평당가 높은 동 (거래 5건 이상)</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 3.3㎡당 중위</th><th>거래</th></tr></thead>'
+                   f'<tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
+                + (f'<section id="rent"><h2>서울 상권별 공실률·임대료 ({e(R.get("label", ""))}, 한국부동산원)</h2><div class="table-scroll"><table class="gustats">'
+                   f'<thead><tr><th>상권</th><th>권역</th><th>중대형 상가 공실률 (%)</th><th>임대료 (천원/㎡)</th><th>오피스 공실률 (%)</th></tr></thead><tbody>{area_rows_}</tbody></table></div></section>' if area_rows_ else "")
+                + f'<section><h2>구별 상세</h2>{gu_links()}</section>')
     if slug == "deal":
         return (head(name, desc) + (deals_table(rows, 30) if rows else "")
                 + news_list([n for n in news if n.get("section") == "deal"], 20))
@@ -744,7 +760,22 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
     if slug == "about":
         return about_page()
     if slug == "lookup":
-        return head("내 건물 시세 비교", desc) + f'<section><h2>구별 빌딩 시세</h2>{gu_links()}</section>'
+        R, areas = area_list(data)
+        top = sorted([x for x in areas if (x.get("mid") or {}).get("vac") is not None], key=lambda x: -x["mid"]["vac"])[:10]
+        rent_rows = "".join(f'<tr><td><a href="/area/{e(area_slug(x["name"]))}/">{e(x["name"])}</a></td><td>{fnum(x["mid"]["vac"])}%</td>'
+                            f'<td>{fnum(x["mid"].get("rent"))}천원/㎡</td></tr>' for x in top)
+        return (head("내 건물 시세 비교", desc)
+                + '<section><h2>지번 하나로 확인하는 것</h2><ul>'
+                  '<li><b>개별공시지가</b>: 서울시 개별공시지가 정보로 최근 10년 ㎡당·3.3㎡당 공시지가와 5년 변화율을 보여 줍니다.</li>'
+                  '<li><b>건축물대장</b>: 국토교통부 건축HUB 자료로 연면적·대지면적·건축면적, 지상·지하 층수, 사용승인 연도, 건폐율·용적률, 구조, 승강기·주차 대수, 층별 용도를 보여 줍니다.</li>'
+                  '<li><b>주변 상권 공실률·임대료</b>: 한국부동산원 상업용부동산 임대동향조사의 상권별 공실률, ㎡당 임대료, 1층 공실률, 임대가격지수 변화를 붙입니다.</li>'
+                  '<li><b>비슷한 건물 실거래</b>: 같은 동(거래가 적으면 같은 구)에서 준공 연도 ±10년, 연면적 0.5~2배인 빌딩의 최근 12개월 매매 실거래와 토지·연면적 3.3㎡당 중위값을 보여 줍니다.</li>'
+                  '</ul><p>조회 방법: "강남구 역삼동 737", "마포구 서교동 395-166"처럼 구·동·지번(본번-부번)을 넣습니다. 산 지번은 "산 12"처럼 넣습니다. 도로명 주소는 지번으로 바꿔 넣어 주세요. '
+                  '결과 주소를 복사해 보내면 같은 결과가 열립니다. 모든 숫자는 공공 자료 그대로이며 감정가나 매매 가능 가격이 아닙니다.</p></section>'
+                + (f'<section><h2>서울 빌딩 시세 요약 (국토교통부 실거래)</h2>{gu_table(rows, 10)}</section>' if rows else "")
+                + (f'<section><h2>공실률 높은 서울 상권 ({e(R.get("label", ""))}, 중대형 상가)</h2><div class="table-scroll"><table class="gustats">'
+                   f'<thead><tr><th>상권</th><th>공실률</th><th>임대료</th></tr></thead><tbody>{rent_rows}</tbody></table></div></section>' if rent_rows else "")
+                + f'<section><h2>구별 빌딩 시세</h2>{gu_links()}</section>')
     return head(name, desc)
 
 
