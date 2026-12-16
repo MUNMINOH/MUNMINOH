@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--SEO:start-->
 <title>CADENCE 케이던스 | 서울 빌딩·상업용 부동산 실거래·평당가</title>
-<meta name="description" content="서울 빌딩 실거래와 구역별 평당가, 금리, 상장 리츠, 상업용 부동산 뉴스를 3시간마다 모아 보여 주는 빌딩러너의 상업용 부동산 리뷰.">
+<meta name="description" content="서울 빌딩 실거래와 구역별 평당가, 금리, 상권 공실률, 상업용 부동산 뉴스를 3시간마다 모아 보여 주는 빌딩러너의 상업용 부동산 리뷰.">
 <link rel="canonical" href="https://cadence.bldgrunner.com/">
 <!--SEO:end-->
 <meta name="theme-color" content="#2B3FC4">
@@ -235,11 +235,10 @@ main > * { min-width: 0; }
 .foot-note { color: var(--muted); font-size: var(--t-xs); margin: 12px 0 0; line-height: 1.6; }
 .loading { color: var(--muted); padding: 24px 0; font-size: var(--t-sm); }
 
-/* ---------- 리츠 표 / 거래 표 ---------- */
+/* ---------- 거래 표 ---------- */
 .table-scroll { overflow-x: auto; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
 table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 table.deals { min-width: 820px; }
-table.reits { min-width: 720px; }
 th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--accent-soft); }
@@ -921,7 +920,7 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
     <div class="footer-gu"><strong>서울 구별 빌딩 시세</strong><nav id="footer-gu" aria-label="구별 빌딩 시세"></nav></div>
     <div class="fine">
       <span>CADENCE는 빌딩러너가 운영하는 상업용 부동산 뉴스·데이터 페이지입니다. 기사는 각 언론사와 기관의 원문으로 연결되며, 기사의 저작권은 해당 언론사와 기관에 있습니다.</span>
-      <span>데이터 출처: 서울 빌딩 실거래 국토교통부 상업업무용 부동산 매매 신고 자료, 금리·환율 한국은행 경제통계시스템(ECOS), 공실률·임대가격지수 한국부동산원(보도 기사 기준), 상장 리츠 시세 Yahoo Finance(지연 시세). 투자 판단의 근거로 쓰기 전에 원자료를 확인하세요. <a href="/about/">데이터 원칙</a></span>
+      <span>데이터 출처: 서울 빌딩 실거래 국토교통부 상업업무용 부동산 매매 신고 자료, 금리·환율 한국은행 경제통계시스템(ECOS), 공실률·임대료·임대가격지수 한국부동산원(R-ONE), 공시지가 서울시, 건축물대장 국토교통부 건축HUB. 투자 판단의 근거로 쓰기 전에 원자료를 확인하세요. <a href="/about/">데이터 원칙</a></span>
       <span>방문 통계를 위해 Google Analytics(쿠키)를 사용합니다. 브라우저 설정에서 쿠키를 끄면 수집되지 않습니다.</span>
     </div>
   </div>
@@ -937,9 +936,9 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 const CATS = {
   price:  { f: "1F", name: "시세",        art: "chart",   h1: "서울 빌딩 시세 · 권역·구·동별 평당가", desc: "국토교통부 실거래로 계산한 서울 빌딩 토지·연면적 평당가. 권역·구·동, 연식·용도별로 보고 월별 거래와 금액대 분포까지 확인합니다." },
   deal:   { f: "2F", name: "실거래",      art: "tower",   h1: "서울 빌딩 매매 실거래", desc: "서울 빌딩 매매 신고를 구·용도·금액대·기간별로 검색하고, 최근 두 달 큰 거래와 매매 뉴스를 봅니다." },
-  report: { f: "3F", name: "시장 리포트",  art: "skyline", h1: "상업용 부동산 시장 리포트", desc: "한국부동산원·알스퀘어·JLL·CBRE의 분기 지표, 금리와 은행 대출 금리, 상장 리츠 시세를 한곳에 모았습니다." },
+  report: { f: "3F", name: "시장 리포트",  art: "skyline", h1: "상업용 부동산 시장 리포트", desc: "한국부동산원·알스퀘어·JLL·CBRE의 분기 지표, 금리와 은행 대출 금리를 한곳에 모았습니다." },
   policy: { f: "4F", name: "건물주 가이드", art: "section", h1: "건물주 가이드 · 세금·대출·임대차 기준과 계산기", desc: "빌딩을 사고, 보유하고, 임대할 때 꼭 확인할 세금·대출·임대차 기준과 계산기. 근거 법령을 함께 적었습니다." },
-  news:   { f: "5F", name: "뉴스",        art: "skyline", h1: "상업용 부동산 뉴스", desc: "오피스·상가·빌딩 매매·리츠·정책 뉴스를 언론사 원문 링크로 모았습니다. 3시간마다 갱신합니다." },
+  news:   { f: "5F", name: "뉴스",        art: "skyline", h1: "상업용 부동산 뉴스", desc: "오피스·상가·빌딩 매매·정책 뉴스를 언론사 원문 링크로 모았습니다. 3시간마다 갱신합니다." },
   column: { f: "6F", name: "칼럼",        art: "section", h1: "빌딩러너 칼럼", desc: "빌딩러너가 네이버 블로그에 쓴 글을 모았습니다." },
   insight: { f: "7F", name: "인덱스",     art: "chart",   h1: "빌딩러너 인덱스", desc: "국토교통부 실거래로 CADENCE가 직접 계산하는 꼬마빌딩 평당가, 매수·매도 주체, 용도지역별 시세, 동별 순위, 금리와 거래량." }
 };
@@ -1019,7 +1018,7 @@ function newsEmpty() {
 }
 const newsNote = `<p class="foot-note">제목을 누르면 원문이 새 창으로 열립니다. 기사의 저작권은 각 언론사와 기관에 있습니다.</p>`;
 
-/* ================= 금리·리츠 (기존 실시간 블록) ================= */
+/* ================= 금리 (실시간 블록) ================= */
 /* 변화량 표시: 한국 시세 관례대로 상승 빨강 ▲, 하락 파랑 ▼ */
 function change(cur, prev, kind) {
   if (prev == null || cur == null) return `<span class="chg flat">–</span>`;
@@ -1072,25 +1071,6 @@ function ratesBlock() {
   <p class="foot-note">출처: 한국은행 경제통계시스템(ECOS) · ${updatedLabel()} · 그래프는 최근 추이(일별 지표 약 30영업일, 은행 대출 금리는 월별 신규 취급액 기준 약 2년), 변화는 직전 값 대비입니다.</p>`;
 }
 
-function reitsBlock() {
-  const list = LIVE && LIVE.reits;
-  if (!list || !list.length)
-    return `<p class="loading">${LIVE_STATE === "loading" ? "상장 리츠 시세를 불러오는 중입니다." : "지금은 리츠 시세를 불러오지 못했습니다."}</p>`;
-  return `<div class="table-scroll"><table class="reits">
-    <thead><tr><th>종목</th><th>주요 자산</th><th class="r">현재가</th><th class="r">전일 대비</th><th>52주 범위</th><th>3개월 추이</th></tr></thead>
-    <tbody>${list.map(x => {
-      const pos = x.high52 > x.low52 ? Math.min(100, Math.max(0, (x.price - x.low52) / (x.high52 - x.low52) * 100)) : 50;
-      return `<tr>
-        <td><b>${esc(x.name)}</b><small>${esc(x.symbol.replace(".KS", ""))} · ${md(x.date)}</small></td>
-        <td>${esc(x.sector)}</td>
-        <td class="r"><b>${fmt(x.price, 0)}</b>원</td>
-        <td class="r">${change(x.price, x.prev, "pct")}</td>
-        <td><div class="range"><i style="left:calc(${pos.toFixed(1)}% - 1.5px)"></i></div><div class="range-lbl"><span>${fmt(x.low52, 0)}</span><span>${fmt(x.high52, 0)}</span></div></td>
-        <td>${spark(x.series, 110, 30)}</td>
-      </tr>`;
-    }).join("")}</tbody></table></div>
-  <p class="foot-note">출처: Yahoo Finance (지연 시세) · ${updatedLabel()} · 투자 권유가 아닙니다.</p>`;
-}
 
 /* ================= 서울 빌딩 실거래 (국토교통부) ================= */
 function dealsBlock() {
@@ -1177,7 +1157,7 @@ function renderSearch(q) {
   </section>
   ${colHits.length ? `<section>${secHead("6F", "빌딩러너 칼럼")}<div class="grid">${colHits.map(columnCard).join("")}</div></section>` : ""}
   <section>${hits.length ? newsRows(hits) :
-    `<p class="empty">일치하는 뉴스가 없습니다. ‘오피스’, ‘물류센터’, ‘리츠’처럼 짧은 단어로 다시 검색해 보세요.</p>`}</section>`;
+    `<p class="empty">일치하는 뉴스가 없습니다. ‘오피스’, ‘물류센터’, ‘상가’처럼 짧은 단어로 다시 검색해 보세요.</p>`}</section>`;
   drawAll();
 }
 
@@ -1880,7 +1860,7 @@ const GU_SLUG = { "강남구": "gangnam", "서초구": "seocho", "송파구": "s
 const SLUG_GU = Object.fromEntries(Object.entries(GU_SLUG).map(([k, v]) => [v, k]));
 const guPath = gu => `/seoul/${GU_SLUG[gu] || ""}/`;
 const MARKET = window.MARKET_DATA || { quarter: "", groups: [] };   // content/market.json (빌드 때 넣음)
-const TOPICS = [["all", "전체"], ["market", "시장·임대"], ["deal", "매매·투자"], ["building", "개발·리모델링"], ["policy", "정책·세금·금융"], ["players", "리츠·운용사"]];
+const TOPICS = [["all", "전체"], ["market", "시장·임대"], ["deal", "매매·투자"], ["building", "개발·리모델링"], ["policy", "정책·세금·금융"], ["players", "투자·운용사"]];
 const TOPIC_NAME = Object.fromEntries(TOPICS);
 
 /* 뉴스: 촘촘한 목록 */
@@ -2642,9 +2622,8 @@ function renderReport() {
   ${monthlyLinks()}
   <section>${secHead("", `기관별 시장 지표 · ${esc(MARKET.quarter)}`)}${marketBoard(false)}</section>
   <section>${secHead("", "금리·환율·은행 대출 금리", liveBadge())}<div id="live-rates">${ratesBlock()}</div></section>
-  <section>${secHead("", "상장 리츠 시세", liveBadge())}<div id="live-reits">${reitsBlock()}</div></section>
   <section>${secHead("", "시장·임대 뉴스")}${newsRows(newsOf("market").slice(0, 12))}</section>
-  <section>${secHead("", "리츠·운용사 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
+  <section>${secHead("", "투자·운용사 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
 }
 
 const NEWS_TAB = { t: "all", shown: 30 };
@@ -3042,7 +3021,7 @@ function loadLive() {
     .then(d => { LIVE = d; LIVE_STATE = "ok"; renderLive(); searchFromUrl(); })
     .catch(() => { LIVE_STATE = "failed"; renderLive(); });
 }
-// 주소에 ?q=검색어 가 있으면 검색 결과를 보여 준다 (예: /?q=리츠)
+// 주소에 ?q=검색어 가 있으면 검색 결과를 보여 준다 (예: /?q=상가)
 function searchFromUrl() {
   let q = "";
   try { q = new URLSearchParams(location.search).get("q") || ""; } catch (e) {}

@@ -117,50 +117,6 @@ def fetch_ecos(today: dt.date) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 상장 리츠 (Yahoo Finance)
-REITS = [
-    ("330590.KS", "롯데리츠", "리테일"),
-    ("395400.KS", "SK리츠", "오피스·주유소"),
-    ("365550.KS", "ESR켄달스퀘어리츠", "물류"),
-    ("293940.KS", "신한알파리츠", "오피스"),
-    ("348950.KS", "제이알글로벌리츠", "해외 오피스"),
-    ("334890.KS", "이지스밸류플러스리츠", "오피스"),
-    ("088260.KS", "이리츠코크렙", "리테일"),
-    ("357120.KS", "코람코라이프인프라리츠", "주유소·물류"),
-]
-
-
-def fetch_reits(today: dt.date) -> list:
-    out = []
-    stale = (today - dt.timedelta(days=14)).strftime("%Y%m%d")
-    for sym, name, sector in REITS:
-        try:
-            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=3mo&interval=1d"
-            res = json.loads(get(url))["chart"]["result"][0]
-            meta = res["meta"]
-            closes = res["indicators"]["quote"][0]["close"]
-            ts = res["timestamp"]
-            pts = [[dt.datetime.fromtimestamp(t, KST).strftime("%Y%m%d"), round(c, 2)]
-                   for t, c in zip(ts, closes) if c is not None]
-            price = meta.get("regularMarketPrice") or pts[-1][1]
-            prev = pts[-2][1] if len(pts) > 1 else None
-            last = dt.datetime.fromtimestamp(meta.get("regularMarketTime", ts[-1]), KST).strftime("%Y%m%d")
-            if last < stale:  # 거래정지 등으로 2주 넘게 시세가 없으면 제외
-                log(f"REIT {name}: {last} 이후 시세 없음, 제외")
-                continue
-            out.append({
-                "symbol": sym, "name": name, "sector": sector,
-                "price": price, "prev": prev,
-                "high52": meta.get("fiftyTwoWeekHigh"), "low52": meta.get("fiftyTwoWeekLow"),
-                "date": last,
-                "series": pts[-60:],
-            })
-            log(f"REIT {name}: {price}")
-        except Exception as e:
-            log(f"REIT {name} 실패: {e}")
-    return out
-
-
 # ---------------------------------------------------------------- 국토부 상업업무용 실거래 (서울)
 SEOUL_GU = {
     "11110": "종로구", "11140": "중구", "11170": "용산구", "11200": "성동구", "11215": "광진구",
@@ -806,12 +762,6 @@ def main() -> int:
     data = {"updatedAt": now.isoformat(timespec="minutes")}
     # 한 지표만 실패해도 나머지는 새 값으로, 실패한 지표는 지난 값으로 채운다
     data["rates"] = {**prev.get("rates", {}), **fetch_ecos(now.date())}
-    # 종목별로 이번에 못 받은 것은 지난 값을 유지 (요청 제한 등)
-    got = {x["symbol"]: x for x in fetch_reits(now.date())}
-    old = {x["symbol"]: x for x in prev.get("reits", [])}
-    stale = (now.date() - dt.timedelta(days=14)).strftime("%Y%m%d")
-    data["reits"] = [got.get(sym) or old.get(sym) for sym, _, _ in REITS
-                     if (got.get(sym) or old.get(sym)) and (got.get(sym) or old.get(sym)).get("date", "") >= stale]
 
     key = (os.environ.get("DATA_GO_KR_KEY") or "").strip()
     log("실거래 서비스키: " + ("있음" if key else "없음 (DATA_GO_KR_KEY 비어 있음, 실거래 수집 건너뜀)"))
@@ -874,8 +824,8 @@ def main() -> int:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"저장: {OUT} (금리 {len(data['rates'])}개, 리츠 {len(data['reits'])}개, 실거래 {'있음' if deals else '없음'})")
-    return 0 if data["rates"] or data["reits"] else 1
+    log(f"저장: {OUT} (금리 {len(data['rates'])}개, 실거래 {'있음' if deals else '없음'})")
+    return 0 if data["rates"] or data.get("deals") else 1
 
 
 if __name__ == "__main__":
