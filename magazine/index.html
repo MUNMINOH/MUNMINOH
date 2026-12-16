@@ -1860,7 +1860,7 @@ const GU_SLUG = { "강남구": "gangnam", "서초구": "seocho", "송파구": "s
 const SLUG_GU = Object.fromEntries(Object.entries(GU_SLUG).map(([k, v]) => [v, k]));
 const guPath = gu => `/seoul/${GU_SLUG[gu] || ""}/`;
 const MARKET = window.MARKET_DATA || { quarter: "", groups: [] };   // content/market.json (빌드 때 넣음)
-const TOPICS = [["all", "전체"], ["market", "시장·임대"], ["deal", "매매·투자"], ["building", "개발·리모델링"], ["policy", "정책·세금·금융"], ["players", "투자·운용사"]];
+const TOPICS = [["all", "전체"], ["market", "시장·임대"], ["deal", "매매·투자"], ["building", "개발·리모델링"], ["policy", "정책·세금·금융"], ["players", "운용사·기관"]];
 const TOPIC_NAME = Object.fromEntries(TOPICS);
 
 /* 뉴스: 촘촘한 목록 */
@@ -2623,7 +2623,7 @@ function renderReport() {
   <section>${secHead("", `기관별 시장 지표 · ${esc(MARKET.quarter)}`)}${marketBoard(false)}</section>
   <section>${secHead("", "금리·환율·은행 대출 금리", liveBadge())}<div id="live-rates">${ratesBlock()}</div></section>
   <section>${secHead("", "시장·임대 뉴스")}${newsRows(newsOf("market").slice(0, 12))}</section>
-  <section>${secHead("", "투자·운용사 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
+  <section>${secHead("", "운용사·기관 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
 }
 
 const NEWS_TAB = { t: "all", shown: 30 };
