@@ -67,7 +67,9 @@ def compute(data, rows, areas, rent_label, gu_slug, site, today):
         cnt[r["gu"]] = cnt.get(r["gu"], 0) + 1
     gus = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
     rates = data.get("rates") or {}
-    vac = sorted([(a["name"], a["mid"]["vac"]) for a in areas if (a.get("mid") or {}).get("vac") is not None], key=lambda x: -x[1])[:3]
+    from decimal import Decimal, ROUND_HALF_UP   # 사이트 화면과 같은 사사오입 (17.45 → 17.5)
+    r1 = lambda v: float(Decimal(str(v)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    vac = sorted([(a["name"], r1(a["mid"]["vac"])) for a in areas if (a.get("mid") or {}).get("vac") is not None], key=lambda x: -x[1])[:3]
     return {
         "week": end.isoformat(), "id": f"w{end:%y%m%d}", "sheet": "{}-w{:02d}".format(*end.isocalendar()[:2]), "label": f"{_day(start)}~{_day(end)}", "start": start.isoformat(), "end": end.isoformat(),
         "n": len(new), "prevN": prev_n,

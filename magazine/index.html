@@ -762,6 +762,7 @@ body { padding-bottom: 72px; }
 .zone-cap span { color: var(--ink-2); }
 .area-pick-row { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
 .area-pick-row label { font-weight: 600; font-size: var(--t-sm); }
+.area-pick-row .btn { padding: 11px 18px; }
 .area-pick-row select { flex: 1 1 14rem; max-width: 26rem; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
@@ -2310,7 +2311,7 @@ function areaPick() {
     ${secHead("1F", "우리 상권 공실률·임대료", link("/area/", `서울 상권 ${list.length}곳 전체`))}
     <p>상권을 고르면 공실률, 임대료, 임대가격지수 추이와 주변 빌딩 실거래, 상가 추정 매출을 한 페이지로 봅니다.</p>
     <div class="area-pick-row"><label for="area-sel">상권 고르기</label>
-      <select id="area-sel"><option value="">상권을 선택하세요 (${list.length}곳)</option>${opts}</select></div>
+      <select id="area-sel"><option value="">상권을 선택하세요 (${list.length}곳)</option>${opts}</select><button type="button" class="btn" id="area-go">보기</button></div>
     <div class="gu-chips">${chips}</div>
     <p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사 (${esc(R.label)}) · 숫자는 공실률입니다(상가 중대형 기준, 없으면 소규모. '오피스' 표시는 오피스 공실률).</p>
   </section>`;
@@ -3514,7 +3515,11 @@ function init() {
   });
 
   // 홈 '상권 고르기': 고르면 그 상권 페이지로 간다
-  document.addEventListener("change", e => { const t = e.target; if (t && t.id === "area-sel" && t.value) { track("area_pick"); location.href = t.value; } });
+  // 휴대폰(터치)은 고르는 즉시, 키보드·마우스는 [보기]를 눌러 이동한다 (화살표로 훑다가 넘어가지 않게)
+  const goArea = () => { const t = document.getElementById("area-sel"); if (t && t.value) { track("area_pick"); location.href = t.value; } };
+  document.addEventListener("change", e => { if (e.target && e.target.id === "area-sel" && matchMedia("(pointer: coarse)").matches) goArea(); });
+  document.addEventListener("click", e => { if (e.target && e.target.id === "area-go") goArea(); });
+  window.addEventListener("pageshow", () => { const t = document.getElementById("area-sel"); if (t) t.value = ""; });
   window.addEventListener("hashchange", legacyHash);
   let t;
   window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(drawAll, 120); });
