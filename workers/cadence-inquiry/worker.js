@@ -137,7 +137,7 @@ async function parcel(env, url) {
       const seen = new Set();
       out.zones = r.map(it => ({ gb: it.jijiguGbCdNm || "", name: (it.jijiguCdNm || it.etcJijigu || "").trim(), repr: it.reprYn === "1" || it.reprYn === "Y" }))
         .filter(z => z.name && !seen.has(z.gb + z.name) && seen.add(z.gb + z.name));
-    }).catch(e => out.errors.push(String(e.message || e))));
+    }).catch(e => console.log("jijigu", String(e.message || e))));   // 보조 정보라 실패해도 결과는 캐시한다
     jobs.push(hubCall(env, "getBrFlrOulnInfo", p, 200).then(r => {
       out.floors = r.map(it => ({ dong: (it.dongNm || "").trim(), gb: it.flrGbCdNm || "", no: num(it.flrNo), name: (it.flrNoNm || "").trim(),
         use: (it.etcPurps || it.mainPurpsCdNm || "").trim(), area: num(it.area), main: it.mainAtchGbCdNm || "" }));
@@ -178,7 +178,7 @@ export default {
       if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
       const { status, body } = await parcel(env, url);
       const resp = reply(body, status);
-      if (status === 200 && !body.errors.length) ctx.waitUntil(cache.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": "max-age=86400" } })));
+      if (status === 200 && !body.errors.length && (body.titles.length || body.zones.length)) ctx.waitUntil(cache.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": "max-age=86400" } })));
       return resp;
     }
     if (url.pathname === "/visit") {

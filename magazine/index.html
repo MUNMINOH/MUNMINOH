@@ -729,9 +729,10 @@ html.big table.deals td, html.big .foot-note, html.big .kpi-s, html.big .kpi-l {
 .quick4 a:hover { border-color: var(--accent); }
 .quick4 b { font-size: var(--t-md); } .quick4 span { font-size: var(--t-xs); color: var(--muted); line-height: 1.4; }
 @media (max-width: 760px) { .quick4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body { padding-bottom: 72px; }
 .kakao-float { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 40; background: #FEE500; color: #191919; font-weight: 800; padding: 13px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.18); text-decoration: none; font-size: var(--t-sm); }
 @media print {
-  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief { display: none !important; }
+  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief, .tip { display: none !important; }
   body { background: #fff; color: #000; font-size: 13pt; }
   .parcel-box, .panel, .zone { break-inside: avoid; border-color: #999; }
   a { color: #000; text-decoration: none; }
@@ -1598,6 +1599,7 @@ function factCards() {
 }
 
 const num0 = id => { const v = parseFloat(String(document.getElementById(id)?.value || "").replace(/,/g, "")); return isFinite(v) ? v : 0; };
+const wonFloor = man => `${fmt(Math.floor(man * 10000 + 1e-6), 0)}원`;   // 상한은 원 단위 내림 (반올림하면 법정 한도를 넘을 수 있음)
 const won = man => man >= 10000 ? `${fmt(man / 10000, 2)}억 원` : `${fmt(man, 0)}만 원`;   // 만 원 단위 입력
 const pct = (v, d = 2) => isFinite(v) ? `${v.toFixed(d)}%` : "-";
 
@@ -1716,8 +1718,8 @@ function bindCalcs() {
       ["지역 기준", won(cap)],
       ["판정", within ? "기준 이하" : "기준 초과", within ? "ok" : "warn"],
       ["월세 증액 5% 상한", within ? "적용" : "적용 안 됨"],
-      ["인상 후 월세 상한", within && rent ? `${won(rent * 1.05)} <small>지금보다 최대 ${fmt(rent * 0.05, 1)}만 원</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의"), within ? "strong" : ""],
-      ["인상 후 보증금 상한", within && dep ? `${won(dep * 1.05)} <small>지금보다 최대 ${won(dep * 0.05)}</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의")],
+      ["인상 후 월세 상한", within && rent ? `${wonFloor(rent * 1.05)} <small>지금보다 최대 ${wonFloor(rent * 0.05)}</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의"), within ? "strong" : ""],
+      ["인상 후 보증금 상한", within && dep ? `${wonFloor(dep * 1.05)} <small>지금보다 최대 ${wonFloor(dep * 0.05)}</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의")],
       ...cmp,
       ["10년 계약갱신요구권", "적용"],
       ["권리금 회수 기회 보호", "적용"]
@@ -2305,7 +2307,7 @@ function renderHome() {
       ${addrBox("addr-home", true)}
       <nav class="quick4" aria-label="자주 쓰는 기능">
         <a href="/lookup/"><b>내 건물 보기</b><span>공시지가·건축물대장·주변 시세</span></a>
-        <a href="/guide/#calc-yield"><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
+        <a href="/guide/#calc-buy"><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
         <a href="/report/"><b>이번 달 시장</b><span>거래·금리·상권 공실률</span></a>
         <a href="/sell/"><b>매도 상담</b><span>지번과 희망가만 남기면 됩니다</span></a>
       </nav>
@@ -2586,7 +2588,7 @@ document.addEventListener("submit", e => {
 /* ===== 어르신 눈높이: 글자 크게, 용어 "?" 풀이, 인쇄·PDF 저장 ===== */
 const TIP_EXTRA = [
   ["공시지가", "국토교통부·지자체가 매년 1월 1일 기준으로 정해 공시하는 땅 1㎡의 가격. 재산세 등 세금 계산의 기준이 되며 실제 거래가와는 다릅니다.", "부동산 가격공시에 관한 법률"],
-  ["RTI", "임대업 이자상환비율. 연 임대소득 ÷ 연 대출이자. 비주택 임대업 대출은 보통 1.5배 이상을 봅니다.", "금융위원회 임대업이자상환비율 가이드라인"],
+  ["RTI", "임대업 이자상환비율. 연 임대소득 ÷ 연 대출이자. 비주택 임대업 대출은 보통 1.5배 이상을 봅니다.", "은행연합회 여신심사 가이드라인"],
   ["환산보증금", "보증금 + 월세×100. 이 금액이 지역 기준(서울 9억 원) 이하이면 상가건물 임대차보호법의 증액 상한 등이 적용됩니다.", "상가건물 임대차보호법 시행령 제2조"],
   ["임대가격지수", "같은 표본 건물의 임대료가 기준 시점보다 얼마나 오르내렸는지 보여 주는 지수(기준=100).", "한국부동산원 상업용부동산 임대동향조사"],
 ];
