@@ -223,10 +223,10 @@ function gate() {
   if (S.crew === undefined) return splash('<p class="load">불러오는 중…</p>');
   if (S.crew === null) return S.owner ? setupView() : splash('<p class="load">아직 준비 중이에요. 크루장이 앱을 시작하면 열려요.</p>');
   if (!me()) return onboardView();
-  if (me().left) return `<div class="card"><h2>탈퇴한 상태예요</h2><p class="mute">다시 함께하려면 운영진에게 복구를 요청해 주세요.</p><button class="btn" data-a="rejoin">복구 요청</button></div>`;
+  if (me().left) return splash('') + `<div class="card"><h2>탈퇴한 상태예요</h2><p class="mute">다시 함께하려면 운영진에게 복구를 요청해 주세요.</p><button class="btn" data-a="rejoin">복구 요청</button></div>`;
   const st = ros(S.uid).st;
-  if (st === 'pending') return `<div class="card"><h2>가입 승인을 기다리고 있어요</h2><p class="mute">운영진이 확인하면 바로 투표할 수 있어요.</p></div>`;
-  if (st === 'out') return `<div class="card"><h2>크루 활동이 정지됐어요</h2><p class="mute">운영진에게 문의해 주세요.</p></div>`;
+  if (st === 'pending') return splash('') + `<div class="card"><h2>가입 승인을 기다리고 있어요</h2><p class="mute">운영진이 확인하면 바로 투표할 수 있어요.</p></div>`;
+  if (st === 'out') return splash('') + `<div class="card"><h2>크루 활동이 정지됐어요</h2><p class="mute">운영진에게 문의해 주세요.</p></div>`;
   if (S.sub?.run) return runDetail(findRun(S.sub.run));
   if (S.sub === 'me') return meView();
   return { home: homeView, runs: runsView, race: racesView, rec: recView, crew: crewView, ops: opsView }[S.tab]();
@@ -246,18 +246,18 @@ function setupView() {
 function onboardView() {
   const o = S.onb, open = allRuns().filter(r => r.type !== 'flash' && ph(r) === 'open');
   const steps = `<p class="mute small">${o.step} / 3 단계</p>`;
-  if (o.step === 1) return `<h1>${esc(S.crew.name)}에 오신 걸 환영해요</h1>${steps}
+  if (o.step === 1) return splash('') + `<h2>${esc(S.crew.name)}에 오신 걸 환영해요</h2>${steps}
   <form data-f="onb1" class="card"><label for="o1">이름 또는 크루에서 쓸 닉네임</label><input id="o1" name="name" required maxlength="20" value="${esc(o.name)}">
   <label for="o2">휴대폰 뒷 4자리 <span class="mute small">(운영진만 봐요, 같은 이름 구분용)</span></label><input id="o2" name="tail4" required inputmode="numeric" pattern="\\d{4}" maxlength="4" value="${esc(o.tail4)}">
   <div class="grid2"><div><label for="o3">평소 페이스 (선택)</label><select id="o3" name="pace">${PACES.map(([v, l]) => `<option value="${v}"${String(o.pace ?? '') === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
   <div><label for="o4">사는 곳 (선택)</label><input id="o4" name="region" maxlength="20" value="${esc(o.region)}"></div></div>
   <p><button class="btn pri">다음</button></p></form>`;
-  if (o.step === 2) return `<h1>첫 런을 골라 볼까요</h1>${steps}
+  if (o.step === 2) return splash('') + `<h2>첫 런을 골라 볼까요</h2>${steps}
   <form data-f="onb2" class="card"><label>가입 목적</label><div class="row">${PURPOSE.map(p => `<label class="check" style="margin:0 10px 0 0"><input type="radio" name="purpose" value="${p}"${o.purpose === p ? ' checked' : ''}> ${p}</label>`).join('')}</div>
   <label>첫 참석 약속</label>${open.length ? open.map(r => `<label class="check"><input type="radio" name="first" value="${esc(r.id)}"> ${fmtDay(r.date)} ${esc(r.start)} · ${esc(r.place || '')}</label>`).join('') : '<p class="mute small">지금 투표 중인 정기런이 없어요. 런이 열리면 홈에서 바로 신청할 수 있어요.</p>'}
   <label class="check"><input type="radio" name="first" value="" checked> 나중에 고를게요</label>
   <p class="row"><button type="button" class="btn" data-a="onbBack">이전</button><button class="btn pri">다음</button></p></form>`;
-  return `<h1>함께 달리기 전에</h1>${steps}
+  return splash('') + `<h2>함께 달리기 전에</h2>${steps}
   <form data-f="onb3" class="card"><h3>안전·에티켓</h3><ol>${ETIQ.map(e => `<li>${e}</li>`).join('')}</ol>
   <label class="check"><input type="checkbox" name="safety" required> 안전 수칙을 지킬게요 (필수)</label>
   <label class="check"><input type="checkbox" name="privacy" required> 크루 운영을 위해 이름·뒷 4자리·페이스를 크루가 쓰는 데 동의해요 (필수, 탈퇴하면 지워요)</label>
@@ -470,8 +470,8 @@ function recView() {
   const maxKm = Math.max(0, ...recs.filter(r => C.recordOk(r) || okRecs.includes(r.id)).map(r => r.km));
   const regTotal = allRuns().filter(r => r.type !== 'flash' && C.present(attOf(r, S.uid)) && rosterOf(r).by[S.uid]?.st === 'going').length;
   const bd = C.badges(allKm, statsOf(S.uid).total, maxKm, regTotal);
-  const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}</span><span class="num nw">${x.s.km}km</span><span class="small mute nw">출석 ${x.s.reg + x.s.flash} · 연속 ${x.k}</span></li>`;
-  return `<h1>기록</h1>
+  const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}</span><span style="text-align:right"><span class="num nw">${x.s.km}km</span><br><span class="small mute nw">출석 ${x.s.reg + x.s.flash} · 연속 ${x.k}</span></span></li>`;
+  return `<div class="top"><h1 class="sp">기록</h1></div>
   <form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3><div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${C.ymd(now())}" required></div>
   <div><label for="r2">거리 (km)</label><input id="r2" name="km" type="number" step="0.01" min="0.1" max="50" required inputmode="decimal"></div></div>
   <div class="grid2"><div><label for="r3">시간 (분:초, 선택)</label><input id="r3" name="t" placeholder="48:30" pattern="\\d{1,3}:\\d{2}"></div><div><label for="r4">메모 (선택)</label><input id="r4" name="note" maxlength="40"></div></div>
@@ -533,7 +533,7 @@ function meView() {
 function opsView() {
   if (!S.admin) return '<p class="load">운영진만 볼 수 있어요.</p>';
   const segs = [['dash', '대시보드'], ['runs', '런 관리'], ['check', '편성·출석'], ['members', '회원'], ['dues', '회비'], ['settle', '정산'], ['set', '설정'], ['log', '기록']];
-  return `<h1>운영</h1><div class="seg">${segs.map(([k, l]) => `<button class="btn sm${S.op === k ? ' on' : ''}" data-a="op" data-v="${k}">${l}</button>`).join('')}</div>` + ({ dash: opsDash, runs: opsRuns, check: opsCheck, members: opsMembers, dues: opsDues, settle: opsSettle, set: opsSet, log: opsLog }[S.op])();
+  return `<div class="top"><h1 class="sp">운영</h1></div><div class="seg">${segs.map(([k, l]) => `<button class="btn sm${S.op === k ? ' on' : ''}" data-a="op" data-v="${k}">${l}</button>`).join('')}</div>` + ({ dash: opsDash, runs: opsRuns, check: opsCheck, members: opsMembers, dues: opsDues, settle: opsSettle, set: opsSet, log: opsLog }[S.op])();
 }
 
 function todo() {
