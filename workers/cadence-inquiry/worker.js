@@ -146,8 +146,9 @@ async function landPrices(key, p) {
   const now = new Date(Date.now() + 9 * 3600e3), y = now.getUTCFullYear();
   const years = Array.from({ length: 11 }, (_, i) => y - i);
   const got = await Promise.allSettled(years.map(yr => landYear(key, p, yr)));
-  // 한꺼번에 부르다 실패한 연도는 하나씩 한 번 더 받는다. 그래도 빠지면 partial 로 알려 하루 캐시에 넣지 않는다.
-  for (let i = 0; i < got.length; i++) if (got[i].status === "rejected") got[i] = (await Promise.allSettled([landYear(key, p, years[i])]))[0];
+  // 실패한 연도만 한 번 더 받는다. 그래도 빠지면 partial 로 알려 10분만 캐시한다.
+  const bad = got.map((g, i) => g.status === "rejected" ? i : -1).filter(i => i >= 0);
+  (await Promise.allSettled(bad.map(i => landYear(key, p, years[i])))).forEach((g, k) => { got[bad[k]] = g; });
   const failed = got.find(g => g.status === "rejected");
   const prices = got.filter(g => g.status === "fulfilled" && g.value).map(g => g.value).sort((a, b) => b.year - a.year);
   if (!prices.length && failed) throw failed.reason;

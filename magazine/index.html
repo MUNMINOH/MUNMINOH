@@ -2864,7 +2864,8 @@ function parcelCsv(d) {
 const CMP = { list: [], data: null, loading: false, error: "" };
 /* 주소창: 단일 조회(gu·dong·jibun)와 비교(b)를 함께 남긴다. GA 에는 지번을 뺀 주소만 알린다. */
 function syncLookupUrl() {
-  const u = new URLSearchParams(PARCEL.data ? { gu: LOOK.gu, dong: LOOK.dong, jibun: LOOK.jibun } : {});
+  const q = PARCEL.data && PARCEL.data.query;   // 입력칸이 아니라 조회한 결과의 지번을 주소에 쓴다
+  const u = new URLSearchParams(q ? { gu: q.gu, dong: q.dong, jibun: `${q.san ? "산" : ""}${q.bun}${q.ji !== "0" ? "-" + q.ji : ""}` } : {});
   if (CMP.data) CMP.list.forEach(x => u.append("b", `${x.gu},${x.dong},${x.jibun}`));
   try { history.replaceState(null, "", "/lookup/" + (u.toString() ? "?" + u : "")); if (typeof gtag === "function") gtag("set", { page_location: location.origin + "/lookup/" }); } catch (e) {}
 }
@@ -3255,7 +3256,7 @@ function guSalesHtml(gu) {
   const up = list.filter(x => x.yoy != null && Math.abs(x.yoy) <= 100).sort((a, b) => b.yoy - a.yoy);
   const lo = up[up.length - 1];
   const row = x => `<tr><td><b>${esc(x.n)}</b></td><td class="r hl">${manWon(x.avg)}</td><td class="r">${eokWon(x.amt)}</td><td class="r">${x.share != null ? fmt(x.share, 1) + "%" : "-"}</td><td class="r">${sgn(x.yoy)}</td><td class="r">${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</td><td>${(x.top || []).slice(0, 2).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</td></tr>`;
-  const head = `<thead><tr><th>행정동</th><th class="r">점포당 월평균 매출</th><th class="r">동 전체 월평균 매출</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th><th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>`;
+  const head = `<thead><tr><th>행정동</th><th class="r">점포당 월평균 추정 매출</th><th class="r">동 전체 월평균 추정 매출</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th><th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>`;
   const more = list.length > 10 ? `<details class="more-rows"><summary>나머지 ${list.length - 10}개 동 더 보기</summary><div class="table-scroll"><table class="gustats">${head}<tbody>${list.slice(10).map(row).join("")}</tbody></table></div></details>` : "";
   return `${up.length >= 2 ? `<p class="rent-top">전년 대비 매출이 가장 많이 늘어난 동: <b>${esc(up[0].n)}</b> ${sgn(up[0].yoy)} · ${lo.yoy < 0 ? "가장 많이 줄어든 동" : "가장 적게 늘어난 동"}: <b>${esc(lo.n)}</b> ${sgn(lo.yoy)}</p>` : ""}
     <div class="table-scroll"><table class="gustats">${head}<tbody>${list.slice(0, 10).map(row).join("")}</tbody></table></div>${more}
@@ -3275,10 +3276,10 @@ function dongSalesHtml(gu, dong) {
       <div class="zone-sub"><span>동 전체 월평균 ${eokWon(x.amt)}</span><span>전년 같은 분기 대비 ${x.yoy == null ? "-" : (x.yoy >= 0 ? "+" : "") + fmt(x.yoy, 1) + "%"}</span></div>
       <div class="zone-sub"><span>주말 매출 비중 ${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</span><span>여성 매출 비중 ${x.f != null ? fmt(x.f, 0) + "%" : "-"}</span></div>
       <div class="zone-sub"><span>매출이 가장 많은 시간 ${t >= 0 ? `${SLOT[t]} (${fmt(x.t[t], 0)}%)` : "-"}</span><span>매출이 가장 큰 연령대 ${g >= 0 ? `${AGE[g]} (${fmt(x.a[g], 0)}%)` : "-"}</span></div>
-      <div class="zone-sub"><span>매출 많은 업종: ${(x.top || []).slice(0, 3).map(([n, v, m]) => `${esc(n)} ${fmt(v, 0)}%${m != null ? ` (점포당 월 ${manWon(m)})` : ""}`).join(" · ")}</span></div></div>`; };
+      <div class="zone-sub"><span>매출 많은 업종: ${(x.top || []).slice(0, 3).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</span></div></div>`; };
   return `<div class="sec-head"><h2>${esc(dong)} 주변 상가 추정 매출</h2><span class="foot-note" style="margin:0">${q(DONGSALES.quarter)}</span></div>
     <div class="zones fit">${xs.map(card).join("")}</div>
-    <p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동(${q(DONGSALES.quarter)}, 전년 비교 ${q(DONGSALES.yoyQuarter)}). 카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다릅니다. 금액은 분기 추정 매출을 3으로 나눈 월평균이고, 점포당 금액은 매출이 잡히는 업종의 점포 수(프랜차이즈 포함)로 나눈 단순 평균이라 개별 점포의 매출이 아닙니다. 지번의 법정동(${esc(dong)})에 대응하는 행정동을 이름으로 맞춘 것이라 경계가 다를 수 있습니다.</p>`;
+    <p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동(${q(DONGSALES.quarter)}, 전년 비교 ${q(DONGSALES.yoyQuarter)}). 카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다릅니다. 금액은 분기 추정 매출을 3으로 나눈 월평균이고, 점포당 금액은 매출이 잡히는 업종의 점포 수(프랜차이즈 포함)로 나눈 단순 평균이라 개별 점포의 매출이 아닙니다. 도매시장이나 대형 점포가 있는 동은 점포당 평균이 크게 나옵니다. 지번의 법정동(${esc(dong)})에 대응하는 행정동을 이름으로 맞춘 것이라 경계가 다를 수 있습니다.</p>`;
 }
 
 /* ===== 새 실거래 알림 (주 1회 이메일, 새 거래가 있는 주에만). 발송 준비가 끝나야(Worker RESEND_KEY) 보인다 ===== */

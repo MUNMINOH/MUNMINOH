@@ -106,7 +106,9 @@ def main():
         pub = get(PUBLISHED + f"?v={int(time.time())}", tries=1)
     except Exception:  # noqa: BLE001
         pub = None
-    if pub and pub.get("v") == VER and pub.get("quarter") == latest and pub.get("gu"):
+    # 점포 수를 못 받아 금액이 빠진 공개본은 다시 쓰지 않고 새로 받는다
+    if (pub and pub.get("v") == VER and pub.get("quarter") == latest and pub.get("gu")
+            and any(x.get("avg") for l in pub["gu"].values() for x in l)):
         OUT.write_text(json.dumps(pub, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print("행정동 추정매출: 공개본과 같은 분기", latest)
         return 0
@@ -138,7 +140,7 @@ def main():
             "f": pct(x["f"], x["f"] + x["m"]),
             "t": [pct(v, sum(x["t"])) for v in x["t"]],
             "a": [pct(v, sum(x["a"])) for v in x["a"]],
-            "top": [[k, pct(v, x["s"]), man(v / stores[(code, k)] / 3) if stores and stores.get((code, k), 0) >= 3 else None] for k, v in top],
+            "top": [[k, pct(v, x["s"])] for k, v in top],   # 업종별 점포당 금액은 점포 수가 적어 튀는 값이 많아 내지 않는다
             "st": int(round(s_st)) if ok else None,                 # 매출 자료가 있는 업종의 점포 수
             "avg": man(s_amt / s_st / 3) if ok else None,           # 점포당 월평균 추정 매출 (만 원)
             "amt": round(x["s"] / 3 / 1e8, 1),                      # 행정동 월평균 추정 매출 (억 원)

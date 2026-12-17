@@ -180,5 +180,5 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 ## 주간 요약·알림·동네 매출 (2026-12-17)
 - `scripts/weekly_post.py`: 빌드 때 `data/weekly.json`(지난 7일 새로 공개된 거래, 금리, 공실률 상위)과 `/share/weekly/`(블로그·카카오·인스타 글 초안, 카드 이미지)를 만든다. `/share/`는 검색 제외(noindex, robots Disallow). 문안 틀은 `content/weekly_post_template.md`.
 - 새 실거래 알림(2026-12-17 대표 결정으로 보류, 화면에 안 보임): Worker `/alerts/*`. 이메일·관심 지역만 Durable Object(COUNTER)에 저장, 이중 확인(확인 메일), 해지 시 즉시 삭제. 매주 월요일 08시대(KST) Cron이 `data/weekly.json`을 읽어 Resend로 보낸다. Worker 시크릿 `RESEND_KEY`가 있어야 화면에 신청 칸이 보인다(없으면 숨김).
-- 동네 상가 매출: `scripts/fetch_dongsales.py`가 Worker `/seoulraw` 중계로 서울시 상권분석서비스 행정동 추정매출을 받아 `data/dongsales.json`(분기, 비율·전년 대비만)으로 만든다. 지번 조회에서 법정동 이름으로 행정동을 맞춰 보여 준다.
+- 동네 상가 매출: `scripts/fetch_dongsales.py`가 Worker `/seoulraw` 중계로 서울시 상권분석서비스 행정동 추정매출을 받아 `data/dongsales.json`(분기, 점포당·동 전체 월평균 금액과 비율·전년 대비)으로 만든다. 지번 조회에서 법정동 이름으로 행정동을 맞춰 보여 준다.
 - GA4: page_view 주소에서 gu·dong·jibun·addr 를 지우고 보낸다. 이벤트: lookup, addr_search, generate_lead, kakao_click, print, share_link, quick_button, calc_use, alert_subscribe. 주소·연락처·이메일은 보내지 않는다.

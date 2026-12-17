@@ -19,6 +19,7 @@ import shutil
 import urllib.parse
 import urllib.request
 import statistics
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # magazine/
@@ -979,7 +980,8 @@ def q_label(s):
 
 
 def _trim(v, d):
-    t = f"{v:,.{d}f}"
+    # index.html fmt()(Intl)처럼 .5 는 올린다. f-string 반올림은 짝수 쪽이라 미리 그린 화면과 숫자가 달라진다
+    t = f"{Decimal(str(v)).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP):,f}"
     return t.rstrip("0").rstrip(".") if "." in t else t
 
 
@@ -1000,7 +1002,7 @@ def eok_won(v):
 
 
 def sales_table(items, with_gu=False):
-    head = ("<thead><tr>" + ("<th>구</th>" if with_gu else "") + '<th>행정동</th><th class="r">점포당 월평균 매출</th><th class="r">동 전체 월평균 매출</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th>'
+    head = ("<thead><tr>" + ("<th>구</th>" if with_gu else "") + '<th>행정동</th><th class="r">점포당 월평균 추정 매출</th><th class="r">동 전체 월평균 추정 매출</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th>'
             '<th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>')
     body = "".join(
         "<tr>" + (f"<td>{e(g)}</td>" if with_gu else "") + f"<td>{e(x['n'])}</td>"
