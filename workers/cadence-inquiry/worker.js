@@ -146,13 +146,12 @@ async function landPrices(key, p) {
   const now = new Date(Date.now() + 9 * 3600e3), y = now.getUTCFullYear();
   const years = Array.from({ length: 11 }, (_, i) => y - i);
   const got = await Promise.allSettled(years.map(yr => landYear(key, p, yr)));
+  // 한꺼번에 부르다 실패한 연도는 하나씩 한 번 더 받는다. 그래도 빠지면 partial 로 알려 하루 캐시에 넣지 않는다.
+  for (let i = 0; i < got.length; i++) if (got[i].status === "rejected") got[i] = (await Promise.allSettled([landYear(key, p, years[i])]))[0];
+  const failed = got.find(g => g.status === "rejected");
   const prices = got.filter(g => g.status === "fulfilled" && g.value).map(g => g.value).sort((a, b) => b.year - a.year);
-  if (!prices.length) {
-    const err = got.find(g => g.status === "rejected");
-    if (err) throw err.reason;
-    return { source: "서울시", prices: [] };
-  }
-  return { source: "서울시", prices };
+  if (!prices.length && failed) throw failed.reason;
+  return failed ? { source: "서울시", prices, partial: true } : { source: "서울시", prices };
 }
 
 async function parcel(env, url) {
@@ -179,7 +178,7 @@ async function parcel(env, url) {
     }).catch(e => out.errors.push(String(e.message || e))));
   } else out.errors.push("building: not_configured");
   const seoulKey = env.SEOUL_KEY || (url.searchParams.get("t") === "sample" ? "sample" : "");   // sample: 운영자 점검용(최대 5건)
-  if (seoulKey) jobs.push(landPrices(seoulKey, p).then(r => { out.land = r; }).catch(e => out.errors.push("land: " + String(e.message || e))));
+  if (seoulKey) jobs.push(landPrices(seoulKey, p).then(r => { out.land = r; if (r.partial) out.errors.push("land: partial"); }).catch(e => out.errors.push("land: " + String(e.message || e))));
   else out.errors.push("land: not_configured");
   await Promise.all(jobs);
   return { status: 200, body: out };

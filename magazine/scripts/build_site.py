@@ -658,6 +658,12 @@ def about_page():
             ("시장 분위기 (거래량·금리)", "/report/", "월간 리포트 · 금리와 거래량"),
             ("팔 때 챙길 것 (부가세·포괄양수도·과세기준일)", "/guide/", "건물주 가이드"),
             ("매도 상담", "/sell/", "지번과 희망가만 남기면 됩니다")]),
+        ("빌딩 컨설턴트 · 자산관리", "고객 건물 자료를 정리해 보내는 분", [
+            ("고객 건물 공공 자료를 한 화면에서", "/lookup/", "건축물대장 · 공시지가 10년 · 용도지역 · 비슷한 건물 실거래"),
+            ("후보 건물 2~3곳 나란히 비교", "/lookup/", "최근 조회한 3곳을 한 표로"),
+            ("고객에게 보내기", "/lookup/", "결과 링크 · 인쇄·PDF · 엑셀(CSV)"),
+            ("미팅 전 상권 확인", "/area/", "서울 상권별 공실률·임대료"),
+            ("이번 주 새로 확인된 거래", "/deal-sheet/", "주간 딜 시트")]),
     ]
     cards = "".join(
         f'<article class="who"><h3>{e(t)}</h3><p>{e(sub)}</p><ul>'
@@ -1378,7 +1384,7 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
           # 운영자 기기(?nocount=1로 제외한 브라우저)는 통계에서 뺀다
           f"<script>try{{if(localStorage.getItem('cadence-nocount')==='1'||/[?&]nocount=1/.test(location.search))window['ga-disable-{e(GA4_ID)}']=true}}catch(e){{}}"
           "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-          f"gtag('js',new Date());var u_=new URL(location.href);['gu','dong','jibun','addr'].forEach(function(k){{u_.searchParams.delete(k)}});gtag('config','{e(GA4_ID)}',{{page_location:u_.href}});</script>"] if GA4_ID
+          f"gtag('js',new Date());var u_=new URL(location.href);['gu','dong','jibun','addr','b'].forEach(function(k){{u_.searchParams.delete(k)}});gtag('config','{e(GA4_ID)}',{{page_location:u_.href}});</script>"] if GA4_ID
          else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"]))
 
 
