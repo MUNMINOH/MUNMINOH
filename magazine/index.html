@@ -760,6 +760,10 @@ body { padding-bottom: 72px; }
 .lease-list .my-del { position: absolute; right: 4px; top: 6px; }
 .zone-cap { margin: 8px 0 0; font-size: var(--t-sm); }
 .zone-cap span { color: var(--ink-2); }
+.area-pick-row { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
+.area-pick-row label { font-weight: 600; font-size: var(--t-sm); }
+.area-pick-row .btn { padding: 11px 18px; }
+.area-pick-row select { flex: 1 1 14rem; max-width: 26rem; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
 
@@ -2283,6 +2287,35 @@ function guPanel(gu) {
     <p class="foot-note">중위값: 거래를 가격 순으로 줄 세웠을 때 가운데 값이라, 큰 거래 한 건에 덜 흔들립니다. 토지 3.3㎡당 = 거래금액 ÷ 대지면적(평). 위치·연식·용도가 섞인 값이라 개별 건물 가격과는 다릅니다. ${gu ? "6개월 변화는 최근 6개월과 그 전 6개월 비교입니다." : ""}</p>
   </div>`;
 }
+/* 홈: 주소 검색 없이 상권 페이지로 바로 가기 (자주 찾는 상권 + 전체 고르기) */
+const AREA_FEATURED = ["강남대로", "테헤란로", "신사역", "압구정", "청담", "명동", "광화문", "종로", "홍대/합정", "성수", "이태원", "여의도", "잠실/송파", "건대입구", "영등포역", "서울대입구역"];
+function areaPick() {
+  const R = rentData();
+  if (!R) return "";
+  const SKIP = ["기타", "강남기타", "도심기타"], by = {};
+  R.areas.filter(a => a.level === 2 && !SKIP.includes(a.name)).forEach(a => {
+    const name = a.office && a.name === "교대" ? "교대역" : a.name;
+    const x = by[name] || (by[name] = { name, group: (a.path.split(">")[1] || "").replace(/지역$/, "") });
+    ["mid", "small", "office"].forEach(k => { if (a[k]) x[k] = a[k]; });
+  });
+  const list = Object.values(by);
+  if (!list.length) return "";
+  const href = n => `/area/${encodeURIComponent(n.replace(/\//g, "-"))}/`;
+  const vac = x => { const d = x.mid || x.small || x.office || {}; return d.vac != null ? `${x.mid || x.small ? "" : "오피스 "}${fmt(d.vac, 1)}%` : ""; };
+  const chips = AREA_FEATURED.map(n => by[n]).filter(Boolean).map(x => `<a href="${href(x.name)}">${esc(x.name)} <small>${vac(x)}</small></a>`).join("");
+  const groups = {};
+  list.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
+  const order = ["강남", "도심", "영등포신촌", "여의도", "기타"].filter(g => groups[g]).concat(Object.keys(groups).filter(g => !["강남", "도심", "영등포신촌", "여의도", "기타"].includes(g)));
+  const opts = order.map(g => `<optgroup label="${esc(g === "기타" ? "그 밖의 서울" : g + " 권역")}">${groups[g].sort((a, b) => a.name.localeCompare(b.name, "ko")).map(x => `<option value="${href(x.name)}">${esc(x.name)}</option>`).join("")}</optgroup>`).join("");
+  return `<section class="area-pick" aria-label="상권별 공실률·임대료">
+    ${secHead("1F", "우리 상권 공실률·임대료", link("/area/", `서울 상권 ${list.length}곳 전체`))}
+    <p>상권을 고르면 공실률, 임대료, 임대가격지수 추이와 주변 빌딩 실거래, 상가 추정 매출을 한 페이지로 봅니다.</p>
+    <div class="area-pick-row"><label for="area-sel">상권 고르기</label>
+      <select id="area-sel"><option value="">상권을 선택하세요 (${list.length}곳)</option>${opts}</select><button type="button" class="btn" id="area-go">보기</button></div>
+    <div class="gu-chips">${chips}</div>
+    <p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사 (${esc(R.label)}) · 숫자는 공실률입니다(상가 중대형 기준, 없으면 소규모. '오피스' 표시는 오피스 공실률).</p>
+  </section>`;
+}
 function rentBox() {
   const R = rentData();
   if (R) {
@@ -2406,6 +2439,8 @@ function renderHome() {
   </section>
 
   ${back ? "" : briefBlock()}
+
+  ${areaPick()}
 
   <section aria-label="빌딩러너 인덱스">${insightHome()}</section>
 
@@ -3479,6 +3514,12 @@ function init() {
     if (q.trim()) { renderSearch(q); window.scrollTo(0, 0); }
   });
 
+  // 홈 '상권 고르기': 고르면 그 상권 페이지로 간다
+  // 휴대폰(터치)은 고르는 즉시, 키보드·마우스는 [보기]를 눌러 이동한다 (화살표로 훑다가 넘어가지 않게)
+  const goArea = () => { const t = document.getElementById("area-sel"); if (t && t.value) { track("area_pick"); location.href = t.value; } };
+  document.addEventListener("change", e => { if (e.target && e.target.id === "area-sel" && matchMedia("(pointer: coarse)").matches) goArea(); });
+  document.addEventListener("click", e => { if (e.target && e.target.id === "area-go") goArea(); });
+  window.addEventListener("pageshow", () => { const t = document.getElementById("area-sel"); if (t) t.value = ""; });
   window.addEventListener("hashchange", legacyHash);
   let t;
   window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(drawAll, 120); });

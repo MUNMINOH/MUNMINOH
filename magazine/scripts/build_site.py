@@ -431,7 +431,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
     rate_html = (f'<p>금리: {" · ".join(rate_bits)}. <small>출처: 한국은행 ECOS</small></p>' if rate_bits else "")
     vac = sorted([(x["name"], x["mid"]["vac"]) for x in areas if (x.get("mid") or {}).get("vac") is not None], key=lambda t: -t[1])[:3]
     vac_html = (f'<p>공실률 높은 상권(중대형 상가, 한국부동산원 {e(R.get("label", ""))} 조사. 분기마다 발표되는 자료라 이번 주에 바뀐 숫자는 아닙니다): '
-                + " · ".join(f'<a href="/area/{e(area_slug(nm))}/">{e(nm)}</a> {v:.1f}%' for nm, v in vac) + "</p>") if vac else ""
+                + " · ".join(f'<a href="/area/{e(area_slug(nm))}/">{e(nm)}</a> {hup(v):.1f}%' for nm, v in vac) + "</p>") if vac else ""
     return (f'<section><div class="sec-head"><h2>이번 주 요약</h2></div>{"".join(lines)}{rate_html}{vac_html}</section>'
             + (f"<section>{gu_tbl}</section>" if gu_tbl else ""))
 
@@ -922,8 +922,14 @@ def area_rows(name, rows):
     return [r for r in rows if r["gu"] in gus], " · ".join(gus) + " 전체 (상권 주변 동의 거래가 적어 구 전체)"
 
 
+def hup(v, d=1):
+    """사사오입(4.25 → 4.3). 파이썬 기본 반올림은 4.25를 4.2로 내려 화면(JS)과 0.1 어긋난다."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return float(Decimal(str(v)).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+
+
 def fnum(v, d=1):
-    return "-" if v is None else f"{v:,.{d}f}"
+    return "-" if v is None else f"{hup(v, d):,.{d}f}"
 
 
 def fsign(v):
@@ -1146,7 +1152,7 @@ def rent_report_page(q, quarters):
         return (f'<div class="panel"><h3>{e(title)}</h3><table class="mini rank"><thead><tr><th>#</th><th>상권 <small>권역</small></th>'
                 f'<th class="r">{col}</th></tr></thead><tbody>{body}</tbody></table></div>')
 
-    pctf = lambda v: f"{v:.1f}%"
+    pctf = lambda v: f"{hup(v):.1f}%"
     sgn = lambda v: f"{v:+.2f}%"
     lines = []
     for k, tn in RENT_TYPE_NAMES:
@@ -1154,15 +1160,15 @@ def rent_report_page(q, quarters):
         if d.get("vac") is None:
             continue
         pd_ = (pseoul.get(k) or {}).get("vac")
-        chg = f" (전분기 {pd_:.1f}%에서 {d['vac'] - pd_:+.1f}%p)" if pd_ is not None else ""
-        lines.append(f"서울 {tn} 공실률은 {d['vac']:.1f}%{chg}, 임대료는 ㎡당 월 {d.get('rent', 0):.1f}{unit.replace('/㎡', '')}"
+        chg = f" (전분기 {hup(pd_):.1f}%에서 {hup(d['vac']) - hup(pd_):+.1f}%p)" if pd_ is not None else ""
+        lines.append(f"서울 {tn} 공실률은 {hup(d['vac']):.1f}%{chg}, 임대료는 ㎡당 월 {hup(d.get('rent', 0)):.1f}{unit.replace('/㎡', '')}"
                      + (f", 임대가격지수는 전분기 대비 {d['idxQ']:+.2f}%" if d.get("idxQ") is not None else "") + "입니다.")
     f1 = (seoul.get("f1") or {}).get("vac")
     if f1 is not None:
-        lines.append(f"일반 상가 1층 공실률은 {f1:.1f}%입니다.")
+        lines.append(f"일반 상가 1층 공실률은 {hup(f1):.1f}%입니다.")
     hi = top("mid", "vac", 1)
     if hi:
-        lines.append(f"중대형 상가 공실률이 가장 높은 상권은 {hi[0]['name']}({hi[0]['mid']['vac']:.1f}%)입니다.")
+        lines.append(f"중대형 상가 공실률이 가장 높은 상권은 {hi[0]['name']}({hup(hi[0]['mid']['vac']):.1f}%)입니다.")
     up = top("mid", "idxQ", 1)
     if up:
         lines.append(f"중대형 상가 임대가격지수가 전분기보다 가장 많이 오른 곳은 {up[0]['name']}({up[0]['mid']['idxQ']:+.2f}%)입니다.")
@@ -1461,7 +1467,7 @@ def build() -> None:
         path = f"/area/{area_slug(x['name'])}/"
         vac = [(tn, (x.get(k) or {}).get("vac")) for k, tn in RENT_TYPE_NAMES if (x.get(k) or {}).get("vac") is not None]
         title = f"{x['name']} 상권 공실률·임대료 ({R.get('label', '')}) | CADENCE"
-        desc = (f"서울 {x['name']} 상권 " + ", ".join(f"{tn} 공실률 {v:.1f}%" for tn, v in vac)
+        desc = (f"서울 {x['name']} 상권 " + ", ".join(f"{tn} 공실률 {hup(v):.1f}%" for tn, v in vac)
                 + f". 한국부동산원 임대동향조사 {R.get('label', '')} 임대료·임대가격지수 추이와 주변 빌딩 실거래를 함께 봅니다.")
         out = template[:a] + seo_head("area", path, title, desc, data) + template[b:]
         out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", area_page(x, areas, R, rows), 1)
