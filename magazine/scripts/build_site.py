@@ -367,7 +367,76 @@ def sheet_rows(rows, start, end):
     return sorted(grp.values(), key=lambda r: -r["amount"])
 
 
-def deal_sheet(title, period, rs, weeks, current=None):
+def rate_at(r, day):
+    """금리 시계열에서 그날(또는 그 전 마지막 거래일) 값과 7일 전 값."""
+    series = (r or {}).get("series") or []
+    a = [x for x in series if x[0] <= day.strftime("%Y%m%d")]
+    if not a or a[-1][0] < (day - dt.timedelta(days=6)).strftime("%Y%m%d"):
+        return None
+    # 비교 기준: 표시하는 값의 날짜에서 7일 전(그날 또는 그 전 마지막 값). weekly_post._rate 와 같은 정의
+    d0 = (dt.datetime.strptime(a[-1][0], "%Y%m%d").date() - dt.timedelta(days=7)).strftime("%Y%m%d")
+    b = [x for x in series if x[0] <= d0]
+    if not b:
+        return None
+    return a[-1][1], round((a[-1][1] - b[-1][1]) * 100), a[-1][0]
+
+
+def week_brief(w, rs, rows, data, areas, R, today):
+    """주간 딜 시트 위쪽 요약: 이번 주 숫자 한눈에 + 구별 + 금리 + 공실률 높은 상권."""
+    a_, b_ = week_range(w)
+    pa, pb = a_ - dt.timedelta(days=7), a_ - dt.timedelta(days=1)
+    n = sum(r["n"] for r in rs)
+    pn = sum(r["n"] for r in sheet_rows(rows, pa, pb))
+    ongoing = b_ >= today
+    md = lambda d: f"{d.month}월 {d.day}일"
+    last = min(b_, today)
+    span = md(a_) if a_ == last else f"{md(a_)}~{md(last)}"
+    first_seen = min((r["seen"] for r in rows if r.get("seen")), default=None)
+    lines = []
+    lead = (f"{span}{' (진행 중인 주)' if ongoing else ''}에 국토교통부 공개 자료에서 새로 확인된 서울 빌딩 매매는 <b>{n}건</b>입니다.")
+    if first_seen and pa.isoformat() < first_seen:
+        cmp_ = ""   # 앞 주는 공개일을 기록하기 전이라 비교하지 않는다
+    elif pn and n >= 3 * pn:
+        cmp_ = (f" 지난주({md(pa)}~{md(pb)}) {pn}건보다 크게 많지만, 공개 자료가 한꺼번에 반영된 영향일 수 있어 "
+                "시장 거래량 변화로 보기는 어렵습니다.")
+    else:
+        cmp_ = f" 지난주({md(pa)}~{md(pb)})는 {pn}건이었습니다."
+    lines.append(f"<p>{lead}{cmp_} 계약은 이보다 앞선 경우가 많습니다(계약 후 30일 안에 신고).</p>")
+    if rs:
+        top = rs[:3]
+        lines.append("<ul>" + "".join(
+            f'<li>{e(r["gu"])} {e(r["dong"])} {e(r.get("use") or "")} <b>{eok(r["amount"])}억 원</b>'
+            + (f' · 토지 3.3㎡당 {land_py(r):,.0f}만 원' if r.get("landArea") else "") + (f' · {e(r["built"])}년 준공' if r.get("built") else "")
+            + f' (계약 {e(r["date"])})' + (' <small>· 1,000억 원 이상: 지분·일괄 거래일 수 있습니다</small>' if r["amount"] >= 10000000 else "")
+            + '</li>' for r in top) + "</ul>")
+    by = {}
+    for r in rs:
+        g = by.setdefault(r["gu"], [0, 0, 0])
+        g[0] += r["n"]; g[1] += r["amount"] * r["n"]; g[2] = max(g[2], r["amount"])
+    gu_tbl = ""
+    if by:
+        body = "".join(
+            f'<tr><td><a href="/seoul/{GU_SLUG[g]}/"><b>{e(g)}</b></a></td><td class="r">{v[0]}</td><td class="r">{v[1] / 10000:,.1f}</td><td class="r">{eok(v[2])}</td></tr>'
+            if g in GU_SLUG else f'<tr><td><b>{e(g)}</b></td><td class="r">{v[0]}</td><td class="r">{v[1] / 10000:,.1f}</td><td class="r">{eok(v[2])}</td></tr>'
+            for g, v in sorted(by.items(), key=lambda kv: (-kv[1][0], -kv[1][1])))
+        gu_tbl = (f'<div class="sec-head"><h2>구별 거래</h2></div><div class="table-scroll"><table class="gustats"><thead><tr><th>구</th>'
+                  f'<th class="r">건수</th><th class="r">거래금액 합계 (억 원)</th><th class="r">최대 거래 (억 원)</th></tr></thead><tbody>{body}</tbody></table></div>')
+    rates = data.get("rates") or {}
+    rate_bits = []
+    for k, nm in (("ktb3", "국고채 3년"), ("corp", "회사채 3년(AA-)")):
+        x = rate_at(rates.get(k), min(b_, today))
+        if x:
+            v, bp, d = x
+            rate_bits.append(f'{nm} <b>{v:.2f}%</b> ({"변동 없음" if bp == 0 else f"{bp:+d}bp"}, {int(d[4:6])}월 {int(d[6:])}일 기준, 7일 전 대비)')
+    rate_html = (f'<p>금리: {" · ".join(rate_bits)}. <small>출처: 한국은행 ECOS</small></p>' if rate_bits else "")
+    vac = sorted([(x["name"], x["mid"]["vac"]) for x in areas if (x.get("mid") or {}).get("vac") is not None], key=lambda t: -t[1])[:3]
+    vac_html = (f'<p>공실률 높은 상권(중대형 상가, 한국부동산원 {e(R.get("label", ""))} 조사. 분기마다 발표되는 자료라 이번 주에 바뀐 숫자는 아닙니다): '
+                + " · ".join(f'<a href="/area/{e(area_slug(nm))}/">{e(nm)}</a> {v:.1f}%' for nm, v in vac) + "</p>") if vac else ""
+    return (f'<section><div class="sec-head"><h2>이번 주 요약</h2></div>{"".join(lines)}{rate_html}{vac_html}</section>'
+            + (f"<section>{gu_tbl}</section>" if gu_tbl else ""))
+
+
+def deal_sheet(title, period, rs, weeks, current=None, brief=""):
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
     note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · '
             '"공개일"은 CADENCE가 3시간마다 받는 자료에 이 거래가 처음 나타난 날입니다 (계약 후 30일 안에 신고). ×표시는 계약일·위치·금액·면적이 모두 같은 신고 건수입니다. 건물명과 지번은 공개되지 않습니다.</p>')
@@ -390,10 +459,11 @@ def deal_sheet(title, period, rs, weeks, current=None):
                 f'<th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th>'
                 f'<th class="r">토지 3.3㎡당 (만 원)</th><th>매도→매수</th></tr></thead><tbody>{body}</tbody></table></div>{note}</section>')
     else:
-        main = (f'<section><p class="empty">이 기간에 새로 공개된 거래가 아직 없습니다. CADENCE는 2026년 11월 23일부터 공개일을 기록하고 있습니다.</p>{note}</section>')
+        main = (f'<section><p class="empty">이 기간에 새로 확인된 거래가 없습니다. CADENCE는 2026년 11월 말부터 국토교통부 자료에 거래가 처음 나타난 날(공개일)을 기록하고 있습니다.</p>{note}</section>')
     nav = " · ".join(f'<a href="/deal-sheet/{w}/">{week_label(w)}</a>' if w != current else f"<b>{week_label(w)}</b>" for w in weeks)
     return (f'<section class="cat-head"><div class="big">2F</div><div><h1>{e(title)}</h1>'
             f'<p>{e(period)} 국토교통부 실거래 자료의 서울 빌딩 매매 거래입니다.</p></div></section>'
+            + brief
             + main
             + (f'<section>{sec("지난 딜 시트")}<p>{nav}</p></section>' if weeks else "")
             + f'<section><p><a href="/deal/">서울 빌딩 실거래 검색 →</a> · <a href="/report/">월간 거래 리포트 →</a></p>{SUBSCRIBE}</section>')
@@ -677,6 +747,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
                    f'<li>연면적 3.3㎡당 중위값: {med([gfa_py(r) for r in rs]):,.0f}만 원</li><li>중위 거래금액: {eok(med([r["amount"] for r in rs]))}억 원</li>'
                    f'<li>거래 건수: {len(rs)}건</li></ul></section>' if rs else "")
                 + (f'<section><h2>{e(gu)} 동별 평당가</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 3.3㎡당</th><th>거래 건수</th></tr></thead><tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
+                + gu_sales_section(gu)
                 + (f'<section><h2>{e(gu)} 최근 실거래</h2>{deals_table(rs, 20)}</section>' if rs else "")
                 + f'<section><h2>다른 구 시세</h2>{gu_links()}</section>')
     if slug == "home":
@@ -859,6 +930,99 @@ def fsign(v):
     return "-" if v is None else f"{v:+.2f}%"
 
 
+# ===== 서울시 상권분석서비스 행정동 추정매출 (data/dongsales.json). index.html 의 admMatch 와 같은 규칙 =====
+ADM_SKIP = {"관악구": ["신림동", "봉천동", "남현동"], "중구": ["을지로1가", "을지로2가"], "동작구": ["상도1동"]}
+_DONGSALES = None
+
+
+def dongsales():
+    global _DONGSALES
+    if _DONGSALES is None:
+        try:
+            _DONGSALES = json.loads((ROOT / "data" / "dongsales.json").read_text(encoding="utf-8"))
+        except Exception:
+            _DONGSALES = {"gu": {}}
+    return _DONGSALES
+
+
+def adm_match(gu, dong):
+    lst = (dongsales().get("gu") or {}).get(gu) or []
+    stem = re.sub(r"\d+$", "", re.sub(r"동$", "", re.sub(r"\d+가$", "", dong or "")))
+    norm = lambda n: re.sub(r"가$", "", re.sub(r"동$", "", re.sub(r"[\d·.,]", "", n)))
+    if not stem or dong in ADM_SKIP.get(gu, []):
+        return []
+    hit = [x for x in lst if norm(x["n"]) == stem or (len(stem) >= 2 and norm(x["n"]).startswith(stem)) or (len(norm(x["n"])) >= 2 and stem.startswith(norm(x["n"])))]
+    m = re.search(r"(\d+)가$", dong)
+    k = m.group(1) if m else None
+    ga = lambda n: [t for t in re.split(r"[·.]", (re.search(r"([\d·.]+)가", n) or [None, ""])[1]) if t]
+    by_num = [x for x in hit if k and k in ga(x["n"])]
+    if k and any(ga(x["n"]) for x in hit):
+        return by_num
+    return by_num or hit
+
+
+def q_label(s):
+    s = str(s or "")
+    return f"{s[:4]}년 {s[4:]}분기" if s else ""
+
+
+def _trim(v, d):
+    t = f"{v:,.{d}f}"
+    return t.rstrip("0").rstrip(".") if "." in t else t
+
+
+def pct_s(v, d=1):   # index.html fmt() 와 같은 표기(끝자리 0은 지운다)
+    return "-" if v is None else f"{_trim(v, d)}%"
+
+
+def sgn1(v):
+    return "-" if v is None else f"{'+' if v >= 0 else '-'}{_trim(abs(v), 1)}%"
+
+
+def sales_table(items, with_gu=False):
+    head = ("<thead><tr>" + ("<th>구</th>" if with_gu else "") + '<th>행정동</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th>'
+            '<th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>')
+    body = "".join(
+        "<tr>" + (f"<td>{e(g)}</td>" if with_gu else "") + f"<td>{e(x['n'])}</td>"
+        f"<td class=\"r\">{pct_s(x.get('share'))}</td><td class=\"r\">{sgn1(x.get('yoy'))}</td><td class=\"r\">{pct_s(x.get('wk'), 0)}</td>"
+        f"<td>{e(' · '.join(f'{n} {v:.0f}%' for n, v in (x.get('top') or [])[:2]))}</td></tr>"
+        for g, x in items)
+    return f'<div class="table-scroll"><table class="gustats">{head}<tbody>{body}</tbody></table></div>'
+
+
+def sales_note():
+    D = dongsales()
+    return (f'<p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동({e(q_label(D.get("quarter")))}, 전년 비교 {e(q_label(D.get("yoyQuarter")))}). '
+            "카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다르며, 금액은 옮기지 않고 비율만 옮겼습니다. "
+            "매출 많은 업종의 %는 그 행정동 추정 매출 안에서의 비중입니다. 전년 대비가 100%를 넘는 동은 점포 변화나 추정 방식의 영향일 수 있습니다. "
+            "행정동은 법정동(실거래·지번의 동)과 경계가 다릅니다.</p>")
+
+
+def gu_sales_section(gu):
+    lst = sorted((dongsales().get("gu") or {}).get(gu) or [], key=lambda x: -(x.get("share") or 0))
+    if not lst:
+        return ""
+    return (f'<section><h2>{e(gu)} 행정동별 상가 추정 매출</h2>{sales_table([(gu, x) for x in lst])}{sales_note()}</section>')
+
+
+def area_sales_section(name):
+    geo = AREA_GEO.get(name)
+    if not geo:
+        return ""
+    seen, items = set(), []
+    for g, ds in zip(geo[0::2], geo[1::2]):
+        for d in ds:
+            for x in adm_match(g, d):
+                if (g, x["n"]) not in seen:
+                    seen.add((g, x["n"]))
+                    items.append((g, x))
+    if not items:
+        return ""
+    return (f'<section><div class="sec-head"><h2>{e(name)} 주변 상가 추정 매출</h2><span class="foot-note" style="margin:0">{e(q_label(dongsales().get("quarter")))}</span></div>'
+            f'{sales_table(items, with_gu=True)}{sales_note()}'
+            '<p class="foot-note">주변 동은 실거래와 같은 기준(상권 위치로 CADENCE가 정한 법정동)을 행정동 이름에 맞춘 것입니다. 구 안 매출 비중은 그 행정동이 속한 구 전체 매출에서 차지하는 비율입니다.</p></section>')
+
+
 def area_page(x, all_areas, R, rows):
     name, label = x["name"], R.get("label", "")
     seoul = next((a for a in R.get("areas", []) if a.get("path") == "서울"), {})
@@ -921,6 +1085,7 @@ def area_page(x, all_areas, R, rows):
             '임대가격지수 변동률은 같은 시계열 지수로 계산했습니다. 2026년 3분기부터 표본이 개편돼 공실률·임대료는 이전 분기와 직접 비교하지 않습니다. '
             '분기 자료가 새로 나오면 자동으로 바뀝니다.</p></section>'
             + deal_html
+            + area_sales_section(name)
             + (f'<section><div class="sec-head"><h2>같은 권역 다른 상권</h2></div><p>{sib_html}</p></section>' if sib_html else "")
             + f'<section><p><a href="/price/#rent">서울 상권 전체 비교 →</a> · <a href="/area/">상권 목록 →</a> · <a href="/lookup/">내 건물 공시지가·건축물대장 조회 →</a></p>{SUBSCRIBE}</section>')
 
@@ -1354,9 +1519,11 @@ def build() -> None:
         rs = sheet_rows(rows, a_, b_)
         path = f"/deal-sheet/{w}/"
         title = f"{week_label(w)} 서울 빌딩 딜 시트 | CADENCE"
-        desc = f"{week_label(w)} 국토교통부 실거래 자료에 새로 공개된 서울 빌딩 매매 {sum(r['n'] for r in rs)}건을 금액 순으로 정리했습니다."
+        desc = (f"{week_label(w)} 국토교통부 실거래 자료에서 새로 확인된 서울 빌딩 매매 {sum(r['n'] for r in rs)}건: "
+                "구별 거래, 금액 상위 거래, 금리, 공실률 높은 상권을 한 페이지로 정리했습니다.")
         out = template[:a] + seo_head("sheetweek", path, title, desc, data) + template[b:]
-        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", deal_sheet(f"{week_label(w)} 서울 빌딩 딜 시트", week_label(w), rs, weeks, w), 1)
+        out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", deal_sheet(f"{week_label(w)} 서울 빌딩 딜 시트", week_label(w), rs, weeks, w,
+                                                                                week_brief(w, rs, rows, data, areas, R, today)), 1)
         target = OUT / "deal-sheet" / w / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(out, encoding="utf-8")

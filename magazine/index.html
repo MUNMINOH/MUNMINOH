@@ -899,6 +899,12 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   .d-pp { grid-column: 2; text-align: left; }
   .cta-btns { grid-template-columns: minmax(0, 1fr); }
   .util .wrap > span:first-child { display: none; }
+  /* 방문자 수가 들어오면서 두 줄로 늘었다 줄면 화면 전체가 밀린다: 한 줄로 고정 */
+  .util .wrap { flex-wrap: nowrap; justify-content: flex-end; }
+  .util-right { min-width: 0; gap: 10px; }
+  .big-btn, .util-sns { flex: none; white-space: nowrap; }
+  #visitors { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #visitors span, .util-sns { display: none; }   /* 휴대폰: 방문자 수가 보이도록 SNS 아이콘(아래쪽에도 있음)은 숨긴다 */
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -1033,7 +1039,8 @@ let LIVE_STATE = "loading";
 
 /* ================= 유틸 ================= */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (n, d = 1) => Number(n).toLocaleString("ko-KR", { maximumFractionDigits: d });
+const FMT_CACHE = {};
+const fmt = (n, d = 1) => (FMT_CACHE[d] || (FMT_CACHE[d] = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: d }))).format(Number(n));
 const md = s => s ? `${+s.slice(4, 6)}.${+s.slice(6, 8) || ""}`.replace(/\.$/, "월") : "";
 const ymd = s => !s ? "" : s.length === 6 ? `${s.slice(0, 4)}.${s.slice(4, 6)}월` : `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`;
 const view = document.getElementById("view");
@@ -2861,6 +2868,7 @@ function renderGu(gu) {
     <section>${secHead("", `${esc(gu)} 점포·개업·폐업`)}<div id="gu-store" data-gu="${esc(gu)}">${guStoreHtml(gu)}</div></section>
     <section>${alertWrap(gu, "")}</section>
     <section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>
+    <section>${secHead("", `${esc(gu)} 행정동별 상가 추정 매출`)}<div id="gu-sales" data-gu="${esc(gu)}">${guSalesHtml(gu)}</div></section>
     <section>${secHead("", `${esc(gu)} 최근 실거래 ${recent.length}건`, link("/deal/", "서울 전체 실거래 검색"))}
       <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead>
       <tbody>${recent.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
@@ -2937,7 +2945,27 @@ function loadDongSales() {
   if (DONGSALES || DONGSALES_LOADING) return;
   DONGSALES_LOADING = true;
   fetch("/data/dongsales.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => { DONGSALES = d; }).catch(() => { DONGSALES = { gu: {} }; })
-    .finally(() => { const el = document.getElementById("dong-sales"); if (el) el.innerHTML = dongSalesHtml(el.dataset.gu, el.dataset.dong); });
+    .finally(() => {
+      const el = document.getElementById("dong-sales"); if (el) el.innerHTML = dongSalesHtml(el.dataset.gu, el.dataset.dong);
+      const g = document.getElementById("gu-sales"); if (g) g.innerHTML = guSalesHtml(g.dataset.gu);
+    });
+}
+/* 구 페이지: 행정동별 상가 매출 표 (구 안 매출 비중 큰 순) */
+function guSalesHtml(gu) {
+  if (!DONGSALES) { loadDongSales(); return `<p class="loading">서울시 상권분석서비스 자료를 불러오는 중입니다.</p>`; }
+  const list = ((DONGSALES.gu && DONGSALES.gu[gu]) || []).slice().sort((a, b) => (b.share || 0) - (a.share || 0));
+  if (!list.length) return `<p class="foot-note">서울시 상권분석서비스 자료를 불러오지 못했습니다.</p>`;
+  const q = s => s ? esc(`${String(s).slice(0, 4)}년 ${String(s).slice(4)}분기`) : "";
+  const sgn = v => v == null ? "-" : `${v >= 0 ? "+" : ""}${fmt(v, 1)}%`;
+  // 머리줄에는 전년 대비 ±100%를 넘는 동(점포 변화·추정 방식 영향 가능)은 쓰지 않는다
+  const up = list.filter(x => x.yoy != null && Math.abs(x.yoy) <= 100).sort((a, b) => b.yoy - a.yoy);
+  const lo = up[up.length - 1];
+  const row = x => `<tr><td><b>${esc(x.n)}</b></td><td class="r hl">${x.share != null ? fmt(x.share, 1) + "%" : "-"}</td><td class="r">${sgn(x.yoy)}</td><td class="r">${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</td><td>${(x.top || []).slice(0, 2).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</td></tr>`;
+  const head = `<thead><tr><th>행정동</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th><th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>`;
+  const more = list.length > 10 ? `<details class="more-rows"><summary>나머지 ${list.length - 10}개 동 더 보기</summary><div class="table-scroll"><table class="gustats">${head}<tbody>${list.slice(10).map(row).join("")}</tbody></table></div></details>` : "";
+  return `${up.length >= 2 ? `<p class="rent-top">전년 대비 매출이 가장 많이 늘어난 동: <b>${esc(up[0].n)}</b> ${sgn(up[0].yoy)} · ${lo.yoy < 0 ? "가장 많이 줄어든 동" : "가장 적게 늘어난 동"}: <b>${esc(lo.n)}</b> ${sgn(lo.yoy)}</p>` : ""}
+    <div class="table-scroll"><table class="gustats">${head}<tbody>${list.slice(0, 10).map(row).join("")}</tbody></table></div>${more}
+    <p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동(${q(DONGSALES.quarter)}, 전년 비교 ${q(DONGSALES.yoyQuarter)}). 카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다르며, 금액은 옮기지 않고 비율만 옮겼습니다. 매출 많은 업종의 %는 그 행정동 추정 매출 안에서의 비중입니다. 전년 대비가 100%를 넘는 동은 점포 변화나 추정 방식의 영향일 수 있어 위 요약에서 뺐습니다. 행정동은 법정동(실거래·지번의 동)과 경계가 다릅니다.</p>`;
 }
 function dongSalesHtml(gu, dong) {
   if (!dong) return "";
@@ -2953,7 +2981,7 @@ function dongSalesHtml(gu, dong) {
       <div class="zone-sub"><span>주말 매출 비중 ${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</span><span>여성 매출 비중 ${x.f != null ? fmt(x.f, 0) + "%" : "-"}</span></div>
       <div class="zone-sub"><span>매출이 가장 많은 시간 ${t >= 0 ? `${SLOT[t]} (${fmt(x.t[t], 0)}%)` : "-"}</span><span>매출이 가장 큰 연령대 ${g >= 0 ? `${AGE[g]} (${fmt(x.a[g], 0)}%)` : "-"}</span></div>
       <div class="zone-sub"><span>매출 많은 업종: ${(x.top || []).slice(0, 3).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</span></div></div>`; };
-  return `<div class="sec-head"><h2>${esc(dong)} 주변 상가 매출</h2><span class="foot-note" style="margin:0">${q(DONGSALES.quarter)}</span></div>
+  return `<div class="sec-head"><h2>${esc(dong)} 주변 상가 추정 매출</h2><span class="foot-note" style="margin:0">${q(DONGSALES.quarter)}</span></div>
     <div class="zones fit">${xs.map(card).join("")}</div>
     <p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동(${q(DONGSALES.quarter)}, 전년 비교 ${q(DONGSALES.yoyQuarter)}). 카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다르며, 비율만 옮겼습니다. 지번의 법정동(${esc(dong)})에 대응하는 행정동을 이름으로 맞춘 것이라 경계가 다를 수 있습니다.</p>`;
 }
@@ -3006,8 +3034,16 @@ function setActive(slug) {
   document.querySelectorAll(".floor-btn").forEach(b => {
     if (b.dataset.cat === slug) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
-  const cur = document.querySelector(".floor-btn[aria-current]");
-  if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+  // 같은 층을 다시 그릴 때(자료 도착 뒤 다시 그리기 등)는 스크롤하지 않는다. 화면을 막 바꾼 직후 위치를 재면 레이아웃을 한 번 더 계산해 느려지므로 다음 프레임에 한다
+  if (setActive.last === slug) return;
+  setActive.last = slug;
+  requestAnimationFrame(() => {
+    const cur = document.querySelector(".floor-btn[aria-current]"), bar = cur && cur.parentElement;
+    if (!cur || !bar || bar.scrollWidth <= bar.clientWidth) return;
+    const cr = cur.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    const l = cr.left - br.left + bar.scrollLeft, r = l + cr.width;
+    if (l < bar.scrollLeft) bar.scrollLeft = l; else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth;
+  });
 }
 const PATHS = { home: "/", about: "/about/", insight: "/insight/", price: "/price/", lookup: "/lookup/", deal: "/deal/", report: "/report/", policy: "/guide/", news: "/news/", column: "/column/", inquiry: "/inquiry/", sell: "/sell/", buy: "/buy/" };
 const pathOf = k => PATHS[k] || "/";

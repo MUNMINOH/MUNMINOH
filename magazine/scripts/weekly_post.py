@@ -29,19 +29,16 @@ def _day(d):
     return f"{d.month}월 {d.day}일"
 
 
-def _rate(r, today):
-    """최근 값과, 그 값의 날짜에서 7일 전(그날 또는 그 전 마지막 값) 대비 bp."""
-    if not r or r.get("value") is None:
+def _rate(r, end):
+    """그 주 마지막 날(또는 그 전 마지막 값)의 값과, 그 값의 날짜에서 7일 전 대비 bp.
+    같은 주 딜 시트(build_site.rate_at)와 같은 기준이라 두 결과물의 금리가 같다."""
+    series = (r or {}).get("series") or []
+    a = [x for x in series if x[0] <= end.strftime("%Y%m%d")]
+    if not a or a[-1][0] < (end - dt.timedelta(days=6)).strftime("%Y%m%d"):
         return None
-    series = r.get("series") or []
-    try:
-        ref = dt.datetime.strptime(str(r.get("date"))[:8], "%Y%m%d").date()
-    except ValueError:
-        ref = today
-    cut = (ref - dt.timedelta(days=7)).strftime("%Y%m%d")
+    cut = (dt.datetime.strptime(a[-1][0], "%Y%m%d").date() - dt.timedelta(days=7)).strftime("%Y%m%d")
     old = [v for d, v in series if d <= cut]
-    bp = round((r["value"] - old[-1]) * 100) if old else None
-    return {"v": r["value"], "bp": bp}
+    return {"v": a[-1][1], "bp": round((a[-1][1] - old[-1]) * 100) if old else None, "date": a[-1][0]}
 
 
 def _bp_long(bp):
@@ -72,12 +69,12 @@ def compute(data, rows, areas, rent_label, gu_slug, site, today):
     rates = data.get("rates") or {}
     vac = sorted([(a["name"], a["mid"]["vac"]) for a in areas if (a.get("mid") or {}).get("vac") is not None], key=lambda x: -x[1])[:3]
     return {
-        "week": end.isoformat(), "id": f"w{end:%y%m%d}", "label": f"{_day(start)}~{_day(end)}", "start": start.isoformat(), "end": end.isoformat(),
+        "week": end.isoformat(), "id": f"w{end:%y%m%d}", "sheet": "{}-w{:02d}".format(*end.isocalendar()[:2]), "label": f"{_day(start)}~{_day(end)}", "start": start.isoformat(), "end": end.isoformat(),
         "n": len(new), "prevN": prev_n,
         "deals": [{k: r.get(k) for k in ("gu", "dong", "use", "landArea", "buildingArea", "built", "amount", "date")} for r in sorted(new, key=lambda r: r.get("date") or "", reverse=True)],
         "top": [{"gu": r["gu"], "dong": r["dong"], "amount": r["amount"], "landPy": round(r["amount"] / (r["landArea"] / PY)) if r.get("landArea") else None,
                  "ba": r.get("buildingArea"), "built": r.get("built") or ""} for r in top],
-        "gus": gus, "ktb3": _rate(rates.get("ktb3"), today), "corp": _rate(rates.get("corp"), today),
+        "gus": gus, "ktb3": _rate(rates.get("ktb3"), end), "corp": _rate(rates.get("corp"), end),
         "vac": vac, "vacLabel": rent_label, "guSlug": gu_slug,
     }
 
@@ -102,7 +99,7 @@ def texts(w, site):
     k, c = w["ktb3"], w["corp"]
     rate_long = None
     if k:
-        rate_long = f"국고채 3년 금리는 {k['v']:.2f}%" + (f"로 지난주보다 {_bp_long(k['bp'])}." if k["bp"] is not None else "입니다.")
+        rate_long = f"국고채 3년 금리는 {int(k['date'][4:6])}월 {int(k['date'][6:])}일 기준 {k['v']:.2f}%" + (f"로 지난주보다 {_bp_long(k['bp'])}." if k["bp"] is not None else "입니다.")
         if c:
             rate_long += f" 회사채 3년(AA-)은 {c['v']:.2f}%" + (f"로 {_bp_long(c['bp'])}." if c["bp"] is not None else "입니다.")
     gus_txt = ", ".join(f"{g} {m}건" for g, m in w["gus"])
@@ -128,7 +125,8 @@ def texts(w, site):
     b += ["■ 금리", rate_long or "금리는 한국은행 자료가 아직 올라오지 않아 이번 주에는 싣지 않습니다.", ""]
     b += ["■ 상권 공실률", (f"한국부동산원 {w['vacLabel']} 조사에서 공실률이 높은 상권은 {vac_txt} 순입니다. 분기마다 발표되는 자료라 이번 주에 바뀐 숫자는 아닙니다."
                         if w["vac"] else "상권 공실률은 분기마다 발표됩니다. 새 분기 자료가 나오면 정리해 드리겠습니다."), ""]
-    b += ["■ 더 보기", f"상권별 거래와 공실률: {utm('/area/', 'naverblog')}", f"우리 동네 구별 현황: {link_gu('naverblog')}",
+    sheet = (lambda src: utm(f"/deal-sheet/{w['sheet']}/", src)) if n and w.get("sheet") else None
+    b += ["■ 더 보기"] + ([f"이번 주 거래 전체(구별·금액 순): {sheet('naverblog')}"] if sheet else []) + [f"상권별 거래와 공실률: {utm('/area/', 'naverblog')}", f"우리 동네 구별 현황: {link_gu('naverblog')}",
           f"지번으로 거래 내역 찾기: {utm('/lookup/', 'naverblog')}", "", src_long,
           FIXED_OK, "",
           f"지번이나 구별로 더 자세한 거래 내역은 CADENCE에서 바로 찾아볼 수 있습니다. {utm('/lookup/', 'naverblog')}"]
@@ -143,7 +141,7 @@ def texts(w, site):
         kk += ["이번 주에는 새로 확인된 서울 상업·업무용 빌딩 거래가 없습니다(공개된 신고 기준)."]
     if k:
         kk += [f"- 국고채 3년 {k['v']:.2f}%({_bp_short(k['bp'])})" + (f", 회사채 3년 AA- {c['v']:.2f}%" if c else "")]
-    kk += [f"자세한 내용: {utm('/area/', 'kakao')}", "출처 국토교통부·한국은행·한국부동산원"]
+    kk += [f"자세한 내용: {sheet('kakao') if sheet else utm('/area/', 'kakao')}", "출처 국토교통부·한국은행·한국부동산원"]
     if len("\n".join(kk)) > 300 and k:
         kk = [x for x in kk if not x.startswith("- 국고채")]
     kakao = "\n".join(kk)
