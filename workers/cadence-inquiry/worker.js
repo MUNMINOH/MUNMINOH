@@ -232,11 +232,11 @@ async function guStore(env) {
 // 서울시 상권분석 원자료 중계: GET /seoulraw?svc=VwsmAdstrdSelngW&q=20262&page=0
 //   GitHub Actions(매거진 배포)가 행정동 추정매출을 모을 때 쓴다. 키는 Worker에만 있다.
 //   허용한 서비스·최근 분기·페이지만 받고, 같은 페이지는 하루 캐시해 서울 API 호출량을 묶어 둔다.
-const SEOUL_RAW = { VwsmAdstrdSelngW: true, TbgisAdstrdRelmW: false };
+const SEOUL_RAW = { VwsmAdstrdSelngW: true };
 async function seoulRaw(env, url, ctx) {
   const svc = url.searchParams.get("svc") || "", q = url.searchParams.get("q") || "", page = +(url.searchParams.get("page") || 0);
-  if (!(svc in SEOUL_RAW) || !(page >= 0 && page < 40 && Number.isInteger(page))) return new Response('{"error":"bad"}', { status: 400 });
-  if (SEOUL_RAW[svc]) {
+  if (!SEOUL_RAW[svc] || !(page >= 0 && page < 25 && Number.isInteger(page))) return new Response('{"error":"bad"}', { status: 400 });
+  {
     const now = new Date(Date.now() + 9 * 3600e3), nowQ = now.getUTCFullYear() * 4 + Math.floor(now.getUTCMonth() / 3);
     const m = /^(20\d\d)([1-4])$/.exec(q);
     if (!m || nowQ - (+m[1] * 4 + (+m[2] - 1)) > 9 || nowQ - (+m[1] * 4 + (+m[2] - 1)) < 0) return new Response('{"error":"quarter"}', { status: 400 });
@@ -245,10 +245,11 @@ async function seoulRaw(env, url, ctx) {
   const ckey = new Request(`https://cache.cadence/seoulraw/v1/${svc}/${q}/${page}`);
   const hit = await caches.default.match(ckey);
   if (hit) return new Response(hit.body, { headers: { "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
-  const tail = SEOUL_RAW[svc] ? `/${q}` : "";
+  const tail = `/${q}`;
   const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(env.SEOUL_KEY)}/json/${svc}/${page * 1000 + 1}/${page * 1000 + 1000}${tail}`);
   const text = await res.text();
-  if (res.ok && text.includes('"INFO-000"')) ctx.waitUntil(caches.default.put(ckey, new Response(text, { headers: { "Cache-Control": "max-age=86400" } })));
+  // 정상은 하루, 자료 없음·오류도 6시간 캐시해 같은 요청이 서울 API를 반복 호출하지 않게 한다
+  ctx.waitUntil(caches.default.put(ckey, new Response(text, { headers: { "Cache-Control": `max-age=${res.ok && text.includes('"INFO-000"') ? 86400 : 21600}` } })));
   return new Response(text, { status: res.ok ? 200 : 502, headers: { "Content-Type": "application/json; charset=utf-8" } });
 }
 
@@ -287,16 +288,21 @@ async function alerts(request, env, url, origin, reply) {
     if (b.agree !== true) return reply({ ok: false, error: "agree" }, 400);
     const token = rid();
     const r = await call("/subs/add", { email, gu, dong, token, utoken: rid() });
-    if (r.state !== "pending") return reply({ ok: r.state === "exists", state: r.state });
+    // 이미 신청했거나 방금 보낸 주소도 같은 답을 준다 (남의 주소로 신청 여부를 알아낼 수 없게)
+    if (r.state === "exists" || r.state === "wait") return reply({ ok: true, state: "pending" });
+    if (r.state !== "pending") return reply({ ok: false, state: r.state }, 503);
     const link = `${API}/alerts/confirm?t=${token}`;
     const ok = await resend(env, { from: FROM(env), to: [email], subject: "[CADENCE] 새 실거래 알림 신청 확인",
-      html: `<p>${htmlEsc(areaName(gu, dong))}의 새 실거래 알림을 신청하셨습니다.</p><p>아래 버튼을 누르면 신청이 완료됩니다. 7일 안에 확인하지 않으면 신청 정보는 지워집니다.</p>
+      html: `<p>${htmlEsc(areaName(gu, dong))}의 새 실거래 알림을 신청하셨습니다.</p><p>아래 버튼을 누르면 신청이 완료됩니다. 이미 다른 지역 알림을 받고 계시면 이 지역으로 바뀝니다. 7일 안에 확인하지 않으면 신청 정보는 지워집니다.</p>
 <p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:6px">알림 신청 확인</a></p>
 <p style="color:#666;font-size:13px">본인이 신청하지 않았다면 이 메일을 무시하세요. 아무것도 저장되지 않습니다.<br>CADENCE · ${SITE}</p>` });
     return reply({ ok, state: ok ? "pending" : "send_fail" }, ok ? 200 : 502);
   }
   if (url.pathname === "/alerts/confirm") {
-    const r = await call("/subs/confirm", { token: url.searchParams.get("t") });
+    const t = url.searchParams.get("t") || "";
+    if (request.method === "GET")   // 메일 보안 검사기가 링크를 미리 열어도 확정되지 않도록 버튼을 한 번 더 누르게 한다
+      return page("알림 신청 확인", `<p>아래 버튼을 누르면 새 실거래 알림 신청이 끝납니다.</p><form method="post" action="/alerts/confirm?t=${htmlEsc(t)}"><button>알림 신청 확인</button></form>`);
+    const r = await call("/subs/confirm", { token: t });
     return r.ok ? page("알림 신청이 완료됐습니다", `<p>${htmlEsc(areaName(r.gu, r.dong))}에 새 실거래가 공개된 주에, 월요일 아침 메일로 알려 드립니다.</p><p>메일 아래의 '수신 해지'를 누르면 언제든 멈추고 저장된 정보도 바로 지웁니다.</p>`)
                 : page("링크가 만료됐습니다", "<p>확인 링크가 이미 쓰였거나 7일이 지났습니다. 사이트에서 다시 신청해 주세요.</p>", 400);
   }
@@ -313,7 +319,6 @@ async function sendWeekly(env) {
   if (!env.RESEND_KEY || !env.COUNTER) return;
   const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
   const call = async (p, b) => (await stub.fetch("https://counter" + p, { method: "POST", body: JSON.stringify(b || {}) })).json();
-  await call("/subs/clean");
   const w = await (await fetch(`${SITE}/data/weekly.json?v=${Date.now()}`)).json().catch(() => null);
   if (!w || !w.week || !Array.isArray(w.deals)) { console.log("weekly.json 없음"); return; }
   const subs = (await call("/subs/list")).filter(x => x.last_week !== w.week);
@@ -327,24 +332,30 @@ async function sendWeekly(env) {
     const gl = w.guSlug && w.guSlug[s.gu] ? `${SITE}/seoul/${w.guSlug[s.gu]}/` : `${SITE}/price/`;
     mails.push({ from: FROM(env), to: [s.email], subject: `[CADENCE] ${areaName(s.gu, s.dong)} 새 실거래 ${ds.length}건 (${w.label || w.week})`,
       headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      html: `<p>지난주(${htmlEsc(w.label || w.week)}) 새로 공개된 ${htmlEsc(areaName(s.gu, s.dong))} 상업·업무용 건물 실거래 ${ds.length}건입니다.</p>
+      html: `<p>지난주(${htmlEsc(w.label || w.week)}) 국토교통부 공개 자료에서 새로 확인된 ${htmlEsc(areaName(s.gu, s.dong))} 상업·업무용 건물 실거래 ${ds.length}건입니다. 계약일은 이보다 앞선 것이 많습니다.</p>
 <table cellpadding="6" style="border-collapse:collapse;font-size:14px" border="1"><tr><th>계약일</th><th>동</th><th>용도</th><th>대지(평)</th><th>연면적(평)</th><th>거래금액</th></tr>${rows}</table>
 ${ds.length > 30 ? `<p>외 ${ds.length - 30}건은 사이트에서 보실 수 있습니다.</p>` : ""}
 <p><a href="${gl}">${htmlEsc(s.gu)} 실거래·평당가 전체 보기</a></p>
 <p style="color:#666;font-size:12px">출처: 국토교통부 실거래가 공개시스템(공개된 신고 기준, 해제 신고 시 빠질 수 있음). 이 메일은 신청하신 지역의 공개 자료를 정리한 정보 메일입니다.<br>CADENCE · ${SITE} · <a href="${unsub}">수신 해지</a></p>` });
     sent.push(s.email);
   }
-  for (let i = 0; i < mails.length; i += 100) if (!(await resend(env, mails.slice(i, i + 100), true))) return;
-  if (sent.length) await call("/subs/sent", { week: w.week, emails: sent });
+  for (let i = 0; i < mails.length; i += 100) {
+    if (!(await resend(env, mails.slice(i, i + 100), true))) break;
+    await call("/subs/sent", { week: w.week, emails: sent.slice(i, i + 100) });   // 보낸 묶음마다 기록해 중복 발송을 막는다
+  }
   console.log("주간 알림 발송", sent.length);
 }
 
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(dispatchRefresh(env));
-    // 매주 월요일 아침(한국 시각 8시대 실행분)에 새 실거래 알림을 보낸다
+    // Cron은 UTC 17분 */3시간 = 한국 시각 0·3·6·9·12·15·18·21시. 매주 월요일 9시대 실행분에 새 실거래 알림을 보낸다
     const k = new Date(event.scheduledTime + 9 * 3600e3);
-    if (k.getUTCDay() === 1 && k.getUTCHours() === 8) ctx.waitUntil(sendWeekly(env));
+    if (env.COUNTER) {   // 확인하지 않은 신청(7일 지난 것)은 3시간마다 지운다
+      const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
+      ctx.waitUntil(stub.fetch("https://counter/subs/clean", { method: "POST", body: "{}" }).catch(() => {}));
+    }
+    if (k.getUTCDay() === 1 && k.getUTCHours() === 9) ctx.waitUntil(sendWeekly(env));
   },
 
   async fetch(request, env, ctx) {

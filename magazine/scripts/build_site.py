@@ -626,7 +626,6 @@ def about_page():
         '</ol>'
         '<p class="foot-note">개인정보: 이름·연락처·의뢰 내용만 받으며, 상담과 회신에만 씁니다. 의뢰서는 메일 전달 서비스(FormSubmit)를 거쳐 빌딩러너 메일로, 동시에 업무용 노션(Notion)에 저장됩니다. 상담 종료 후 1년 동안 보관하고 요청하면 바로 삭제합니다. 의뢰 내용은 사이트에 공개되지 않습니다. '
         '방문 통계를 위해 Google Analytics(쿠키)와 브라우저별 무작위 번호(오늘 방문·지금 접속 표시용)를 씁니다. 이름·연락처 같은 개인 정보는 여기에 담기지 않습니다. '
-        '새 실거래 알림을 신청하면 이메일 주소와 관심 지역만 받아 알림 메일에만 씁니다. 메일 발송은 Resend, Inc.(미국), 신청 정보 보관은 Cloudflare, Inc.(미국 등)에 맡기며(국외 이전), 메일 아래 수신 해지를 누르면 바로 지웁니다. 확인하지 않은 신청은 7일 뒤 지웁니다. '
         '임대차 만료일·내 건물·일정 선택은 이 기기 브라우저에만 저장되고 어디에도 보내지 않습니다.</p></section>'
         f'<section>{sec("", "CADENCE가 하지 않는 것")}<ul class="principles no">'
         '<li>특정 매물을 광고하거나 알선하지 않습니다.</li>'
@@ -1208,7 +1207,7 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
           # 운영자 기기(?nocount=1로 제외한 브라우저)는 통계에서 뺀다
           f"<script>try{{if(localStorage.getItem('cadence-nocount')==='1'||/[?&]nocount=1/.test(location.search))window['ga-disable-{e(GA4_ID)}']=true}}catch(e){{}}"
           "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-          f"gtag('js',new Date());gtag('config','{e(GA4_ID)}');</script>"] if GA4_ID
+          f"gtag('js',new Date());var u_=new URL(location.href);['gu','dong','jibun','addr'].forEach(function(k){{u_.searchParams.delete(k)}});gtag('config','{e(GA4_ID)}',{{page_location:u_.href}});</script>"] if GA4_ID
          else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"]))
 
 

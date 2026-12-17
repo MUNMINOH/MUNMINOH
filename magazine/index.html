@@ -2917,16 +2917,20 @@ function track(name, params) { try { if (typeof gtag === "function") gtag("event
 /* ===== 우리 동네 상가 매출: 서울시 상권분석서비스 행정동 추정매출 (data/dongsales.json, 분기) =====
    지번의 법정동을 이름으로 행정동에 맞춘다 (예: 역삼동 → 역삼1동·역삼2동, 명동2가 → 명동). 맞는 행정동이 없으면 보이지 않는다. */
 let DONGSALES = null, DONGSALES_LOADING = false;
+const ADM_SKIP = { "관악구": ["신림동", "봉천동", "남현동"], "중구": ["을지로1가", "을지로2가"], "동작구": ["상도1동"] };
 function admMatch(gu, dong) {
   const list = (DONGSALES && DONGSALES.gu && DONGSALES.gu[gu]) || [];
   const stem = String(dong || "").replace(/\d+가$/, "").replace(/동$/, "").replace(/\d+$/, "");
   const norm = n => n.replace(/[\d·.,]/g, "").replace(/동$/, "").replace(/가$/, "");
   if (!stem) return [];
-  const hit = list.filter(x => { const n = norm(x.n); return n === stem || (stem.length >= 2 && n.includes(stem)) || (n.length >= 2 && stem.startsWith(n)); });
+  // 법정동 하나가 여러 행정동으로 갈리거나 관할이 엇갈리는 곳은 잘못 보여 주지 않도록 뺀다
+  if (ADM_SKIP[gu] && ADM_SKIP[gu].includes(dong)) return [];
+  const hit = list.filter(x => { const n = norm(x.n); return n === stem || (stem.length >= 2 && n.startsWith(stem)) || (n.length >= 2 && stem.startsWith(n)); });
   // 종로2가 → '종로1·2·3·4가동'처럼 '가' 번호가 맞는 행정동이 있으면 그것만
   const k = (/(\d+)가$/.exec(dong) || [])[1];
   const ga = n => ((/([\d·.]+)가/.exec(n) || [])[1] || "").split(/[·.]/).filter(Boolean);
   const byNum = k ? hit.filter(x => ga(x.n).includes(k)) : [];
+  if (k && hit.some(x => ga(x.n).length)) return byNum;   // '가' 번호로 나뉜 행정동인데 번호가 맞지 않으면 보이지 않는다
   return byNum.length ? byNum : hit;
 }
 function loadDongSales() {
@@ -2946,8 +2950,8 @@ function dongSalesHtml(gu, dong) {
   const card = x => { const t = maxi(x.t), g = maxi(x.a);
     return `<div class="zone"><div class="zone-top"><b>${esc(x.n)}</b><span>구 안 매출 비중 ${x.share != null ? fmt(x.share, 1) + "%" : "-"}</span></div>
       <div class="zone-val"><small>전년 같은 분기 대비 매출</small><strong>${x.yoy == null ? "-" : (x.yoy >= 0 ? "+" : "") + fmt(x.yoy, 1)}<em>%</em></strong></div>
-      <div class="zone-sub"><span>주말 매출 비중 ${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</span><span>여성 고객 ${x.f != null ? fmt(x.f, 0) + "%" : "-"}</span></div>
-      <div class="zone-sub"><span>매출이 가장 많은 시간 ${t >= 0 ? `${SLOT[t]} (${fmt(x.t[t], 0)}%)` : "-"}</span><span>가장 큰 고객층 ${g >= 0 ? `${AGE[g]} (${fmt(x.a[g], 0)}%)` : "-"}</span></div>
+      <div class="zone-sub"><span>주말 매출 비중 ${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</span><span>여성 매출 비중 ${x.f != null ? fmt(x.f, 0) + "%" : "-"}</span></div>
+      <div class="zone-sub"><span>매출이 가장 많은 시간 ${t >= 0 ? `${SLOT[t]} (${fmt(x.t[t], 0)}%)` : "-"}</span><span>매출이 가장 큰 연령대 ${g >= 0 ? `${AGE[g]} (${fmt(x.a[g], 0)}%)` : "-"}</span></div>
       <div class="zone-sub"><span>매출 많은 업종: ${(x.top || []).slice(0, 3).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</span></div></div>`; };
   return `<div class="sec-head"><h2>${esc(dong)} 주변 상가 매출</h2><span class="foot-note" style="margin:0">${q(DONGSALES.quarter)}</span></div>
     <div class="zones fit">${xs.map(card).join("")}</div>
@@ -2961,7 +2965,7 @@ function loadAlerts() {
   ALERT_READY = false;
   fetch("https://api.bldgrunner.com/alerts/status").then(r => r.json()).then(d => { ALERT_READY = !!(d && d.ready); fillAlerts(); }).catch(() => {});
 }
-function fillAlerts() { document.querySelectorAll(".alert-wrap").forEach(el => { if (!el.dataset.done) el.innerHTML = alertForm(el.dataset.gu, el.dataset.dong); }); }
+function fillAlerts() { document.querySelectorAll(".alert-wrap").forEach(el => { if (!el.querySelector("form")) el.innerHTML = alertForm(el.dataset.gu, el.dataset.dong); }); }
 function alertWrap(gu, dong) { setTimeout(loadAlerts, 0); return `<div class="alert-wrap" data-gu="${esc(gu)}" data-dong="${esc(dong || "")}">${alertForm(gu, dong)}</div>`; }
 function alertForm(gu, dong) {
   if (!ALERT_READY || !gu) return "";
@@ -2970,11 +2974,12 @@ function alertForm(gu, dong) {
     <p class="calc-desc">이 지역에 새 실거래가 공개된 주에만 월요일 아침 이메일로 알려 드립니다. 정보 메일이며 광고는 보내지 않습니다. 언제든 메일 아래 '수신 해지'로 멈출 수 있습니다.</p>
     <div class="alert-row"><input type="email" name="email" required maxlength="120" placeholder="이메일 주소" aria-label="이메일 주소" autocomplete="email">
     <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true"><button class="btn" type="submit">알림 신청</button></div>
-    <label class="alert-agree"><input type="checkbox" name="agree" required> 개인정보 수집·이용 및 국외 이전에 동의합니다 (필수)</label>
+    <label class="alert-agree"><input type="checkbox" name="agree" required> 개인정보 수집·이용에 동의합니다 (필수)</label>
+    <label class="alert-agree"><input type="checkbox" name="agree2" required> 개인정보 국외 이전에 동의합니다 (필수)</label>
     <details class="foot-note"><summary>자세히 보기</summary>
       <p>수집 항목: 이메일 주소, 관심 지역(${esc(area)}) · 목적: 새 실거래 알림 메일 발송 · 보유 기간: 수신 해지 때까지(해지하면 바로 삭제, 확인하지 않은 신청은 7일 뒤 삭제).</p>
       <p>국외 이전: 이메일 주소와 관심 지역을 알림 발송과 보관을 위해 신청 시점에 네트워크로 전송합니다. 받는 곳은 Resend, Inc.(미국, 메일 발송)와 Cloudflare, Inc.(미국 등, 신청 정보 보관)이며, 보유 기간은 위와 같습니다.</p>
-      <p>동의하지 않으셔도 되며, 그 경우 알림 메일만 받을 수 없습니다. 신청하면 확인 메일이 가고, 메일 안의 버튼을 눌러야 신청이 끝납니다.</p></details>
+      <p>두 동의 모두 거부할 수 있으며, 거부하면 알림 메일만 받을 수 없고 다른 기능은 그대로 쓸 수 있습니다. 국외 이전을 원하지 않으시면 신청하지 않으시면 됩니다. 신청하면 확인 메일이 가고, 메일 안의 버튼을 눌러야 신청이 끝납니다.</p></details>
     <p class="alert-msg" role="status"></p></form>`;
 }
 document.addEventListener("submit", e => {
@@ -2983,7 +2988,7 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   const w = f.closest(".alert-wrap"), msg = f.querySelector(".alert-msg"), btn = f.querySelector("button");
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
-  if (!f.agree.checked) return say("개인정보 수집·이용 및 국외 이전에 동의해 주세요.", true);
+  if (!f.agree.checked || !f.agree2.checked) return say("개인정보 수집·이용과 국외 이전에 각각 동의해 주세요.", true);
   btn.disabled = true;
   fetch("https://api.bldgrunner.com/alerts/subscribe", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: f.email.value, gu: w.dataset.gu, dong: w.dataset.dong, agree: true, _honey: f._honey.value }) })

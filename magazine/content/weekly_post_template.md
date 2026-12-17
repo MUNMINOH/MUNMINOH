@@ -152,6 +152,6 @@
 
 ## 8. 메모
 
-- 사이트 링크에는 채널별 표시를 붙여 유입을 구분한다(예: 블로그 `?src=naverblog`, 카카오 `?src=kakao`, 인스타 `?src=insta`). 표시 방식은 개발 쪽과 정한다.
+- 사이트 링크에는 채널별 표시를 붙여 유입을 구분한다: `utm_source`(naverblog·kakao·instagram), `utm_medium=social`, `utm_campaign=weekly`, `utm_content`=원고ID(예: w261213, 카드 파일명 `IF_261213_w261213_v1.png`의 원고ID와 같게). 자동 생성(scripts/weekly_post.py)이 붙인다.
 - 마지막 줄 "공인중개사가 아니다" 문구는 블로그에만 넣고, 카카오·인스타는 글자 수 때문에 뺀다. 인스타 프로필 소개에 같은 문구를 고정해 두는 것을 권한다.
 - 실험으로 제목이나 문구를 비교할 때는 `shorts/experiments.md` 에 IF 번호를 받고 한다.
