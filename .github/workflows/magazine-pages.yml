@@ -64,6 +64,12 @@ jobs:
           echo "::warning::지표 수집이 끝나지 않아 공개된 마지막 데이터로 배포합니다"
           curl -sf --max-time 30 https://cadence.bldgrunner.com/data/live.json -o magazine/data/live.json || true
 
+      # 서울시 상권분석서비스 행정동 추정매출(분기). 실패해도 저장소에 있는 마지막 파일로 배포한다
+      - name: 동네 상가 매출 받기
+        timeout-minutes: 10
+        continue-on-error: true
+        run: python magazine/scripts/fetch_dongsales.py
+
       # 국토교통부 실거래 수집이 3일 넘게 멈추면 이슈로 알린다 (공공데이터포털 장애·키 만료 등)
       - name: 실거래 수집 중단 알림
         continue-on-error: true

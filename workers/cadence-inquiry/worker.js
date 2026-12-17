@@ -21,6 +21,8 @@ export class Counter {
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily (d TEXT PRIMARY KEY, n INTEGER)");
   }
   async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/subs/")) return this.subs(path, await request.json().catch(() => ({})));
     const { vid } = await request.json().catch(() => ({}));
     const now = Date.now();
     const d = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
@@ -38,6 +40,39 @@ export class Counter {
     for (const [k, t] of this.seen) if (now - t > 180e3) this.seen.delete(k);
     const row = this.sql.exec("SELECT n FROM daily WHERE d = ?", d).toArray()[0];
     return Response.json({ today: row ? row.n : 0, online: this.seen.size, date: d });
+  }
+  // 새 실거래 알림 구독자 (이메일·관심 지역만 저장, 해지하면 바로 지움)
+  subs(path, b) {
+    const q = (sql, ...a) => this.sql.exec(sql, ...a).toArray();
+    q(`CREATE TABLE IF NOT EXISTS subs (email TEXT PRIMARY KEY, gu TEXT, dong TEXT, confirmed INTEGER DEFAULT 0,
+        utoken TEXT, p_gu TEXT, p_dong TEXT, p_token TEXT, p_at INTEGER, created TEXT, last_week TEXT)`);
+    q("CREATE TABLE IF NOT EXISTS mailcount (d TEXT PRIMARY KEY, n INTEGER)");
+    const now = Date.now(), d = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
+    if (path === "/subs/add") {
+      const cnt = (q("SELECT n FROM mailcount WHERE d = ?", d)[0] || {}).n || 0;
+      if (cnt >= 80) return Response.json({ state: "busy" });
+      const cur = q("SELECT * FROM subs WHERE email = ?", b.email)[0];
+      if (cur && cur.p_at && now - cur.p_at < 10 * 60e3) return Response.json({ state: "wait" });
+      if (cur && cur.confirmed && cur.gu === b.gu && (cur.dong || "") === (b.dong || "")) return Response.json({ state: "exists" });
+      if (cur) q("UPDATE subs SET p_gu = ?, p_dong = ?, p_token = ?, p_at = ? WHERE email = ?", b.gu, b.dong || "", b.token, now, b.email);
+      else q("INSERT INTO subs (email, utoken, p_gu, p_dong, p_token, p_at, created) VALUES (?, ?, ?, ?, ?, ?, ?)", b.email, b.utoken, b.gu, b.dong || "", b.token, now, d);
+      q("INSERT INTO mailcount (d, n) VALUES (?, 1) ON CONFLICT(d) DO UPDATE SET n = n + 1", d);
+      return Response.json({ state: "pending" });
+    }
+    if (path === "/subs/confirm") {
+      const cur = q("SELECT * FROM subs WHERE p_token = ?", String(b.token || ""))[0];
+      if (!cur || now - cur.p_at > 7 * 86400e3) return Response.json({ ok: false });
+      q("UPDATE subs SET gu = p_gu, dong = p_dong, confirmed = 1, p_token = NULL WHERE email = ?", cur.email);
+      return Response.json({ ok: true, gu: cur.p_gu, dong: cur.p_dong });
+    }
+    if (path === "/subs/unsub") {
+      const r = this.sql.exec("DELETE FROM subs WHERE utoken = ?", String(b.token || ""));
+      return Response.json({ ok: r.rowsWritten > 0 });
+    }
+    if (path === "/subs/list") return Response.json(q("SELECT email, gu, dong, utoken, last_week FROM subs WHERE confirmed = 1"));
+    if (path === "/subs/sent") { for (const e of b.emails || []) q("UPDATE subs SET last_week = ? WHERE email = ?", b.week, e); return Response.json({ ok: true }); }
+    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); return Response.json({ ok: true }); }
+    return Response.json({ ok: false }, { status: 404 });
   }
 }
 
@@ -194,9 +229,122 @@ async function guStore(env) {
            cur: qs[0] ? sum(byQ[qs[0]]) : {}, prev: qs[1] ? sum(byQ[qs[1]]) : {} };
 }
 
+// 서울시 상권분석 원자료 중계: GET /seoulraw?svc=VwsmAdstrdSelngW&q=20262&page=0
+//   GitHub Actions(매거진 배포)가 행정동 추정매출을 모을 때 쓴다. 키는 Worker에만 있다.
+//   허용한 서비스·최근 분기·페이지만 받고, 같은 페이지는 하루 캐시해 서울 API 호출량을 묶어 둔다.
+const SEOUL_RAW = { VwsmAdstrdSelngW: true, TbgisAdstrdRelmW: false };
+async function seoulRaw(env, url, ctx) {
+  const svc = url.searchParams.get("svc") || "", q = url.searchParams.get("q") || "", page = +(url.searchParams.get("page") || 0);
+  if (!(svc in SEOUL_RAW) || !(page >= 0 && page < 40 && Number.isInteger(page))) return new Response('{"error":"bad"}', { status: 400 });
+  if (SEOUL_RAW[svc]) {
+    const now = new Date(Date.now() + 9 * 3600e3), nowQ = now.getUTCFullYear() * 4 + Math.floor(now.getUTCMonth() / 3);
+    const m = /^(20\d\d)([1-4])$/.exec(q);
+    if (!m || nowQ - (+m[1] * 4 + (+m[2] - 1)) > 9 || nowQ - (+m[1] * 4 + (+m[2] - 1)) < 0) return new Response('{"error":"quarter"}', { status: 400 });
+  }
+  if (!env.SEOUL_KEY) return new Response('{"error":"not_configured"}', { status: 503 });
+  const ckey = new Request(`https://cache.cadence/seoulraw/v1/${svc}/${q}/${page}`);
+  const hit = await caches.default.match(ckey);
+  if (hit) return new Response(hit.body, { headers: { "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
+  const tail = SEOUL_RAW[svc] ? `/${q}` : "";
+  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(env.SEOUL_KEY)}/json/${svc}/${page * 1000 + 1}/${page * 1000 + 1000}${tail}`);
+  const text = await res.text();
+  if (res.ok && text.includes('"INFO-000"')) ctx.waitUntil(caches.default.put(ckey, new Response(text, { headers: { "Cache-Control": "max-age=86400" } })));
+  return new Response(text, { status: res.ok ? 200 : 502, headers: { "Content-Type": "application/json; charset=utf-8" } });
+}
+
+// 새 실거래 알림 (주 1회 이메일). 발송은 Resend(RESEND_KEY 시크릿)로 하며, 키가 없으면 구독 화면도 닫혀 있다.
+const SITE = "https://cadence.bldgrunner.com";
+const API = "https://api.bldgrunner.com";
+const htmlEsc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rid = () => [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, "0")).join("");
+function page(title, body, status = 200) {
+  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${htmlEsc(title)} · CADENCE</title>
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:560px;margin:48px auto;padding:0 18px;color:#111}h1{font-size:22px}a{color:#b4231b}button{font:inherit;padding:10px 18px;border:0;background:#111;color:#fff;border-radius:6px}</style></head>
+<body><h1>${htmlEsc(title)}</h1>${body}<p><a href="${SITE}/">CADENCE로 돌아가기</a></p></body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+async function resend(env, payload, batch = false) {
+  const res = await fetch(`https://api.resend.com/emails${batch ? "/batch" : ""}`, {
+    method: "POST", headers: { "Authorization": `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  if (!res.ok) console.log("resend error", res.status, await res.text());
+  return res.ok;
+}
+const FROM = env => env.ALERT_FROM || "CADENCE <alert@bldgrunner.com>";
+const areaName = (gu, dong) => `${gu}${dong ? " " + dong : " 전체"}`;
+async function alerts(request, env, url, origin, reply) {
+  const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
+  const call = async (p, b) => (await stub.fetch("https://counter" + p, { method: "POST", body: JSON.stringify(b || {}) })).json();
+  if (url.pathname === "/alerts/status") return reply({ ready: !!env.RESEND_KEY });
+  if (url.pathname === "/alerts/subscribe") {
+    if (request.method !== "POST" || !ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, error: "origin" }, 403);
+    if (!env.RESEND_KEY) return reply({ ok: false, error: "not_ready" }, 503);
+    const b = await request.json().catch(() => ({}));
+    if (b._honey) return reply({ ok: true, state: "pending" });
+    const email = String(b.email || "").trim().toLowerCase().slice(0, 120);
+    const gu = String(b.gu || ""), dong = String(b.dong || "");
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return reply({ ok: false, error: "email" }, 400);
+    if (!BDONG[gu] || (dong && !BDONG[gu].dong[dong])) return reply({ ok: false, error: "area" }, 400);
+    if (b.agree !== true) return reply({ ok: false, error: "agree" }, 400);
+    const token = rid();
+    const r = await call("/subs/add", { email, gu, dong, token, utoken: rid() });
+    if (r.state !== "pending") return reply({ ok: r.state === "exists", state: r.state });
+    const link = `${API}/alerts/confirm?t=${token}`;
+    const ok = await resend(env, { from: FROM(env), to: [email], subject: "[CADENCE] 새 실거래 알림 신청 확인",
+      html: `<p>${htmlEsc(areaName(gu, dong))}의 새 실거래 알림을 신청하셨습니다.</p><p>아래 버튼을 누르면 신청이 완료됩니다. 7일 안에 확인하지 않으면 신청 정보는 지워집니다.</p>
+<p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:6px">알림 신청 확인</a></p>
+<p style="color:#666;font-size:13px">본인이 신청하지 않았다면 이 메일을 무시하세요. 아무것도 저장되지 않습니다.<br>CADENCE · ${SITE}</p>` });
+    return reply({ ok, state: ok ? "pending" : "send_fail" }, ok ? 200 : 502);
+  }
+  if (url.pathname === "/alerts/confirm") {
+    const r = await call("/subs/confirm", { token: url.searchParams.get("t") });
+    return r.ok ? page("알림 신청이 완료됐습니다", `<p>${htmlEsc(areaName(r.gu, r.dong))}에 새 실거래가 공개된 주에, 월요일 아침 메일로 알려 드립니다.</p><p>메일 아래의 '수신 해지'를 누르면 언제든 멈추고 저장된 정보도 바로 지웁니다.</p>`)
+                : page("링크가 만료됐습니다", "<p>확인 링크가 이미 쓰였거나 7일이 지났습니다. 사이트에서 다시 신청해 주세요.</p>", 400);
+  }
+  if (url.pathname === "/alerts/unsub") {
+    const t = url.searchParams.get("t") || "";
+    if (request.method === "GET")   // 메일 보안 검사기가 링크를 미리 열어도 해지되지 않도록 버튼을 한 번 더 누르게 한다
+      return page("수신 해지", `<p>새 실거래 알림을 그만 받으시겠어요? 해지하면 저장된 이메일과 관심 지역을 바로 지웁니다.</p><form method="post" action="/alerts/unsub?t=${htmlEsc(t)}"><button>수신 해지</button></form>`);
+    const r = await call("/subs/unsub", { token: t });
+    return page(r.ok ? "수신을 해지했습니다" : "이미 해지됐습니다", "<p>저장된 이메일과 관심 지역을 지웠습니다. 더 이상 메일을 보내지 않습니다.</p>");
+  }
+  return reply({ ok: false, error: "not_found" }, 404);
+}
+async function sendWeekly(env) {
+  if (!env.RESEND_KEY || !env.COUNTER) return;
+  const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
+  const call = async (p, b) => (await stub.fetch("https://counter" + p, { method: "POST", body: JSON.stringify(b || {}) })).json();
+  await call("/subs/clean");
+  const w = await (await fetch(`${SITE}/data/weekly.json?v=${Date.now()}`)).json().catch(() => null);
+  if (!w || !w.week || !Array.isArray(w.deals)) { console.log("weekly.json 없음"); return; }
+  const subs = (await call("/subs/list")).filter(x => x.last_week !== w.week);
+  const won = a => a >= 10000 ? `${(a / 10000).toFixed(a >= 100000 ? 0 : 1)}억` : `${Math.round(a).toLocaleString("ko-KR")}만`;
+  const mails = [], sent = [];
+  for (const s of subs) {
+    const ds = w.deals.filter(x => x.gu === s.gu && (!s.dong || x.dong === s.dong));
+    if (!ds.length) continue;   // 새 거래가 있는 주에만 보낸다
+    const unsub = `${API}/alerts/unsub?t=${s.utoken}`;
+    const rows = ds.slice(0, 30).map(x => `<tr><td>${htmlEsc(x.date)}</td><td>${htmlEsc(x.dong)}</td><td>${htmlEsc(x.use)}</td><td style="text-align:right">${x.landArea ? (x.landArea / 3.3058).toFixed(1) : "-"}</td><td style="text-align:right">${x.buildingArea ? (x.buildingArea / 3.3058).toFixed(1) : "-"}</td><td style="text-align:right"><b>${won(x.amount)}</b></td></tr>`).join("");
+    const gl = w.guSlug && w.guSlug[s.gu] ? `${SITE}/seoul/${w.guSlug[s.gu]}/` : `${SITE}/price/`;
+    mails.push({ from: FROM(env), to: [s.email], subject: `[CADENCE] ${areaName(s.gu, s.dong)} 새 실거래 ${ds.length}건 (${w.label || w.week})`,
+      headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      html: `<p>지난주(${htmlEsc(w.label || w.week)}) 새로 공개된 ${htmlEsc(areaName(s.gu, s.dong))} 상업·업무용 건물 실거래 ${ds.length}건입니다.</p>
+<table cellpadding="6" style="border-collapse:collapse;font-size:14px" border="1"><tr><th>계약일</th><th>동</th><th>용도</th><th>대지(평)</th><th>연면적(평)</th><th>거래금액</th></tr>${rows}</table>
+${ds.length > 30 ? `<p>외 ${ds.length - 30}건은 사이트에서 보실 수 있습니다.</p>` : ""}
+<p><a href="${gl}">${htmlEsc(s.gu)} 실거래·평당가 전체 보기</a></p>
+<p style="color:#666;font-size:12px">출처: 국토교통부 실거래가 공개시스템(공개된 신고 기준, 해제 신고 시 빠질 수 있음). 이 메일은 신청하신 지역의 공개 자료를 정리한 정보 메일입니다.<br>CADENCE · ${SITE} · <a href="${unsub}">수신 해지</a></p>` });
+    sent.push(s.email);
+  }
+  for (let i = 0; i < mails.length; i += 100) if (!(await resend(env, mails.slice(i, i + 100), true))) return;
+  if (sent.length) await call("/subs/sent", { week: w.week, emails: sent });
+  console.log("주간 알림 발송", sent.length);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(dispatchRefresh(env));
+    // 매주 월요일 아침(한국 시각 8시대 실행분)에 새 실거래 알림을 보낸다
+    const k = new Date(event.scheduledTime + 9 * 3600e3);
+    if (k.getUTCDay() === 1 && k.getUTCHours() === 8) ctx.waitUntil(sendWeekly(env));
   },
 
   async fetch(request, env, ctx) {
@@ -212,6 +360,12 @@ export default {
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
 
     const url = new URL(request.url);
+    if (url.pathname === "/seoulraw") return request.method === "GET" ? seoulRaw(env, url, ctx) : new Response(null, { status: 405 });
+    if (url.pathname.startsWith("/alerts/")) {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } });
+      if (!env.COUNTER) return reply({ ok: false, error: "not_configured" }, 503);
+      return alerts(request, env, url, origin, reply);
+    }
     if (url.pathname === "/gustore") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
       if (request.method !== "GET") return reply({ ok: false, error: "method" }, 405);
