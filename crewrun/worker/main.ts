@@ -1,7 +1,19 @@
-// Worker 입구: 화면 파일은 그대로 내주고, /api/* 와 매일 크론은 Durable Object(Store) 하나로 보낸다.
+// Worker 입구: 화면 파일(public/, 빌드 때 static.gen.ts 로 들어옴)은 그대로 내주고, /api/* 와 매일 크론은 Durable Object(Store) 하나로 보낸다.
 // 데이터는 Store 안의 SQLite 에 있다(D1 대신. 같은 SQL, 요청을 하나씩 처리해 쓰기가 서로 덮이지 않음).
 import { DurableObject } from "cloudflare:workers";
 import { handle, daily, type Env } from "./index.ts";
+import { FILES } from "./static.gen.ts";
+
+const bytes = new Map<string, Uint8Array>();
+function serve(path: string) {
+  const f = FILES[path === "/" ? "/index.html" : path];
+  if (!f) return new Response("없는 주소예요.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (!bytes.has(path)) bytes.set(path, Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)));
+  // 화면·서비스 워커는 매번 새로 확인, 나머지는 5분 캐시(파일 이름에 버전이 없으므로 짧게)
+  const fresh = f.type.startsWith("text/html") || path === "/sw.js";
+  return new Response(bytes.get(path), { headers: { "content-type": f.type, "cache-control": fresh ? "no-cache" : "public, max-age=300" } });
+}
+const racesJson = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILES["/races.json"]?.b64 || "e30="), (c) => c.charCodeAt(0)))) as { races?: Record<string, unknown>[] };
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'member', created_at INTEGER NOT NULL)",
@@ -45,12 +57,11 @@ const store = (env: Outer) => env.STORE.get(env.STORE.idFromName("main"));
 
 export default {
   async fetch(req: Request, env: Outer) {
-    if (!new URL(req.url).pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    const path = new URL(req.url).pathname;
+    if (!path.startsWith("/api/")) return req.method === "GET" || req.method === "HEAD" ? serve(path) : new Response(null, { status: 405 });
     return store(env).fetch(req);
   },
   async scheduled(_c: ScheduledController, env: Outer, ctx: ExecutionContext) {
-    const r = await env.ASSETS.fetch(new Request("https://assets.local/races.json"));
-    const races = r.ok ? (((await r.json()) as { races?: Record<string, unknown>[] }).races || []) : [];
-    ctx.waitUntil(store(env).daily(races));
+    ctx.waitUntil(store(env).daily(racesJson().races || []));
   },
 };

@@ -13,13 +13,14 @@
 | `public/logic.js` | 계산 규칙(PRD 7.3). 화면과 서버가 같이 씀 |
 | `public/races.json` | 2027 전국 로드 대회 일정 |
 | `public/sw.js`, `manifest.webmanifest`, `icon-*.png` | 홈 화면 설치·푸시 알림 |
+| `scripts/embed.mjs` | 배포·로컬 실행 때 public/ 를 `worker/static.gen.ts` 로 넣음(저장소에 안 올림) |
 | `worker/main.ts` | 입구. `/api/*` 와 크론을 Durable Object `Store`(SQLite) 하나로 보냄 |
 | `worker/index.ts` | 로그인(카카오), 읽기·쓰기 규칙, 운영진 지정, 푸시 등록, 매일 08:07 푸시 |
 | `worker/push.ts` | 웹 푸시 암호화(부동판 `budongpan/worker/lib/push.ts` 복사본) |
 
 - 테스트: `node crewrun/logic.test.cjs`, `cd crewrun && node worker.test.mjs`
 - 로컬 실행: `cd crewrun && printf 'DEV_MODE="1"\n' > .dev.vars && npx wrangler dev` → 로그인 화면의 '개발용' 버튼
-- 배포: `cd crewrun && npx wrangler deploy` (D1·KV 없음, Durable Object 만 씀)
+- 배포: `cd crewrun && npx wrangler deploy` (빌드 때 `scripts/embed.mjs` 가 public/ 파일을 Worker 코드에 넣음. D1·KV·정적 업로드 없음, Durable Object 만 씀). 이 작업 환경에서는 `CLOUDFLARE_API_TOKEN=아무값 CLOUDFLARE_ACCOUNT_ID=a7c9597fb777b65bc1b6289a12cbb32f` 를 붙이면 연결된 Cloudflare 계정으로 올라감
 - 시크릿(대표가 Cloudflare 대시보드 → Workers → gsc → 설정 → 변수에서 넣음): `KAKAO_REST_KEY`, 카카오에서 켰다면 `KAKAO_CLIENT_SECRET`. 운영에 `DEV_MODE` 를 넣지 않는다.
 - 카카오 개발자 콘솔: 플랫폼 Web 사이트 도메인 `https://gsc.alsdh1127.workers.dev`, Redirect URI `https://gsc.alsdh1127.workers.dev/api/auth/kakao/callback`
 

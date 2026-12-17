@@ -8,7 +8,6 @@ import { makeVapidKeys, sendPush, validEndpoint, type PushMessage } from "./push
 type Stmt = { bind(...a: unknown[]): Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<{ meta: { changes: number } }> };
 export type Env = {
   DB: { prepare(q: string): Stmt };
-  ASSETS: Fetcher;
   KAKAO_REST_KEY?: string;
   KAKAO_CLIENT_SECRET?: string;
   DEV_MODE?: string;
