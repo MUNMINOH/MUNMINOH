@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GSC 크루런</title>
-<meta name="claude:search" content="GSC(관악송파러닝크루) 러닝크루 운영 앱. 전국 로드 마라톤 대회 일정을 모아 관심 대회의 접수 시작·마감과 대회 직전을 알려 준다. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 대회 배번호 카드처럼 숫자가 큰 모바일 화면.">
+<title>GSC</title>
+<meta name="claude:search" content="GSC(관악송파러닝크루) 전용 러닝크루 앱. 전국 로드 마라톤 대회 일정을 모아 관심 대회의 접수 시작·마감과 대회 직전을 알려 준다. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 트랙 빨강 띠와 GSC 로고, 배번호 카드처럼 숫자가 큰 모바일 화면.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
@@ -82,6 +82,8 @@ nav#tabs button.on{color:#fff;box-shadow:inset 0 4px 0 var(--trk)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
 .warn{border-left:5px solid var(--wait)}.alert{border-left:5px solid var(--bad)}.okc{border-left:5px solid var(--go)}
 textarea.copy{min-height:220px;font:14px/1.5 ui-monospace,monospace}
+.logo b{display:block;font:700 52px/.9 "Barlow Condensed",sans-serif;letter-spacing:1px;transform:skewX(-8deg);transform-origin:left bottom}
+.logo span{display:block;font-size:13px;font-weight:700;margin-top:4px;opacity:.92}
 .races{display:grid;gap:8px}
 .race{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 .race.mine{border-color:var(--trk);box-shadow:inset 4px 0 0 var(--trk)}
@@ -101,7 +103,7 @@ textarea.copy{min-height:220px;font:14px/1.5 ui-monospace,monospace}
 </style>
 </head>
 <body>
-<div id="app"><p class="load">크루 정보를 불러오는 중…</p></div>
+<div id="app"><div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div></div><p class="load">불러오는 중…</p></div>
 <nav id="tabs" hidden></nav>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -180,7 +182,7 @@ function noticeText(r) {
     g && `■ 페이스 조: ${g}`, r.pace != null && r.type === 'flash' && `■ 페이스: ${C.paceTxt(r.pace)}`,
     r.cap && `■ 정원: ${r.cap}명 (넘으면 대기 순번)`, r.prep && `■ 준비물: ${r.prep}`, r.bag && `■ 짐 보관: ${r.bag}`,
     `■ 투표 마감: ${fmtT(t.vote)} / 취소는 ${fmtT(t.cancel)}까지`,
-    c.invite ? `참석 투표: ${c.invite}` : '참석 투표는 크루런 앱에서 해 주세요'].filter(Boolean).join('\n');
+    c.invite ? `참석 투표: ${c.invite}` : '참석 투표는 GSC 앱에서 해 주세요'].filter(Boolean).join('\n');
 }
 function cancelText(r) {
   const nx = upcoming().find(x => x.id !== r.id && x.status !== 'canceled' && x.type !== 'flash');
@@ -204,9 +206,9 @@ function render(force) {
 document.addEventListener('focusout', () => setTimeout(() => { if (pending && !isTyping()) render(); }, 0));
 
 function gate() {
-  if (S.err) return `<p class="load">${esc(S.err)}</p>`;
-  if (S.crew === undefined) return '<p class="load">크루 정보를 불러오는 중…</p>';
-  if (S.crew === null) return S.owner ? setupView() : '<p class="load">아직 크루가 만들어지지 않았어요. 크루장이 먼저 크루를 만들어야 해요.</p>';
+  if (S.err) return splash(`<p class="load">${esc(S.err)}</p>`);
+  if (S.crew === undefined) return splash('<p class="load">불러오는 중…</p>');
+  if (S.crew === null) return S.owner ? setupView() : splash('<p class="load">아직 준비 중이에요. 크루장이 앱을 시작하면 열려요.</p>');
   if (!me()) return onboardView();
   if (me().left) return `<div class="card"><h2>탈퇴한 상태예요</h2><p class="mute">다시 함께하려면 운영진에게 복구를 요청해 주세요.</p><button class="btn" data-a="rejoin">복구 요청</button></div>`;
   const st = ros(S.uid).st;
@@ -217,14 +219,15 @@ function gate() {
   return { home: homeView, runs: runsView, race: racesView, rec: recView, crew: crewView, ops: opsView }[S.tab]();
 }
 
+const splash = (msg, btn = '') => `<div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div>${btn}</div>${msg}`;
 function setupView() {
-  return `<h1>크루 만들기</h1><p class="mute">필수는 세 가지예요. 나머지는 기본값으로 시작하고 운영 → 설정에서 바꿀 수 있어요.</p>
-  <form data-f="setup" class="card"><label for="s1">크루 이름</label><input id="s1" name="name" required maxlength="30" value="GSC">
+  return splash(`<h2>GSC 앱 시작하기</h2><p class="mute">정기런 요일·시각·집결지만 정하면 돼요. 회비·계좌·페이스 조는 운영 → 설정에서 바꿀 수 있어요.</p>
+  <form data-f="setup" class="card"><input type="hidden" name="name" value="GSC">
   <label for="s2">지역</label><input id="s2" name="region" required maxlength="30" value="관악·송파">
   <div class="grid2"><div><label for="s3">정기런 요일</label><select id="s3" name="day">${DAYS.map((d, i) => `<option value="${i}"${i === 4 ? ' selected' : ''}>${d}요일</option>`).join('')}</select></div>
   <div><label for="s4">출발 시각</label><input id="s4" name="start" type="time" value="19:30" required></div></div>
   <label for="s5">집결지</label><input id="s5" name="place" placeholder="예: 여의나루역 2번 출구" maxlength="60">
-  <p><button class="btn pri">크루 만들기</button></p></form>`;
+  <p><button class="btn pri">시작하기</button></p></form>`);
 }
 
 function onboardView() {
@@ -300,7 +303,7 @@ function checkinBox(r) {
 
 function homeView() {
   const r = nextRun(), m = me(), st = statsOf(S.uid);
-  let h = `<div class="top"><div class="sp"><h1>${esc(S.crew.name)}</h1><span class="small mute">${esc(S.crew.region || '')}</span></div><button class="btn sm" data-a="sub" data-v="me">마이</button></div>`;
+  let h = `${splash('', '<button class="btn sm" data-a="sub" data-v="me">마이</button>')}`;
   if (r) {
     const rs = rosterOf(r), my = rs.by[S.uid], g = r.groups?.find(x => x.id === my?.g);
     h += `<section class="bib" aria-label="이번 주 런"><div class="strip"><span>${r.type === 'flash' ? '번개런' : '이번 주 런'}</span><span>${esc(S.crew.name)}</span></div>
@@ -811,7 +814,7 @@ const A = {
   settleEx(v) { const [id, u] = v.split('|'); write('settle/' + id, ref => ref.update({ paid: { [u]: 'exempt' } })); audit('정산 면제', nm(u)); },
   settleCopy(v) { copy(settleText(S.settles.find(x => x.id === v))); },
   settleRemind(v) { const s = S.settles.find(x => x.id === v); const due = s.people.filter(u => u !== s.payer && !s.paid?.[u]); copy(`[${S.crew.name}] ${s.title} 정산 ${won(s.each)} 아직 안 보낸 분: ${due.map(nm).join(', ')}\n${s.acct || acctText()}`); },
-  inviteCopy() { copy(`[${S.crew.name}] 크루런 초대\n이번 주 런 투표·조 선택·출석을 여기서 해요.\n${S.crew.invite || '(운영 → 설정에 앱 링크를 넣어 주세요)'}\n처음이면 이름과 휴대폰 뒷 4자리를 넣고 첫 런을 골라 주세요.`); },
+  inviteCopy() { copy(`[${S.crew.name}] GSC 앱 초대\n이번 주 런 투표·조 선택·출석을 여기서 해요.\n${S.crew.invite || '(운영 → 설정에 앱 링크를 넣어 주세요)'}\n처음이면 이름과 휴대폰 뒷 4자리를 넣고 첫 런을 골라 주세요.`); },
   csv(v) {
     const rows = [];
     if (v === 'att') { rows.push(['날짜', '런', '이름', '응답', '출석']); for (const r of allRuns()) for (const [u, x] of Object.entries(rosterOf(r).by)) rows.push([r.date, r.type === 'flash' ? '번개' : '정기', nm(u), x.st, x.st === 'going' ? attOf(r, u) : '']); }
