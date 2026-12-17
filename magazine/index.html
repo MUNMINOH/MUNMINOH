@@ -12,8 +12,8 @@
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=Nanum+Myeongjo:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..850&family=IBM+Plex+Mono:wght@500&family=Nanum+Myeongjo:wght@700;800&display=swap"></noscript>
 <style>
 /* Layout: 건물 단면처럼 층(카테고리)이 쌓인 매거진. 엘리베이터 버튼 내비 + 도면 일러스트 + 스펙 시트 + 실시간 지표 */
 :root {
@@ -43,7 +43,8 @@
 
   --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --f-head: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
-  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  /* 본문: 기기 기본 한글 글꼴(아이폰 애플 산돌고딕, 안드로이드 노토 산스, 윈도 맑은 고딕). 작은 화면에서 읽기 좋고, 내려받을 글꼴이 없어 빠르다 */
+  --f-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --t-xs: 0.8125rem;   /* 13 */
