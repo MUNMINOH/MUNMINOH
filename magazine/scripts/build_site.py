@@ -323,7 +323,7 @@ def monthly_page(m, months, rows, today):
                      for x in reversed(months))
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
     note = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위(일반) 거래 · 지분 거래 제외 · 건물명과 지번은 공개되지 않습니다.</p>'
-    return (f'<section class="cat-head"><div class="big">3F</div><div><h1>{month_label(m)} 서울 빌딩 매매 거래 리포트</h1>'
+    return (f'<section class="cat-head"><div class="big">3F<i>시장 리포트</i></div><div><h1>{month_label(m)} 서울 빌딩 매매 거래 리포트</h1>'
             f'<p>국토교통부 실거래 신고 자료로 집계한 {month_label(m)} 서울 빌딩(상업·업무용 건물) 매매 거래입니다. {e(status)}</p></div></section>'
             f'<section><div class="kpis four">{kpis}</div>{note}</section>'
             f'<section>{sec("금액대별 거래")}<div class="table-scroll"><table class="gustats"><thead><tr><th>금액대</th><th class="r">거래 건수</th>'
@@ -461,7 +461,7 @@ def deal_sheet(title, period, rs, weeks, current=None, brief=""):
     else:
         main = (f'<section><p class="empty">이 기간에 새로 확인된 거래가 없습니다. CADENCE는 2026년 11월 말부터 국토교통부 자료에 거래가 처음 나타난 날(공개일)을 기록하고 있습니다.</p>{note}</section>')
     nav = " · ".join(f'<a href="/deal-sheet/{w}/">{week_label(w)}</a>' if w != current else f"<b>{week_label(w)}</b>" for w in weeks)
-    return (f'<section class="cat-head"><div class="big">2F</div><div><h1>{e(title)}</h1>'
+    return (f'<section class="cat-head"><div class="big">2F<i>실거래</i></div><div><h1>{e(title)}</h1>'
             f'<p>{e(period)} 국토교통부 실거래 자료의 서울 빌딩 매매 거래입니다.</p></div></section>'
             + brief
             + main
@@ -586,7 +586,7 @@ def insight_sentences(ins):
 def insight_page(ins):
     sec = lambda f, t, sub="": f'<div class="sec-head"><h2><span class="fl">{f}</span>{e(t)}</h2>{sub}</div>'
     src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
-    head_ = ('<section class="cat-head"><div class="big">7F</div><div><h1>빌딩러너 인덱스</h1>'
+    head_ = ('<section class="cat-head"><div class="big">7F<i>인덱스</i></div><div><h1>빌딩러너 인덱스</h1>'
              '<p>국토교통부 실거래 원자료로 CADENCE가 직접 계산하는 서울 빌딩 지표입니다. 꼬마빌딩 평당가, 누가 사고 누가 파는지, 용도지역별 시세처럼 건물주가 궁금한 숫자를 3시간마다 다시 계산합니다.</p></div></section>')
     if not ins:
         return head_ + '<section><p class="empty">실거래 자료가 쌓이면 지표가 나타납니다.</p></section>'
@@ -643,7 +643,7 @@ def about_page():
             ("내 건물 공시지가·건축물대장 한 번에", "/lookup/", "지번 주소 한 줄 → 공시지가 10년 추이 · 대장 · 비슷한 건물 실거래"),
             ("우리 상권 공실률과 임대료", "/area/", "한국부동산원 상권별 페이지 · 분기 리포트"),
             ("우리 구·동 평당가와 최근 거래", "/price/", "1F 시세 · 구별·동별 평당가"),
-            ("이번 달 세금 일정과 대출 이자", "/guide/#owner-cal", "건물주 캘린더 · 대출 이자 한눈에"),
+            ("이번 달 세금 일정과 대출 이자", "/guide/#owner-cal", "세금·공시 일정 · 대출금별 월 이자"),
             ("임대료 인상 한도·갱신요구권 기준", "/guide/", "상가임대차법 정리와 계산기")]),
         ("예비 건물주 · 매수 검토", "빌딩을 처음 사려고 알아보는 분", [
             ("예산대별로 얼마나 거래되나", "/report/", "월간 리포트의 금액대별 거래"),
@@ -676,7 +676,7 @@ def about_page():
     data_rows = "".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in data)
     faq = "".join(f"<div><dt>{e(q)}</dt><dd>{e(a)}</dd></div>" for q, a in ABOUT_FAQ)
     return (
-        '<section class="cat-head"><div class="big">i</div><div><h1>CADENCE 소개</h1>'
+        '<section class="cat-head"><div class="big"><i>소개</i></div><div><h1>CADENCE 소개</h1>'
         '<p>CADENCE는 빌딩러너가 만드는 서울 빌딩 데이터 매거진입니다. 공개된 실거래·금리·통계를 모아 건물주와 예비 건물주가 바로 쓸 수 있게 정리하고, '
         '모든 숫자에 출처를 붙입니다.</p></div></section>'
         f'<section>{sec("", "이런 분이, 이렇게 쓰세요")}<div class="who-grid">{cards}</div></section>'
@@ -802,7 +802,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
             f'<article class="fact"><h3>{e(f["q"])}</h3><p class="fact-a">{e(f["a"])}</p><p>{e(f["d"])}</p>'
             f'<p class="fact-src">근거: {e(f.get("law") or f.get("src"))}</p></article>' for f in guide.get("facts", []))
         cal = "".join(f"<li>{m}월 · {e(t)} ({e(w)}): {e(d)}</li>" for m, t, w, d in OWNER_CAL)
-        return (head(name, desc) + f'<section><h2>건물주 세금·공시 캘린더</h2><ul>{cal}</ul></section>' + f'<section><h2>건물주가 가장 많이 묻는 기준</h2><div class="facts">{facts}</div>'
+        return (head(name, desc) + f'<section><h2>세금·공시 일정</h2><ul>{cal}</ul></section>' + f'<section><h2>자주 묻는 기준</h2><div class="facts">{facts}</div>'
                 f'<p class="foot-note">{e(guide.get("checked"))} 기준으로 법령과 공개 자료를 확인해 정리했습니다.</p></section>'
                 + news_list([n for n in news if n.get("section") == "policy"], 20))
     if slug == "news":
@@ -1083,7 +1083,7 @@ def area_page(x, all_areas, R, rows):
         d = x.get(k)
         if d and d.get("vac") is not None:
             summary.append(f"{tn} 공실률 {fnum(d['vac'])}%" + (f", 임대료 ㎡당 월 {fnum(d.get('rent'))}{unit.replace('/㎡', '')}" if d.get("rent") else ""))
-    return (f'<section class="cat-head"><div class="big">1F</div><div><p class="crumb"><a href="/price/#rent">서울 상권별 공실률·임대료</a> › {e(name)}</p>'
+    return (f'<section class="cat-head"><div class="big">1F<i>시세</i></div><div><p class="crumb"><a href="/price/#rent">서울 상권별 공실률·임대료</a> › {e(name)}</p>'
             f'<h1>{e(name)} 상권 공실률·임대료 ({e(label)})</h1>'
             f'<p>한국부동산원 상업용부동산 임대동향조사 {e(label)} 기준 서울 {e(name)} 상권: {e(" · ".join(summary))}. 주변 빌딩 실거래와 함께 봅니다.</p></div></section>'
             f'<section><div class="sec-head"><h2>{e(name)} 공실률·임대료</h2></div>{"".join(cards)}{f1_line}'
@@ -1106,7 +1106,7 @@ def area_index_page(areas, R):
         f'<tr><td><a href="/area/{e(area_slug(x["name"]))}/"><b>{e(x["name"])}</b></a></td><td>{e(", ".join(x["groups"]))}</td>'
         f'<td class="r">{fnum((x.get("mid") or {}).get("vac"))}</td><td class="r">{fnum((x.get("small") or {}).get("vac"))}</td>'
         f'<td class="r">{fnum((x.get("office") or {}).get("vac"))}</td><td class="r">{fnum((x.get("f1") or {}).get("vac"))}</td></tr>' for x in areas)
-    return (f'<section class="cat-head"><div class="big">1F</div><div><h1>서울 상권별 공실률·임대료 ({e(R.get("label", ""))})</h1>'
+    return (f'<section class="cat-head"><div class="big">1F<i>시세</i></div><div><h1>서울 상권별 공실률·임대료 ({e(R.get("label", ""))})</h1>'
             f'<p>한국부동산원 상업용부동산 임대동향조사로 본 서울 {len(areas)}개 상권의 공실률·임대료·임대가격지수. 상권을 누르면 주변 빌딩 실거래와 함께 볼 수 있습니다.</p></div></section>'
             f'<section><div class="table-scroll"><table class="gustats"><thead><tr><th>상권</th><th>권역</th><th class="r">중대형 상가 공실률 (%)</th>'
             f'<th class="r">소규모 상가 (%)</th><th class="r">오피스 (%)</th><th class="r">1층 (%)</th></tr></thead><tbody>{rows}</tbody></table></div>'
@@ -1177,7 +1177,7 @@ def rent_report_page(q, quarters):
     nav = " · ".join(f'<a href="/report/{rent_slug(k)}/">{e(quarters[k].get("label", k))}</a>' if k != q else f'<b>{e(R.get("label", q))}</b>' for k in reversed(keys))
     note = ("" if comparable else
             '<p class="foot-note">이 분기는 직전 분기와 표본 기준이 같지 않거나 직전 자료가 없어, 공실률·임대료의 분기 변화는 싣지 않았습니다. 임대가격지수 변동률은 한국부동산원이 이어 붙인 시계열로 계산했습니다.</p>')
-    return (f'<section class="cat-head"><div class="big">3F</div><div><h1>{e(R.get("label", ""))} 서울 상권 공실률·임대료 리포트</h1>'
+    return (f'<section class="cat-head"><div class="big">3F<i>시장 리포트</i></div><div><h1>{e(R.get("label", ""))} 서울 상권 공실률·임대료 리포트</h1>'
             f'<p>한국부동산원 상업용부동산 임대동향조사 {e(R.get("label", ""))} 자료로 서울 상권의 공실률·임대료·임대가격지수를 정리했습니다. 자료가 발표되면 자동으로 작성됩니다.</p></div></section>'
             f'<section><div class="sec-head"><h2>요약</h2></div><ul class="ix-summary">{"".join(f"<li>{e(t)}</li>" for t in lines)}</ul>{note}</section>'
             f'<section><div class="data">'
