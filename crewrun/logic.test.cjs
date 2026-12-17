@@ -60,4 +60,19 @@ assert.ok(!C.recordOk({ km: 60 }));
 assert.ok(!C.recordOk({ km: 10, sec: 600 })); // 1'00"/km
 assert.strictEqual(C.estFinish(8.4, 330), 56);
 assert.strictEqual(C.csv([['a', 'b,c']]), '﻿a,"b,c"');
+// 대회 접수 상태·알림
+const race = { date: '2027-03-21', regOpen: '2027-01-10', regClose: '2027-01-31' };
+assert.deepStrictEqual(C.regState(race, '2027-01-08'), { st: 'before', d: 2 });
+assert.strictEqual(C.regState(race, '2027-01-31').st, 'open'); // 마감일 당일은 접수 중
+assert.strictEqual(C.regState(race, '2027-02-01').st, 'closed');
+assert.strictEqual(C.regState(race, '2027-03-22').st, 'past');
+assert.strictEqual(C.regState({ date: '2027-05-01' }, '2027-01-01').st, 'unknown');
+assert.deepStrictEqual(C.raceAlerts(race, null, false, '2027-01-08'), []); // 관심 없으면 알림 없음
+assert.deepStrictEqual(C.raceAlerts(race, 'fav', false, '2027-01-08'), [{ k: 'open', d: 2 }]);
+assert.deepStrictEqual(C.raceAlerts(race, 'fav', false, '2027-01-10'), [{ k: 'open', d: 0 }]);
+assert.deepStrictEqual(C.raceAlerts(race, 'fav', false, '2027-01-29'), [{ k: 'close', d: 2 }]);
+assert.deepStrictEqual(C.raceAlerts(race, 'reg', false, '2027-01-29'), []); // 이미 접수했으면 접수 알림 없음
+assert.deepStrictEqual(C.raceAlerts(race, 'reg', false, '2027-03-15'), [{ k: 'race', d: 6 }]);
+assert.deepStrictEqual(C.raceAlerts(race, null, true, '2027-03-21'), [{ k: 'race', d: 0 }]); // 크루 단체 대회
+assert.deepStrictEqual(C.raceAlerts(race, 'fav', false, '2027-03-15'), []); // 관심만 하고 접수 안 했으면 대회 알림 없음
 console.log('ok');

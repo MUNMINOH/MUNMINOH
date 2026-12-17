@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>크루런</title>
-<meta name="claude:search" content="GSC(관악송파러닝크루) 러닝크루 운영 앱. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 대회 배번호 카드처럼 숫자가 큰 모바일 화면.">
+<meta name="claude:search" content="GSC(관악송파러닝크루) 러닝크루 운영 앱. 전국 로드 마라톤 대회 일정을 모아 관심 대회의 접수 시작·마감과 대회 직전을 알려 준다. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 대회 배번호 카드처럼 숫자가 큰 모바일 화면.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
@@ -102,7 +102,7 @@ const PURPOSE = ['건강', '기록 향상', '대회 준비', '친구 사귀기',
 const PACES = [['', '모름'], [270, "4'30\""], [300, "5'00\""], [330, "5'30\""], [360, "6'00\""], [390, "6'30\""], [420, "7'00\"+"], [0, '걷기']];
 const DEF_GROUPS = [["4'30\"", 270, 8], ["5'00\"", 300, 10], ["5'30\"", 330, 10], ["6'00\"", 360, 10], ["6'30\"", 390, 8], ['걷기', 0, 6]].map(([label, pace, cap], i) => ({ id: 'g' + (i + 1), label, pace, cap }));
 
-const S = { tab: 'home', sub: null, op: 'dash', crew: undefined, runs: [], flash: {}, members: {}, roster: {}, att: {}, dues: {}, settles: [], priv: {}, audit: [], uid: null, admin: false, owner: false, err: '', sheet: null, axis: 'reg', onb: { step: 1 }, cal: C.month(now()), duesP: C.month(now()), checkRun: null, codeErr: 0, stale: false };
+const S = { tab: 'home', sub: null, op: 'dash', crew: undefined, runs: [], flash: {}, members: {}, roster: {}, att: {}, dues: {}, settles: [], priv: {}, audit: [], uid: null, admin: false, owner: false, err: '', sheet: null, axis: 'reg', onb: { step: 1 }, cal: C.month(now()), duesP: C.month(now()), checkRun: null, codeErr: 0, stale: false, races: [], xraces: [], racesErr: '', rf: { m: '', sido: '', c: '', mine: false, n: 60 } };
 let db = null, userCap = null, pending = false;
 
 // ---------- 공통 ----------
@@ -181,7 +181,7 @@ function render(force) {
   $('app').innerHTML = (S.stale ? '<p class="card warn small">서버에 닿지 않아 화면이 최신이 아닐 수 있어요.</p>' : '') + h;
   const showTabs = S.crew && me() && ros(S.uid).st === 'active' && !me().left;
   $('tabs').hidden = !showTabs;
-  if (showTabs) $('tabs').innerHTML = [['home', '홈'], ['runs', '런'], ['rec', '기록'], ['crew', '크루'], ...(S.admin ? [['ops', '운영']] : [])].map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k && !S.sub ? 'on' : ''}"${S.tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  if (showTabs) $('tabs').innerHTML = [['home', '홈'], ['runs', '런'], ['race', '대회'], ['rec', '기록'], ['crew', '크루'], ...(S.admin ? [['ops', '운영']] : [])].map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k && !S.sub ? 'on' : ''}"${S.tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
   $('sheet').innerHTML = S.sheet ? `<div class="in" role="dialog" aria-modal="true">${sheet()}</div>` : '';
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending && !isTyping()) render(); }, 0));
@@ -197,7 +197,7 @@ function gate() {
   if (st === 'out') return `<div class="card"><h2>크루 활동이 정지됐어요</h2><p class="mute">운영진에게 문의해 주세요.</p></div>`;
   if (S.sub?.run) return runDetail(findRun(S.sub.run));
   if (S.sub === 'me') return meView();
-  return { home: homeView, runs: runsView, rec: recView, crew: crewView, ops: opsView }[S.tab]();
+  return { home: homeView, runs: runsView, race: racesView, rec: recView, crew: crewView, ops: opsView }[S.tab]();
 }
 
 function setupView() {
@@ -318,6 +318,11 @@ function notices() {
   for (const s of S.settles) if (s.people?.includes(uid) && s.payer !== uid && !s.paid?.[uid]) out.push({ t: `뒤풀이 정산 ${won(s.each)} 요청 · ${s.title || ''}${me().paidClaim?.[s.id] ? ' (송금 알림 보냄)' : ''}`, c: 'wait', a: 'tab', v: 'crew' });
   const fee = S.crew.fee || {};
   if (fee.amount > 0 && duesSt(uid, C.month(now())) === 'unpaid') out.push({ t: `이번 달 회비 ${won(fee.amount)} 미납`, c: 'wait', a: 'tab', v: 'crew' });
+  const today = C.ymd(now()), team = S.crew.teamRaces || {}, fav = me().fav || {};
+  const RA = { open: (r, d) => d ? `${r.name} 접수 시작 D-${d} (${fmtDay(r.regOpen)})` : `${r.name} 오늘 접수 시작!`, close: (r, d) => d ? `${r.name} 접수 마감 D-${d} (${fmtDay(r.regClose)})` : `${r.name} 오늘 접수 마감!`, race: (r, d) => d ? `${r.name} 대회 D-${d}` : `${r.name} 오늘 대회예요. 화이팅!` };
+  for (const r of allRaces()) for (const a of C.raceAlerts(r, fav[r.id], !!team[r.id], today)) out.push({ t: RA[a.k](r, a.d) + (team[r.id] && a.k !== 'race' ? ' · 크루 단체' : ''), c: a.d <= 1 ? 'bad' : 'wait', a: 'raceGo', v: r.id });
+  const week = allRaces().filter(r => r.regOpen && r.regOpen >= today && C.dayDiff(today, r.regOpen) <= 7);
+  if (week.length) out.push({ t: `이번 주 접수 시작하는 대회 ${week.length}개 · ${week.slice(0, 3).map(r => r.name).join(', ')}${week.length > 3 ? ' 외' : ''}`, c: '', a: 'raceWeek', v: '' });
   const st = statsOf(uid);
   if (st.noshow >= rl.noshowWarn) out.push({ t: `이번 달 노쇼 ${st.noshow}회 · 경고 기준(${rl.noshowWarn}회)에 닿았어요. 사유가 있으면 운영진에게 알려 주세요.`, c: 'bad' });
   return out;
@@ -335,6 +340,45 @@ function runsView() {
   <div class="row"><button class="btn sm" data-a="cal" data-v="-1" aria-label="이전 달">‹</button><h3 class="sp" style="text-align:center">${y}년 ${m}월</h3><button class="btn sm" data-a="cal" data-v="1" aria-label="다음 달">›</button></div>
   ${rs.length ? `<ul class="list card">${rs.map(runRow).join('')}</ul>` : '<p class="mute card">이 달에는 런이 없어요.</p>'}
   ${canFlash ? '' : '<p class="small mute">번개런은 정회원부터 열 수 있어요.</p>'}`;
+}
+
+// ---------- 대회 ----------
+const SIDO = ['서울', '경기', '인천', '강원', '충북', '충남', '대전', '세종', '전북', '전남', '광주', '경북', '경남', '대구', '울산', '부산', '제주'];
+const COURSES = ['풀', '하프', '10K', '5K'];
+function allRaces() {
+  const m = new Map(S.races.map(r => [r.id, r]));
+  S.xraces.forEach(r => r.hidden ? m.delete(r.id) : m.set(r.id, r));
+  return [...m.values()].filter(r => r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.name).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+const regChip = r => { const x = C.regState(r, C.ymd(now())); return { past: () => '<span class="chip c-mute">끝남</span>', unknown: () => '<span class="chip c-mute">접수 정보 없음</span>', before: () => `<span class="chip c-pt">접수 ${fmtDay(r.regOpen)}~</span>`, closed: () => '<span class="chip c-mute">접수 마감</span>', open: () => `<span class="chip c-go">접수 중${r.regClose ? ' ~' + fmtDay(r.regClose) : ''}</span>` }[x.st](); };
+function raceRow(r) {
+  const mine = me().fav?.[r.id], team = S.crew.teamRaces?.[r.id];
+  const crew = Object.keys(S.members).filter(u => S.members[u].fav?.[r.id] === 'reg' && !S.members[u].left).length;
+  const url = typeof r.url === 'string' && /^https?:\/\//.test(r.url) ? r.url : '';
+  return `<li id="race-${esc(r.id)}" style="align-items:flex-start"><span class="time" style="font-size:16px">${fmtDay(r.date)}</span><span class="sp"><b>${esc(r.name)}</b>${r.tentative ? ' <span class="chip c-wait">예정</span>' : ''}${team ? ' <span class="chip c-go">크루 단체</span>' : ''}
+    <br><span class="small mute">${esc(r.sido || '')}${r.place ? ' · ' + esc(r.place) : ''}${(r.courses || []).length ? ' · ' + r.courses.map(esc).join(' ') : ''}</span>
+    <br>${regChip(r)}${crew ? ` <span class="small">크루 ${crew}명 접수</span>` : ''}
+    <span class="row" style="margin-top:6px"><button class="btn sm${mine === 'fav' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|fav" aria-pressed="${mine === 'fav'}">관심</button><button class="btn sm${mine === 'reg' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|reg" aria-pressed="${mine === 'reg'}">접수했어요</button>${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">공식 사이트</a>` : ''}
+    ${S.admin ? `<button class="btn sm" data-a="raceTeam" data-v="${esc(r.id)}">${team ? '단체 해제' : '크루 단체'}</button>${S.xraces.some(x => x.id === r.id && !x.hidden) ? `<button class="btn sm" data-a="raceEdit" data-v="${esc(r.id)}">수정</button>` : ''}<button class="btn sm bad" data-a="raceHide" data-v="${esc(r.id)}">숨기기</button>` : ''}</span></span></li>`;
+}
+function racesView() {
+  const f = S.rf, today = C.ymd(now()), fav = me().fav || {}, team = S.crew.teamRaces || {};
+  const all = allRaces();
+  let list = all.filter(r => (f.m ? r.date.slice(5, 7) === f.m : r.date >= today) && (!f.sido || (f.sido === '수도권' ? ['서울', '경기', '인천'].includes(r.sido) : r.sido === f.sido)) && (!f.c || (r.courses || []).includes(f.c)) && (!f.mine || fav[r.id] || team[r.id]));
+  const total = list.length; list = list.slice(0, f.n);
+  const soon = all.filter(r => { const x = C.regState(r, today); return (x.st === 'before' && x.d <= 14) || (x.st === 'open' && x.d != null && x.d <= 7); });
+  let h = `<div class="top"><h1 class="sp">대회</h1>${S.admin ? '<button class="btn sm" data-a="raceNew">대회 추가</button>' : ''}</div>
+  <p class="small mute">전국 로드 대회(풀·하프·10K·5K) ${all.length}개. <b>관심</b>이나 <b>접수했어요</b>를 누르면 접수 시작·마감·대회 직전에 홈 알림에 떠요.${S.raceAsOf ? ` 일정 기준일 ${esc(S.raceAsOf)}.` : ''} 일정은 바뀔 수 있으니 접수 전 공식 사이트에서 꼭 확인하세요.</p>`;
+  if (S.racesErr) h += `<p class="card warn small">${esc(S.racesErr)}</p>`;
+  if (soon.length && !f.m) h += `<h2>곧 접수</h2><div class="card">${soon.slice(0, 8).map(r => { const x = C.regState(r, today); return `<div class="who tap" data-a="raceGo" data-v="${esc(r.id)}" role="button" tabindex="0"><span class="sp">${esc(r.name)} <span class="small mute">${fmtDay(r.date)}</span></span>${x.st === 'before' ? `<span class="chip c-pt">시작 D-${x.d}</span>` : `<span class="chip c-bad">마감 D-${x.d}</span>`}</div>`; }).join('')}</div>`;
+  h += `<h2>${f.m ? Number(f.m) + '월' : '다가오는'} 대회 <span class="small mute num">${total}</span></h2>
+  <div class="seg"><button class="btn sm${!f.m ? ' on' : ''}" data-a="rf" data-v="m|">다가오는</button>${Array.from({ length: 12 }, (_, i) => C.pad(i + 1)).map(m => `<button class="btn sm${f.m === m ? ' on' : ''}" data-a="rf" data-v="m|${m}">${Number(m)}월</button>`).join('')}</div>
+  <div class="row"><select aria-label="지역" data-a="rfSel" data-v="sido" style="width:auto"><option value="">전국</option><option${f.sido === '수도권' ? ' selected' : ''}>수도권</option>${SIDO.map(x => `<option${f.sido === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
+  <select aria-label="코스" data-a="rfSel" data-v="c" style="width:auto"><option value="">모든 코스</option>${COURSES.map(x => `<option${f.c === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
+  <button class="btn sm${f.mine ? ' on' : ''}" data-a="rf" data-v="mine|${f.mine ? '' : '1'}" aria-pressed="${f.mine}">내 대회·단체만</button></div>
+  ${list.length ? `<ul class="list card">${list.map(raceRow).join('')}</ul>` : `<p class="card mute">${all.length ? '조건에 맞는 대회가 없어요.' : '대회 일정을 불러오는 중이거나 아직 없어요.'}</p>`}
+  ${total > list.length ? `<p><button class="btn" data-a="rf" data-v="n|${f.n + 60}">더 보기 (${total - list.length}개 남음)</button></p>` : ''}`;
+  return h;
 }
 
 function runDetail(r) {
@@ -615,6 +659,15 @@ function sheet() {
     ${fl && sameDayRegular(r.date) ? '<p class="small c-wait">같은 날 정기런이 있어요.</p>' : ''}
     <p class="row"><button type="button" class="btn" data-a="close">닫기</button><button class="btn pri">${r.id ? '저장' : '열기'}</button></p></form>`;
   }
+  if (s.t === 'race') {
+    const r = s.r;
+    return `<form data-f="race"><h3>${r.id ? '대회 수정' : '대회 추가'}</h3><label for="q1">대회 이름</label><input id="q1" name="name" required maxlength="50" value="${esc(r.name)}">
+    <div class="grid2"><div><label for="q2">대회일</label><input id="q2" name="date" type="date" required value="${esc(r.date)}"></div><div><label for="q3">지역</label><select id="q3" name="sido">${SIDO.map(x => `<option${r.sido === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div><label for="q4">접수 시작</label><input id="q4" name="regOpen" type="date" value="${esc(r.regOpen)}"></div><div><label for="q5">접수 마감</label><input id="q5" name="regClose" type="date" value="${esc(r.regClose)}"></div></div>
+    <label for="q6">장소</label><input id="q6" name="place" maxlength="60" value="${esc(r.place)}"><label>코스</label><div class="row">${COURSES.map(x => `<label class="check" style="margin:0 10px 0 0"><input type="checkbox" name="c" value="${x}"${(r.courses || []).includes(x) ? ' checked' : ''}> ${x}</label>`).join('')}</div>
+    <label for="q7">공식 사이트 (https://)</label><input id="q7" name="url" type="url" maxlength="200" value="${esc(r.url)}">
+    <p class="row"><button type="button" class="btn" data-a="close">닫기</button><button class="btn pri">저장</button></p></form>`;
+  }
   if (s.t === 'settle') {
     const r = findRun(s.rid), att = rosterOf(r).going.filter(p => C.present(attOf(r, p.uid))).map(p => p.uid);
     return `<form data-f="settle"><input type="hidden" name="rid" value="${esc(r.id)}"><h3>${fmtDay(r.date)} 뒤풀이 정산</h3>
@@ -627,6 +680,7 @@ function sheet() {
   }
   return '';
 }
+const raceText = r => `[${S.crew.name}] 크루 단체 참가 대회\n■ ${r.name}\n■ 일시: ${fmtDay(r.date)}${r.place ? ' · ' + r.place : ''}\n■ 코스: ${(r.courses || []).join(' ') || '-'}\n■ 접수: ${r.regOpen ? fmtDay(r.regOpen) : '미정'} ~ ${r.regClose ? fmtDay(r.regClose) : '미정'}${r.url ? '\n■ 공식: ' + r.url : ''}\n접수했으면 앱 대회 탭에서 '접수했어요'를 눌러 주세요.`;
 const settleText = s => `[${S.crew.name}] ${s.title} 정산\n총액 ${won(s.total)} · ${s.people.length}명\n1인 ${won(s.each)}\n${s.acct || acctText()}\n보낸 뒤 앱에서 '송금했어요'를 눌러 주세요.`;
 const sameDayRegular = d => S.runs.some(r => r.date === d && r.status !== 'canceled');
 
@@ -688,6 +742,14 @@ const A = {
   flashNew() { const t = S.crew.tpl || {}; S.sheet = { t: 'flash', r: { date: C.ymd(now() + 864e5), start: '07:00', place: t.place || '', cap: 10, durMin: 60, pace: 360 } }; },
   flashCancel(v) { ask('번개런을 취소할까요?', why => runPatch(findRun(v), { status: 'canceled', cancelReason: why }), true); },
   flashOk(v) { runPatch(findRun(v), { status: 'open' }); },
+  raceMark(v) { const [id, k] = v.split('|'); const cur = me().fav?.[id]; updMe({ fav: { [id]: cur === k ? null : k } }); if (cur !== k) toast(k === 'reg' ? '접수 완료로 표시했어요. 대회 7일 전부터 알려 드려요' : '관심 대회로 담았어요. 접수 시작·마감 전에 알려 드려요'); },
+  raceGo(v) { const r = allRaces().find(x => x.id === v); if (!r) return; S.tab = 'race'; S.sub = null; S.rf = { ...S.rf, m: r.date >= C.ymd(now()) ? '' : r.date.slice(5, 7), sido: '', c: '', mine: false, n: 400 }; setTimeout(() => document.getElementById('race-' + v)?.scrollIntoView({ block: 'center' }), 50); },
+  raceWeek() { S.tab = 'race'; S.sub = null; S.rf = { m: '', sido: '', c: '', mine: false, n: 60 }; scrollTo(0, 0); },
+  rf(v) { const [k, x] = v.split('|'); S.rf = { ...S.rf, [k]: k === 'n' ? Number(x) : k === 'mine' ? !!x : x, ...(k === 'n' ? {} : { n: 60 }) }; },
+  raceTeam(v) { const r = allRaces().find(x => x.id === v), on = S.crew.teamRaces?.[v]; write('crew/main', ref => ref.update({ teamRaces: { [v]: on ? null : now() } })); audit(on ? '단체 대회 해제' : '단체 대회 지정', r?.name || v); if (!on && r) copy(raceText(r)); },
+  raceNew() { S.sheet = { t: 'race', r: { courses: [] } }; },
+  raceEdit(v) { S.sheet = { t: 'race', r: { ...S.xraces.find(x => x.id === v) } }; },
+  raceHide(v) { const r = allRaces().find(x => x.id === v); ask(`'${r?.name}'을(를) 크루 대회 목록에서 숨길까요?`, () => { write('races/' + v, ref => ref.set({ id: v, hidden: true })); audit('대회 숨김', r?.name || v); }); },
   // 운영
   opsRun(v) { S.checkRun = v; S.op = 'check'; S.tab = 'ops'; S.sub = null; scrollTo(0, 0); },
   runNew() { const t = S.crew.tpl || {}; const d = nextTplDate(S.runs.map(r => r.date)); S.sheet = { t: 'run', r: { ...t, date: d, title: '', voteDL: '' } }; },
@@ -745,6 +807,7 @@ const CH = {
   setPacer(el) { const [id, i, k] = el.dataset.v.split('|'), r = findRun(id); const groups = r.groups.map((g, j) => j === Number(i) ? { ...g, [k]: el.value || null } : g); runPatch(r, { groups }); },
   setTier(el) { const u = el.dataset.v; upsert('roster/main', { [u]: { tier: el.value } }, !!S.rosterExists); audit('등급 변경', `${nm(u)} → ${TIER[el.value]}`); },
   setPacerFlag(el) { upsert('roster/main', { [el.dataset.v]: { pacer: el.checked } }, !!S.rosterExists); },
+  rfSel(el) { S.rf = { ...S.rf, [el.dataset.v]: el.value, n: 60 }; render(true); },
   pickRun(el) { S.checkRun = el.value; render(true); },
   duesP(el) { if (el.value) { S.duesP = el.value; render(true); } },
 };
@@ -819,6 +882,13 @@ const F = {
       fee: { amount: Number(d.amount) || 0, bank: d.bank.trim(), acct: d.acct.trim(), holder: d.holder.trim() } }));
     audit('설정 변경', '크루 설정'); toast('저장했어요. 다음 런부터 적용돼요');
   },
+  race(d, form) {
+    const old = S.sheet.r; S.sheet = null;
+    if (d.regOpen && d.regClose && d.regClose < d.regOpen) return toast('접수 마감이 시작보다 빨라요');
+    const id = old.id || d.date + '-x' + rid().slice(0, 5);
+    const r = { id, name: d.name.trim(), date: d.date, sido: d.sido, place: d.place.trim(), courses: [...form.querySelectorAll('input[name=c]:checked')].map(x => x.value), regOpen: d.regOpen || null, regClose: d.regClose || null, url: /^https:\/\//.test(d.url) ? d.url.trim() : '', tentative: false, custom: true, by: S.uid };
+    write('races/' + id, ref => ref.set(r)); audit(old.id ? '대회 수정' : '대회 추가', r.name); toast('저장했어요');
+  },
   async settle(d, form) {
     const people = [...form.querySelectorAll('input[name=p]:checked')].map(x => x.value);
     if (!people.includes(d.payer)) people.push(d.payer);
@@ -849,6 +919,8 @@ document.addEventListener('submit', e => {
 });
 
 // ---------- 데이터 연결 ----------
+// 대회 일정은 앱과 함께 배포하는 races.json 에서 읽는다(운영진이 추가·숨긴 것은 DB 의 races 에 따로).
+fetch('races.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { S.races = Array.isArray(j) ? j : (j.races || []); if (j.asOf) S.raceAsOf = j.asOf; render(); }).catch(() => { S.racesErr = '대회 일정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; render(); });
 (async () => {
   const cl = typeof claude !== 'undefined' ? claude : null;
   if (!cl) { S.err = 'Claude 앱 안에서 열어야 쓸 수 있어요.'; return render(true); }
@@ -872,6 +944,7 @@ document.addEventListener('submit', e => {
   db.collection('dues').onSnapshot(s => { S.dues = map(s); render(); }, bad);
   db.collection('settle').onSnapshot(s => { S.settles = docs(s); render(); }, bad);
   db.collection('priv').onSnapshot(s => { S.priv = map(s); render(); }, bad);
+  db.collection('races').onSnapshot(s => { S.xraces = docs(s); render(); }, bad);
   if (S.admin) db.collection('audit').onSnapshot(s => { S.audit = docs(s); render(); }, bad);
   // 투표·대기 화면은 15초마다 시간 기준 상태(마감·현장 코드)를 다시 계산한다.
   setInterval(() => render(), 15000);

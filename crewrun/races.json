@@ -1,0 +1,74 @@
+{
+"asOf": "2026-12-17",
+"races": [
+{
+"id": "2027-02-20-cheongju-musimcheon-today-sat",
+"name": "2027 전마협 청주 무심천 투데이 마라톤(토요일)",
+"date": "2027-02-20",
+"sido": "충북",
+"place": "청주 무심천 롤러스케이트장",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": null,
+"regClose": null,
+"url": "https://runningwikii.com/entry/kuma-cheongju-musimcheon-today-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/kuma-cheongju-musimcheon-today-marathon-2027/"
+},
+{
+"id": "2027-02-21-cheongju-musimcheon-today-sun",
+"name": "2027 전마협 청주 무심천 투데이 마라톤(일요일)",
+"date": "2027-02-21",
+"sido": "충북",
+"place": "청주 무심천",
+"courses": [
+"풀",
+"하프",
+"10K",
+"5K"
+],
+"regOpen": null,
+"regClose": null,
+"url": "https://runningwikii.com/entry/cheongju-musimcheon-today-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/cheongju-musimcheon-today-marathon-2027/"
+},
+{
+"id": "2027-03-21-seoul",
+"name": "2027 서울마라톤 겸 제97회 동아마라톤",
+"date": "2027-03-21",
+"sido": "서울",
+"place": "광화문~잠실",
+"courses": [
+"풀",
+"10K"
+],
+"regOpen": null,
+"regClose": null,
+"url": "https://seoul-marathon.com/96",
+"tentative": false,
+"src": "https://seoul-marathon.com/96"
+},
+{
+"id": "2027-03-27-taehwagang",
+"name": "제24회 태화강 국제마라톤",
+"date": "2027-03-27",
+"sido": "울산",
+"place": "태화강국가정원 야외공연장",
+"courses": [
+"풀",
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2027-01-01",
+"regClose": "2027-02-21",
+"url": "https://runningwikii.com/entry/24th-taehwagang-international-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/24th-taehwagang-international-marathon-2027/"
+}
+]
+}

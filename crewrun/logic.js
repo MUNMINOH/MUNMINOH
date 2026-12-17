@@ -150,9 +150,32 @@
     return b;
   }
 
+  // 대회 접수 상태. 날짜는 'YYYY-MM-DD' 문자열(접수 마감일 당일까지 접수 중).
+  const dayDiff = (from, to) => Math.round((at(to, '00:00') - at(from, '00:00')) / 864e5);
+  function regState(r, today) {
+    if (r.date < today) return { st: 'past' };
+    if (!r.regOpen && !r.regClose) return { st: 'unknown' };
+    if (r.regOpen && today < r.regOpen) return { st: 'before', d: dayDiff(today, r.regOpen) };
+    if (r.regClose && today > r.regClose) return { st: 'closed' };
+    return { st: 'open', d: r.regClose ? dayDiff(today, r.regClose) : null, today: r.regOpen === today };
+  }
+  // 관심(fav)·접수함(reg)·크루 단체(team) 대회만 알린다: 접수 시작 3일 전부터, 마감 3일 전부터, 대회 7일 전부터.
+  function raceAlerts(r, mine, team, today) {
+    const out = [];
+    if (!mine && !team) return out;
+    const rs = regState(r, today), dd = dayDiff(today, r.date);
+    if (mine !== 'reg') {
+      if (rs.st === 'before' && rs.d <= 3) out.push({ k: 'open', d: rs.d });
+      if (rs.st === 'open' && rs.today) out.push({ k: 'open', d: 0 });
+      else if (rs.st === 'open' && rs.d != null && rs.d <= 3) out.push({ k: 'close', d: rs.d });
+    }
+    if (dd >= 0 && dd <= 7 && (mine === 'reg' || team)) out.push({ k: 'race', d: dd });
+    return out;
+  }
+
   const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n');
 
-  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv };
+  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv, dayDiff, regState, raceAlerts };
   if (typeof module !== 'undefined') module.exports = CR; else G.CR = CR;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
