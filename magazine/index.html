@@ -1009,6 +1009,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 .nb { white-space: nowrap; }
 .h1-sub { display: block; margin-top: 6px; font-family: var(--f-body); font-weight: 700; font-size: 0.5em; line-height: 1.4; letter-spacing: -0.005em; color: var(--ink-2); }
 @media (max-width: 760px) { .sh-t { flex-basis: 100%; } .h1-sub { font-size: 0.58em; } }
+#guide-interest .panel > h3 { display: none; }   /* 바로 위 섹션 제목과 같은 말이라 가이드에서는 숨긴다 */
 </style>
 </head>
 <body>
@@ -1309,7 +1310,7 @@ function renderSearch(q) {
   setActive(null);
   view.innerHTML = `
   <section class="cat-head">
-    <div class="big">?</div>
+    <div class="big"><i>검색</i></div>
     <div><h1>‘${esc(q)}’ 검색 결과</h1><p>빌딩러너 칼럼 ${colHits.length}건, 최근 3주 뉴스 ${hits.length}건을 찾았습니다.</p></div>
   </section>
   ${colHits.length ? `<section>${secHead("6F", "빌딩러너 칼럼")}<div class="grid">${colHits.map(columnCard).join("")}</div></section>` : ""}
@@ -1319,7 +1320,7 @@ function renderSearch(q) {
 }
 
 function renderNotFound() {
-  view.innerHTML = `<section class="cat-head"><div class="big">B2</div><div><h1>찾는 페이지가 없습니다</h1><p>주소가 바뀌었거나 없어진 페이지입니다. <a href="/" style="color:var(--accent)">홈으로 돌아가기</a></p></div></section>`;
+  view.innerHTML = `<section class="cat-head"><div class="big">B2<i>없는 페이지</i></div><div><h1>찾는 페이지가 없습니다</h1><p>주소가 바뀌었거나 없어진 페이지입니다. <a href="/" style="color:var(--accent)">홈으로 돌아가기</a></p></div></section>`;
 }
 
 function ctaBlock() {
@@ -1348,7 +1349,7 @@ const MEMO_PH = {
 function renderInquiry(type) {
   view.innerHTML = `
   <section class="cat-head">
-    <div class="big">RF</div>
+    <div class="big">RF<i>매도·매수 의뢰</i></div>
     <div><h1>빌딩 매도·매수 의뢰</h1><p>필요한 것만 짧게 남겨 주세요. 자세한 내용은 빌딩러너가 연락드려 상담하면서 여쭤보겠습니다.</p></div>
   </section>
   <section class="inq">
@@ -1886,10 +1887,10 @@ function renderGuide() {
   const c = CATS.policy;
   view.innerHTML = `
   <section class="cat-head">
-    <div class="big">${c.f}</div>
+    <div class="big">${c.f}<i>${esc(c.name)}</i></div>
     <div><h1>${esc(c.name)}</h1><p>${esc(c.desc)}</p></div>
   </section>
-  <section>${secHead("", "자주 묻는 기준", "", "세금·대출·임대차 기준과 근거 법령")}${factCards()}</section>
+  <section>${secHead("", "자주 묻는 기준", "", "세금·대출·임대차 기준과 그 근거")}${factCards()}</section>
   <section id="owner-cal">${secHead("", "세금·공시 일정", "", "개인 일반과세자·12월 결산 법인 기준")}${ownerCalendar(false)}<div id="lease-wrap">${leaseBox()}</div></section>
   <section>${secHead("", "대출금별 월 이자")}<div id="guide-interest">${interestBox()}</div></section>
   <section id="glossary">${secHead("", "빌딩 용어 풀이")}${glossaryBlock()}</section>
@@ -1998,7 +1999,7 @@ function renderColumnDetail(id) {
   const all = columnItems(), c = all.find(x => x.id === id);
   if (!c) {
     if (LIVE_STATE === "loading") { view.innerHTML = `<p class="loading">칼럼을 불러오는 중입니다.</p>`; return; }
-    view.innerHTML = `<section class="cat-head"><div class="big">${CATS.column.f}</div><div><h1>칼럼을 찾을 수 없습니다</h1><p><a href="/column/" style="color:var(--accent)">칼럼 목록으로</a></p></div></section>`;
+    view.innerHTML = `<section class="cat-head"><div class="big">${CATS.column.f}<i>${esc(CATS.column.name)}</i></div><div><h1>칼럼을 찾을 수 없습니다</h1><p><a href="/column/" style="color:var(--accent)">칼럼 목록으로</a></p></div></section>`;
     return;
   }
   const others = all.filter(x => x.id && x.id !== id).slice(0, 3);
@@ -2020,7 +2021,7 @@ function renderColumns() {
   const c = CATS.column;
   view.innerHTML = `
   <section class="cat-head">
-    <div class="big">${c.f}</div>
+    <div class="big">${c.f}<i>${esc(c.name)}</i></div>
     <div><h1>${esc(c.name)}</h1><p>${esc(c.desc)}</p></div>
   </section>
   <section>
@@ -2256,7 +2257,7 @@ function glossaryBlock() {
   return `<dl class="glossary">${GLOSSARY.map(([t, d, src]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}${src ? `<small>${esc(src)}</small>` : ""}</dd></div>`).join("")}</dl>`;
 }
 
-/* ================= 대출 이자 한눈에 ================= */
+/* ================= 대출금별 월 이자 ================= */
 function interestBox() {
   const r = LIVE && LIVE.rates && LIVE.rates.loan_sme;
   if (!r || !r.value) return `<div class="panel"><h3>대출금별 월 이자</h3><p class="loading">금리를 불러오는 중입니다.</p></div>`;
@@ -2430,7 +2431,7 @@ function rentBox() {
       <li><span>오피스 공실률</span><b>${v("office")}</b></li>
     </ul>
     ${top.length ? `<p class="rent-top">공실률 높은 상권: ${top.map(a => `<a href="/area/${slug(a.name)}/">${esc(a.name)} ${fmt(a.mid.vac, 1)}%</a>`).join(" · ")}</p>` : ""}
-    <p class="rent-link"><a href="/area/">우리 상권 공실률·임대료 보기 →</a></p>
+    <p class="rent-link"><a href="/area/">상권별 공실률·임대료 보기 →</a></p>
     <p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사 (${esc(R.label)}) · <a href="/report/rent-${R.period.slice(0, 4)}-q${+R.period.slice(4)}/">분기 리포트</a></p></div>`;
   }
   const g = (MARKET.groups || []).find(x => x.source === "한국부동산원");
@@ -2444,7 +2445,7 @@ function rentBox() {
       <li><span>상가 임대가격지수</span><b>${esc(v("전국 상가 임대가격지수 (전분기 대비)"))}</b><small>전분기 대비</small></li>
       <li><span>서울 오피스 공실률</span><b>${esc(v("서울 오피스 공실률"))}</b></li>
     </ul>
-    ${lk ? `<p class="rent-link"><a href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer">우리 상권 공실률·임대료 보기 (한국부동산원 R-ONE) ↗</a></p>` : ""}
+    ${lk ? `<p class="rent-link"><a href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer">상권별 공실률·임대료 보기 (한국부동산원 R-ONE) ↗</a></p>` : ""}
     <p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사 · ${esc(MARKET.quarter)} · 보도 기사 기준(<a href="/report/" style="color:var(--accent)">원문 링크</a>). 상권별 수치는 R-ONE에서 확인할 수 있습니다.</p></div>`;
 }
 function bindGuPick() {
@@ -2544,13 +2545,13 @@ function renderHome() {
   <section aria-label="빌딩러너 인덱스">${insightHome()}</section>
 
   <section aria-label="건물주 체크">
-    ${secHead("4F", "건물주 체크리스트", link("/guide/", "건물주 가이드"), "이달 세금 일정 · 대출 이자 · 공실률")}
+    ${secHead("4F", "건물주 체크", link("/guide/", "건물주 가이드"), "이달 세금 일정 · 대출 이자 · 공실률")}
     <div class="check3">${ownerCalendar(true)}<div id="home-interest">${interestBox()}</div>${rentBox()}</div>
   </section>
 
   <section class="two" aria-label="월간 리포트와 주간 딜 시트">
     <div>${secHead("3F", "월간 거래 리포트", link("/report/", "리포트 전체"), "서울 빌딩 매매 · 국토교통부 신고 자료")}${monthlySummary()}</div>
-    <div>${secHead("2F", "이번 주 딜 시트", link("/deal-sheet/", "딜 시트 전체"), "국토교통부 공개 자료에서 새로 확인된 거래")}${weeklySheetCompact()}</div>
+    <div>${secHead("2F", "이번 주 딜 시트", link("/deal-sheet/", "딜 시트 전체"), "국토교통부 실거래 신고 · 금액 상위")}${weeklySheetCompact()}</div>
   </section>
 
   <section class="two" aria-label="칼럼과 뉴스">
@@ -2581,7 +2582,7 @@ function renderLookup() {
       if (LOOK.dong && parseJibun(LOOK.jibun)) LOOK.auto = true;
     }
   } catch (e) {}
-  view.innerHTML = `<section class="cat-head"><div class="big">1F</div><div><h1>내 건물 시세 비교</h1>
+  view.innerHTML = `<section class="cat-head"><div class="big">1F<i>시세</i></div><div><h1>내 건물 시세 비교</h1>
     <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
   <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요.</p><div class="filters" id="lk-form"></div><div id="lk-out"></div></section>
   ${ctaBlock()}`;
@@ -2941,7 +2942,7 @@ function renderDeals() {
   ${dealsNotice() ? `<section>${dealsNotice()}</section>` : ""}
   <section>${secHead("", "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
   <section>${secHead("", "최근 두 달 큰 거래", link("/deal-sheet/", "이번 주 딜 시트"))}<div id="live-deals">${dealsBlock()}</div></section>
-  <section>${secHead("", "거래 분포")}${dealCharts()}</section>
+  <section>${secHead("", "구별·용도별 거래")}${dealCharts()}</section>
   <section>${secHead("", "매매·투자 뉴스", link("/news/", "뉴스 전체"))}${newsRows(newsOf("deal").slice(0, 15))}</section>
   ${ctaBlock()}`;
 }
@@ -2991,7 +2992,7 @@ function renderGu(gu) {
   const st = statsOf(rows), chg = halfChange(rows);
   const recent = rows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
   view.innerHTML = `
-  <section class="cat-head"><div class="big gu-big">${esc(gu.replace(/구$/, ""))}</div><div>
+  <section class="cat-head"><div class="big">1F<i>시세</i></div><div>
     <p class="crumb"><a href="/price/">서울 빌딩 시세</a> › ${esc(gu)}</p>
     <h1>${esc(gu)} 빌딩 시세·실거래가</h1>
     <p>국토교통부 상업업무용 부동산 매매 신고 자료로 계산한 ${esc(gu)}의 빌딩 토지·연면적 평당가와 최근 실거래입니다. ${periodLabel() ? "기간 " + esc(periodLabel()) + "." : ""}</p></div></section>
