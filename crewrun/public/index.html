@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d9412b">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11,107 +11,109 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GSC">
 <title>GSC</title>
-<meta name="claude:search" content="GSC(관악송파러닝크루) 전용 러닝크루 앱. 전국 로드 마라톤 대회 일정을 모아 관심 대회의 접수 시작·마감과 대회 직전을 알려 준다. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 트랙 빨강 띠와 GSC 로고, 배번호 카드처럼 숫자가 큰 모바일 화면.">
+<meta name="claude:search" content="GSC(관악송파러닝크루) 전용 러닝크루 앱. 전국 로드 마라톤 대회 일정을 모아 관심 대회의 접수 시작·마감과 대회 직전을 알려 준다. 크루원은 이번 주 런에 참석 투표하고 페이스 조를 고르고 현장에서 4자리 코드로 출석하며 거리 기록과 랭킹, 회비와 뒤풀이 정산을 확인한다. 운영진은 런 개설과 카톡 공지 문구, 조 편성, 출석 명단, 회원 승인, 회비·정산 관리를 한 화면에서 한다. 검정 바탕에 GSC 빨강 강조와 GSC 로고, 큰 D-day 카드처럼 숫자가 큰 모바일 화면.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* VOICE: 현장 운영 도구. 짧고 단정한 말, 한 화면에 결정 하나.
-   IDEA: 육상 트랙. 화면마다 트랙 빨강 띠(아래에 레인 선)가 머리, 이번 주 런은 안전핀 꽂힌 배번호 카드.
-   COLOUR and TYPE: 트랙 빨강 + 흰 종이 + 잉크, 상태색(초록·주황·빨강)은 칩에만. Black Han Sans 제목, Barlow Condensed 숫자, Pretendard 본문.
-   LAYOUT: 520px 한 칸 모바일, 하단 탭. 넓은 화면은 가운데 정렬, 머리 띠만 화면 끝까지. */
-:root{color-scheme:light dark;--trk:#d9412b;--trk2:#b8321f;--bg:light-dark(#f3f1ec,#121212);--ink:light-dark(#141414,#f3f1ec);--mute:light-dark(#66625b,#a8a49c);--line:light-dark(#e4e0d8,#2c2b29);--card:light-dark(#fff,#1d1c1b);--paper:#fffdf8;--go:#15803d;--wait:#c2410c;--bad:#dc2626;--pt:#1d4ed8}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   IDEA: 밤 트랙. 검정 바탕 위에 숫자(D-day·거리·페이스)를 크게, GSC 빨강은 지금 눌러야 할 것과 강조에만.
+   COLOUR and TYPE: 검정·짙은 회색 카드 + 형광 빨강, 상태색(초록·노랑·빨강)은 칩에만. Pretendard 굵게 제목, Barlow Condensed 숫자.
+   LAYOUT: 520px 한 칸 모바일, 하단 탭 4개(운영진은 5개). 넓은 화면은 가운데 정렬. */
+:root{color-scheme:dark;--trk:#ff3b30;--bg:#0b0b0c;--card:#16161a;--card2:#202026;--line:#2a2a31;--ink:#f4f4f5;--mute:#9b9ba4;--go:#34d399;--wait:#fbbf24;--bad:#f87171;--pt:#60a5fa}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 #app{max-width:520px;margin:0 auto;padding:0 16px 110px}
-h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:34px}h2{font-size:21px;margin:28px 0 10px}h3{font-size:18px}
+h1,h2,h3{font-weight:800;line-height:1.2;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:30px}h2{font-size:19px;margin:30px 0 10px}h3{font-size:17px}
+a{color:inherit}
 .num,.mono{font-family:"Barlow Condensed",Pretendard,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
 .mute{color:var(--mute)}.small{font-size:13px}.nw{white-space:nowrap}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
-.top{display:flex;align-items:center;gap:10px;width:100vw;margin:0 0 18px calc(50% - 50vw);padding:26px max(16px,calc(50vw - 244px)) 38px;color:#fff;background:repeating-linear-gradient(180deg,#ffffff70 0 2px,transparent 2px 10px) 0 calc(100% - 6px)/100% 22px no-repeat,var(--trk)}
-.top .mute{color:#ffffffd0}.top .btn{border-color:#fff;color:#fff;background:transparent}.top .btn:hover{background:#ffffff22}.top .chip{background:#fff;border-color:#fff}.top .chip:not([class*=" c-"]){color:#141414}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
-.bib{position:relative;background:var(--paper);color:#141414;border-radius:18px;padding:22px 20px 18px;margin-top:-30px;box-shadow:0 2px 0 #0001,0 18px 36px -18px #0009}
-.bib::before,.bib::after{content:"";position:absolute;top:12px;width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#e8e6df,#9c998f);box-shadow:0 1px 1px #0005}
-.bib::before{left:12px}.bib::after{right:12px}
-.bib .strip{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#fff;background:var(--trk);margin:-4px -4px 10px;padding:6px 12px;border-radius:8px}
-.bib .dd{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(72px,24vw,112px);line-height:.9;letter-spacing:-1px;color:var(--trk)}
-.bib .when{font-family:"Black Han Sans";font-size:26px;line-height:1.15}
-.bib .meta{color:#3a3833}
-.bib .btn{border-color:#141414;color:#141414;background:#fff}
-.bib .btn.on{background:#141414;color:#fff}
-.btn{appearance:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;min-height:44px;padding:8px 16px;font:700 15px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer}
-.btn.on,.btn.pri{background:var(--ink);color:var(--bg)}
-.btn.pri{background:var(--trk);border-color:var(--trk);color:#fff}
-.btn.go.on{background:var(--go);border-color:var(--go);color:#fff}
-.btn.bad{border-color:var(--bad);color:var(--bad)}
+.top{display:flex;align-items:center;gap:10px;padding:22px 0 14px}
+.hero{padding:56px 0 28px}.hero .logo b{font-size:88px}.hero .logo span{font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
+.bib{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0,#ff3b3026,transparent 60%),var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 18px 16px}
+.bib .strip{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.bib .strip span:first-child{color:var(--trk)}
+.bib .dd{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(88px,30vw,132px);line-height:.85;letter-spacing:-2px;color:var(--ink)}
+.bib .when{font-size:22px;font-weight:800;line-height:1.25;margin-top:8px}
+.bib .meta{color:var(--mute);margin-top:2px}
+.btn{appearance:none;border:1.5px solid #3a3a43;background:transparent;color:var(--ink);border-radius:999px;min-height:44px;padding:8px 16px;font:700 15px Pretendard,"Noto Sans KR",sans-serif;cursor:pointer}
+.btn:hover{border-color:#5a5a65}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#0b0b0c}
+.btn.pri,.btn.go.on{background:#d92a1e;border-color:#d92a1e;color:#fff} /* 흰 글자 대비 4.5:1 이상 */
+.btn.bad{border-color:#7f2a2a;color:var(--bad)}
 .btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.ghost{border-color:transparent;color:var(--mute)}
 .btn:disabled{opacity:.4;cursor:default}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
-.vote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
+.vote{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:14px}
+.vote .btn{min-height:50px;font-size:16px}
 .chip{display:inline-block;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:700;border:1.5px solid currentColor;white-space:nowrap}
 .c-go{color:var(--go)}.c-wait{color:var(--wait)}.c-bad{color:var(--bad)}.c-mute{color:var(--mute)}.c-pt{color:var(--pt)}
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.stat b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;margin-top:4px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;color:var(--mute);font-size:13px;font-weight:700}
+.stat b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif;margin-top:6px;color:var(--ink)}
 .list{list-style:none;margin:0;padding:0}
 .list.card{padding-block:4px}
 .list li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
 .tap{cursor:pointer}
-.time{font:700 22px "Barlow Condensed",sans-serif;width:3.6em;flex:none}
+.time{font:700 24px "Barlow Condensed",sans-serif;width:3.4em;flex:none}
 .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.grp{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.grp{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
 .grp.on{border-color:var(--trk);box-shadow:inset 0 0 0 1px var(--trk)}
 .grp:disabled{opacity:.45;cursor:default}
-.grp b{font:700 24px "Barlow Condensed",sans-serif}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--trk)}
+.grp b{font:700 26px "Barlow Condensed",sans-serif}
+.bar{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--trk)}
 label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
-input,select,textarea{width:100%;font:16px Pretendard,"Noto Sans KR",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
+input,select,textarea{width:100%;font:16px Pretendard,"Noto Sans KR",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#101013;color:var(--ink);min-height:44px}
 input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--trk);flex:none}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:8px 0}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:6px 0 8px;scrollbar-width:none}.seg .btn{flex:none}
-nav#tabs{position:fixed;left:0;right:0;bottom:0;background:#141414;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:4}
-nav#tabs button{flex:1;max-width:110px;background:none;border:0;color:#a8a49c;font:700 14px Pretendard,"Noto Sans KR",sans-serif;padding:10px 0 12px;min-height:56px;cursor:pointer}
-nav#tabs button.on{color:#fff;box-shadow:inset 0 4px 0 var(--trk)}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;background:#0b0b0cf0;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:4}
+nav#tabs button{flex:1;max-width:110px;background:none;border:0;color:var(--mute);font:700 12px Pretendard,"Noto Sans KR",sans-serif;padding:8px 0 10px;min-height:60px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav#tabs button.on{color:var(--ink)}nav#tabs button.on svg{stroke:var(--trk)}
 #sheet:empty{display:none}
-#sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
-#sheet .in{background:var(--bg);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px 28px;border-top:6px solid var(--trk)}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+#sheet{position:fixed;inset:0;background:#000c;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#sheet .in{background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px 28px;border-top:3px solid var(--trk)}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:#0b0b0c;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.on{opacity:1}
 .code{font:700 80px "Barlow Condensed",sans-serif;letter-spacing:10px;text-align:center;color:var(--trk)}
 .who{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .who:last-child{border-bottom:0}
-.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--mute);flex:none}.dot.go{background:var(--go);border-color:var(--go)}.dot.wait{background:var(--wait);border-color:var(--wait)}.dot.bad{background:var(--bad);border-color:var(--bad)}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--mute);flex:none;background:none}.dot.go{background:var(--go);border-color:var(--go)}.dot.wait{background:var(--wait);border-color:var(--wait)}.dot.bad{background:var(--bad);border-color:var(--bad)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
-.warn{border-left:5px solid var(--wait)}.alert{border-left:5px solid var(--bad)}.okc{border-left:5px solid var(--go)}
+.warn{border-left:4px solid var(--wait)}.alert{border-left:4px solid var(--bad)}.okc{border-left:4px solid var(--go)}
 textarea.copy{min-height:220px;font:14px/1.5 ui-monospace,monospace}
-.logo b{display:block;font:700 52px/.9 "Barlow Condensed",sans-serif;letter-spacing:1px;transform:skewX(-8deg);transform-origin:left bottom}
-.logo span{display:block;font-size:13px;font-weight:700;margin-top:4px;opacity:.92}
-.kakao{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:12px;background:#FEE500;color:#191919;font:700 16px Pretendard,"Noto Sans KR",sans-serif;text-decoration:none}
+.logo b{display:block;font:700 40px/.9 "Barlow Condensed",sans-serif;letter-spacing:1px;color:var(--trk);transform:skewX(-10deg);transform-origin:left bottom}
+.logo span{display:block;font-size:12px;font-weight:700;margin-top:4px;color:var(--mute)}
+.kakao{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:14px;background:#FEE500;color:#191919;font:700 16px Pretendard,"Noto Sans KR",sans-serif;text-decoration:none}
 .races{display:grid;gap:8px}
-.race{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
-.race.mine{border-color:var(--trk);box-shadow:inset 4px 0 0 var(--trk)}
-.rd{text-align:center;border-radius:12px;background:var(--bg);padding:6px 0 4px;align-self:start}
+.race{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.race.mine{box-shadow:inset 3px 0 0 var(--trk)}
+.rd{text-align:center;border-radius:12px;background:var(--card2);padding:6px 0 4px;align-self:start}
 .rd b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
-.rd span{font-size:13px;color:var(--mute)}
+.rd span{font-size:12px;color:var(--mute)}
 .race h3{font:700 16px/1.35 Pretendard,"Noto Sans KR",sans-serif}
+.race h3 a{text-decoration:none}.race h3 a::after{content:" ↗";color:var(--mute);font-size:13px}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
-.tag{font-size:13px;font-weight:600;background:var(--bg);border-radius:6px;padding:0 7px}
-.race .row{margin-top:8px;gap:6px}
-.lnk{font-size:14px;font-weight:700;color:var(--ink);padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+.tag{font-size:12px;font-weight:600;background:var(--card2);color:#c9c9d1;border-radius:6px;padding:1px 7px}
+.race .row{margin-top:10px;gap:6px}
 .soon{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
-.soon>div{flex:none;width:200px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer}
-.soon b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--trk)}
+.soon>div{flex:none;width:200px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;cursor:pointer}
+.soon b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--trk)}
 .soon p{margin:6px 0 0;font-size:14px;font-weight:600;line-height:1.35}
+body:has(#proto) #app{padding-top:24px}
+#proto{position:fixed;top:6px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:8;background:#000c;border:1px solid var(--line);color:var(--mute);border-radius:99px;font-size:12px;font-weight:700;padding:4px 10px}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
-<div id="app"><div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div></div><p class="load">불러오는 중…</p></div>
+<div id="app"><div class="top hero"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div></div><p class="load">불러오는 중…</p></div>
 <nav id="tabs" hidden></nav>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -200,6 +202,7 @@ function cancelText(r) {
 const acctText = () => { const f = S.crew?.fee || {}; return f.acct ? `${f.bank || ''} ${f.acct} ${f.holder || ''}`.trim() : ''; };
 
 // ---------- 화면 ----------
+const ICON = { home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', runs: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', race: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', ops: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>' };
 const isTyping = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'radio'; };
 function render(force) {
   if (!force && isTyping()) { pending = true; return; }
@@ -209,7 +212,7 @@ function render(force) {
   $('app').innerHTML = (S.stale ? '<p class="card warn small">서버에 닿지 않아 화면이 최신이 아닐 수 있어요.</p>' : '') + h;
   const showTabs = S.crew && me() && ros(S.uid).st === 'active' && !me().left;
   $('tabs').hidden = !showTabs;
-  if (showTabs) $('tabs').innerHTML = [['home', '홈'], ['runs', '런'], ['race', '대회'], ['rec', '기록'], ['crew', '크루'], ...(S.admin ? [['ops', '운영']] : [])].map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k && !S.sub ? 'on' : ''}"${S.tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  if (showTabs) $('tabs').innerHTML = [['home', '홈'], ['runs', '런'], ['race', '대회'], ['me', '마이'], ...(S.admin ? [['ops', '운영']] : [])].map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${S.tab === k && !S.sub ? 'on' : ''}"${S.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join('');
   $('sheet').innerHTML = S.sheet ? `<div class="in" role="dialog" aria-modal="true">${sheet()}</div>` : '';
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending && !isTyping()) render(); }, 0));
@@ -228,11 +231,10 @@ function gate() {
   if (st === 'pending') return splash('') + `<div class="card"><h2>가입 승인을 기다리고 있어요</h2><p class="mute">운영진이 확인하면 바로 투표할 수 있어요.</p></div>`;
   if (st === 'out') return splash('') + `<div class="card"><h2>크루 활동이 정지됐어요</h2><p class="mute">운영진에게 문의해 주세요.</p></div>`;
   if (S.sub?.run) return runDetail(findRun(S.sub.run));
-  if (S.sub === 'me') return meView();
-  return { home: homeView, runs: runsView, race: racesView, rec: recView, crew: crewView, ops: opsView }[S.tab]();
+  return ({ home: homeView, runs: runsView, race: racesView, me: myView, ops: opsView }[S.tab] || homeView)();
 }
 
-const splash = (msg, btn = '') => `<div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div>${btn}</div>${msg}`;
+const splash = (msg, btn = '') => `<div class="top hero"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div>${btn}</div>${msg}`;
 function setupView() {
   return splash(`<h2>GSC 앱 시작하기</h2><p class="mute">정기런 요일·시각·집결지만 정하면 돼요. 회비·계좌·페이스 조는 운영 → 설정에서 바꿀 수 있어요.</p>
   <form data-f="setup" class="card"><input type="hidden" name="name" value="GSC">
@@ -316,7 +318,7 @@ function checkinBox(r) {
 
 function homeView() {
   const r = nextRun(), m = me(), st = statsOf(S.uid);
-  let h = `${splash('', '<button class="btn sm" data-a="sub" data-v="me">마이</button>')}`;
+  let h = '<div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div></div>';
   if (r) {
     const rs = rosterOf(r), my = rs.by[S.uid], g = r.groups?.find(x => x.id === my?.g);
     h += `<section class="bib" aria-label="이번 주 런"><div class="strip"><span>${r.type === 'flash' ? '번개런' : '이번 주 런'}</span><span>${esc(S.crew.name)}</span></div>
@@ -324,6 +326,7 @@ function homeView() {
       <div class="when">${fmtDay(r.date)} ${esc(r.start)} ${esc(r.title || '')}</div>
       <div class="meta">${esc(r.place || '')}${r.placeDetail ? ` · ${esc(r.placeDetail)}` : ''}</div>
       <div class="meta">${r.km ? `<span class="num">${+r.km || 0}km</span>` : ''}${g ? ` · <b>${esc(g.label)} 조</b>` : ''} · 참석 <span class="num">${rs.going.length}${r.cap ? '/' + r.cap : ''}</span>${rs.wait.length ? ` · 대기 <span class="num">${rs.wait.length}</span>` : ''}</div>
+      ${r.cap ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100, rs.going.length / r.cap * 100)}%"></i></div>` : ''}
       ${voteBox(r)}
       <p class="row"><button class="btn sm" data-a="open" data-v="${esc(r.id)}">상세${my?.st === 'going' && ph(r) === 'open' ? ' · 조 선택' : ''}</button></p></section>`;
     h += checkinBox(r);
@@ -349,9 +352,9 @@ function notices() {
     if (my?.st === 'going' && r.confirmedAt && p !== 'done') { const g = r.groups?.find(x => x.id === my.g); out.push({ t: `${fmtDay(r.date)} 조 확정 · ${g ? g.label + ' 조' : '조를 아직 고르지 않았어요'}`, c: g ? 'go' : 'wait', a: 'open', v: r.id }); }
     if (p === 'live' && my?.st === 'going' && attOf(r, uid) === 'pending') out.push({ t: '현장 출석 체크를 해 주세요 (코드 4자리)', c: 'wait', a: 'open', v: r.id });
   }
-  for (const s of S.settles) if (s.people?.includes(uid) && s.payer !== uid && !s.paid?.[uid]) out.push({ t: `뒤풀이 정산 ${won(s.each)} 요청 · ${s.title || ''}${me().paidClaim?.[s.id] ? ' (송금 알림 보냄)' : ''}`, c: 'wait', a: 'tab', v: 'crew' });
+  for (const s of S.settles) if (s.people?.includes(uid) && s.payer !== uid && !s.paid?.[uid]) out.push({ t: `뒤풀이 정산 ${won(s.each)} 요청 · ${s.title || ''}${me().paidClaim?.[s.id] ? ' (송금 알림 보냄)' : ''}`, c: 'wait', a: 'my', v: 'crew' });
   const fee = S.crew.fee || {};
-  if (fee.amount > 0 && duesSt(uid, C.month(now())) === 'unpaid') out.push({ t: `이번 달 회비 ${won(fee.amount)} 미납`, c: 'wait', a: 'tab', v: 'crew' });
+  if (fee.amount > 0 && duesSt(uid, C.month(now())) === 'unpaid') out.push({ t: `이번 달 회비 ${won(fee.amount)} 미납`, c: 'wait', a: 'my', v: 'crew' });
   const today = C.ymd(now()), team = S.crew.teamRaces || {}, fav = me().fav || {};
   const RA = { open: (r, d) => d ? `${r.name} 접수 시작 D-${d} (${fmtDay(r.regOpen)})` : `${r.name} 오늘 접수 시작!`, close: (r, d) => d ? `${r.name} 접수 마감 D-${d} (${fmtDay(r.regClose)})` : `${r.name} 오늘 접수 마감!`, race: (r, d) => d ? `${r.name} 대회 D-${d}` : `${r.name} 오늘 대회예요. 화이팅!` };
   for (const r of allRaces()) for (const a of C.raceAlerts(r, fav[r.id], !!team[r.id], today)) out.push({ t: RA[a.k](r, a.d) + (team[r.id] && a.k !== 'race' ? ' · 크루 단체' : ''), c: a.d <= 1 ? 'bad' : 'wait', a: 'raceGo', v: r.id });
@@ -391,11 +394,11 @@ function raceRow(r) {
   const url = typeof r.url === 'string' && /^https?:\/\//.test(r.url) ? r.url : '';
   const [, mo, dy] = r.date.split('-'), wd = '일월화수목금토'[new Date(r.date + 'T00:00').getDay()];
   return `<li id="race-${esc(r.id)}" class="race${mine || team ? ' mine' : ''}"><div class="rd"><span>${Number(mo)}월</span><b>${Number(dy)}</b><span>${wd}</span></div><div>
-    <h3>${esc(r.name)}</h3>
+    <h3>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}</h3>
     <div class="tags"><span class="tag">${esc(r.sido || '')}${r.place ? ' ' + esc(r.place) : ''}</span>${(r.courses || []).map(c => `<span class="tag">${esc(c)}</span>`).join('')}${r.tentative ? '<span class="chip c-wait">예정</span>' : ''}${team ? '<span class="chip c-go">크루 단체</span>' : ''}</div>
     ${regChip(r)}${crew ? ` <span class="small">크루 ${crew}명 접수</span>` : ''}
-    <div class="row"><button class="btn sm${mine === 'fav' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|fav" aria-pressed="${mine === 'fav'}">관심</button><button class="btn sm${mine === 'reg' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|reg" aria-pressed="${mine === 'reg'}">접수했어요</button>${url ? `<a class="lnk" href="${esc(url)}" target="_blank" rel="noopener">대회 정보</a>` : ''}</div>
-    ${S.admin ? `<div class="row"><button class="btn sm" data-a="raceTeam" data-v="${esc(r.id)}">${team ? '단체 해제' : '크루 단체'}</button>${S.xraces.some(x => x.id === r.id && !x.hidden) ? `<button class="btn sm" data-a="raceEdit" data-v="${esc(r.id)}">수정</button>` : ''}<button class="btn sm bad" data-a="raceHide" data-v="${esc(r.id)}">숨기기</button></div>` : ''}</div></li>`;
+    <div class="row"><button class="btn sm${mine === 'fav' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|fav" aria-pressed="${mine === 'fav'}">${mine === 'fav' ? '★' : '☆'} 관심</button><button class="btn sm${mine === 'reg' ? ' on' : ''}" data-a="raceMark" data-v="${esc(r.id)}|reg" aria-pressed="${mine === 'reg'}">접수했어요</button>${S.admin ? `<span class="sp"></span><button class="btn sm ghost" data-a="raceMore" data-v="${esc(r.id)}" aria-expanded="${S.raceOpen === r.id}" aria-label="${esc(r.name)} 운영 메뉴">⋯</button>` : ''}</div>
+    ${S.admin && S.raceOpen === r.id ? `<div class="row"><button class="btn sm" data-a="raceTeam" data-v="${esc(r.id)}">${team ? '단체 해제' : '크루 단체'}</button>${S.xraces.some(x => x.id === r.id && !x.hidden) ? `<button class="btn sm" data-a="raceEdit" data-v="${esc(r.id)}">수정</button>` : ''}<button class="btn sm bad" data-a="raceHide" data-v="${esc(r.id)}">숨기기</button></div>` : ''}</div></li>`;
 }
 function racesView() {
   const f = S.rf, today = C.ymd(now()), fav = me().fav || {}, team = S.crew.teamRaces || {};
@@ -471,8 +474,7 @@ function recView() {
   const regTotal = allRuns().filter(r => r.type !== 'flash' && C.present(attOf(r, S.uid)) && rosterOf(r).by[S.uid]?.st === 'going').length;
   const bd = C.badges(allKm, statsOf(S.uid).total, maxKm, regTotal);
   const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}</span><span style="text-align:right"><span class="num nw">${x.s.km}km</span><br><span class="small mute nw">출석 ${x.s.reg + x.s.flash} · 연속 ${x.k}</span></span></li>`;
-  return `<div class="top"><h1 class="sp">기록</h1></div>
-  <form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3><div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${C.ymd(now())}" required></div>
+  return `<form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3><div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${C.ymd(now())}" required></div>
   <div><label for="r2">거리 (km)</label><input id="r2" name="km" type="number" step="0.01" min="0.1" max="50" required inputmode="decimal"></div></div>
   <div class="grid2"><div><label for="r3">시간 (분:초, 선택)</label><input id="r3" name="t" placeholder="48:30" pattern="\\d{1,3}:\\d{2}"></div><div><label for="r4">메모 (선택)</label><input id="r4" name="note" maxlength="40"></div></div>
   <p><button class="btn pri">저장</button></p></form>
@@ -490,8 +492,7 @@ function crewView() {
   const c = S.crew, f = c.fee || {}, rl = R(), p = C.month(now()), ds = duesSt(S.uid, p);
   const mine = S.settles.filter(s => s.people?.includes(S.uid)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
   const staff = active().filter(u => ros(u).tier === 'staff' || u === c.leader);
-  return `<div class="top"><h1 class="sp">${esc(c.name)}</h1><button class="btn sm" data-a="sub" data-v="me">마이</button></div>
-  ${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
+  return `${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
   <div class="card"><h3>크루 룰</h3><ul class="small"><li>취소는 런 ${rl.cancelH}시간 전까지 자유, 그 뒤 취소는 지각 취소로 남아요</li><li>참석 투표 후 무단 불참은 노쇼 1회, 한 달 ${rl.noshowWarn}회면 경고예요</li>${rl.monthlyMin ? `<li>한 달에 정기런 ${rl.monthlyMin}회 이상 나와 주세요</li>` : ''}<li>휴회·사유 면제는 운영진에게 말해 주세요</li></ul>
   <p class="small mute">운영진: ${staff.map(u => esc(nm(u)) + (u === c.leader ? '(크루장)' : '')).join(', ') || '없음'}</p></div>
   ${f.amount > 0 ? `<h2>회비</h2><div class="card"><div class="row"><span class="sp"><b class="num">${won(f.amount)}</b> / 월</span>${DUES[ds]}</div>
@@ -504,8 +505,16 @@ function crewView() {
   <h2>크루원 <span class="small mute num">${active().length}</span></h2><ul class="list card">${active().map(u => `<li><span class="sp">${esc(nm(u))} ${isNewbie(u) ? '<span class="chip c-pt">뉴비</span>' : ''} ${S.roster[u]?.pacer ? '<span class="chip c-go">페이서</span>' : ''}</span><span class="small mute nw">${S.members[u].pace != null && S.members[u].pace !== '' ? C.paceTxt(S.members[u].pace) : ''} · ${TIER[ros(u).tier] || ''}</span></li>`).join('')}</ul>`;
 }
 
+function myView() {
+  const seg = S.mySeg || 'rec';
+  return `<div class="top"><h1 class="sp">${esc(me().name || '마이')}</h1>${(() => { const t = S.owner ? '크루장' : S.admin ? '운영진' : TIER[ros(S.uid).tier]; return t ? `<span class="chip c-mute">${t}</span>` : ''; })()}</div>
+  <div class="seg">${[['rec', '기록'], ['crew', '크루'], ['set', '내 정보']].map(([k, l]) => `<button class="btn sm${seg === k ? ' on' : ''}" data-a="my" data-v="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
+  ${{ rec: recView, crew: crewView, set: meView }[seg]()}`;
+}
+
 // 휴대폰 앱 설치·알림 켜기 안내. 아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있다.
 function appCard(always) {
+  if (window.GSC_PROTO) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!standalone && ios) return `<div class="card warn"><h3>홈 화면에 GSC 앱 추가</h3><p class="small">사파리의 공유 버튼(아이폰은 아래, 아이패드는 위) → <b>홈 화면에 추가</b>를 누르세요. 추가한 GSC 아이콘으로 열고 '알림 켜기'를 누르면 대회 접수·런 투표 알림을 받아요(iOS 16.4 이상).</p></div>`;
@@ -515,7 +524,7 @@ function appCard(always) {
 }
 function meView() {
   const m = me(), pv = S.priv[S.uid] || {};
-  return `<div class="top"><button class="btn sm" data-a="back">‹ 뒤로</button><h1 class="sp">마이</h1></div>${S.http ? appCard(true) + '<p><button class="btn sm" data-a="logout">로그아웃</button></p>' : ''}
+  return `${S.http ? appCard(true) + '<p><button class="btn sm" data-a="logout">로그아웃</button></p>' : ''}
   <form data-f="me" class="card"><label for="m1">이름·닉네임</label><input id="m1" name="name" required maxlength="20" value="${esc(m.name)}">
   <div class="grid2"><div><label for="m2">대표 페이스</label><select id="m2" name="pace">${PACES.map(([v, l]) => `<option value="${v}"${String(m.pace ?? '') === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="m3">사는 곳</label><input id="m3" name="region" maxlength="20" value="${esc(m.region)}"></div></div>
   <div class="grid2"><div><label for="m4">휴대폰 뒷 4자리</label><input id="m4" name="tail4" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="${esc(pv.tail4)}"></div><div><label for="m5">응급 연락처 (선택)</label><input id="m5" name="emergency" maxlength="40" value="${esc(pv.emergency)}"></div></div>
@@ -751,7 +760,7 @@ function markCycle(r, uid) {
 }
 
 const A = {
-  async logout() { await navigator.serviceWorker?.ready.then(r => r.pushManager.getSubscription()).then(x => x?.unsubscribe()).catch(() => {}); await api('/api/logout', { method: 'POST', body: '{}' }).catch(() => {}); location.replace('/'); },
+  async logout() { if (window.GSC_PROTO) { await api('/api/logout', { method: 'POST', body: '{}' }); return location.reload(); } await navigator.serviceWorker?.ready.then(r => r.pushManager.getSubscription()).then(x => x?.unsubscribe()).catch(() => {}); await api('/api/logout', { method: 'POST', body: '{}' }).catch(() => {}); location.replace('/'); },
   async role(v) { const on = S.roles[v] !== 'admin'; ask(`${nm(v)}님을 ${on ? '운영진으로 지정' : '운영진에서 해제'}할까요?`, async () => { try { await api('/api/role', { method: 'POST', body: JSON.stringify({ uid: v, role: on ? 'admin' : 'member' }) }); await db.sync(); audit(on ? '운영진 지정' : '운영진 해제', nm(v)); toast('바꿨어요'); } catch (e) { fail(e); } }); },
   async pushOn() {
     try {
@@ -802,6 +811,8 @@ const A = {
   flashCancel(v) { ask('번개런을 취소할까요?', why => runPatch(findRun(v), { status: 'canceled', cancelReason: why }), true); },
   flashOk(v) { runPatch(findRun(v), { status: 'open' }); },
   raceMark(v) { const [id, k] = v.split('|'); const cur = me().fav?.[id]; updMe({ fav: { [id]: cur === k ? null : k } }); if (cur !== k) toast(k === 'reg' ? '접수 완료로 표시했어요. 대회 7일 전부터 알려 드려요' : '관심 대회로 담았어요. 접수 시작·마감 전에 알려 드려요'); },
+  raceMore(v) { S.raceOpen = S.raceOpen === v ? null : v; },
+  my(v) { S.tab = 'me'; S.mySeg = v; S.sub = null; scrollTo(0, 0); },
   raceGo(v) { const r = allRaces().find(x => x.id === v); if (!r) return; S.tab = 'race'; S.sub = null; S.rf = { ...S.rf, m: r.date >= C.ymd(now()) ? '' : r.date.slice(5, 7), sido: '', c: '', mine: false, n: 400 }; setTimeout(() => document.getElementById('race-' + v)?.scrollIntoView({ block: 'center' }), 50); },
   raceWeek() { S.tab = 'race'; S.sub = null; S.rf = { m: '', sido: '', c: '', mine: false, n: 20 }; scrollTo(0, 0); },
   rf(v) { const [k, x] = v.split('|'); S.rf = { ...S.rf, [k]: k === 'n' ? Number(x) : k === 'mine' ? !!x : x, ...(k === 'n' ? {} : { n: 20 }) }; },
@@ -1014,15 +1025,15 @@ function httpDb() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   return { sync, doc: path => ({ onSnapshot: on(false, path), set: put(path, 'set'), update: put(path, 'update') }), collection: name => ({ onSnapshot: on(true, name) }) };
 }
-(async () => {
-  const cl = typeof claude !== 'undefined' ? claude : null;
+async function boot() {
+  const cl = !window.GSC_PROTO && typeof claude !== 'undefined' ? claude : null;
   if (!cl) {
     S.http = true;
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+    if ('serviceWorker' in navigator && !window.GSC_PROTO) navigator.serviceWorker.register('sw.js').catch(console.error);
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.bip = e; render(); });
     let me;
     try { me = await api('/api/me'); } catch (e) { if (e.http === 401) { S.login = e.j; return render(true); } S.err = e.message; return render(true); }
-    S.uid = me.uid; S.owner = me.role === 'owner'; S.admin = me.role !== 'member'; S.vapid = me.vapid;
+    S.login = null; S.uid = me.uid; S.owner = me.role === 'owner'; S.admin = me.role !== 'member'; S.vapid = me.vapid;
     if ('serviceWorker' in navigator && 'PushManager' in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(async x => { if (x && Notification.permission === 'granted') { await api('/api/push', { method: 'POST', body: JSON.stringify(x.toJSON()) }); S.pushOn = true; render(); } }).catch(() => {});
     db = httpDb();
     subscribeAll(() => {}, e => { console.error(e); toast(e.message || '연결이 끊겼어요'); });
@@ -1040,7 +1051,9 @@ function httpDb() {
   subscribeAll(ok, bad);
   // 투표·대기 화면은 15초마다 시간 기준 상태(마감·현장 코드)를 다시 계산한다.
   setInterval(() => render(), 15000);
-})();
+}
+window.GSC_BOOT = boot; // 프로토타입의 가짜 로그인이 다시 부른다
+boot();
 }
 </script>
 </body>

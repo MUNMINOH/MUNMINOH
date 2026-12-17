@@ -1,0 +1,1092 @@
+{
+ "seededAt": "2026-12-17",
+ "roles": {
+  "downer": "owner"
+ },
+ "docs": [
+  {
+   "path": "crew/main",
+   "data": {
+    "name": "GSC",
+    "region": "관악·송파",
+    "intro": "관악송파러닝크루",
+    "leader": "downer",
+    "tpl": {
+     "day": 6,
+     "start": "07:00",
+     "meet": "",
+     "place": "서울대입구역 3번 출구",
+     "placeDetail": "",
+     "course": "",
+     "km": 5,
+     "durMin": 60,
+     "cap": 40,
+     "groups": [
+      {
+       "id": "g1",
+       "label": "4'30\"",
+       "pace": 270,
+       "cap": 8
+      },
+      {
+       "id": "g2",
+       "label": "5'00\"",
+       "pace": 300,
+       "cap": 10
+      },
+      {
+       "id": "g3",
+       "label": "5'30\"",
+       "pace": 330,
+       "cap": 10
+      },
+      {
+       "id": "g4",
+       "label": "6'00\"",
+       "pace": 360,
+       "cap": 10
+      },
+      {
+       "id": "g5",
+       "label": "6'30\"",
+       "pace": 390,
+       "cap": 8
+      },
+      {
+       "id": "g6",
+       "label": "걷기",
+       "pace": 0,
+       "cap": 6
+      }
+     ]
+    },
+    "rules": {
+     "autoApprove": false
+    },
+    "fee": {
+     "amount": 20000,
+     "bank": "카카오뱅크",
+     "acct": "3333-00-0000000",
+     "holder": "GSC(예시)"
+    },
+    "invite": "",
+    "emergency": "운영진(예시) 010-0000-0000",
+    "createdAt": 1797503333003
+   }
+  },
+  {
+   "path": "runs/r202612191d3e",
+   "data": {
+    "type": "regular",
+    "title": "",
+    "date": "2026-12-19",
+    "meet": "",
+    "start": "07:00",
+    "durMin": 60,
+    "place": "서울대입구역 3번 출구",
+    "placeDetail": "",
+    "course": "",
+    "km": 8,
+    "cap": 40,
+    "prep": "",
+    "bag": "",
+    "voteDL": "",
+    "groups": [
+     {
+      "id": "g1",
+      "label": "4'30\"",
+      "pace": 270,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g2",
+      "label": "5'00\"",
+      "pace": 300,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g3",
+      "label": "5'30\"",
+      "pace": 330,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g4",
+      "label": "6'00\"",
+      "pace": 360,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g5",
+      "label": "6'30\"",
+      "pace": 390,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g6",
+      "label": "걷기",
+      "pace": 0,
+      "cap": 6,
+      "pacer": null,
+      "sweeper": null
+     }
+    ],
+    "status": "open",
+    "secret": "3x5m5r1l6i",
+    "moves": {},
+    "createdBy": "downer",
+    "createdAt": 1797503336304
+   }
+  },
+  {
+   "path": "audit/2026-12",
+   "data": {
+    "items": [
+     {
+      "at": 1797503336339,
+      "by": "downer",
+      "act": "런 개설",
+      "target": "12/19(토)",
+      "why": ""
+     }
+    ]
+   }
+  },
+  {
+   "path": "runs/r20261212",
+   "data": {
+    "type": "regular",
+    "title": "",
+    "date": "2026-12-12",
+    "meet": "",
+    "start": "07:00",
+    "durMin": 60,
+    "place": "서울대입구역 3번 출구",
+    "placeDetail": "",
+    "course": "",
+    "km": 8,
+    "cap": 40,
+    "prep": "",
+    "bag": "",
+    "voteDL": "",
+    "groups": [
+     {
+      "id": "g1",
+      "label": "4'30\"",
+      "pace": 270,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g2",
+      "label": "5'00\"",
+      "pace": 300,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g3",
+      "label": "5'30\"",
+      "pace": 330,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g4",
+      "label": "6'00\"",
+      "pace": 360,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g5",
+      "label": "6'30\"",
+      "pace": 390,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g6",
+      "label": "걷기",
+      "pace": 0,
+      "cap": 6,
+      "pacer": null,
+      "sweeper": null
+     }
+    ],
+    "status": "open",
+    "secret": "3x5m5r1l6i",
+    "moves": {},
+    "createdBy": "downer",
+    "createdAt": 1797503336304
+   }
+  },
+  {
+   "path": "runs/r20261205",
+   "data": {
+    "type": "regular",
+    "title": "",
+    "date": "2026-12-05",
+    "meet": "",
+    "start": "07:00",
+    "durMin": 60,
+    "place": "서울대입구역 3번 출구",
+    "placeDetail": "",
+    "course": "",
+    "km": 8,
+    "cap": 40,
+    "prep": "",
+    "bag": "",
+    "voteDL": "",
+    "groups": [
+     {
+      "id": "g1",
+      "label": "4'30\"",
+      "pace": 270,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g2",
+      "label": "5'00\"",
+      "pace": 300,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g3",
+      "label": "5'30\"",
+      "pace": 330,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g4",
+      "label": "6'00\"",
+      "pace": 360,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g5",
+      "label": "6'30\"",
+      "pace": 390,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g6",
+      "label": "걷기",
+      "pace": 0,
+      "cap": 6,
+      "pacer": null,
+      "sweeper": null
+     }
+    ],
+    "status": "open",
+    "secret": "3x5m5r1l6i",
+    "moves": {},
+    "createdBy": "downer",
+    "createdAt": 1797503336304
+   }
+  },
+  {
+   "path": "runs/r20261128",
+   "data": {
+    "type": "regular",
+    "title": "",
+    "date": "2026-11-28",
+    "meet": "",
+    "start": "07:00",
+    "durMin": 60,
+    "place": "서울대입구역 3번 출구",
+    "placeDetail": "",
+    "course": "",
+    "km": 8,
+    "cap": 40,
+    "prep": "",
+    "bag": "",
+    "voteDL": "",
+    "groups": [
+     {
+      "id": "g1",
+      "label": "4'30\"",
+      "pace": 270,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g2",
+      "label": "5'00\"",
+      "pace": 300,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g3",
+      "label": "5'30\"",
+      "pace": 330,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g4",
+      "label": "6'00\"",
+      "pace": 360,
+      "cap": 10,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g5",
+      "label": "6'30\"",
+      "pace": 390,
+      "cap": 8,
+      "pacer": null,
+      "sweeper": null
+     },
+     {
+      "id": "g6",
+      "label": "걷기",
+      "pace": 0,
+      "cap": 6,
+      "pacer": null,
+      "sweeper": null
+     }
+    ],
+    "status": "open",
+    "secret": "3x5m5r1l6i",
+    "moves": {},
+    "createdBy": "downer",
+    "createdAt": 1797503336304
+   }
+  },
+  {
+   "path": "members/dm1",
+   "data": {
+    "name": "김하늘",
+    "pace": 300,
+    "region": "관악",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g2",
+      "at": 1797503337054
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737054
+     },
+     "r20261128": {
+      "s": "going",
+      "g": "g3",
+      "at": 1795688937054
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm10",
+      "d": "2026-12-12",
+      "km": 8,
+      "sec": 2700,
+      "note": ""
+     },
+     {
+      "id": "dm11",
+      "d": "2026-12-05",
+      "km": 10,
+      "sec": 3300,
+      "note": ""
+     },
+     {
+      "id": "dm12",
+      "d": "2026-11-28",
+      "km": 6.5,
+      "sec": 2400,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm1",
+   "data": {
+    "tail4": "1000",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm2",
+   "data": {
+    "name": "이준호",
+    "pace": 330,
+    "region": "송파",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g3",
+      "at": 1797503337055
+     },
+     "r20261212": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796898537055
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737055
+     },
+     "r20261128": {
+      "s": "going",
+      "g": "g3",
+      "at": 1795688937055
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm20",
+      "d": "2026-12-12",
+      "km": 10,
+      "sec": 3300,
+      "note": ""
+     },
+     {
+      "id": "dm21",
+      "d": "2026-12-05",
+      "km": 6.5,
+      "sec": 2400,
+      "note": ""
+     },
+     {
+      "id": "dm22",
+      "d": "2026-11-28",
+      "km": 12,
+      "sec": 4000,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm2",
+   "data": {
+    "tail4": "2111",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm3",
+   "data": {
+    "name": "박서연",
+    "pace": 360,
+    "region": "관악",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g4",
+      "at": 1797503337056
+     },
+     "r20261212": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796898537056
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737056
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm30",
+      "d": "2026-12-12",
+      "km": 6.5,
+      "sec": 2400,
+      "note": ""
+     },
+     {
+      "id": "dm31",
+      "d": "2026-12-05",
+      "km": 12,
+      "sec": 4000,
+      "note": ""
+     },
+     {
+      "id": "dm32",
+      "d": "2026-11-28",
+      "km": 5,
+      "sec": 1900,
+      "note": ""
+     }
+    ],
+    "fav": {},
+    "duesClaim": {
+     "2026-12": 1797503337054
+    }
+   }
+  },
+  {
+   "path": "priv/dm3",
+   "data": {
+    "tail4": "3222",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm4",
+   "data": {
+    "name": "최민재",
+    "pace": 270,
+    "region": "송파",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g1",
+      "at": 1797503337057
+     },
+     "r20261212": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796898537057
+     },
+     "r20261128": {
+      "s": "going",
+      "g": "g3",
+      "at": 1795688937057
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm40",
+      "d": "2026-12-12",
+      "km": 12,
+      "sec": 4000,
+      "note": ""
+     },
+     {
+      "id": "dm41",
+      "d": "2026-12-05",
+      "km": 5,
+      "sec": 1900,
+      "note": ""
+     },
+     {
+      "id": "dm42",
+      "d": "2026-11-28",
+      "km": 8,
+      "sec": 2700,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm4",
+   "data": {
+    "tail4": "4333",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm5",
+   "data": {
+    "name": "정유나",
+    "pace": 390,
+    "region": "관악",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g5",
+      "at": 1797503337058
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737058
+     },
+     "r20261128": {
+      "s": "going",
+      "g": "g3",
+      "at": 1795688937058
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm50",
+      "d": "2026-12-12",
+      "km": 5,
+      "sec": 1900,
+      "note": ""
+     },
+     {
+      "id": "dm51",
+      "d": "2026-12-05",
+      "km": 8,
+      "sec": 2700,
+      "note": ""
+     },
+     {
+      "id": "dm52",
+      "d": "2026-11-28",
+      "km": 10,
+      "sec": 3300,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm5",
+   "data": {
+    "tail4": "5444",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm6",
+   "data": {
+    "name": "한도윤",
+    "pace": 330,
+    "region": "송파",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "going",
+      "g": "g3",
+      "at": 1797503337059
+     },
+     "r20261212": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796898537059
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737059
+     },
+     "r20261128": {
+      "s": "going",
+      "g": "g3",
+      "at": 1795688937059
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm60",
+      "d": "2026-12-12",
+      "km": 8,
+      "sec": 2700,
+      "note": ""
+     },
+     {
+      "id": "dm61",
+      "d": "2026-12-05",
+      "km": 10,
+      "sec": 3300,
+      "note": ""
+     },
+     {
+      "id": "dm62",
+      "d": "2026-11-28",
+      "km": 6.5,
+      "sec": 2400,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm6",
+   "data": {
+    "tail4": "6555",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm7",
+   "data": {
+    "name": "오지민",
+    "pace": 360,
+    "region": "관악",
+    "purpose": "꾸준히",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": true
+    },
+    "joinedAt": 1792319337054,
+    "votes": {
+     "r202612191d3e": {
+      "s": "maybe",
+      "g": "g4",
+      "at": 1797503337060
+     },
+     "r20261212": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796898537060
+     },
+     "r20261205": {
+      "s": "going",
+      "g": "g3",
+      "at": 1796293737060
+     }
+    },
+    "chk": {},
+    "recs": [
+     {
+      "id": "dm70",
+      "d": "2026-12-12",
+      "km": 10,
+      "sec": 3300,
+      "note": ""
+     },
+     {
+      "id": "dm71",
+      "d": "2026-12-05",
+      "km": 6.5,
+      "sec": 2400,
+      "note": ""
+     },
+     {
+      "id": "dm72",
+      "d": "2026-11-28",
+      "km": 12,
+      "sec": 4000,
+      "note": ""
+     }
+    ],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm7",
+   "data": {
+    "tail4": "7666",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "members/dm8",
+   "data": {
+    "name": "윤새봄",
+    "pace": 390,
+    "region": "관악",
+    "purpose": "첫 10K 완주",
+    "consent": {
+     "safety": 1797503337054,
+     "privacy": 1797503337054,
+     "photo": false
+    },
+    "joinedAt": 1797503337054,
+    "votes": {},
+    "chk": {},
+    "recs": [],
+    "fav": {}
+   }
+  },
+  {
+   "path": "priv/dm8",
+   "data": {
+    "tail4": "2468",
+    "emergency": ""
+   }
+  },
+  {
+   "path": "roster/main",
+   "data": {
+    "dm1": {
+     "tier": "reg",
+     "st": "active"
+    },
+    "dm2": {
+     "tier": "reg",
+     "st": "active"
+    },
+    "dm3": {
+     "tier": "reg",
+     "st": "active"
+    },
+    "dm4": {
+     "tier": "staff",
+     "st": "active"
+    },
+    "dm5": {
+     "tier": "assoc",
+     "st": "active"
+    },
+    "dm6": {
+     "tier": "assoc",
+     "st": "active"
+    },
+    "dm7": {
+     "tier": "reg",
+     "st": "active"
+    }
+   }
+  },
+  {
+   "path": "att/r20261212",
+   "data": {
+    "dm1": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm2": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm3": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm4": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm5": {
+     "st": "late",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm6": {
+     "st": "noshow",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm7": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    }
+   }
+  },
+  {
+   "path": "att/r20261205",
+   "data": {
+    "dm1": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm2": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm3": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm4": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm5": {
+     "st": "late",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm6": {
+     "st": "noshow",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm7": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    }
+   }
+  },
+  {
+   "path": "att/r20261128",
+   "data": {
+    "dm1": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm2": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm3": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm4": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm5": {
+     "st": "late",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm6": {
+     "st": "noshow",
+     "by": "downer",
+     "at": 1797503337054
+    },
+    "dm7": {
+     "st": "att",
+     "by": "downer",
+     "at": 1797503337054
+    }
+   }
+  },
+  {
+   "path": "dues/2026-12",
+   "data": {
+    "dm1": "paid",
+    "dm2": "paid",
+    "dm4": "paid",
+    "dm7": "paid"
+   }
+  },
+  {
+   "path": "settle/s1",
+   "data": {
+    "runId": "r20261212",
+    "title": "12/12 뒤풀이(순댓국)",
+    "total": 168000,
+    "payer": "dm4",
+    "unit": 100,
+    "mode": "up",
+    "people": [
+     "dm1",
+     "dm2",
+     "dm3",
+     "dm4",
+     "dm6",
+     "downer"
+    ],
+    "each": 28000,
+    "payerDiff": 0,
+    "acct": "카카오뱅크 3333-00-0000000 최민재(예시)",
+    "paid": {
+     "dm1": true,
+     "dm2": true
+    },
+    "by": "downer",
+    "createdAt": 1797503337054
+   }
+  },
+  {
+   "path": "flash/dm3",
+   "data": {
+    "runs": [
+     {
+      "id": "fx1",
+      "type": "flash",
+      "host": "dm3",
+      "title": "한강 야간 번개",
+      "date": "2026-12-18",
+      "start": "20:00",
+      "meet": "",
+      "durMin": 60,
+      "place": "잠실한강공원 주차장",
+      "placeDetail": "",
+      "course": "",
+      "km": 10,
+      "cap": 10,
+      "pace": 330,
+      "groups": [],
+      "status": "open",
+      "secret": "x1",
+      "createdAt": 1797503337054
+     }
+    ]
+   }
+  }
+ ]
+}

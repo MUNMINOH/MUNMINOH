@@ -2,3 +2,4 @@
 .wrangler/
 node_modules/
 worker/static.gen.ts
+proto/gsc-prototype.html
