@@ -175,3 +175,10 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 
 카카오톡·스레드 등에 링크를 붙일 때 보이는 1200×630 이미지를 빌드 때 만듭니다 (`build_site.py`의 `make_og`). 홈·시세·실거래·인덱스·딜 시트 등 주요 페이지, 25개 구, 월간 리포트마다 그 페이지의 핵심 숫자가 들어갑니다. 실거래 숫자의 기준일은 마지막 정상 수집일(`deals.lastOk`). 칼럼 페이지는 블로그 대표 이미지를 씁니다. 배포 때 `fonts-nanum`과 Pillow를 설치하며, 설치에 실패하면 기본 이미지(`assets/og-image.png`)로 배포됩니다.
 카카오톡에 예전 미리보기가 남아 있으면 카카오 개발자 사이트의 공유 디버거에서 캐시를 지우면 됩니다.
+
+
+## 주간 요약·알림·동네 매출 (2026-12-17)
+- `scripts/weekly_post.py`: 빌드 때 `data/weekly.json`(지난 7일 새로 공개된 거래, 금리, 공실률 상위)과 `/share/weekly/`(블로그·카카오·인스타 글 초안, 카드 이미지)를 만든다. `/share/`는 검색 제외(noindex, robots Disallow). 문안 틀은 `content/weekly_post_template.md`.
+- 새 실거래 알림(2026-12-17 대표 결정으로 보류, 화면에 안 보임): Worker `/alerts/*`. 이메일·관심 지역만 Durable Object(COUNTER)에 저장, 이중 확인(확인 메일), 해지 시 즉시 삭제. 매주 월요일 08시대(KST) Cron이 `data/weekly.json`을 읽어 Resend로 보낸다. Worker 시크릿 `RESEND_KEY`가 있어야 화면에 신청 칸이 보인다(없으면 숨김).
+- 동네 상가 매출: `scripts/fetch_dongsales.py`가 Worker `/seoulraw` 중계로 서울시 상권분석서비스 행정동 추정매출을 받아 `data/dongsales.json`(분기, 비율·전년 대비만)으로 만든다. 지번 조회에서 법정동 이름으로 행정동을 맞춰 보여 준다.
+- GA4: page_view 주소에서 gu·dong·jibun·addr 를 지우고 보낸다. 이벤트: lookup, addr_search, generate_lead, kakao_click, print, share_link, quick_button, calc_use, alert_subscribe. 주소·연락처·이메일은 보내지 않는다.

@@ -732,7 +732,7 @@ html.big table.deals td, html.big .foot-note, html.big .kpi-s, html.big .kpi-l {
 body { padding-bottom: 72px; }
 .kakao-float { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 40; background: #FEE500; color: #191919; font-weight: 800; padding: 13px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.18); text-decoration: none; font-size: var(--t-sm); }
 @media print {
-  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief, .tip { display: none !important; }
+  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief, .tip, .alert-wrap { display: none !important; }
   body { background: #fff; color: #000; font-size: 13pt; }
   .parcel-box, .panel, .zone { break-inside: avoid; border-color: #999; }
   a { color: #000; text-decoration: none; }
@@ -740,6 +740,12 @@ body { padding-bottom: 72px; }
 .zone-line { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .zone-line strong { font-size: var(--t-md); margin-left: 6px; }
 .cal-pick { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: var(--t-xs); color: var(--muted); white-space: nowrap; }
+.alert-form { margin-top: 18px; }
+.alert-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.alert-row input[type=email] { flex: 1 1 220px; min-width: 0; padding: 10px; font: inherit; border: 1px solid var(--line, #ccc); border-radius: 6px; }
+.alert-agree { display: block; margin-top: 10px; font-size: 14px; }
+.alert-msg { margin: 8px 0 0; font-size: 14px; } .alert-msg.err { color: #b4231b; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .lease-box { margin-top: 18px; }
 .lease-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .lease-form input { padding: 10px 12px; border: 1.5px solid var(--line-strong); border-radius: 10px; font: inherit; background: var(--surface); color: var(--ink); min-width: 0; }
@@ -1366,6 +1372,7 @@ function renderInquiry(type) {
     Promise.allSettled([toMail, toNotion])
       .then(([m, n]) => {
         if (m.status === "fulfilled" || n.status === "fulfilled") {
+          track("generate_lead", { kind: k });
           form.reset(); sync();
           say(`${k} 의뢰를 접수했습니다. 확인하는 대로 ${data["연락처"]}로 연락드리겠습니다.`);
         } else {
@@ -2489,6 +2496,7 @@ function parseJibun(t) {
   return m ? { san: !!m[1], bun: m[2], ji: m[3] || "0" } : null;
 }
 function fetchParcel() {
+  track("lookup", { gu: LOOK.gu || "" });
   const j = parseJibun(LOOK.jibun);
   if (!LOOK.gu || !LOOK.dong || !j) { PARCEL.error = "구·동을 고르고 지번을 숫자로 넣어 주세요 (예: 123-45, 산 12)."; PARCEL.data = null; drawParcel(); return; }
   const q = new URLSearchParams({ gu: LOOK.gu, dong: LOOK.dong, bun: j.bun, ji: j.ji, san: j.san ? "1" : "0" });
@@ -2549,7 +2557,7 @@ function parcelHtml() {
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
   return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>
-    <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}${similarHtml(q, main[0])}
+    <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}<div id="dong-sales" data-gu="${esc(q.gu)}" data-dong="${esc(q.dong)}">${dongSalesHtml(q.gu, q.dong)}</div>${similarHtml(q, main[0])}${alertWrap(q.gu, q.dong)}
     <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
 }
@@ -2662,6 +2670,7 @@ document.addEventListener("submit", e => {
   const go = B => {
     const r = parseAddr(val, B);
     if (r.err) { msg.textContent = r.err; msg.classList.add("err"); return; }
+    track("addr_search", { gu: r.gu });
     location.href = `/lookup/?${new URLSearchParams({ gu: r.gu, dong: r.dong, jibun: r.jibun })}`;
   };
   if (BDONG) go(BDONG);
@@ -2702,7 +2711,17 @@ function setBig(on) {
 }
 document.addEventListener("click", e => {
   if (e.target.closest("#big-btn")) setBig(!document.documentElement.classList.contains("big"));
-  if (e.target.closest("[data-print]")) window.print();
+  if (e.target.closest("[data-print]")) { track("print", { page: location.pathname }); window.print(); }
+  const a = e.target.closest("a[href*='pf.kakao.com']");
+  if (a) track("kakao_click", { page: location.pathname });
+  if (e.target.closest("#lk-share")) track("share_link", {});
+  const q4 = e.target.closest(".quick4 a");
+  if (q4) track("quick_button", { to: q4.getAttribute("href") });
+});
+const CALC_USED = new Set();
+document.addEventListener("input", e => {
+  const f = e.target.closest("form.calc");
+  if (f && !CALC_USED.has(f.id)) { CALC_USED.add(f.id); track("calc_use", { calc: f.id }); }
 });
 function sellHref() {
   const addr = ["서울", LOOK.gu, LOOK.dong, LOOK.jibun].filter(Boolean).join(" ");
@@ -2840,6 +2859,7 @@ function renderGu(gu) {
     <section>${addrBox("addr-gu", false)}</section>
     ${guAreas(gu)}
     <section>${secHead("", `${esc(gu)} 점포·개업·폐업`)}<div id="gu-store" data-gu="${esc(gu)}">${guStoreHtml(gu)}</div></section>
+    <section>${alertWrap(gu, "")}</section>
     <section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>
     <section>${secHead("", `${esc(gu)} 최근 실거래 ${recent.length}건`, link("/deal/", "서울 전체 실거래 검색"))}
       <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead>
@@ -2849,6 +2869,7 @@ function renderGu(gu) {
   ${ctaBlock()}`;
   DONG.gu = gu;
   loadGuStore(gu);
+  loadAlerts();
 }
 
 /* 구 페이지: 이 구에 있는 한국부동산원 상권 */
@@ -2889,6 +2910,97 @@ function guStoreHtml(gu) {
     <p class="rent-top">많은 업종: ${c.top.map(([n, v]) => `${esc(n)} ${fmt(v, 0)}곳`).join(" · ")}</p>
     <p class="foot-note">출처: 서울시 상권분석서비스(점포-자치구, ${q(D.quarter)}). 상권분석서비스가 집계하는 생활밀착 업종의 점포 수(일반+프랜차이즈)이며 분기마다 갱신됩니다. 개업·폐업 비율은 그 분기 개업·폐업 점포 수 ÷ 전체 점포 수입니다.</p>`;
 }
+
+/* ===== 방문자 행동 (GA4 이벤트). 개인을 알아볼 수 있는 값(주소 지번·연락처·이메일)은 보내지 않는다 ===== */
+function track(name, params) { try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch (e) {} }
+
+/* ===== 우리 동네 상가 매출: 서울시 상권분석서비스 행정동 추정매출 (data/dongsales.json, 분기) =====
+   지번의 법정동을 이름으로 행정동에 맞춘다 (예: 역삼동 → 역삼1동·역삼2동, 명동2가 → 명동). 맞는 행정동이 없으면 보이지 않는다. */
+let DONGSALES = null, DONGSALES_LOADING = false;
+const ADM_SKIP = { "관악구": ["신림동", "봉천동", "남현동"], "중구": ["을지로1가", "을지로2가"], "동작구": ["상도1동"] };
+function admMatch(gu, dong) {
+  const list = (DONGSALES && DONGSALES.gu && DONGSALES.gu[gu]) || [];
+  const stem = String(dong || "").replace(/\d+가$/, "").replace(/동$/, "").replace(/\d+$/, "");
+  const norm = n => n.replace(/[\d·.,]/g, "").replace(/동$/, "").replace(/가$/, "");
+  if (!stem) return [];
+  // 법정동 하나가 여러 행정동으로 갈리거나 관할이 엇갈리는 곳은 잘못 보여 주지 않도록 뺀다
+  if (ADM_SKIP[gu] && ADM_SKIP[gu].includes(dong)) return [];
+  const hit = list.filter(x => { const n = norm(x.n); return n === stem || (stem.length >= 2 && n.startsWith(stem)) || (n.length >= 2 && stem.startsWith(n)); });
+  // 종로2가 → '종로1·2·3·4가동'처럼 '가' 번호가 맞는 행정동이 있으면 그것만
+  const k = (/(\d+)가$/.exec(dong) || [])[1];
+  const ga = n => ((/([\d·.]+)가/.exec(n) || [])[1] || "").split(/[·.]/).filter(Boolean);
+  const byNum = k ? hit.filter(x => ga(x.n).includes(k)) : [];
+  if (k && hit.some(x => ga(x.n).length)) return byNum;   // '가' 번호로 나뉜 행정동인데 번호가 맞지 않으면 보이지 않는다
+  return byNum.length ? byNum : hit;
+}
+function loadDongSales() {
+  if (DONGSALES || DONGSALES_LOADING) return;
+  DONGSALES_LOADING = true;
+  fetch("/data/dongsales.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => { DONGSALES = d; }).catch(() => { DONGSALES = { gu: {} }; })
+    .finally(() => { const el = document.getElementById("dong-sales"); if (el) el.innerHTML = dongSalesHtml(el.dataset.gu, el.dataset.dong); });
+}
+function dongSalesHtml(gu, dong) {
+  if (!dong) return "";
+  if (!DONGSALES) { loadDongSales(); return ""; }
+  const xs = admMatch(gu, dong).slice(0, 4);
+  if (!xs.length) return "";
+  const q = s => s ? esc(`${String(s).slice(0, 4)}년 ${String(s).slice(4)}분기`) : "";
+  const SLOT = ["0~6시", "6~11시", "11~14시", "14~17시", "17~21시", "21~24시"], AGE = ["10대", "20대", "30대", "40대", "50대", "60대 이상"];
+  const maxi = a => (a || []).reduce((m, v, i) => (v != null && (m < 0 || v > a[m]) ? i : m), -1);
+  const card = x => { const t = maxi(x.t), g = maxi(x.a);
+    return `<div class="zone"><div class="zone-top"><b>${esc(x.n)}</b><span>구 안 매출 비중 ${x.share != null ? fmt(x.share, 1) + "%" : "-"}</span></div>
+      <div class="zone-val"><small>전년 같은 분기 대비 매출</small><strong>${x.yoy == null ? "-" : (x.yoy >= 0 ? "+" : "") + fmt(x.yoy, 1)}<em>%</em></strong></div>
+      <div class="zone-sub"><span>주말 매출 비중 ${x.wk != null ? fmt(x.wk, 0) + "%" : "-"}</span><span>여성 매출 비중 ${x.f != null ? fmt(x.f, 0) + "%" : "-"}</span></div>
+      <div class="zone-sub"><span>매출이 가장 많은 시간 ${t >= 0 ? `${SLOT[t]} (${fmt(x.t[t], 0)}%)` : "-"}</span><span>매출이 가장 큰 연령대 ${g >= 0 ? `${AGE[g]} (${fmt(x.a[g], 0)}%)` : "-"}</span></div>
+      <div class="zone-sub"><span>매출 많은 업종: ${(x.top || []).slice(0, 3).map(([n, v]) => `${esc(n)} ${fmt(v, 0)}%`).join(" · ")}</span></div></div>`; };
+  return `<div class="sec-head"><h2>${esc(dong)} 주변 상가 매출</h2><span class="foot-note" style="margin:0">${q(DONGSALES.quarter)}</span></div>
+    <div class="zones fit">${xs.map(card).join("")}</div>
+    <p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동(${q(DONGSALES.quarter)}, 전년 비교 ${q(DONGSALES.yoyQuarter)}). 카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다르며, 비율만 옮겼습니다. 지번의 법정동(${esc(dong)})에 대응하는 행정동을 이름으로 맞춘 것이라 경계가 다를 수 있습니다.</p>`;
+}
+
+/* ===== 새 실거래 알림 (주 1회 이메일, 새 거래가 있는 주에만). 발송 준비가 끝나야(Worker RESEND_KEY) 보인다 ===== */
+let ALERT_READY = null;
+function loadAlerts() {
+  if (ALERT_READY !== null) return fillAlerts();
+  ALERT_READY = false;
+  fetch("https://api.bldgrunner.com/alerts/status").then(r => r.json()).then(d => { ALERT_READY = !!(d && d.ready); fillAlerts(); }).catch(() => {});
+}
+function fillAlerts() { document.querySelectorAll(".alert-wrap").forEach(el => { if (!el.querySelector("form")) el.innerHTML = alertForm(el.dataset.gu, el.dataset.dong); }); }
+function alertWrap(gu, dong) { setTimeout(loadAlerts, 0); return `<div class="alert-wrap" data-gu="${esc(gu)}" data-dong="${esc(dong || "")}">${alertForm(gu, dong)}</div>`; }
+function alertForm(gu, dong) {
+  if (!ALERT_READY || !gu) return "";
+  const area = `${gu}${dong ? " " + dong : " 전체"}`;
+  return `<form class="panel alert-form" data-alert-form><h3>${esc(area)} 새 실거래 알림 받기</h3>
+    <p class="calc-desc">이 지역에 새 실거래가 공개된 주에만 월요일 아침 이메일로 알려 드립니다. 정보 메일이며 광고는 보내지 않습니다. 언제든 메일 아래 '수신 해지'로 멈출 수 있습니다.</p>
+    <div class="alert-row"><input type="email" name="email" required maxlength="120" placeholder="이메일 주소" aria-label="이메일 주소" autocomplete="email">
+    <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true"><button class="btn" type="submit">알림 신청</button></div>
+    <label class="alert-agree"><input type="checkbox" name="agree" required> 개인정보 수집·이용에 동의합니다 (필수)</label>
+    <label class="alert-agree"><input type="checkbox" name="agree2" required> 개인정보 국외 이전에 동의합니다 (필수)</label>
+    <details class="foot-note"><summary>자세히 보기</summary>
+      <p>수집 항목: 이메일 주소, 관심 지역(${esc(area)}) · 목적: 새 실거래 알림 메일 발송 · 보유 기간: 수신 해지 때까지(해지하면 바로 삭제, 확인하지 않은 신청은 7일 뒤 삭제).</p>
+      <p>국외 이전: 이메일 주소와 관심 지역을 알림 발송과 보관을 위해 신청 시점에 네트워크로 전송합니다. 받는 곳은 Resend, Inc.(미국, 메일 발송)와 Cloudflare, Inc.(미국 등, 신청 정보 보관)이며, 보유 기간은 위와 같습니다.</p>
+      <p>두 동의 모두 거부할 수 있으며, 거부하면 알림 메일만 받을 수 없고 다른 기능은 그대로 쓸 수 있습니다. 국외 이전을 원하지 않으시면 신청하지 않으시면 됩니다. 신청하면 확인 메일이 가고, 메일 안의 버튼을 눌러야 신청이 끝납니다.</p></details>
+    <p class="alert-msg" role="status"></p></form>`;
+}
+document.addEventListener("submit", e => {
+  const f = e.target.closest("[data-alert-form]");
+  if (!f) return;
+  e.preventDefault();
+  const w = f.closest(".alert-wrap"), msg = f.querySelector(".alert-msg"), btn = f.querySelector("button");
+  const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
+  if (!f.agree.checked || !f.agree2.checked) return say("개인정보 수집·이용과 국외 이전에 각각 동의해 주세요.", true);
+  btn.disabled = true;
+  fetch("https://api.bldgrunner.com/alerts/subscribe", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: f.email.value, gu: w.dataset.gu, dong: w.dataset.dong, agree: true, _honey: f._honey.value }) })
+    .then(r => r.json()).then(d => {
+      const st = d && d.state;
+      if (st === "pending") { track("alert_subscribe", { gu: w.dataset.gu }); say("확인 메일을 보냈습니다. 메일 안의 '알림 신청 확인' 버튼을 눌러야 신청이 끝납니다. (스팸함도 확인해 주세요)"); }
+      else if (st === "exists") say("이미 이 지역 알림을 받고 계십니다.");
+      else if (st === "wait") say("조금 전에 확인 메일을 보냈습니다. 10분 뒤에 다시 시도해 주세요.", true);
+      else if (d && d.error === "email") say("이메일 주소를 다시 확인해 주세요.", true);
+      else say("지금은 신청을 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.", true);
+    }).catch(() => say("신청을 보내지 못했습니다. 인터넷 연결을 확인해 주세요.", true)).finally(() => { btn.disabled = false; });
+});
 /* ================= 라우팅 ================= */
 function setActive(slug) {
   document.querySelectorAll(".floor-btn").forEach(b => {
