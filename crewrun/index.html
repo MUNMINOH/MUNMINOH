@@ -368,7 +368,7 @@ function racesView() {
   const total = list.length; list = list.slice(0, f.n);
   const soon = all.filter(r => { const x = C.regState(r, today); return (x.st === 'before' && x.d <= 14) || (x.st === 'open' && x.d != null && x.d <= 7); });
   let h = `<div class="top"><h1 class="sp">대회</h1>${S.admin ? '<button class="btn sm" data-a="raceNew">대회 추가</button>' : ''}</div>
-  <p class="small mute">전국 로드 대회(풀·하프·10K·5K) ${all.length}개. <b>관심</b>이나 <b>접수했어요</b>를 누르면 접수 시작·마감·대회 직전에 홈 알림에 떠요.${S.raceAsOf ? ` 일정 기준일 ${esc(S.raceAsOf)}.` : ''} 일정은 바뀔 수 있으니 접수 전 공식 사이트에서 꼭 확인하세요.</p>`;
+  <p class="small mute">전국 로드 대회(풀·하프·10K·5K) ${all.length}개. <b>관심</b>이나 <b>접수했어요</b>를 누르면 접수 시작·마감·대회 직전에 홈 알림에 떠요.${S.raceAsOf ? ` 일정 기준일 ${esc(S.raceAsOf)}.` : ''} 가을 대회(춘천·JTBC 등)는 아직 발표 전이라 나오는 대로 운영진이 추가해요. 일정은 바뀔 수 있으니 접수 전 공식 사이트에서 꼭 확인하세요.</p>`;
   if (S.racesErr) h += `<p class="card warn small">${esc(S.racesErr)}</p>`;
   if (soon.length && !f.m) h += `<h2>곧 접수</h2><div class="card">${soon.slice(0, 8).map(r => { const x = C.regState(r, today); return `<div class="who tap" data-a="raceGo" data-v="${esc(r.id)}" role="button" tabindex="0"><span class="sp">${esc(r.name)} <span class="small mute">${fmtDay(r.date)}</span></span>${x.st === 'before' ? `<span class="chip c-pt">시작 D-${x.d}</span>` : `<span class="chip c-bad">마감 D-${x.d}</span>`}</div>`; }).join('')}</div>`;
   h += `<h2>${f.m ? Number(f.m) + '월' : '다가오는'} 대회 <span class="small mute num">${total}</span></h2>

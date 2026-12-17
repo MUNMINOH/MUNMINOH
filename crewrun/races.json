@@ -1,63 +1,702 @@
 {
 "asOf": "2026-12-17",
+"note": "러닝위키(runningwikii.com) 2027 일정 기준. 공식 사이트에서 다시 확인하세요.",
 "races": [
 {
-"id": "2027-02-20-cheongju-musimcheon-today-sat",
-"name": "2027 전마협 청주 무심천 투데이 마라톤(토요일)",
-"date": "2027-02-20",
-"sido": "충북",
-"place": "청주 무심천 롤러스케이트장",
+"id": "2027-01-01-new-year-sunrise-run",
+"name": "2027 제11회 새해일출런",
+"date": "2027-01-01",
+"sido": "서울",
+"place": "",
 "courses": [
 "하프",
 "10K",
 "5K"
 ],
-"regOpen": null,
+"regOpen": "2026-10-28",
+"regClose": "2026-12-08",
+"url": "https://runningwikii.com/entry/new-year-sunrise-run/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/new-year-sunrise-run/"
+},
+{
+"id": "2027-01-03-daegu-naked-marathon-2027",
+"name": "제19회 전국새해알몸마라톤",
+"date": "2027-01-03",
+"sido": "대구",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-10-28",
+"regClose": "2026-12-10",
+"url": "https://runningwikii.com/entry/daegu-naked-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/daegu-naked-marathon-2027/"
+},
+{
+"id": "2027-01-10-kuma-new-year-winter-marathon-2027",
+"name": "2027 전마협 새해 동계 마라톤",
+"date": "2027-01-10",
+"sido": "충남",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-10-12",
+"regClose": "2026-12-30",
+"url": "https://runningwikii.com/entry/kuma-new-year-winter-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/kuma-new-year-winter-marathon-2027/"
+},
+{
+"id": "2027-01-10-jecheon-eirimji-samhan-green-road-barefoot-marathon-2027",
+"name": "제20회 제천의림지삼한초록길 알몸마라톤",
+"date": "2027-01-10",
+"sido": "충북",
+"place": "",
+"courses": [],
+"regOpen": "2026-11-14",
+"regClose": "2026-12-31",
+"url": "https://runningwikii.com/entry/jecheon-eirimji-samhan-green-road-barefoot-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/jecheon-eirimji-samhan-green-road-barefoot-marathon-2027/"
+},
+{
+"id": "2027-01-10-yeosu-ocean-marathon-2027",
+"name": "제21회 여수해양마라톤",
+"date": "2027-01-10",
+"sido": "전남",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-09",
+"regClose": "2026-12-18",
+"url": "https://runningwikii.com/entry/yeosu-ocean-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yeosu-ocean-marathon-2027/"
+},
+{
+"id": "2027-01-22-jeju-4full-2027",
+"name": "2027 JEJU 4FULL",
+"date": "2027-01-22",
+"sido": "제주",
+"place": "",
+"courses": [
+"풀"
+],
+"regOpen": "2026-10-25",
+"regClose": "2026-11-25",
+"url": "https://runningwikii.com/entry/jeju-4full-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/jeju-4full-2027/"
+},
+{
+"id": "2027-01-23-polar-bear-marathon-2027",
+"name": "2027 북극곰 마라톤",
+"date": "2027-01-23",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-04",
+"regClose": "2027-01-17",
+"url": "https://runningwikii.com/entry/polar-bear-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/polar-bear-marathon-2027/"
+},
+{
+"id": "2027-01-30-winter-training-marathon-2027",
+"name": "2027 동계훈련마라톤대회",
+"date": "2027-01-30",
+"sido": "경기",
+"place": "",
+"courses": [
+"하프",
+"10K"
+],
+"regOpen": "2026-11-23",
 "regClose": null,
+"url": "https://runningwikii.com/entry/winter-training-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/winter-training-marathon-2027/"
+},
+{
+"id": "2027-01-31-pyeongchang-daegwallyeong-barefoot-marathon-2027",
+"name": "2027 평창 대관령 알몸마라톤",
+"date": "2027-01-31",
+"sido": "강원",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-11-19",
+"regClose": "2027-01-31",
+"url": "https://runningwikii.com/entry/pyeongchang-daegwallyeong-barefoot-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/pyeongchang-daegwallyeong-barefoot-marathon-2027/"
+},
+{
+"id": "2027-02-13-goheung-nuriho-marathon-2027",
+"name": "2027 전마협 고흥 누리호 마라톤대회",
+"date": "2027-02-13",
+"sido": "전남",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-10-16",
+"regClose": null,
+"url": "https://runningwikii.com/entry/goheung-nuriho-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/goheung-nuriho-marathon-2027/"
+},
+{
+"id": "2027-02-14-choco-run-2027",
+"name": "2027 초코런",
+"date": "2027-02-14",
+"sido": "서울",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-11-25",
+"regClose": "2027-01-27",
+"url": "https://runningwikii.com/entry/choco-run-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/choco-run-2027/"
+},
+{
+"id": "2027-02-20-nangman-runner-marathon-2027",
+"name": "2027 낭만러너마라톤",
+"date": "2027-02-20",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-04",
+"regClose": "2027-02-14",
+"url": "https://runningwikii.com/entry/nangman-runner-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/nangman-runner-marathon-2027/"
+},
+{
+"id": "2027-02-20-jeonmahyeop-cheongju-musimcheon-noeul-marathon-2027",
+"name": "2027 전마협 청주 무심천 노을 마라톤",
+"date": "2027-02-20",
+"sido": "충북",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-11-20",
+"regClose": "2027-02-20",
+"url": "https://runningwikii.com/entry/jeonmahyeop-cheongju-musimcheon-noeul-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/jeonmahyeop-cheongju-musimcheon-noeul-marathon-2027/"
+},
+{
+"id": "2027-02-20-kuma-cheongju-musimcheon-today-marathon-2027",
+"name": "2027 전마협 청주 무심천 투데이 마라톤",
+"date": "2027-02-20",
+"sido": "충북",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-09-16",
+"regClose": "2026-12-20",
 "url": "https://runningwikii.com/entry/kuma-cheongju-musimcheon-today-marathon-2027/",
 "tentative": false,
 "src": "https://runningwikii.com/entry/kuma-cheongju-musimcheon-today-marathon-2027/"
 },
 {
-"id": "2027-02-21-cheongju-musimcheon-today-sun",
-"name": "2027 전마협 청주 무심천 투데이 마라톤(일요일)",
+"id": "2027-02-20-hope-youth-run-2027",
+"name": "2027 희망 청춘 런",
+"date": "2027-02-20",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-04",
+"regClose": "2027-02-11",
+"url": "https://runningwikii.com/entry/hope-youth-run-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/hope-youth-run-2027/"
+},
+{
+"id": "2027-02-20-miryang-arirang-marathon-2027",
+"name": "제23회 밀양아리랑마라톤",
+"date": "2027-02-20",
+"sido": "경남",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-02",
+"regClose": "2027-01-10",
+"url": "https://runningwikii.com/entry/miryang-arirang-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/miryang-arirang-marathon-2027/"
+},
+{
+"id": "2027-02-21-cheongju-musimcheon-today-marathon-2027",
+"name": "2027 전마협 청주 무심천 투데이 마라톤",
 "date": "2027-02-21",
 "sido": "충북",
-"place": "청주 무심천",
+"place": "",
 "courses": [
 "풀",
 "하프",
 "10K",
 "5K"
 ],
-"regOpen": null,
-"regClose": null,
+"regOpen": "2026-09-17",
+"regClose": "2026-12-31",
 "url": "https://runningwikii.com/entry/cheongju-musimcheon-today-marathon-2027/",
 "tentative": false,
 "src": "https://runningwikii.com/entry/cheongju-musimcheon-today-marathon-2027/"
 },
 {
-"id": "2027-03-21-seoul",
-"name": "2027 서울마라톤 겸 제97회 동아마라톤",
+"id": "2027-02-27-runten-sejong-10k-2027",
+"name": "런텐 세종 전국 10K 대회",
+"date": "2027-02-27",
+"sido": "세종",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-11-24",
+"regClose": "2027-01-31",
+"url": "https://runningwikii.com/entry/runten-sejong-10k-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/runten-sejong-10k-2027/"
+},
+{
+"id": "2027-02-27-hopidream-winter-marathon-2027",
+"name": "희망드림 제24회 동계마라톤대회",
+"date": "2027-02-27",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-12",
+"regClose": "2027-01-10",
+"url": "https://runningwikii.com/entry/hopidream-winter-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/hopidream-winter-marathon-2027/"
+},
+{
+"id": "2027-02-28-gyeonggi-suwon-international-half-marathon",
+"name": "2027 경기수원국제하프마라톤",
+"date": "2027-02-28",
+"sido": "경기",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-20",
+"regClose": "2026-11-30",
+"url": "https://runningwikii.com/entry/gyeonggi-suwon-international-half-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/gyeonggi-suwon-international-half-marathon/"
+},
+{
+"id": "2027-02-28-goguryeo-marathon-2027",
+"name": "2027 고구려마라톤",
+"date": "2027-02-28",
+"sido": "서울",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K"
+],
+"regOpen": "2026-11-20",
+"regClose": "2027-01-21",
+"url": "https://runningwikii.com/entry/goguryeo-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/goguryeo-marathon-2027/"
+},
+{
+"id": "2027-02-28-daegu-marathon-masters-2027",
+"name": "2027 대구마라톤",
+"date": "2027-02-28",
+"sido": "대구",
+"place": "",
+"courses": [
+"풀",
+"10K",
+"5K"
+],
+"regOpen": "2026-10-12",
+"regClose": "2026-10-18",
+"url": "https://runningwikii.com/entry/daegu-marathon-masters-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/daegu-marathon-masters-2027/"
+},
+{
+"id": "2027-02-28-jeonbuk-3-1-marathon-2027",
+"name": "2027 전북특별자치도 3.1절 마라톤",
+"date": "2027-02-28",
+"sido": "전북",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-04",
+"regClose": "2027-01-20",
+"url": "https://runningwikii.com/entry/jeonbuk-3-1-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/jeonbuk-3-1-marathon-2027/"
+},
+{
+"id": "2027-02-28-jeongeup-donghak-marathon",
+"name": "2027 정읍동학마라톤",
+"date": "2027-02-28",
+"sido": "전북",
+"place": "",
+"courses": [
+"풀",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-17",
+"regClose": "2027-01-20",
+"url": "https://runningwikii.com/entry/jeongeup-donghak-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/jeongeup-donghak-marathon/"
+},
+{
+"id": "2027-02-28-11th-korea-seoul-marathon-2027",
+"name": "제11회 산불조심한국 서울마라톤",
+"date": "2027-02-28",
+"sido": "서울",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K"
+],
+"regOpen": "2026-11-08",
+"regClose": "2027-01-31",
+"url": "https://runningwikii.com/entry/11th-korea-seoul-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/11th-korea-seoul-marathon-2027/"
+},
+{
+"id": "2027-03-01-mtn-samiljeol-marathon-2027",
+"name": "2027 머니투데이방송 삼일절 마라톤",
+"date": "2027-03-01",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-10-06",
+"regClose": "2027-03-01",
+"url": "https://runningwikii.com/entry/mtn-samiljeol-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/mtn-samiljeol-marathon-2027/"
+},
+{
+"id": "2027-03-06-anyangcheon-new-spring-marathon-2027",
+"name": "2027 안양천 새봄맞이 마라톤",
+"date": "2027-03-06",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-09",
+"regClose": "2027-02-28",
+"url": "https://runningwikii.com/entry/anyangcheon-new-spring-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/anyangcheon-new-spring-marathon-2027/"
+},
+{
+"id": "2027-03-07-muju-firefly-half-marathon-2027",
+"name": "2027 무주 반딧불 하프 마라톤",
+"date": "2027-03-07",
+"sido": "전북",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-04",
+"regClose": "2027-02-28",
+"url": "https://runningwikii.com/entry/muju-firefly-half-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/muju-firefly-half-marathon-2027/"
+},
+{
+"id": "2027-03-07-bucheon-10k-road-race",
+"name": "2027 부천국제10km로드레이스",
+"date": "2027-03-07",
+"sido": "경기",
+"place": "",
+"courses": [
+"10K"
+],
+"regOpen": "2026-11-10",
+"regClose": "2027-01-06",
+"url": "https://runningwikii.com/entry/bucheon-10k-road-race/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/bucheon-10k-road-race/"
+},
+{
+"id": "2027-03-07-anjunggeun-peace-marathon-2027",
+"name": "제15회 안중근 평화 마라톤",
+"date": "2027-03-07",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-04",
+"regClose": "2027-02-28",
+"url": "https://runningwikii.com/entry/anjunggeun-peace-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/anjunggeun-peace-marathon-2027/"
+},
+{
+"id": "2027-03-13-geumsan-ginseng-wellbeing-marathon-2027",
+"name": "2027 금산 인삼 웰빙 마라톤대회",
+"date": "2027-03-13",
+"sido": "충남",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-10-29",
+"regClose": null,
+"url": "https://runningwikii.com/entry/geumsan-ginseng-wellbeing-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/geumsan-ginseng-wellbeing-marathon-2027/"
+},
+{
+"id": "2027-03-13-21st-changnyeong-bugok-oncheon-marathon-2027",
+"name": "제21회 창녕부곡온천마라톤",
+"date": "2027-03-13",
+"sido": "경남",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-07",
+"regClose": "2027-01-08",
+"url": "https://runningwikii.com/entry/21st-changnyeong-bugok-oncheon-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/21st-changnyeong-bugok-oncheon-marathon-2027/"
+},
+{
+"id": "2027-03-14-busan-dadaepo-marathon",
+"name": "2027 부산다대포마라톤",
+"date": "2027-03-14",
+"sido": "부산",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-17",
+"regClose": "2026-12-05",
+"url": "https://runningwikii.com/entry/busan-dadaepo-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/busan-dadaepo-marathon/"
+},
+{
+"id": "2027-03-14-seongju-chamoe-marathon-2027",
+"name": "2027 성주참외전국마라톤",
+"date": "2027-03-14",
+"sido": "경북",
+"place": "",
+"courses": [],
+"regOpen": "2026-12-21",
+"regClose": "2026-12-31",
+"url": "https://runningwikii.com/entry/seongju-chamoe-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/seongju-chamoe-marathon-2027/"
+},
+{
+"id": "2027-03-14-15th-namsan-friendship-marathon-2027",
+"name": "제15회 산불예방 남산 우정마라톤",
+"date": "2027-03-14",
+"sido": "서울",
+"place": "",
+"courses": [],
+"regOpen": "2026-11-29",
+"regClose": "2027-02-14",
+"url": "https://runningwikii.com/entry/15th-namsan-friendship-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/15th-namsan-friendship-marathon-2027/"
+},
+{
+"id": "2027-03-14-28th-icheon-marathon-2027",
+"name": "제28회 이천 도자기 마라톤",
+"date": "2027-03-14",
+"sido": "경기",
+"place": "",
+"courses": [
+"하프",
+"10K"
+],
+"regOpen": "2026-11-23",
+"regClose": "2027-03-14",
+"url": "https://runningwikii.com/entry/28th-icheon-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/28th-icheon-marathon-2027/"
+},
+{
+"id": "2027-03-14-young-race-2027",
+"name": "제2회 청춘레이스",
+"date": "2027-03-14",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-01",
+"regClose": "2027-03-07",
+"url": "https://runningwikii.com/entry/young-race-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/young-race-2027/"
+},
+{
+"id": "2027-03-20-steelrun-2027",
+"name": "2027 제11회 포항철강마라톤",
+"date": "2027-03-20",
+"sido": "경북",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2027-01-04",
+"regClose": "2027-01-31",
+"url": "https://runningwikii.com/entry/steelrun-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/steelrun-2027/"
+},
+{
+"id": "2027-03-20-yeouido-cherry-blossom-marathon-2027",
+"name": "제17회 여의도 벚꽃 마라톤대회",
+"date": "2027-03-20",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-16",
+"regClose": "2027-02-22",
+"url": "https://runningwikii.com/entry/yeouido-cherry-blossom-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yeouido-cherry-blossom-marathon-2027/"
+},
+{
+"id": "2027-03-21-seoul-marathon-2027",
+"name": "2027 서울마라톤",
 "date": "2027-03-21",
 "sido": "서울",
-"place": "광화문~잠실",
+"place": "",
 "courses": [
 "풀",
 "10K"
 ],
-"regOpen": null,
-"regClose": null,
-"url": "https://seoul-marathon.com/96",
+"regOpen": "2026-06-08",
+"regClose": "2026-06-18",
+"url": "https://runningwikii.com/entry/seoul-marathon-2027/",
 "tentative": false,
-"src": "https://seoul-marathon.com/96"
+"src": "https://runningwikii.com/entry/seoul-marathon-2027/"
 },
 {
-"id": "2027-03-27-taehwagang",
-"name": "제24회 태화강 국제마라톤",
+"id": "2027-03-21-asan-hope-sharing-marathon-2027",
+"name": "2027 아산희망나눔 마라톤",
+"date": "2027-03-21",
+"sido": "충남",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-12-04",
+"regClose": "2027-03-20",
+"url": "https://runningwikii.com/entry/asan-hope-sharing-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/asan-hope-sharing-marathon-2027/"
+},
+{
+"id": "2027-03-27-kim-dae-jung-peace-marathon-2027",
+"name": "제12회 김대중 평화 마라톤",
+"date": "2027-03-27",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-01",
+"regClose": "2027-03-21",
+"url": "https://runningwikii.com/entry/kim-dae-jung-peace-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/kim-dae-jung-peace-marathon-2027/"
+},
+{
+"id": "2027-03-27-24th-taehwagang-international-marathon-2027",
+"name": "제24회 태화강 국제 마라톤",
 "date": "2027-03-27",
 "sido": "울산",
-"place": "태화강국가정원 야외공연장",
+"place": "",
 "courses": [
 "풀",
 "하프",
@@ -69,6 +708,405 @@
 "url": "https://runningwikii.com/entry/24th-taehwagang-international-marathon-2027/",
 "tentative": false,
 "src": "https://runningwikii.com/entry/24th-taehwagang-international-marathon-2027/"
+},
+{
+"id": "2027-03-27-chuncheon-soyanggang-marathon-2027",
+"name": "제2회 입춘대길 춘천소양강마라톤",
+"date": "2027-03-27",
+"sido": "강원",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-12-02",
+"regClose": "2027-02-12",
+"url": "https://runningwikii.com/entry/chuncheon-soyanggang-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/chuncheon-soyanggang-marathon-2027/"
+},
+{
+"id": "2027-03-28-hapcheon-cherry-blossom-marathon",
+"name": "제26회 합천벚꽃마라톤",
+"date": "2027-03-28",
+"sido": "경남",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-01",
+"regClose": "2026-12-31",
+"url": "https://runningwikii.com/entry/hapcheon-cherry-blossom-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/hapcheon-cherry-blossom-marathon/"
+},
+{
+"id": "2027-03-28-315-marathon-2027",
+"name": "제34회 315마라톤",
+"date": "2027-03-28",
+"sido": "경남",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-12-21",
+"regClose": "2027-02-28",
+"url": "https://runningwikii.com/entry/315-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/315-marathon-2027/"
+},
+{
+"id": "2027-03-28-yeonggwang-gwangpung-marathon-2027",
+"name": "제3회 영광광풍마라톤",
+"date": "2027-03-28",
+"sido": "전남",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-09-17",
+"regClose": "2026-10-30",
+"url": "https://runningwikii.com/entry/yeonggwang-gwangpung-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yeonggwang-gwangpung-marathon-2027/"
+},
+{
+"id": "2027-04-03-burningrun-2027",
+"name": "버닝런 2027",
+"date": "2027-04-03",
+"sido": "서울",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2027-01-04",
+"regClose": "2027-03-02",
+"url": "https://runningwikii.com/entry/burningrun-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/burningrun-2027/"
+},
+{
+"id": "2027-04-04-yeongju-sobaeksan-marathon-2027",
+"name": "2027 영주소백산마라톤",
+"date": "2027-04-04",
+"sido": "경북",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-23",
+"regClose": "2026-12-31",
+"url": "https://runningwikii.com/entry/yeongju-sobaeksan-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yeongju-sobaeksan-marathon-2027/"
+},
+{
+"id": "2027-04-10-worldrun-marathon-festa-2027",
+"name": "2027 월드런 마라톤 페스타",
+"date": "2027-04-10",
+"sido": "충남",
+"place": "",
+"courses": [
+"풀",
+"하프",
+"10K"
+],
+"regOpen": "2026-12-09",
+"regClose": "2027-03-31",
+"url": "https://runningwikii.com/entry/worldrun-marathon-festa-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/worldrun-marathon-festa-2027/"
+},
+{
+"id": "2027-04-10-yangcheon-marathon",
+"name": "제16회 양천마라톤대회",
+"date": "2027-04-10",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2027-01-16",
+"regClose": "2027-02-01",
+"url": "https://runningwikii.com/entry/yangcheon-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yangcheon-marathon/"
+},
+{
+"id": "2027-04-11-ulsan-whale-marathon-2027",
+"name": "2027 고래마라톤",
+"date": "2027-04-11",
+"sido": "울산",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-21",
+"regClose": "2027-04-11",
+"url": "https://runningwikii.com/entry/ulsan-whale-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/ulsan-whale-marathon-2027/"
+},
+{
+"id": "2027-04-11-incheon-k-marathon",
+"name": "2027 인천k-마라톤",
+"date": "2027-04-11",
+"sido": "인천",
+"place": "",
+"courses": [
+"풀",
+"10K",
+"5K"
+],
+"regOpen": "2026-11-10",
+"regClose": "2026-11-30",
+"url": "https://runningwikii.com/entry/incheon-k-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/incheon-k-marathon/"
+},
+{
+"id": "2027-04-11-anyangcheon-cherry-blossom-marathon-2027",
+"name": "제2회 안양천 벚꽃 마라톤",
+"date": "2027-04-11",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-09",
+"regClose": "2027-04-04",
+"url": "https://runningwikii.com/entry/anyangcheon-cherry-blossom-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/anyangcheon-cherry-blossom-marathon-2027/"
+},
+{
+"id": "2027-04-18-nanum-race-in-yongin-2027",
+"name": "2027 나눔 레이스 인 용인",
+"date": "2027-04-18",
+"sido": "경기",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-12-01",
+"regClose": "2026-12-15",
+"url": "https://runningwikii.com/entry/nanum-race-in-yongin-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/nanum-race-in-yongin-2027/"
+},
+{
+"id": "2027-04-18-gijang-bada-marathon-2027",
+"name": "제9회 오션뷰 기장바다마라톤",
+"date": "2027-04-18",
+"sido": "부산",
+"place": "",
+"courses": [
+"하프",
+"10K"
+],
+"regOpen": "2026-11-01",
+"regClose": "2026-12-31",
+"url": "https://runningwikii.com/entry/gijang-bada-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/gijang-bada-marathon-2027/"
+},
+{
+"id": "2027-04-24-gangneung-heonhwaro-11k-run-2027",
+"name": "2027 강릉 옥계헌화로11k RUN",
+"date": "2027-04-24",
+"sido": "강원",
+"place": "",
+"courses": [
+"5K"
+],
+"regOpen": "2027-01-11",
+"regClose": "2027-02-15",
+"url": "https://runningwikii.com/entry/gangneung-heonhwaro-11k-run-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/gangneung-heonhwaro-11k-run-2027/"
+},
+{
+"id": "2027-04-25-ulsan-couple-marathon-2027",
+"name": "제25회 울산커플마라톤",
+"date": "2027-04-25",
+"sido": "울산",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2027-01-06",
+"regClose": "2027-02-14",
+"url": "https://runningwikii.com/entry/ulsan-couple-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/ulsan-couple-marathon-2027/"
+},
+{
+"id": "2027-05-16-sunmoon-hope-sharing-marathon-2027",
+"name": "2027 아산 이봉주 희망나눔 마라톤",
+"date": "2027-05-16",
+"sido": "충남",
+"place": "",
+"courses": [
+"10K",
+"5K"
+],
+"regOpen": "2026-12-15",
+"regClose": "2027-04-30",
+"url": "https://runningwikii.com/entry/sunmoon-hope-sharing-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/sunmoon-hope-sharing-marathon-2027/"
+},
+{
+"id": "2027-05-16-ulsan-run-festa-2027",
+"name": "2027 울산 런 페스타 (U-RUN)",
+"date": "2027-05-16",
+"sido": "울산",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-22",
+"regClose": "2027-05-15",
+"url": "https://runningwikii.com/entry/ulsan-run-festa-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/ulsan-run-festa-2027/"
+},
+{
+"id": "2027-05-16-seoul-citizens-marathon-for-childhood-cancer",
+"name": "소아암환우돕기 제24회 서울시민마라톤",
+"date": "2027-05-16",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2027-01-18",
+"regClose": "2027-03-30",
+"url": "https://runningwikii.com/entry/seoul-citizens-marathon-for-childhood-cancer/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/seoul-citizens-marathon-for-childhood-cancer/"
+},
+{
+"id": "2027-05-22-anyangcheon-rose-festival-marathon-2027",
+"name": "제2회 안양천 장미꽃 축제 마라톤",
+"date": "2027-05-22",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-09",
+"regClose": "2027-05-16",
+"url": "https://runningwikii.com/entry/anyangcheon-rose-festival-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/anyangcheon-rose-festival-marathon-2027/"
+},
+{
+"id": "2027-05-23-masters-half-marathon-2027",
+"name": "제4회 마스터즈 하프 마라톤",
+"date": "2027-05-23",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-01",
+"regClose": "2027-05-16",
+"url": "https://runningwikii.com/entry/masters-half-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/masters-half-marathon-2027/"
+},
+{
+"id": "2027-05-23-hope-dream-dawn-riverside-international-marathon-2027",
+"name": "희망드림 제24회 새벽강변 국제마라톤",
+"date": "2027-05-23",
+"sido": "서울",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2027-01-25",
+"regClose": "2027-02-26",
+"url": "https://runningwikii.com/entry/hope-dream-dawn-riverside-international-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/hope-dream-dawn-riverside-international-marathon-2027/"
+},
+{
+"id": "2027-05-30-baegyangsan-forest-run-2027",
+"name": "2027 백양산 숲길건강달리기",
+"date": "2027-05-30",
+"sido": "부산",
+"place": "",
+"courses": [
+"하프",
+"10K"
+],
+"regOpen": "2027-01-01",
+"regClose": "2027-04-30",
+"url": "https://runningwikii.com/entry/baegyangsan-forest-run-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/baegyangsan-forest-run-2027/"
+},
+{
+"id": "2027-06-13-yeongdeok-beach-marathon-2027",
+"name": "제23회 영덕해변전국마라톤",
+"date": "2027-06-13",
+"sido": "경북",
+"place": "",
+"courses": [
+"하프",
+"10K",
+"5K"
+],
+"regOpen": "2026-12-06",
+"regClose": "2027-03-25",
+"url": "https://runningwikii.com/entry/yeongdeok-beach-marathon-2027/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/yeongdeok-beach-marathon-2027/"
+},
+{
+"id": "2027-10-16-gyeongpo-marathon",
+"name": "2027 경포마라톤대회",
+"date": "2027-10-16",
+"sido": "강원",
+"place": "",
+"courses": [
+"하프",
+"10K"
+],
+"regOpen": "2027-06-14",
+"regClose": "2027-07-21",
+"url": "https://runningwikii.com/entry/gyeongpo-marathon/",
+"tentative": false,
+"src": "https://runningwikii.com/entry/gyeongpo-marathon/"
 }
 ]
 }
