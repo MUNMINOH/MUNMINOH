@@ -715,6 +715,29 @@ section[id] { scroll-margin-top: 72px; }
 .my-del { border: 0; background: none; font-size: 1.3rem; padding: 6px 12px; color: var(--muted); cursor: pointer; }
 .new-badge { display: inline-block; font-size: 10px; font-weight: 800; color: #fff; background: var(--up); border-radius: 4px; padding: 1px 5px; margin-right: 6px; vertical-align: 2px; letter-spacing: .03em; }
 @media (max-width: 760px) { .brief-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .brief { padding: 14px; } }
+.big-btn { white-space: nowrap; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 700; cursor: pointer; margin-right: 10px; }
+.big-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+html.big { font-size: 118%; }
+html.big body { line-height: 1.75; }
+html.big .gu-tile b { font-size: 15px; } html.big .gu-tile span { font-size: 13px; }
+html.big table.deals td, html.big .foot-note, html.big .kpi-s, html.big .kpi-l { font-size: 15px; }
+.tip { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-left: 4px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); background: var(--surface); font: 700 0.75em/1 var(--f-body); cursor: pointer; vertical-align: 0.1em; padding: 0; }
+#tip-pop { position: absolute; z-index: 60; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: var(--t-sm); line-height: 1.55; }
+#tip-pop p { margin: 4px 0; } #tip-pop small { opacity: .75; font-size: var(--t-xs); }
+.quick4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 16px; max-width: 900px; }
+.quick4 a { display: grid; gap: 4px; padding: 16px 14px; min-height: 64px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.quick4 a:hover { border-color: var(--accent); }
+.quick4 b { font-size: var(--t-md); } .quick4 span { font-size: var(--t-xs); color: var(--muted); line-height: 1.4; }
+@media (max-width: 760px) { .quick4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kakao-float { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 40; background: #FEE500; color: #191919; font-weight: 800; padding: 13px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.18); text-decoration: none; font-size: var(--t-sm); }
+@media print {
+  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief { display: none !important; }
+  body { background: #fff; color: #000; font-size: 13pt; }
+  .parcel-box, .panel, .zone { break-inside: avoid; border-color: #999; }
+  a { color: #000; text-decoration: none; }
+}
+.zone-line { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.zone-line strong { font-size: var(--t-md); margin-left: 6px; }
 .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .th-sort.on { color: var(--accent); }
 
@@ -861,10 +884,11 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 </head>
 <body>
 
+<script>try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
 <div class="util">
   <div class="wrap">
     <span id="today" class="num">2026.11.17 (화)</span>
-    <span class="util-right"><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
+    <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
   </div>
 </div>
 
@@ -925,6 +949,7 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
     </div>
   </div>
 </footer>
+<a class="kakao-float" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer" aria-label="카카오톡으로 문의">카톡 문의</a>
 
 <!--DATA-->
 <script>
@@ -1580,6 +1605,12 @@ function loanHint() {
   const l = LIVE && LIVE.rates && LIVE.rates.loan_sme;
   return l ? `비워 두면 은행 중소기업대출 평균 금리 ${l.value.toFixed(2)}% (${ymd(l.date)} 신규 취급, 한국은행)로 계산합니다. 실제 금리는 은행에 확인하세요.` : "실제 대출 금리는 은행에 확인하세요.";
 }
+function rentAreaOptions() {
+  const R = rentData();
+  if (!R) return "";
+  return R.areas.filter(a => a.level === 2 && !/기타$/.test(a.name) && (a.mid || a.small || a.office))
+    .sort((a, b) => a.name.localeCompare(b.name, "ko")).map(a => `<option value="${esc(a.path)}">${esc(a.name)}</option>`).join("");
+}
 function calcBlock() {
   const rateHint = loanHint();
   return `<div class="calcs">
@@ -1611,8 +1642,8 @@ function calcBlock() {
     </form>
 
     <form class="calc" id="calc-lease" novalidate>
-      <h3>상가 임대차 보호 범위 확인</h3>
-      <p class="calc-desc">임대차가 환산보증금 기준 안인지, 어떤 보호가 적용되는지 확인합니다.</p>
+      <h3>임대료 인상 한도·보호 범위</h3>
+      <p class="calc-desc">지금 보증금·월세로 법에서 정한 인상 한도와 보호 범위를 봅니다. 면적과 상권을 넣으면 주변 상권 평균 임대료와도 견줘 봅니다.</p>
       <div class="fields">
         ${fld("cl-dep", "보증금", unit("cl-dep", "만 원", "예: 10000", "decimal"), { req: 1 })}
         ${fld("cl-rent", "월세", unit("cl-rent", "만 원", "예: 500", "decimal"), { req: 1 })}
@@ -1621,10 +1652,13 @@ function calcBlock() {
           <option value="69000">과밀억제권역(서울 제외)·부산 (6억 9천만 원)</option>
           <option value="54000">광역시·세종·파주·화성·안산·용인·김포·광주(경기) (5억 4천만 원)</option>
           <option value="37000">그 밖의 지역 (3억 7천만 원)</option></select>`, { full: 1 })}
+        ${fld("cl-m2", "임대 면적 (선택)", unit("cl-m2", "㎡", "예: 66", "decimal"), { help: "계약서의 임대 면적. 넣으면 ㎡당 월세를 계산합니다." })}
+        ${fld("cl-area2", "비교할 상권 (선택)", `<select id="cl-area2"><option value="">선택 안 함</option>${rentAreaOptions()}</select>`, { full: 1 })}
       </div>
       <dl class="calc-out" id="cl-out"></dl>
     </form>
   </div>
+  <p><button type="button" class="btn ghost small" data-print>계산 결과 인쇄·PDF 저장</button></p>
   <p class="foot-note">계산은 이 화면 안에서만 이뤄지고 입력값은 어디에도 저장되지 않습니다. 세전 금액이며 관리비, 공실, 감가상각, 양도세 등은 반영하지 않았습니다.</p>`;
 }
 
@@ -1661,7 +1695,7 @@ function bindCalcs() {
       ["표면 수익률", pct(annual / price * 100)],
       ["보증금 반영 수익률", pct(annual / (price - dep) * 100)],
       ["연 대출 이자", interest ? `${won(interest)} <small>금리 ${rateTxt}</small>` : "대출액 입력 시 계산"],
-      ["RTI (임대수입 ÷ 이자)", interest ? `${rti.toFixed(2)}배 <small>${rti >= 1.5 ? "비주택 기준 1.5배 이상" : "비주택 기준 1.5배 미만, 대출 한도가 줄 수 있음"}</small>` : "-", interest ? (rti >= 1.5 ? "ok" : "warn") : ""],
+      [`RTI (임대수입 ÷ 이자)${tip("RTI")}`, interest ? `${rti.toFixed(2)}배 <small>${rti >= 1.5 ? "비주택 기준 1.5배 이상" : "비주택 기준 1.5배 미만, 대출 한도가 줄 수 있음"}</small>` : "-", interest ? (rti >= 1.5 ? "ok" : "warn") : ""],
       ["RTI 1.5배 기준 최대 대출", rate ? `${won(annual / 1.5 / rate)} <small>금리 ${rateTxt} 기준 단순 계산</small>` : "-"],
       ["손익분기 금리", loan ? `${pct(annual / loan * 100)} <small>이 금리를 넘으면 이자가 임대수입보다 많아집니다</small>` : "-"],
       ["투입 자기자본", equity > 0 ? won(equity) : "-"],
@@ -1673,11 +1707,18 @@ function bindCalcs() {
     const dep = num0("cl-dep"), rent = num0("cl-rent"), cap = +document.getElementById("cl-area").value;
     if (!dep && !rent) return out("cl-out", [["", "보증금과 월세를 입력하면 확인합니다."]]);
     const conv = dep + rent * 100, within = conv <= cap;
+    const m2 = num0("cl-m2"), an = (document.getElementById("cl-area2") || {}).value || "";
+    const R = rentData(), A = an && R ? R.areas.find(a => a.path === an) : null, ax = A ? (A.mid || A.small || A.office) : null;
+    const perM2 = m2 ? rent * 10000 / m2 / 1000 : 0;   // 천원/㎡
+    const cmp = perM2 && ax && ax.rent ? [[`${esc(A.name)} 상권 평균과 비교`, `내 월세 ㎡당 ${fmt(perM2, 1)}천원 · 상권 평균 ${fmt(ax.rent, 1)}천원 <small>한국부동산원 ${esc(R.label)} ${A.mid ? "중대형 상가" : A.small ? "소규모 상가" : "오피스"} 기준. 면적 산정 방식이 달라 참고용입니다.</small>`]] : [];
     out("cl-out", [
-      ["환산보증금", `${won(conv)} <small>보증금 + 월세×100</small>`],
+      [`환산보증금${tip("환산보증금")}`, `${won(conv)} <small>보증금 + 월세×100</small>`],
       ["지역 기준", won(cap)],
       ["판정", within ? "기준 이하" : "기준 초과", within ? "ok" : "warn"],
       ["월세 증액 5% 상한", within ? "적용" : "적용 안 됨"],
+      ["인상 후 월세 상한", within && rent ? `${won(rent * 1.05)} <small>지금보다 최대 ${fmt(rent * 0.05, 1)}만 원</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의"), within ? "strong" : ""],
+      ["인상 후 보증금 상한", within && dep ? `${won(dep * 1.05)} <small>지금보다 최대 ${won(dep * 0.05)}</small>` : (within ? "-" : "5% 상한 없음, 당사자 협의")],
+      ...cmp,
       ["10년 계약갱신요구권", "적용"],
       ["권리금 회수 기회 보호", "적용"]
     ]);
@@ -1703,6 +1744,8 @@ function refreshGuide() {
   if (nw) { nw.innerHTML = guideNews(); drawAll(); }
   const hint = document.querySelector("#calc-yield .field.full small");
   if (hint) hint.textContent = loanHint();
+  const sel = document.getElementById("cl-area2");   // 데이터가 늦게 오면 상권 목록만 채운다 (입력값은 그대로)
+  if (sel && sel.options.length <= 1) sel.insertAdjacentHTML("beforeend", rentAreaOptions());
 }
 function renderGuide() {
   const c = CATS.policy;
@@ -2260,6 +2303,12 @@ function renderHome() {
     <div class="hero-head">
       <h1>내 건물 주소 하나로 보는 서울 빌딩 시세</h1>
       ${addrBox("addr-home", true)}
+      <nav class="quick4" aria-label="자주 쓰는 기능">
+        <a href="/lookup/"><b>내 건물 보기</b><span>공시지가·건축물대장·주변 시세</span></a>
+        <a href="/guide/#calc-yield"><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
+        <a href="/report/"><b>이번 달 시장</b><span>거래·금리·상권 공실률</span></a>
+        <a href="/sell/"><b>매도 상담</b><span>지번과 희망가만 남기면 됩니다</span></a>
+      </nav>
       <p>또는 지도에서 구를 누르면 국토교통부 실거래로 계산한 평당가와 최근 거래가 바로 나옵니다. <span class="num">${updatedLabel()}</span></p>
     </div>
     <div class="hero-map">${seoulMap(true)}<div id="gu-panel">${guPanel(HOME.gu)}</div></div>
@@ -2399,10 +2448,10 @@ function parcelHtml() {
   const age = t => { const y = +String(t.approved || "").slice(0, 4); return y > 1900 ? `${y}년 (${new Date().getFullYear() - y}년차)` : "-"; };
   const bldg = main.length ? main.slice(0, 6).map(t => `
     <div class="zone"><div class="zone-top"><b>${esc(t.name || t.dong || "건물")}</b><span>${esc(t.use)}${t.useEtc && t.useEtc !== t.use ? ` · ${esc(t.useEtc)}` : ""}</span></div>
-      <div class="zone-val"><small>연면적</small><strong>${py(t.tot)}<em>평</em></strong> <small>${t.tot ? fmt(t.tot, 1) + "㎡" : ""}</small></div>
+      <div class="zone-val"><small>연면적${tip("연면적")}</small><strong>${py(t.tot)}<em>평</em></strong> <small>${t.tot ? fmt(t.tot, 1) + "㎡" : ""}</small></div>
       <div class="zone-sub"><span>대지 ${py(t.plat)}평</span><span>건축면적 ${py(t.arch)}평</span></div>
       <div class="zone-sub"><span>지상 ${t.up ?? "-"}층 · 지하 ${t.down ?? "-"}층</span><span>사용승인 ${esc(age(t))}</span></div>
-      <div class="zone-sub"><span>건폐율 ${t.bcRat ? fmt(t.bcRat, 2) + "%" : "-"} · 용적률 ${t.vlRat ? fmt(t.vlRat, 2) + "%" : "-"}</span><span>${esc(t.struct || "")}</span></div>
+      <div class="zone-sub"><span>건폐율${tip("건폐율")} ${t.bcRat ? fmt(t.bcRat, 2) + "%" : "-"} · 용적률${tip("용적률")} ${t.vlRat ? fmt(t.vlRat, 2) + "%" : "-"}</span><span>${esc(t.struct || "")}</span></div>
       <div class="zone-sub"><span>승강기 ${t.elev || 0}대 · 주차 ${t.parking || 0}대</span><span>${esc(t.reg || "")}</span></div></div>`).join("")
     : `<p class="foot-note">${notReady ? "건축물대장 조회를 준비하고 있습니다." : "이 지번으로 등록된 건축물대장이 없습니다. 지번(본번-부번)을 다시 확인해 주세요. 나대지이거나 여러 필지에 걸친 건물일 수 있습니다."}</p>`;
   const floors = (d.floors || []).filter(f => f.main !== "부속건축물").sort((a, b) => (a.dong || "").localeCompare(b.dong || "") || (b.gb === "지상") - (a.gb === "지상") || (a.gb === "지상" ? b.no - a.no : a.no - b.no));
@@ -2416,7 +2465,7 @@ function parcelHtml() {
     const rows = histRows().filter(r => r.gu === q.gu), dd = rows.filter(r => r.dong === q.dong), base = dd.length >= 3 ? dd : rows;
     const med = base.length ? statsOf(base).land : 0;
     const plat = (main[0] && main[0].plat) || (L.area || 0);
-    land = `<div class="zone"><div class="zone-top"><b>개별공시지가 ${cur.year}년</b><span>${esc(L.source || "서울시")}</span></div>
+    land = `<div class="zone"><div class="zone-top"><b>개별공시지가 ${cur.year}년${tip("공시지가")}</b><span>${esc(L.source || "서울시")}</span></div>
       <div class="zone-val"><small>3.3㎡당</small><strong>${fmt(perPy, 0)}<em>만 원</em></strong> <small>㎡당 ${fmt(cur.price, 0)}원</small></div>
       ${plat ? `<div class="zone-sub"><span>대장상 대지 ${py(plat)}평 × 공시지가 = 약 ${fmt(cur.price * plat / 1e8, 1)}억 원</span></div>` : ""}
       ${old ? `<div class="zone-sub"><span>${old.year}년 대비 ${cur.price >= old.price ? "+" : ""}${fmt((cur.price / old.price - 1) * 100, 1)}%</span><span>${old.year}년 3.3㎡당 ${fmt(old.price * PYEONG / 10000, 0)}만 원</span></div>` : ""}
@@ -2427,10 +2476,21 @@ function parcelHtml() {
         <div class="parcel-bars">${pts.map(x => `<div title="${x.year}년 ${fmt(x.price, 0)}원/㎡"><i style="height:${Math.max(4, x.price / mx * 100)}%"></i><small>${String(x.year).slice(2)}</small></div>`).join("")}</div></div>`;
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
-  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>
-    <div class="zones fit">${land}${bldg}</div>${floorTbl}${nearAreaHtml(q)}${similarHtml(q, main[0])}
+  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>
+    <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}${similarHtml(q, main[0])}
     <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
+}
+/* 건축물대장의 지역·지구·구역 (용도지역 등) */
+function zoneHtml(d) {
+  const zs = (d && d.zones) || [];
+  if (!zs.length) return "";
+  const yong = zs.filter(z => /지역$/.test(z.name));
+  const main = yong.find(z => z.repr) || yong[0];
+  const rest = zs.filter(z => z !== main);
+  return `<div class="zone-line"><b>용도지역${tip("용도지역")}</b> ${main ? `<strong>${esc(main.name)}</strong>` : "-"}
+    ${rest.length ? `<span class="foot-note" style="margin:0">함께 지정: ${rest.map(z => esc(z.name)).join(" · ")}</span>` : ""}
+    <p class="foot-note">건축물대장에 적힌 지역·지구·구역입니다. 이 땅의 용적률·건폐율 상한과 지구단위계획 등 규제는 <a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer">토지이음 ↗</a>에서 지번으로 확인하세요.</p></div>`;
 }
 /* 지번이 속한 동 주변의 한국부동산원 상권 (상권 위치 기준으로 CADENCE가 정한 구·동 범위, build_site.py AREA_GEO) */
 function nearAreaHtml(q) {
@@ -2523,6 +2583,43 @@ document.addEventListener("submit", e => {
   if (BDONG) go(BDONG);
   else { msg.textContent = "동 목록을 불러오는 중입니다…"; fetch("/data/seoul_bdong.json").then(r => r.json()).then(j => { BDONG = j; go(j); }).catch(() => { msg.textContent = "잠시 뒤 다시 시도해 주세요."; }); }
 });
+/* ===== 어르신 눈높이: 글자 크게, 용어 "?" 풀이, 인쇄·PDF 저장 ===== */
+const TIP_EXTRA = [
+  ["공시지가", "국토교통부·지자체가 매년 1월 1일 기준으로 정해 공시하는 땅 1㎡의 가격. 재산세 등 세금 계산의 기준이 되며 실제 거래가와는 다릅니다.", "부동산 가격공시에 관한 법률"],
+  ["RTI", "임대업 이자상환비율. 연 임대소득 ÷ 연 대출이자. 비주택 임대업 대출은 보통 1.5배 이상을 봅니다.", "금융위원회 임대업이자상환비율 가이드라인"],
+  ["환산보증금", "보증금 + 월세×100. 이 금액이 지역 기준(서울 9억 원) 이하이면 상가건물 임대차보호법의 증액 상한 등이 적용됩니다.", "상가건물 임대차보호법 시행령 제2조"],
+  ["임대가격지수", "같은 표본 건물의 임대료가 기준 시점보다 얼마나 오르내렸는지 보여 주는 지수(기준=100).", "한국부동산원 상업용부동산 임대동향조사"],
+];
+const tipDef = t => [...GLOSSARY, ...TIP_EXTRA].find(x => x[0] === t || x[0].startsWith(t + " "));
+const tip = t => tipDef(t) ? `<button type="button" class="tip" data-tip="${esc(t)}" aria-label="${esc(t)} 뜻 보기">?</button>` : "";
+document.addEventListener("click", e => {
+  const b = e.target.closest(".tip");
+  const old = document.getElementById("tip-pop");
+  if (old && (!b || old.dataset.for === b.dataset.tip)) { old.remove(); if (b) return; }
+  else if (old) old.remove();
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [t, d, src] = tipDef(b.dataset.tip) || [];
+  if (!t) return;
+  const pop = document.createElement("div");
+  pop.id = "tip-pop"; pop.dataset.for = b.dataset.tip; pop.setAttribute("role", "tooltip");
+  pop.innerHTML = `<b>${esc(t)}</b><p>${esc(d)}</p>${src ? `<small>근거: ${esc(src)}</small>` : ""}`;
+  document.body.appendChild(pop);
+  const r = b.getBoundingClientRect(), w = Math.min(320, innerWidth - 24);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px";
+  pop.style.top = (r.bottom + scrollY + 8) + "px";
+}, true);
+function setBig(on) {
+  document.documentElement.classList.toggle("big", on);
+  try { on ? localStorage.setItem("cadence-big", "1") : localStorage.removeItem("cadence-big"); } catch (e) {}
+  const b = document.getElementById("big-btn");
+  if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "가 글자 보통" : "가 글자 크게"; }
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#big-btn")) setBig(!document.documentElement.classList.contains("big"));
+  if (e.target.closest("[data-print]")) window.print();
+});
 function sellHref() {
   const addr = ["서울", LOOK.gu, LOOK.dong, LOOK.jibun].filter(Boolean).join(" ");
   return `/sell/?addr=${encodeURIComponent(addr)}`;
@@ -2553,9 +2650,9 @@ function rentBlock() {
   return `
   <div class="col-tabs">${RENT_TYPES.map(([k, n]) => `<button type="button" class="pill${t === k ? " on" : ""}" data-rent-tab="${k}" aria-pressed="${t === k}">${n}</button>`).join("")}</div>
   <div class="zones fit">
-    ${kpi(`서울 ${esc(RENT_TYPES.find(x => x[0] === t)[1])} 공실률`, S.vac != null ? `${fmt(S.vac, 1)}<em>%</em>` : "-", t !== "office" && F1 != null ? `일반 상가 1층 공실률 ${fmt(F1, 1)}%` : "")}
+    ${kpi(`서울 ${esc(RENT_TYPES.find(x => x[0] === t)[1])} 공실률${tip("공실률")}`, S.vac != null ? `${fmt(S.vac, 1)}<em>%</em>` : "-", t !== "office" && F1 != null ? `일반 상가 1층 공실률 ${fmt(F1, 1)}%` : "")}
     ${kpi("서울 평균 임대료", S.rent != null ? `${fmt(S.rent, 1)}<em>${esc(rentUnit(R))}</em>` : "-", S.rent != null && rentPy(S.rent, R) ? `3.3㎡당 약 ${fmt(rentPy(S.rent, R), 1)}만 원 (월)` : "")}
-    ${kpi("임대가격지수 변동", signed(S.idxQ), `전분기 대비 · 1년 전 대비 ${signed(S.idxY)}`)}
+    ${kpi(`임대가격지수 변동${tip("임대가격지수")}`, signed(S.idxQ), `전분기 대비 · 1년 전 대비 ${signed(S.idxY)}`)}
   </div>
   ${top.length ? `<p class="foot-note">권역 공실률: ${top.map(a => `${esc(a.name)} ${a[t].vac != null ? fmt(a[t].vac, 1) + "%" : "-"}`).join(" · ")}</p>` : ""}
   <div class="table-scroll"><table class="deals"><thead><tr><th>상권</th><th>권역</th>${head("vac", "공실률")}${head("rent", `임대료 (${esc(rentUnit(R))})`)}${t !== "office" ? head("f1", "1층 공실률") : ""}${head("idxQ", "임대가격지수 전분기")}${head("idxY", "1년 전 대비")}</tr></thead>
@@ -2649,7 +2746,7 @@ function renderGu(gu) {
     <h1>${esc(gu)} 빌딩 시세·실거래가</h1>
     <p>국토교통부 상업업무용 부동산 매매 신고 자료로 계산한 ${esc(gu)}의 빌딩 토지·연면적 평당가와 최근 실거래입니다. ${periodLabel() ? "기간 " + esc(periodLabel()) + "." : ""}</p></div></section>
   ${rows.length ? `<section><div class="kpis">
-      ${kpi("토지 3.3㎡당", `${fmt(st.land, 0)}<em>만 원</em>`, "중위값", "국토교통부 실거래")}
+      ${kpi("토지 3.3㎡당", `${fmt(st.land, 0)}<em>만 원</em>`, `중위값${tip("중위값")}`, "국토교통부 실거래")}
       ${kpi("연면적 3.3㎡당", `${fmt(st.gfa, 0)}<em>만 원</em>`, "중위값", "국토교통부 실거래")}
       ${kpi("중위 거래금액", `${eok(st.amt)}<em>억 원</em>`, "건물 단위 매매", "국토교통부 실거래")}
       ${kpi("거래 건수", `${fmt(st.n, 0)}<em>건</em>`, periodLabel(), "국토교통부 실거래")}
@@ -3084,6 +3181,7 @@ function startVisitors() {
 /* ================= 초기화 ================= */
 function init() {
   if (legacyHash()) return;
+  setBig(document.documentElement.classList.contains("big"));
   if (CHARACTER_IMAGE) {
     const mascot = document.getElementById("mascot");
     mascot.onload = () => { mascot.alt = "빌딩러너 캐릭터"; mascot.hidden = false; };
