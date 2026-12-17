@@ -2141,14 +2141,14 @@ function seoulMap(pick) {
   if (!rows.length) return noHist();
   const by = {};
   rows.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
-  // 상가 매출: 행정동 자료(dongsales.json)를 구로 합친다. 점포당은 동별 점포 수로 가중 평균
+  // 상가 매출: 행정동 자료(dongsales.json)를 구로 합친다. 점포당은 구 합계 ÷ 구 점포 수
   const sales = MAP.mode === "sales" || MAP.mode === "store";
   if (sales && !DONGSALES) loadDongSales();   // 받고 나면 loadDongSales 가 지도를 다시 그린다
   const guSales = gu => {
     const l = (DONGSALES && DONGSALES.gu && DONGSALES.gu[gu]) || [];
     if (MAP.mode === "sales") return l.reduce((a, x) => a + (x.amt || 0), 0) || null;
-    const w = l.filter(x => x.avg && x.st), st = w.reduce((a, x) => a + x.st, 0);
-    return st ? Math.round(w.reduce((a, x) => a + x.avg * x.st, 0) / st / 10) * 10 : null;
+    const w = l.filter(x => x.amt && x.st), st = w.reduce((a, x) => a + x.st, 0);
+    return st ? Math.round(w.reduce((a, x) => a + x.amt, 0) * 10000 / st / 10) * 10 : null;   // 억 원 → 만 원, 10만 원 단위
   };
   const val = gu => {
     if (sales) return guSales(gu);
@@ -2178,8 +2178,9 @@ function seoulMap(pick) {
   }).join("");
   const note = MAP.mode === "land" ? "구별 토지 3.3㎡당 중위값 (억 원). 색이 진할수록 비쌉니다."
     : MAP.mode === "count" ? "최근 12개월 건물 단위 매매 건수. 색이 진할수록 거래가 많습니다."
-    : sales && !vals.length ? "서울시 상권분석서비스 자료를 불러오는 중입니다."
-    : MAP.mode === "sales" ? "구 전체 상가의 월평균 추정 매출 (분기 추정 매출 ÷ 3). 색이 진할수록 큽니다."
+    : sales && !DONGSALES ? "서울시 상권분석서비스 자료를 불러오는 중입니다."
+    : sales && !vals.length ? "서울시 상권분석서비스 자료를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요."
+    : MAP.mode === "sales" ? "서울시가 매출을 추정하는 생활밀접업종 점포의 구별 월평균 추정 매출 합계 (분기 추정 매출 ÷ 3). 색이 진할수록 큽니다."
     : MAP.mode === "store" ? "점포 한 곳당 월평균 추정 매출 (만 원). 구 전체 추정 매출을 점포 수로 나눈 단순 평균이라 개별 점포의 매출이 아니며, 도매시장이나 대형 점포가 있는 구는 크게 나옵니다."
     : "최근 6개월과 그 전 6개월의 토지 평당가 중위값 비교. 빨강은 오름, 파랑은 내림. 거래가 적은 구는 표시하지 않습니다.";
   return `<div class="map-wrap"${pick ? ' data-pick="1"' : ""}>
@@ -2195,7 +2196,12 @@ function bindMap() {
     redrawMap(w);
   }));
 }
-function redrawMap(w) { if (w) { w.outerHTML = seoulMap(w.dataset.pick === "1"); bindMap(); bindGuPick(); } }
+function redrawMap(w) {
+  if (!w) return;
+  const had = w.contains(document.activeElement);   // 버튼까지 새로 그려지므로 키보드 포커스를 돌려 준다
+  w.outerHTML = seoulMap(w.dataset.pick === "1"); bindMap(); bindGuPick();
+  if (had) { const b = document.querySelector(`.map-wrap [data-map="${MAP.mode}"]`); if (b) b.focus(); }
+}
 
 /* ================= 건물주 캘린더 (세금·공시 일정) =================
    개인 일반과세자·12월 결산 법인 기준의 일반적인 일정. 실제 기한은 그해 고지서·국세청·위택스 안내가 우선. */
