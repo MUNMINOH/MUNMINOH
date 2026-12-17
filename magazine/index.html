@@ -971,6 +971,44 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .area-pick-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2396A1A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); } }
 :root[data-theme="dark"] .area-pick-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2396A1A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 @media print { .area-pick-row { display: none; } .parcel-box { border-color: #999; box-shadow: none; } }
+
+/* ===== 제목 체계: 머리표(작게) → 제목(명조, 굵게) → 한 줄 설명(회색) =====
+   페이지 제목 h1, 섹션 제목 h2 는 같은 글꼴로, 그 아래 작은 제목 h3 은 고딕으로 한 단계 낮춘다. */
+.sec-head { position: relative; align-items: flex-end; gap: 8px 20px; border-top: 1px solid var(--line-strong); padding-top: 20px; margin-bottom: 22px; }
+.sec-head::before { content: ""; position: absolute; left: 0; top: -1px; width: 44px; height: 4px; background: var(--accent); }
+.sh-t { display: grid; gap: 6px; min-width: 0; flex: 1 1 16rem; }
+.sec-head .fl { margin: 0; display: block; font-family: var(--f-mono); font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: 0.08em; color: var(--accent); vertical-align: baseline; }
+.sec-head .fl b { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.02em; color: var(--ink-2); margin-left: 6px; }
+.sec-head h2 { font-family: var(--f-head); font-weight: 800; font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.75rem); line-height: 1.3; letter-spacing: -0.015em; word-break: keep-all; text-wrap: balance; }
+.sec-head h2 .fl { display: inline; margin-right: 10px; }   /* 미리 만든 페이지의 옛 마크업 */
+.sh-d { margin: 0; color: var(--muted); font-size: var(--t-sm); line-height: 1.5; word-break: keep-all; }
+.sec-head > a { font-size: var(--t-sm); font-weight: 600; color: var(--accent); white-space: nowrap; padding-bottom: 2px; }
+.sec-head > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brief .sec-head::before, .parcel-box .sec-head::before { content: none; }
+/* 페이지 제목 */
+.cat-head { display: block; border-bottom: 1px solid var(--line); padding-bottom: 26px; }
+.cat-head .big { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-family: var(--f-mono); font-weight: 500; font-variation-settings: normal; font-size: 13px; line-height: 1; letter-spacing: 0.08em; color: var(--accent); }
+.cat-head .big::after { content: ""; width: 36px; height: 1px; background: currentColor; order: 1; }
+.cat-head .big i { order: 2; font-style: normal; font-family: var(--f-body); font-weight: 700; letter-spacing: 0.02em; color: var(--ink-2); }
+.cat-head .gu-big { font-family: var(--f-body); font-weight: 700; font-size: var(--t-sm); letter-spacing: 0.02em; }
+.cat-head h1 { font-family: var(--f-head); font-weight: 800; font-size: clamp(1.75rem, 1.25rem + 2.2vw, 2.75rem); line-height: 1.24; letter-spacing: -0.02em; word-break: keep-all; text-wrap: balance; }
+.cat-head p { margin-top: 12px; font-size: var(--t-md); line-height: 1.65; max-width: 40rem; }
+.cat-head p.crumb { margin: 0 0 8px; font-size: var(--t-xs); }
+.hero-head h1 { word-break: keep-all; }
+/* 카드 제목·작은 제목 */
+.gp-head b, .cta h2 { font-family: var(--f-head); font-weight: 800; letter-spacing: -0.01em; }
+.panel h3, .sub-h, .calc h3 { font-size: var(--t-md); font-weight: 800; letter-spacing: -0.01em; line-height: 1.4; word-break: keep-all; }
+.sub-h, .panel > h3 { position: relative; padding-left: 12px; }
+.sub-h::before, .panel > h3::before { content: ""; position: absolute; left: 0; top: 0.22em; height: 1em; width: 4px; border-radius: 2px; background: var(--accent); }
+@media (max-width: 760px) {
+  .sec-head { padding-top: 16px; margin-bottom: 16px; }
+  .cat-head { padding-bottom: 18px; }
+  .cat-head .big { font-size: 12px; margin-bottom: 10px; }
+}
+@media print { .sec-head::before { display: none; } }
+.nb { white-space: nowrap; }
+.h1-sub { display: block; margin-top: 6px; font-family: var(--f-body); font-weight: 700; font-size: 0.5em; line-height: 1.4; letter-spacing: -0.005em; color: var(--ink-2); }
+@media (max-width: 760px) { .sh-t { flex-basis: 100%; } .h1-sub { font-size: 0.58em; } }
 </style>
 </head>
 <body>
@@ -1122,8 +1160,10 @@ function newsDate(iso) {
 function artBox(kind, seed, cls = "") {
   return `<div class="art ${cls}"><canvas data-kind="${kind}" data-seed="${seed}" aria-hidden="true"></canvas></div>`;
 }
-function secHead(f, title, right = "") {
-  return `<div class="sec-head"><h2>${f ? `<span class="fl">${f}</span>` : ""}${esc(title)}</h2>${right}</div>`;
+function secHead(f, title, right = "", deck = "") {
+  const cat = f && Object.values(CATS).find(c => c.f === f);
+  const kick = f ? `<p class="fl">${f}${cat ? ` <b>${esc(cat.name)}</b>` : ""}</p>` : "";
+  return `<div class="sec-head"><div class="sh-t">${kick}<h2>${esc(title)}</h2>${deck ? `<p class="sh-d">${esc(deck)}</p>` : ""}</div>${right}</div>`;
 }
 const link = (href, text) => `<a href="${href}">${esc(text)} →</a>`;
 const news = () => (LIVE && Array.isArray(LIVE.news)) ? LIVE.news : [];
@@ -1849,11 +1889,11 @@ function renderGuide() {
     <div class="big">${c.f}</div>
     <div><h1>${esc(c.name)}</h1><p>${esc(c.desc)}</p></div>
   </section>
-  <section>${secHead("", "건물주가 가장 많이 묻는 기준")}${factCards()}</section>
-  <section id="owner-cal">${secHead("", "건물주 세금·공시 캘린더")}${ownerCalendar(false)}<div id="lease-wrap">${leaseBox()}</div></section>
-  <section>${secHead("", "대출 이자 한눈에")}<div id="guide-interest">${interestBox()}</div></section>
-  <section id="glossary">${secHead("", "용어 풀이")}${glossaryBlock()}</section>
-  <section>${secHead("", "계산기")}${calcBlock()}</section>
+  <section>${secHead("", "자주 묻는 기준", "", "세금·대출·임대차 기준과 근거 법령")}${factCards()}</section>
+  <section id="owner-cal">${secHead("", "세금·공시 일정", "", "개인 일반과세자·12월 결산 법인 기준")}${ownerCalendar(false)}<div id="lease-wrap">${leaseBox()}</div></section>
+  <section>${secHead("", "대출금별 월 이자")}<div id="guide-interest">${interestBox()}</div></section>
+  <section id="glossary">${secHead("", "빌딩 용어 풀이")}${glossaryBlock()}</section>
+  <section>${secHead("", "건물주 계산기", "", "매입 비용 · 수익률·대출(RTI) · 임대료 인상")}${calcBlock()}</section>
   <section>${secHead("", "서울 구별 빌딩 시세", link("/price/", "시세 페이지에서 더 보기"))}<div id="guide-gu">${guStats(10)}</div></section>
   <section>${secHead("", "세금·대출·규제 뉴스")}<div id="guide-news">${guideNews()}</div></section>`;
   bindCalcs();
@@ -2186,13 +2226,13 @@ function ownerCalendar(compact) {
   const item = x => `<li><span class="cal-m">${x[0]}월</span><span><b>${esc(x[1])}</b> <em>${esc(x[2])}</em><small>${esc(x[3])}</small></span></li>`;
   const sel = myCal();
   const pick = x => `<label class="cal-pick"><input type="checkbox" data-cal-pick="${esc(x[1])}"${!sel || sel.includes(x[1]) ? " checked" : ""}> 내게 해당</label>`;
-  if (!compact) return `<p class="calc-desc">"내게 해당"을 끈 일정은 홈의 건물주 할 일에서 빠집니다 (이 기기에만 저장).</p><ol class="owner-cal">${OWNER_CAL.map(x => item(x).replace("</span></li>", `${pick(x)}</span></li>`).replace("<li>", x[0] === m ? '<li class="now">' : "<li>")).join("")}</ol>
+  if (!compact) return `<p class="calc-desc">"내게 해당"을 끈 일정은 홈의 건물주 일정에서 빠집니다 (이 기기에만 저장).</p><ol class="owner-cal">${OWNER_CAL.map(x => item(x).replace("</span></li>", `${pick(x)}</span></li>`).replace("<li>", x[0] === m ? '<li class="now">' : "<li>")).join("")}</ol>
     <p class="foot-note">개인 일반과세자·12월 결산 법인 기준입니다. 기한이 토·일요일이나 공휴일이면 다음 영업일까지로 늦춰집니다(국세기본법 제5조). 근거: 지방세법 제114·115조(재산세), 종합부동산세법(12월 1~15일, 별도합산 토지 80억 원), 부가가치세법(예정·확정신고), 소득세법(5월 31일, 성실신고 6월 30일), 법인세법(사업연도 종료 후 3개월), 부동산 가격공시에 관한 법률(개별공시지가). 2026.11.23 확인 · 실제 기한은 그해 고지서와 홈택스·위택스 안내가 우선합니다.</p>`;
   const CAL = sel ? OWNER_CAL.filter(x => sel.includes(x[1])) : OWNER_CAL;
   const now = CAL.filter(x => x[0] === m);
   const next = CAL.filter(x => x[0] > m).concat(CAL.filter(x => x[0] < m)).slice(0, now.length ? 1 : 2);
   const la = leaseAlerts();
-  return `<div class="panel cal-box"><h3>${m}월 건물주 할 일</h3>
+  return `<div class="panel cal-box"><h3>${m}월 건물주 일정</h3>
     ${now.length ? `<ol class="owner-cal">${now.map(item).join("")}</ol>` : `<p class="cal-none">이번 달에는 정해진 신고·납부 일정이 없습니다.</p>`}
     ${la.length ? `<p class="cal-next">내 임대차</p><ul class="lease-list">${la.map(({ x, i }) => `<li class="${i.cls}"><b>${esc(x.n || "임대차")}</b> 만료 ${dotDate(x.d)} (D-${i.left})<small>${esc(i.state)}</small></li>`).join("")}</ul>` : ""}
     ${next.length ? `<p class="cal-next">다음 일정</p><ol class="owner-cal muted">${next.map(item).join("")}</ol>` : ""}
@@ -2219,10 +2259,10 @@ function glossaryBlock() {
 /* ================= 대출 이자 한눈에 ================= */
 function interestBox() {
   const r = LIVE && LIVE.rates && LIVE.rates.loan_sme;
-  if (!r || !r.value) return `<div class="panel"><h3>대출 이자 한눈에</h3><p class="loading">금리를 불러오는 중입니다.</p></div>`;
+  if (!r || !r.value) return `<div class="panel"><h3>대출금별 월 이자</h3><p class="loading">금리를 불러오는 중입니다.</p></div>`;
   const v = r.value, mon = +String(r.date).slice(4);
   const row = amt => `<tr><td>${amt}억 원</td><td class="r hl">${fmt(amt * 1e4 * v / 100 / 12, 0)}만 원</td><td class="r">+${fmt(amt * 1e4 * 0.25 / 100 / 12, 0)}만 원</td></tr>`;
-  return `<div class="panel"><h3>대출 이자 한눈에</h3>
+  return `<div class="panel"><h3>대출금별 월 이자</h3>
     <p class="int-lead">은행 중소기업대출 평균 금리 <b>${v.toFixed(2)}%</b> (${mon}월 신규) 기준</p>
     <div class="table-scroll"><table class="mini int-table"><thead><tr><th>대출금</th><th class="r">월 이자</th><th class="r">0.25%p 오르면</th></tr></thead>
     <tbody>${[10, 30, 50, 100].map(row).join("")}</tbody></table></div>
@@ -2368,7 +2408,7 @@ function areaPick() {
   const order = ["강남", "도심", "영등포신촌", "여의도", "기타"].filter(g => groups[g]).concat(Object.keys(groups).filter(g => !["강남", "도심", "영등포신촌", "여의도", "기타"].includes(g)));
   const opts = order.map(g => `<optgroup label="${esc(g === "기타" ? "그 밖의 서울" : g + " 권역")}">${groups[g].sort((a, b) => a.name.localeCompare(b.name, "ko")).map(x => `<option value="${href(x.name)}">${esc(x.name)}</option>`).join("")}</optgroup>`).join("");
   return `<section class="area-pick" aria-label="상권별 공실률·임대료">
-    ${secHead("1F", "우리 상권 공실률·임대료", link("/area/", `서울 상권 ${list.length}곳 전체`))}
+    ${secHead("1F", "상권별 공실률·임대료", link("/area/", "상권 전체"), `서울 상권 ${list.length}곳 · 한국부동산원 ${R.label}`)}
     <div class="area-pick-row"><label for="area-sel" class="sr-only">상권 고르기</label>
       <select id="area-sel"><option value="">상권 이름으로 찾기 (${list.length}곳)</option>${opts}</select><button type="button" class="btn" id="area-go">보기</button></div>
     <div class="area-grid">${chips}</div>
@@ -2382,7 +2422,7 @@ function rentBox() {
     const v = (k, f = "vac") => S[k] && S[k][f] != null ? fmt(S[k][f], 1) + "%" : "-";
     const top = R.areas.filter(a => a.level === 2 && a.mid && a.mid.vac != null && !/기타$/.test(a.name)).sort((a, b) => b.mid.vac - a.mid.vac).slice(0, 3);
     const slug = n => encodeURIComponent(n.replace(/\//g, "-"));
-    return `<div class="panel"><h3>서울 임대 시장 체크 <small>${esc(R.label)}</small></h3>
+    return `<div class="panel"><h3>서울 상가·오피스 공실률 <small>${esc(R.label)}</small></h3>
     <ul class="gp-facts rent">
       <li><span>중대형 상가 공실률</span><b>${v("mid")}</b><small>상가 100곳 중 약 ${S.mid && S.mid.vac != null ? Math.round(S.mid.vac) : "-"}곳이 비어 있음</small></li>
       <li><span>1층 공실률</span><b>${v("f1")}</b><small>일반 상가 1층</small></li>
@@ -2397,7 +2437,7 @@ function rentBox() {
   if (!g) return "";
   const v = k => (g.items.find(i => i.label === k) || {}).value || "-";
   const lk = MARKET.lookup;
-  return `<div class="panel"><h3>임대 시장 체크</h3>
+  return `<div class="panel"><h3>상가·오피스 공실률</h3>
     <ul class="gp-facts rent">
       <li><span>전국 일반상가 공실률</span><b>${esc(v("전국 일반상가 공실률").split(" ")[0])}</b><small>상가 100곳 중 약 ${Math.round(parseFloat(v("전국 일반상가 공실률")))}곳이 비어 있음</small></li>
       <li><span>1층 공실률</span><b>${esc(v("전국 일반상가 1층 공실률"))}</b></li>
@@ -2465,8 +2505,8 @@ function briefBlock() {
     const q = new URLSearchParams({ gu: x.gu, dong: x.dong, jibun: x.jibun });
     return `<li><a href="/lookup/?${q}"><b>${esc(x.gu)} ${esc(x.dong)} ${esc(x.jibun)}</b><small>${n ? `같은 동 새 실거래 ${n}건` : "같은 동 새 실거래 없음"} · 다시 보기 →</small></a><button type="button" class="my-del" data-my-del="${esc(`${x.gu} ${x.dong} ${x.jibun}`)}" aria-label="${esc(x.dong + " " + x.jibun)} 지우기">×</button></li>`;
   }).join("");
-  return `<section id="brief" class="brief" aria-label="새로 올라온 것">
-    <div class="sec-head"><h2>${esc(label)} 새로 올라온 것</h2><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
+  return `<section id="brief" class="brief" aria-label="새로 올라온 소식">
+    <div class="sec-head"><div class="sh-t"><h2>새로 올라온 소식</h2><p class="sh-d">${esc(label)} · 실거래·금리·뉴스·칼럼</p></div><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
     ${my ? `<ul class="my-list" aria-label="내 건물">${my}</ul>` : ""}
     <div class="brief-grid">
       ${card("/deal-sheet/", "새로 공개된 실거래", `${fmt(nd.length, 0)}<em>건</em>`, big ? `가장 큰 거래 ${esc(big.gu)} ${esc(big.dong)} ${eok(big.amount)}억 원` : "국토교통부 신고 자료 기준")}
@@ -2487,7 +2527,7 @@ function renderHome() {
       <h1>내 건물 주소 하나로 보는 서울 빌딩 시세</h1>
       ${addrBox("addr-home", true)}
       <nav class="quick4" aria-label="자주 쓰는 기능">
-        <a href="/lookup/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><b>내 건물 보기</b><span>공시지가·건축물대장·주변 시세</span></a>
+        <a href="/lookup/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><b>내 건물 조회</b><span>공시지가·건축물대장·주변 시세</span></a>
         <a href="/guide/#calc-buy"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
         <a href="/report/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg><b>이번 달 시장</b><span>거래·금리·상권 공실률</span></a>
         <a href="/sell/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg><b>매도 상담</b><span>지번과 희망가만 남기면 됩니다</span></a>
@@ -2504,18 +2544,18 @@ function renderHome() {
   <section aria-label="빌딩러너 인덱스">${insightHome()}</section>
 
   <section aria-label="건물주 체크">
-    ${secHead("4F", "건물주 체크", link("/guide/", "건물주 가이드"))}
+    ${secHead("4F", "건물주 체크리스트", link("/guide/", "건물주 가이드"), "이달 세금 일정 · 대출 이자 · 공실률")}
     <div class="check3">${ownerCalendar(true)}<div id="home-interest">${interestBox()}</div>${rentBox()}</div>
   </section>
 
   <section class="two" aria-label="월간 리포트와 주간 딜 시트">
-    <div>${secHead("3F", "월간 서울 빌딩 거래 리포트", link("/report/", "월별 리포트 전체"))}${monthlySummary()}</div>
-    <div>${secHead("2F", "이번 주 딜 시트", link("/deal-sheet/", "딜 시트 전체"))}${weeklySheetCompact()}</div>
+    <div>${secHead("3F", "월간 거래 리포트", link("/report/", "리포트 전체"), "서울 빌딩 매매 · 국토교통부 신고 자료")}${monthlySummary()}</div>
+    <div>${secHead("2F", "이번 주 딜 시트", link("/deal-sheet/", "딜 시트 전체"), "국토교통부 공개 자료에서 새로 확인된 거래")}${weeklySheetCompact()}</div>
   </section>
 
   <section class="two" aria-label="칼럼과 뉴스">
-    <div>${secHead("6F", "빌딩러너 칼럼", link("/column/", "칼럼 전체"))}${columnRows(4)}</div>
-    <div>${secHead("5F", "최신 뉴스", link("/news/", "뉴스 전체"))}${newsRows(all.slice(0, 7))}</div>
+    <div>${secHead("6F", "빌딩러너 칼럼", link("/column/", "칼럼 전체"), "빌딩러너가 네이버 블로그에 쓴 글")}${columnRows(4)}</div>
+    <div>${secHead("5F", "상업용 부동산 뉴스", link("/news/", "뉴스 전체"), "언론사 원문 링크 · 3시간마다 갱신")}${newsRows(all.slice(0, 7))}</div>
   </section>
 
   ${ctaBlock()}`;
@@ -2523,7 +2563,8 @@ function renderHome() {
 }
 
 function pageHead(c) {
-  return `<section class="cat-head"><div class="big">${c.f}</div><div><h1>${esc(c.h1 || c.name)}</h1><p>${esc(c.desc)}</p></div></section>`;
+  const [t1, ...t2] = (c.h1 || c.name).split(" · ");
+  return `<section class="cat-head"><div class="big">${c.f}<i>${esc(c.name)}</i></div><div><h1>${esc(t1)}${t2.length ? `<span class="h1-sub"><span class="sr-only"> · </span>${esc(t2.join(" · "))}</span>` : ""}</h1><p>${esc(c.desc)}</p></div></section>`;
 }
 
 /* ================= 내 건물 시세 비교 (/lookup/) ================= */
@@ -2884,7 +2925,7 @@ function renderPrice() {
   view.innerHTML = `${pageHead(CATS.price)}
   <section>${addrBox("addr-price", false)}
     <nav class="toc" aria-label="이 페이지 목차">${toc.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav></section>
-  <section id="p-map">${secHead("", "한눈에 보는 서울 빌딩 시세 지도", liveBadge())}${seoulMap()}</section>
+  <section id="p-map">${secHead("", "서울 구별 빌딩 시세 지도", liveBadge())}${seoulMap()}</section>
   <section id="p-zone">${secHead("", "권역별 빌딩 평당가", liveBadge())}${zoneCards()}</section>
   <section id="rent">${secHead("", "서울 상권별 공실률·임대료", rentData() ? `<span class="badge">${esc(rentData().label)} · 한국부동산원</span>` : "")}<div id="rent-out">${rentBlock()}</div></section>
   <section id="p-gu">${secHead("", "구별 빌딩 평당가")}${guStats()}<h3 class="sub-h">구별 상세 페이지</h3>${guChips()}</section>
@@ -2900,7 +2941,7 @@ function renderDeals() {
   ${dealsNotice() ? `<section>${dealsNotice()}</section>` : ""}
   <section>${secHead("", "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
   <section>${secHead("", "최근 두 달 큰 거래", link("/deal-sheet/", "이번 주 딜 시트"))}<div id="live-deals">${dealsBlock()}</div></section>
-  <section>${secHead("", "어디서, 어떤 건물이 거래됐나")}${dealCharts()}</section>
+  <section>${secHead("", "거래 분포")}${dealCharts()}</section>
   <section>${secHead("", "매매·투자 뉴스", link("/news/", "뉴스 전체"))}${newsRows(newsOf("deal").slice(0, 15))}</section>
   ${ctaBlock()}`;
 }
@@ -2926,7 +2967,7 @@ function renderReport() {
   view.innerHTML = `${pageHead(CATS.report)}
   ${rentReportLinks()}
   ${monthlyLinks()}
-  <section>${secHead("", `기관별 시장 지표 · ${esc(MARKET.quarter)}`)}${marketBoard(false)}</section>
+  <section>${secHead("", "기관별 시장 지표", "", MARKET.quarter)}${marketBoard(false)}</section>
   <section>${secHead("", "금리·환율·은행 대출 금리", liveBadge())}<div id="live-rates">${ratesBlock()}</div></section>
   <section>${secHead("", "시장·임대 뉴스")}${newsRows(newsOf("market").slice(0, 12))}</section>
   <section>${secHead("", "운용사·기관 뉴스")}${newsRows(newsOf("players").slice(0, 10))}</section>`;
@@ -3162,6 +3203,22 @@ function legacyHash() {
 }
 let lastHash = null;
 // keep = true: 데이터가 도착해 같은 화면을 다시 그릴 때 (스크롤 위치 유지, 의뢰서 작성 중이면 건드리지 않음)
+function tidyTitles() {
+  view.querySelectorAll("h1, h2").forEach(h => {
+    if (h.dataset.nb) return;
+    h.dataset.nb = "1";
+    const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      if (!n.nodeValue.includes("·") || (n.parentElement && n.parentElement.closest(".nb"))) return;
+      const parts = n.nodeValue.split(/(\S*[^\s·]·[^\s·]\S*)/);   // "A·B" 꼴 낱말 묶음 (앞뒤가 빈칸인 " · " 구분점은 제외)
+      if (parts.length < 2) return;
+      const f = document.createDocumentFragment();
+      parts.forEach((t, i) => { if (!t) return; if (i % 2 && t.length <= 12) { const sp = document.createElement("span"); sp.className = "nb"; sp.textContent = t; f.appendChild(sp); } else f.appendChild(document.createTextNode(t)); });
+      n.parentNode.replaceChild(f, n);
+    });
+  });
+}
 function route(keep) {
   const h = currentSlug();
   const isInquiry = h === "inquiry" || h === "sell" || h === "buy";
@@ -3197,6 +3254,7 @@ function route(keep) {
   // 자료가 늦게 도착해 다시 그리면 위쪽 칸이 길어져 위치가 밀리므로, 사용자가 직접 스크롤하기 전까지는 다시 맞춘다
   let id = "";
   try { id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : ""; } catch (e) {}
+  tidyTitles();
   if (keep !== true) route.anchor = id;
   const anchor = route.anchor && route.anchor === id && document.getElementById(id);
   if (anchor) anchor.scrollIntoView();

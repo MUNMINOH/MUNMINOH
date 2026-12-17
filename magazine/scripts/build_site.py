@@ -643,7 +643,7 @@ def about_page():
             ("내 건물 공시지가·건축물대장 한 번에", "/lookup/", "지번 주소 한 줄 → 공시지가 10년 추이 · 대장 · 비슷한 건물 실거래"),
             ("우리 상권 공실률과 임대료", "/area/", "한국부동산원 상권별 페이지 · 분기 리포트"),
             ("우리 구·동 평당가와 최근 거래", "/price/", "1F 시세 · 구별·동별 평당가"),
-            ("이번 달 세금 일정과 대출 이자", "/guide/#owner-cal", "건물주 캘린더 · 대출 이자 한눈에"),
+            ("이번 달 세금 일정과 대출 이자", "/guide/#owner-cal", "세금·공시 일정 · 대출금별 월 이자"),
             ("임대료 인상 한도·갱신요구권 기준", "/guide/", "상가임대차법 정리와 계산기")]),
         ("예비 건물주 · 매수 검토", "빌딩을 처음 사려고 알아보는 분", [
             ("예산대별로 얼마나 거래되나", "/report/", "월간 리포트의 금액대별 거래"),
@@ -802,7 +802,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
             f'<article class="fact"><h3>{e(f["q"])}</h3><p class="fact-a">{e(f["a"])}</p><p>{e(f["d"])}</p>'
             f'<p class="fact-src">근거: {e(f.get("law") or f.get("src"))}</p></article>' for f in guide.get("facts", []))
         cal = "".join(f"<li>{m}월 · {e(t)} ({e(w)}): {e(d)}</li>" for m, t, w, d in OWNER_CAL)
-        return (head(name, desc) + f'<section><h2>건물주 세금·공시 캘린더</h2><ul>{cal}</ul></section>' + f'<section><h2>건물주가 가장 많이 묻는 기준</h2><div class="facts">{facts}</div>'
+        return (head(name, desc) + f'<section><h2>세금·공시 일정</h2><ul>{cal}</ul></section>' + f'<section><h2>자주 묻는 기준</h2><div class="facts">{facts}</div>'
                 f'<p class="foot-note">{e(guide.get("checked"))} 기준으로 법령과 공개 자료를 확인해 정리했습니다.</p></section>'
                 + news_list([n for n in news if n.get("section") == "policy"], 20))
     if slug == "news":
