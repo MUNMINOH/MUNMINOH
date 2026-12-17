@@ -721,6 +721,7 @@ section[id] { scroll-margin-top: 72px; }
 html.big { font-size: 118%; }
 html.big body { line-height: 1.75; }
 html.big .gu-tile b { font-size: 15px; } html.big .gu-tile span { font-size: 13px; }
+@media (max-width: 400px) { html.big .gu-tile b { font-size: 13px; } html.big .gu-tile span { font-size: 10px; letter-spacing: -.03em; } }   /* 좁은 화면에서 큰 글씨면 칸 밖으로 숫자가 넘친다 */
 html.big table.deals td, html.big .foot-note, html.big .kpi-s, html.big .kpi-l { font-size: 15px; }
 .tip { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-left: 4px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); background: var(--surface); font: 700 0.75em/1 var(--f-body); cursor: pointer; vertical-align: 0.1em; padding: 0; }
 #tip-pop { position: absolute; z-index: 60; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: var(--t-sm); line-height: 1.55; }
@@ -2134,13 +2135,23 @@ const GU_TILE = { "강북구": [0, 3], "도봉구": [0, 4], "노원구": [0, 5],
   "양천구": [3, 0], "영등포구": [3, 1], "동작구": [3, 2], "서초구": [3, 3], "강남구": [3, 4], "송파구": [3, 5],
   "구로구": [4, 0], "금천구": [4, 1], "관악구": [4, 2] };
 const MAP = { mode: "land" };
-const MAP_MODES = [["land", "토지 평당가"], ["count", "거래 건수"], ["chg", "6개월 변화"]];
+const MAP_MODES = [["land", "토지 평당가"], ["count", "거래 건수"], ["chg", "6개월 변화"], ["sales", "상가 매출"], ["store", "점포당 매출"]];
 function seoulMap(pick) {
   const rows = histRows();
   if (!rows.length) return noHist();
   const by = {};
   rows.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
+  // 상가 매출: 행정동 자료(dongsales.json)를 구로 합친다. 점포당은 동별 점포 수로 가중 평균
+  const sales = MAP.mode === "sales" || MAP.mode === "store";
+  if (sales && !DONGSALES) loadDongSales();   // 받고 나면 loadDongSales 가 지도를 다시 그린다
+  const guSales = gu => {
+    const l = (DONGSALES && DONGSALES.gu && DONGSALES.gu[gu]) || [];
+    if (MAP.mode === "sales") return l.reduce((a, x) => a + (x.amt || 0), 0) || null;
+    const w = l.filter(x => x.avg && x.st), st = w.reduce((a, x) => a + x.st, 0);
+    return st ? Math.round(w.reduce((a, x) => a + x.avg * x.st, 0) / st / 10) * 10 : null;
+  };
   const val = gu => {
+    if (sales) return guSales(gu);
     const rs = by[gu] || [];
     if (MAP.mode === "count") return rs.length || null;
     if (MAP.mode === "chg") return halfChange(rs);
@@ -2159,7 +2170,7 @@ function seoulMap(pick) {
     if (p > 70 && p < 77) p = 77;   // 70% 이하는 검은 글씨, 77% 이상은 흰 글씨가 명도 대비 4.5:1을 넘는다 (그 사이는 둘 다 부족)
     return { bg: `color-mix(in srgb, var(--accent) ${p}%, var(--surface))`, dark: p >= 77 };
   };
-  const label = v => v == null ? "-" : MAP.mode === "count" ? `${fmt(v, 0)}건` : MAP.mode === "chg" ? `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${Math.abs(v).toFixed(1)}%` : `${fmt(v / 10000, 2)}억`;
+  const label = v => v == null ? "-" : MAP.mode === "sales" ? (v >= 10000 ? `${fmt(v / 10000, 2)}조` : `${fmt(v, 0)}억`) : MAP.mode === "store" ? `${fmt(v, 0)}만` : MAP.mode === "count" ? `${fmt(v, 0)}건` : MAP.mode === "chg" ? `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${Math.abs(v).toFixed(1)}%` : `${fmt(v / 10000, 2)}억`;
   const tiles = Object.entries(GU_TILE).map(([gu, [r, c]]) => {
     const v = val(gu), sh = shade(v);
     return `<a class="gu-tile${sh.dark ? " dark" : ""}" href="${guPath(gu)}"${pick ? ` data-gu-pick="${esc(gu)}" aria-current="${gu === HOME.gu}"` : ""} style="grid-row:${r + 1};grid-column:${c + 1};background:${sh.bg}" title="${esc(gu)} ${label(v)}">
@@ -2167,20 +2178,24 @@ function seoulMap(pick) {
   }).join("");
   const note = MAP.mode === "land" ? "구별 토지 3.3㎡당 중위값 (억 원). 색이 진할수록 비쌉니다."
     : MAP.mode === "count" ? "최근 12개월 건물 단위 매매 건수. 색이 진할수록 거래가 많습니다."
+    : sales && !vals.length ? "서울시 상권분석서비스 자료를 불러오는 중입니다."
+    : MAP.mode === "sales" ? "구 전체 상가의 월평균 추정 매출 (분기 추정 매출 ÷ 3). 색이 진할수록 큽니다."
+    : MAP.mode === "store" ? "점포 한 곳당 월평균 추정 매출 (만 원). 구 전체 추정 매출을 점포 수로 나눈 단순 평균이라 개별 점포의 매출이 아니며, 도매시장이나 대형 점포가 있는 구는 크게 나옵니다."
     : "최근 6개월과 그 전 6개월의 토지 평당가 중위값 비교. 빨강은 오름, 파랑은 내림. 거래가 적은 구는 표시하지 않습니다.";
   return `<div class="map-wrap"${pick ? ' data-pick="1"' : ""}>
     <div class="pills" role="group" aria-label="지도 기준">${MAP_MODES.map(([k, n]) => `<button type="button" class="pill${MAP.mode === k ? " on" : ""}" data-map="${k}" aria-pressed="${MAP.mode === k}">${n}</button>`).join("")}</div>
-    <div class="seoul-map" role="img" aria-label="서울 구별 빌딩 ${esc(MAP_MODES.find(x => x[0] === MAP.mode)[1])} 지도">${tiles}</div>
-    <p class="foot-note">${note}${pick ? "" : " 칸을 누르면 그 구의 시세 페이지로 갑니다."} 출처: 국토교통부 실거래 · ${periodLabel()} · 칸 배치는 실제 위치를 단순화한 것입니다.</p>
+    <div class="seoul-map" role="img" aria-label="서울 구별 ${sales ? "" : "빌딩 "}${esc(MAP_MODES.find(x => x[0] === MAP.mode)[1])} 지도">${tiles}</div>
+    <p class="foot-note">${note}${pick ? "" : " 칸을 누르면 그 구의 시세 페이지로 갑니다."} 출처: ${sales ? `서울시 상권분석서비스 추정매출-행정동${DONGSALES && DONGSALES.quarter ? ` · ${String(DONGSALES.quarter).slice(0, 4)}년 ${String(DONGSALES.quarter).slice(4)}분기` : ""} · 카드 결제 자료 등으로 서울시가 추정한 값이라 실제 매출과 다릅니다` : `국토교통부 실거래 · ${periodLabel()}`} · 칸 배치는 실제 위치를 단순화한 것입니다.</p>
   </div>`;
 }
 function bindMap() {
   document.querySelectorAll("[data-map]").forEach(b => b.addEventListener("click", () => {
     MAP.mode = b.dataset.map;
     const w = b.closest(".map-wrap");
-    if (w) { w.outerHTML = seoulMap(w.dataset.pick === "1"); bindMap(); bindGuPick(); }
+    redrawMap(w);
   }));
 }
+function redrawMap(w) { if (w) { w.outerHTML = seoulMap(w.dataset.pick === "1"); bindMap(); bindGuPick(); } }
 
 /* ================= 건물주 캘린더 (세금·공시 일정) =================
    개인 일반과세자·12월 결산 법인 기준의 일반적인 일정. 실제 기한은 그해 고지서·국세청·위택스 안내가 우선. */
@@ -3240,6 +3255,7 @@ function loadDongSales() {
     .finally(() => {
       const el = document.getElementById("dong-sales"); if (el) el.innerHTML = dongSalesHtml(el.dataset.gu, el.dataset.dong);
       const g = document.getElementById("gu-sales"); if (g) g.innerHTML = guSalesHtml(g.dataset.gu);
+      if (MAP.mode === "sales" || MAP.mode === "store") redrawMap(document.querySelector(".map-wrap"));
     });
 }
 // 만 원·억 원 표기 (build_site.py man_won·eok_won 과 같은 표기)
