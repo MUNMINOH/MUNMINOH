@@ -150,6 +150,44 @@ async function parcel(env, url) {
   return { status: 200, body: out };
 }
 
+// 구별 점포·개폐업: GET /gustore → 서울 열린데이터광장 상권분석서비스(점포-자치구, VwsmSignguStorW)
+//   최근 두 분기를 구별로 합쳐 돌려준다. 하루 동안 캐시.
+async function seoulPage(key, svc, a, b) {
+  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/${svc}/${a}/${b}/`);
+  const j = JSON.parse(await res.text());
+  const body = j[svc] || {};
+  const code = (body.RESULT || j.RESULT || {}).CODE || "";
+  if (code && code !== "INFO-000") throw new Error(`${svc} ${code}`);
+  return { total: body.list_total_count || 0, rows: asList(body.row) };
+}
+async function guStore(env) {
+  const key = env.SEOUL_KEY;
+  if (!key) return { ok: false, error: "not_configured" };
+  const byQ = {};
+  let total = 0;
+  for (let page = 0; page < 8; page++) {
+    const { total: t, rows } = await seoulPage(key, "VwsmSignguStorW", page * 1000 + 1, page * 1000 + 1000);
+    total = t;
+    for (const r of rows) (byQ[r.STDR_YYQU_CD] = byQ[r.STDR_YYQU_CD] || []).push(r);
+    const qs = Object.keys(byQ).sort();
+    if (!rows.length || (page + 1) * 1000 >= total) break;
+    if (qs.length >= 3) break;   // 최근 두 분기를 다 받았으면 멈춘다 (최신 분기부터 내려온다)
+  }
+  const qs = Object.keys(byQ).sort().reverse();
+  const sum = rows => {
+    const g = {};
+    for (const r of rows) {
+      const x = g[r.SIGNGU_CD_NM] = g[r.SIGNGU_CD_NM] || { stores: 0, open: 0, close: 0, frc: 0, top: {} };
+      x.stores += num(r.STOR_CO) || 0; x.open += num(r.OPBIZ_STOR_CO) || 0; x.close += num(r.CLSBIZ_STOR_CO) || 0; x.frc += num(r.FRC_STOR_CO) || 0;
+      x.top[r.SVC_INDUTY_CD_NM] = (x.top[r.SVC_INDUTY_CD_NM] || 0) + (num(r.STOR_CO) || 0);
+    }
+    for (const x of Object.values(g)) x.top = Object.entries(x.top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return g;
+  };
+  return { ok: true, source: "서울시 상권분석서비스(점포-자치구)", quarter: qs[0] || "", prevQuarter: qs[1] || "",
+           cur: qs[0] ? sum(byQ[qs[0]]) : {}, prev: qs[1] ? sum(byQ[qs[1]]) : {} };
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(dispatchRefresh(env));
@@ -168,6 +206,17 @@ export default {
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
 
     const url = new URL(request.url);
+    if (url.pathname === "/gustore") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
+      if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, error: "origin" }, 403);
+      const ckey = new Request("https://cache.cadence/gustore/v1");
+      const hit = await caches.default.match(ckey);
+      if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
+      let body;
+      try { body = await guStore(env); } catch (e) { body = { ok: false, error: String(e.message || e) }; }
+      if (body.ok && body.quarter) ctx.waitUntil(caches.default.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": "max-age=86400" } })));
+      return reply(body, body.ok ? 200 : 502);
+    }
     if (url.pathname === "/parcel") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
       if (request.method !== "GET") return reply({ ok: false, error: "method" }, 405);
