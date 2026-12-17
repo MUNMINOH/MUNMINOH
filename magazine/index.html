@@ -588,7 +588,7 @@ table.mini th, table.mini td { padding: 8px 6px; }
 /* 건물주 캘린더 · 대출 이자 */
 .owner-cal { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .owner-cal li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-.owner-cal li.now { background: var(--accent-soft); margin: 0 -10px; padding-inline: 10px; }
+.owner-cal li.now { background: var(--accent-soft); padding-inline: 10px; border-radius: 4px; }   /* 칸 밖으로 넓히지 않는다(아래쪽 칸 지연 그리기에서 잘림) */
 .owner-cal .cal-m { font-family: var(--f-mono); font-weight: 500; color: var(--accent); }
 .owner-cal b { font-weight: 700; }
 .owner-cal em { font-style: normal; color: var(--accent); font-weight: 600; margin-left: 4px; }
@@ -908,8 +908,9 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   #visitors span, .util-sns { display: none; }   /* 휴대폰: 방문자 수가 보이도록 SNS 아이콘(아래쪽에도 있음)은 숨긴다 */
 }
 /* 화면 아래쪽 칸은 보일 때 계산한다(첫 화면이 빨리 뜨게). auto 는 한 번 그린 높이를 기억해 스크롤이 튀지 않는다 */
-#view > section:nth-child(n+3), #view > .cta, footer { content-visibility: auto; contain-intrinsic-size: auto 900px; }
-@media print { #view > section, #view > .cta, footer { content-visibility: visible; } }
+/* 홈에만 적용: 글이 많은 다른 페이지는 화면낭독기 제목 목록에 영향이 없도록 그대로 둔다 */
+#view:has(> .hero) > section:nth-child(n+3), #view:has(> .hero) > .cta, body:has(#view > .hero) footer { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+@media print { #view:has(> .hero) > section:nth-child(n+3), #view:has(> .hero) > .cta, body:has(#view > .hero) footer { content-visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -3100,12 +3101,13 @@ function route(keep) {
   drawAll();
   // /guide/#calc-buy 같은 화면 안 위치로 이동
   // 자료가 늦게 도착해 다시 그리면 위쪽 칸이 길어져 위치가 밀리므로, 사용자가 직접 스크롤하기 전까지는 다시 맞춘다
-  const id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : "";
+  let id = "";
+  try { id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : ""; } catch (e) {}
   if (keep !== true) route.anchor = id;
   const anchor = route.anchor && route.anchor === id && document.getElementById(id);
   if (anchor) anchor.scrollIntoView();
 }
-["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, () => { route.anchor = ""; }, { passive: true, once: true }));
+["wheel", "touchstart", "keydown", "pointerdown"].forEach(ev => window.addEventListener(ev, () => { route.anchor = ""; }, { passive: true, once: true }));
 
 /* ================= 입면도 일러스트 (canvas) ================= */
 function rng(seed) {
