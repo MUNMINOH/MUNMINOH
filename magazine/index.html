@@ -907,6 +907,9 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   #visitors { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #visitors span, .util-sns { display: none; }   /* 휴대폰: 방문자 수가 보이도록 SNS 아이콘(아래쪽에도 있음)은 숨긴다 */
 }
+/* 화면 아래쪽 칸은 보일 때 계산한다(첫 화면이 빨리 뜨게). auto 는 한 번 그린 높이를 기억해 스크롤이 튀지 않는다 */
+#view > section:nth-child(n+3), #view > .cta, footer { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+@media print { #view > section, #view > .cta, footer { content-visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -3096,9 +3099,13 @@ function route(keep) {
   bindMap();
   drawAll();
   // /guide/#calc-buy 같은 화면 안 위치로 이동
-  const anchor = keep !== true && location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  // 자료가 늦게 도착해 다시 그리면 위쪽 칸이 길어져 위치가 밀리므로, 사용자가 직접 스크롤하기 전까지는 다시 맞춘다
+  const id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : "";
+  if (keep !== true) route.anchor = id;
+  const anchor = route.anchor && route.anchor === id && document.getElementById(id);
   if (anchor) anchor.scrollIntoView();
 }
+["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, () => { route.anchor = ""; }, { passive: true, once: true }));
 
 /* ================= 입면도 일러스트 (canvas) ================= */
 function rng(seed) {
