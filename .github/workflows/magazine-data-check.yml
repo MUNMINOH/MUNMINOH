@@ -1,12 +1,8 @@
-# 수집 스크립트를 바꿨을 때 GitHub 서버에서 실제로 돌려 보고 결과만 로그로 남깁니다.
-# 배포하거나 커밋하지 않습니다.
+# 수집 API를 GitHub 서버에서 실제로 불러 보고 결과만 로그로 남기는 개발용 점검입니다.
+# 배포하거나 커밋하지 않습니다. 외부 API가 느리면 실패로 끝나 알림 메일이 가므로, 필요할 때 손으로만 돌립니다(Actions → Run workflow).
 name: 매거진 데이터 수집 점검
 
 on:
-  push:
-    paths:
-      - "magazine/scripts/**"
-      - ".github/workflows/magazine-data-check.yml"
   workflow_dispatch:
 
 permissions:
