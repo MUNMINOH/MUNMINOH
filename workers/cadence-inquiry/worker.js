@@ -173,7 +173,7 @@ export default {
       if (request.method !== "GET") return reply({ ok: false, error: "method" }, 405);
       if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, error: "origin" }, 403);
       const cache = caches.default;
-      const ckey = new Request("https://cache.cadence/parcel" + url.search);
+      const ckey = new Request("https://cache.cadence/parcel/v2" + url.search);
       const hit = await cache.match(ckey);
       if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
       const { status, body } = await parcel(env, url);
