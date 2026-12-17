@@ -2054,15 +2054,17 @@ const OWNER_CAL = [
   [12, "종합부동산세 납부", "12월 1일~15일", "상가·빌딩 부속토지는 공시지가 합계 80억 원 초과 시 (별도합산)"],
 ];
 /* ===== 내 일정: 해당하는 세금 일정 고르기 + 임대차 만료일 (이 기기에만 저장) ===== */
-function myCal() { try { return JSON.parse(localStorage.getItem("cadence-cal") || "null"); } catch (e) { return null; } }
-function myLeases() { try { return JSON.parse(localStorage.getItem("cadence-leases") || "[]").filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).slice(0, 10); } catch (e) { return []; } }
-function saveLeases(list) { try { localStorage.setItem("cadence-leases", JSON.stringify(list.slice(0, 10))); } catch (e) {} }
+function myCal() { try { const v = JSON.parse(localStorage.getItem("cadence-cal") || "null"); return Array.isArray(v) ? v : null; } catch (e) { return null; } }
+function myLeases() { try { const v = JSON.parse(localStorage.getItem("cadence-leases") || "[]"); return (Array.isArray(v) ? v : []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).slice(0, 10); } catch (e) { return []; } }
+function saveLeases(list) { try { localStorage.setItem("cadence-leases", JSON.stringify(list.slice(0, 10))); return true; } catch (e) { return false; } }
 const kDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function addMonths(iso, n) { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1)); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(d, last)); return t.toISOString().slice(0, 10); }
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const dotDate = iso => iso.replace(/-/g, ".");
 function leaseInfo(x) {
-  const today = kDate(), from = addMonths(x.d, -6), to = addMonths(x.d, -1), left = dayDiff(today, x.d);
+  // 만료일 6개월 전 같은 날의 다음 날부터 (기간을 거꾸로 셀 때 만료일 당일을 넣는 보수적 계산)
+  const today = kDate(), from = addDays(addMonths(x.d, -6), 1), to = addMonths(x.d, -1), left = dayDiff(today, x.d);
   let state = "", cls = "";
   if (left < 0) { state = "만료일이 지났습니다"; cls = "muted"; }
   else if (today >= from && today <= to) { state = `지금 갱신요구 기간입니다 (${dotDate(to)}까지)`; cls = "now"; }
@@ -2079,14 +2081,16 @@ function leaseBox() {
     <p class="calc-desc">임차인별 계약 만료일을 넣어 두면 갱신요구 기간(만료 6개월 전부터 1개월 전까지)을 계산해 홈에서 알려 드립니다. 이 기기에만 저장되고 어디에도 보내지 않습니다.</p>
     <form id="lease-form" class="lease-form"><input id="lease-n" maxlength="20" placeholder="예: 1층 카페"><input id="lease-d" type="date" required aria-label="만료일"><button class="btn" type="submit">추가</button></form>
     ${list.length ? `<ul class="lease-list">${list.map((x, k) => { const i = leaseInfo(x); return `<li class="${i.cls}"><b>${esc(x.n || "임대차")}</b> 만료 ${dotDate(x.d)} ${i.left >= 0 ? `(D-${i.left})` : ""}<small>${esc(i.state)}</small><button type="button" class="my-del" data-lease-del="${k}" aria-label="지우기">×</button></li>`; }).join("")}</ul>` : ""}
-    <p class="foot-note">근거: 상가건물 임대차보호법(갱신요구 시기, 전체 10년). 실제 갱신 여부와 거절 사유는 계약서와 법령으로 확인하세요.</p></div>`;
+    <p class="foot-note">근거: 상가건물 임대차보호법 제10조 제1항(만료 6개월 전부터 1개월 전까지 갱신요구, 전체 10년). 같은 기간에 건물주가 갱신 거절이나 조건 변경을 통지하지 않으면 같은 조건으로 다시 계약한 것으로 봅니다(제10조 제4항). 만료 6개월 전부터 계약 종료 때까지는 임차인의 권리금 회수 기회를 방해하면 안 됩니다(제10조의4). 상가 기준이며, 경계일은 해석이 갈릴 수 있으니 여유 있게 내용증명처럼 기록이 남는 방법으로 통지하세요. 실제 갱신 여부와 거절 사유는 계약서와 법령으로 확인하세요.</p></div>`;
 }
 document.addEventListener("submit", e => {
   if (e.target.id !== "lease-form") return;
   e.preventDefault();
   const d = document.getElementById("lease-d").value, n = document.getElementById("lease-n").value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-  saveLeases([...myLeases(), { n, d }].sort((a, b) => a.d.localeCompare(b.d)));
+  const cur = myLeases();
+  if (cur.length >= 10) { alert("10건까지 넣을 수 있습니다. 만료가 지난 건을 지운 뒤 추가해 주세요."); return; }
+  if (!saveLeases([...cur, { n, d }].sort((a, b) => a.d.localeCompare(b.d)))) { alert("이 브라우저에서는 저장할 수 없습니다. 카카오톡 안에서 여셨다면 크롬·사파리 같은 기본 브라우저로 열어 주세요."); return; }
   const el = document.getElementById("lease-wrap"); if (el) el.innerHTML = leaseBox();
 });
 document.addEventListener("click", e => {
@@ -2113,7 +2117,7 @@ function ownerCalendar(compact) {
   return `<div class="panel cal-box"><h3>${m}월 건물주 할 일</h3>
     ${now.length ? `<ol class="owner-cal">${now.map(item).join("")}</ol>` : `<p class="cal-none">이번 달에는 정해진 신고·납부 일정이 없습니다.</p>`}
     ${la.length ? `<p class="cal-next">내 임대차</p><ul class="lease-list">${la.map(({ x, i }) => `<li class="${i.cls}"><b>${esc(x.n || "임대차")}</b> 만료 ${dotDate(x.d)} (D-${i.left})<small>${esc(i.state)}</small></li>`).join("")}</ul>` : ""}
-    <p class="cal-next">다음 일정</p><ol class="owner-cal muted">${next.map(item).join("")}</ol>
+    ${next.length ? `<p class="cal-next">다음 일정</p><ol class="owner-cal muted">${next.map(item).join("")}</ol>` : ""}
     <p class="foot-note"><a href="/guide/#owner-cal" style="color:var(--accent)">1년 일정 전체 · 내 일정 고르기 · 임대차 만료일 넣기 →</a></p></div>`;
 }
 
@@ -2564,10 +2568,10 @@ function zoneHtml(d) {
   const yong = zs.filter(z => /지역$/.test(z.name));
   const main = yong.find(z => z.repr) || yong[0];
   const rest = zs.filter(z => z !== main);
-  const cap = main && ZONE_CAP[main.name.replace(/\s+/g, "")];
+  const cap = main && ZONE_CAP[main.name.replace(/\(.*?\)|\s+/g, "")];
   const t0 = ((d && d.titles) || []).find(t => t.kind === "주건축물") || ((d && d.titles) || [])[0];
   const capHtml = cap ? `<p class="zone-cap">서울시 조례상 기본 상한: <b>용적률 ${cap[0]}%</b>${cap[2] ? ` (서울도심 ${cap[2]}%)` : ""} · <b>건폐율 ${cap[1]}%</b>${t0 && t0.vlRat ? ` <span>· 이 건물 대장상 용적률 ${fmt(t0.vlRat, 1)}%, 건폐율 ${t0.bcRat ? fmt(t0.bcRat, 1) + "%" : "-"}</span>` : ""}</p>
-    <p class="foot-note">근거: 서울특별시 도시계획 조례 제44조·제48조(2026.7.13 시행, 2026.12.17 원문 확인). 기본 상한이며 지구단위계획, 완화·강화 규정(조례 제47·49~51조), 도로·일조 등 다른 기준에 따라 실제로 지을 수 있는 규모는 달라집니다. ${cap[2] ? "서울도심의 범위는 조례 시행규칙으로 정합니다. " : ""}증축·신축 검토는 건축사와 확인하세요.</p>` : (main ? `<p class="foot-note">대장에 "${esc(main.name)}"로만 적혀 있어 세부 용도지역(제1·2·3종 등)별 상한을 붙이지 않았습니다.</p>` : "");
+    <p class="foot-note">근거: 서울특별시 도시계획 조례 제44조·제48조(2026.7.13 시행, 2026.12.17 원문 확인). 기본 상한이며 지구단위계획, 완화·강화 규정(조례 제47·49~51조), 도로·일조 등 다른 기준에 따라 실제로 지을 수 있는 규모는 달라집니다. ${cap[2] ? "괄호 안 상한은 조례 시행규칙이 정한 서울도심 상업지역에 적용되므로, 중구·종로구 등 도심 상업지역은 해당 여부를 따로 확인하세요. " : ""}증축·신축 검토는 건축사와 확인하세요.</p>` : (main ? `<p class="foot-note">대장에 "${esc(main.name)}"로만 적혀 있어 세부 용도지역(제1·2·3종 등)별 상한을 붙이지 않았습니다.</p>` : "");
   return `<div class="zone-line"><b>용도지역${tip("용도지역")}</b> ${main ? `<strong>${esc(main.name)}</strong>` : "-"}
     ${rest.length ? `<span class="foot-note" style="margin:0">함께 지정: ${rest.map(z => esc(z.name)).join(" · ")}</span>` : ""}
     ${capHtml}<p class="foot-note">건축물대장에 적힌 지역·지구·구역입니다. 지구단위계획 등 이 땅의 규제 전체는 <a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer">토지이음 ↗</a>에서 지번으로 확인하세요.</p></div>`;
@@ -2866,24 +2870,24 @@ let GUSTORE = null, GUSTORE_LOADING = false;
 function loadGuStore(gu) {
   if (GUSTORE || GUSTORE_LOADING) return;
   GUSTORE_LOADING = true;
-  fetch("https://api.bldgrunner.com/gustore").then(r => r.json()).then(d => { GUSTORE = d; const el = document.getElementById("gu-store"); if (el) el.innerHTML = guStoreHtml(el.dataset.gu); }).catch(() => {});
+  fetch("https://api.bldgrunner.com/gustore").then(r => r.json()).then(d => { GUSTORE = d; const el = document.getElementById("gu-store"); if (el) el.innerHTML = guStoreHtml(el.dataset.gu); }).catch(() => { GUSTORE = { ok: false }; const el = document.getElementById("gu-store"); if (el) el.innerHTML = guStoreHtml(el.dataset.gu); });
 }
 function guStoreHtml(gu) {
   const D = GUSTORE;
   if (!D) return `<p class="loading">서울시 상권분석서비스 자료를 불러오는 중입니다.</p>`;
   const c = D.ok && D.cur && D.cur[gu], p = D.ok && D.prev && D.prev[gu];
   if (!c) return `<p class="foot-note">서울시 상권분석서비스 자료를 불러오지 못했습니다.</p>`;
-  const q = s => s ? `${s.slice(0, 4)}년 ${s.slice(4)}분기` : "";
+  const q = s => s ? esc(`${String(s).slice(0, 4)}년 ${String(s).slice(4)}분기`) : "";
   const diff = p && p.stores ? c.stores - p.stores : null;
   const net = c.open - c.close;
   return `<div class="kpis">
       ${kpi("점포 수", `${fmt(c.stores, 0)}<em>곳</em>`, diff == null ? q(D.quarter) : `${q(D.prevQuarter)}보다 ${diff >= 0 ? "+" : ""}${fmt(diff, 0)}곳`, "서울시 상권분석서비스")}
-      ${kpi("이번 분기 개업", `${fmt(c.open, 0)}<em>곳</em>`, `폐업 ${fmt(c.close, 0)}곳 · 순증 ${net >= 0 ? "+" : ""}${fmt(net, 0)}곳`, "서울시 상권분석서비스")}
+      ${kpi(`${q(D.quarter)} 개업`, `${fmt(c.open, 0)}<em>곳</em>`, `폐업 ${fmt(c.close, 0)}곳 · 순증 ${net >= 0 ? "+" : ""}${fmt(net, 0)}곳`, "서울시 상권분석서비스")}
       ${kpi("폐업 비율", `${fmt(c.close / c.stores * 100, 1)}<em>%</em>`, `개업 비율 ${fmt(c.open / c.stores * 100, 1)}%`, "서울시 상권분석서비스")}
       ${kpi("프랜차이즈 점포", `${fmt(c.frc / c.stores * 100, 1)}<em>%</em>`, `${fmt(c.frc, 0)}곳`, "서울시 상권분석서비스")}
     </div>
     <p class="rent-top">많은 업종: ${c.top.map(([n, v]) => `${esc(n)} ${fmt(v, 0)}곳`).join(" · ")}</p>
-    <p class="foot-note">출처: 서울시 상권분석서비스(점포-자치구, ${q(D.quarter)}). 사업자등록 기준 점포 수이며 분기마다 갱신됩니다. 개업·폐업 비율은 이 분기 개업·폐업 점포 수를 점포 수로 나눈 값입니다.</p>`;
+    <p class="foot-note">출처: 서울시 상권분석서비스(점포-자치구, ${q(D.quarter)}). 상권분석서비스가 집계하는 생활밀착 업종의 점포 수(일반+프랜차이즈)이며 분기마다 갱신됩니다. 개업·폐업 비율은 그 분기 개업·폐업 점포 수 ÷ 전체 점포 수입니다.</p>`;
 }
 /* ================= 라우팅 ================= */
 function setActive(slug) {

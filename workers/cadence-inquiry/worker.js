@@ -164,22 +164,28 @@ async function guStore(env) {
   const key = env.SEOUL_KEY;
   if (!key) return { ok: false, error: "not_configured" };
   const byQ = {};
-  let total = 0;
+  let total = 0, firstQ = "";
   for (let page = 0; page < 8; page++) {
     const { total: t, rows } = await seoulPage(key, "VwsmSignguStorW", page * 1000 + 1, page * 1000 + 1000);
     total = t;
+    if (page === 0 && rows[0]) firstQ = String(rows[0].STDR_YYQU_CD || "");
     for (const r of rows) (byQ[r.STDR_YYQU_CD] = byQ[r.STDR_YYQU_CD] || []).push(r);
     const qs = Object.keys(byQ).sort();
     if (!rows.length || (page + 1) * 1000 >= total) break;
     if (qs.length >= 3) break;   // 최근 두 분기를 다 받았으면 멈춘다 (최신 분기부터 내려온다)
   }
   const qs = Object.keys(byQ).sort().reverse();
+  // 최신 분기부터 내려온다는 가정을 확인한다. 정렬이 바뀌었거나 자료가 너무 오래되면 내보내지 않는다.
+  if (!qs.length || firstQ !== qs[0]) return { ok: false, error: "order" };
+  const now = new Date(Date.now() + 9 * 3600e3), nowQ = now.getUTCFullYear() * 4 + Math.floor(now.getUTCMonth() / 3);
+  const latQ = +qs[0].slice(0, 4) * 4 + (+qs[0].slice(4) - 1);
+  if (!(nowQ - latQ <= 4)) return { ok: false, error: "stale" };
   const sum = rows => {
     const g = {};
     for (const r of rows) {
       const x = g[r.SIGNGU_CD_NM] = g[r.SIGNGU_CD_NM] || { stores: 0, open: 0, close: 0, frc: 0, top: {} };
-      x.stores += num(r.STOR_CO) || 0; x.open += num(r.OPBIZ_STOR_CO) || 0; x.close += num(r.CLSBIZ_STOR_CO) || 0; x.frc += num(r.FRC_STOR_CO) || 0;
-      x.top[r.SVC_INDUTY_CD_NM] = (x.top[r.SVC_INDUTY_CD_NM] || 0) + (num(r.STOR_CO) || 0);
+      x.stores += num(r.SIMILR_INDUTY_STOR_CO) || 0; x.open += num(r.OPBIZ_STOR_CO) || 0; x.close += num(r.CLSBIZ_STOR_CO) || 0; x.frc += num(r.FRC_STOR_CO) || 0;
+      x.top[r.SVC_INDUTY_CD_NM] = (x.top[r.SVC_INDUTY_CD_NM] || 0) + (num(r.SIMILR_INDUTY_STOR_CO) || 0);
     }
     for (const x of Object.values(g)) x.top = Object.entries(x.top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     return g;
@@ -208,14 +214,18 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/gustore") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
+      if (request.method !== "GET") return reply({ ok: false, error: "method" }, 405);
       if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, error: "origin" }, 403);
-      const ckey = new Request("https://cache.cadence/gustore/v1");
+      const gcors = { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS", "Content-Type": "application/json; charset=utf-8" };
+      const ckey = new Request("https://cache.cadence/gustore/v2");
       const hit = await caches.default.match(ckey);
-      if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
+      if (hit) return new Response(hit.body, { status: 200, headers: { ...gcors, "X-Cache": "hit" } });
       let body;
       try { body = await guStore(env); } catch (e) { body = { ok: false, error: String(e.message || e) }; }
-      if (body.ok && body.quarter) ctx.waitUntil(caches.default.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": "max-age=86400" } })));
-      return reply(body, body.ok ? 200 : 502);
+      // 정상은 하루, 실패는 10분만 캐시해 서울 API 장애 때 반복 호출을 막는다
+      const ok = body.ok && body.quarter;
+      ctx.waitUntil(caches.default.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${ok ? 86400 : 600}` } })));
+      return new Response(JSON.stringify(body), { status: ok ? 200 : 502, headers: gcors });
     }
     if (url.pathname === "/parcel") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
