@@ -1261,6 +1261,10 @@ def build() -> None:
                 "window.MARKET_DATA = " + json.dumps(market, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.AREA_GEO = " + json.dumps({k: [[v[i], v[i + 1]] for i in range(0, len(v), 2)] for k, v in AREA_GEO.items()}, ensure_ascii=False) + ";</script>")
 
+    # 상단 날짜: 스크립트를 실행하지 않는 검색 로봇에게도 빌드한 날(한국 시각)이 보이게
+    today_kst = dt.datetime.now(KST)
+    template = re.sub(r'(<span id="today" class="num">)[^<]*(</span>)',
+                      lambda m_: m_.group(1) + f'{today_kst:%Y.%m.%d} ({"월화수목금토일"[today_kst.weekday()]})' + m_.group(2), template, count=1)
     a, b = template.index("<!--SEO:start-->"), template.index("<!--SEO:end-->") + len("<!--SEO:end-->")
     if OUT.exists():
         shutil.rmtree(OUT)
