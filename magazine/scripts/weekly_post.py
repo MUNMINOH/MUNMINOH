@@ -29,19 +29,16 @@ def _day(d):
     return f"{d.month}월 {d.day}일"
 
 
-def _rate(r, today):
-    """최근 값과, 그 값의 날짜에서 7일 전(그날 또는 그 전 마지막 값) 대비 bp."""
-    if not r or r.get("value") is None:
+def _rate(r, end):
+    """그 주 마지막 날(또는 그 전 마지막 값)의 값과, 그 값의 날짜에서 7일 전 대비 bp.
+    같은 주 딜 시트(build_site.rate_at)와 같은 기준이라 두 결과물의 금리가 같다."""
+    series = (r or {}).get("series") or []
+    a = [x for x in series if x[0] <= end.strftime("%Y%m%d")]
+    if not a or a[-1][0] < (end - dt.timedelta(days=6)).strftime("%Y%m%d"):
         return None
-    series = r.get("series") or []
-    try:
-        ref = dt.datetime.strptime(str(r.get("date"))[:8], "%Y%m%d").date()
-    except ValueError:
-        ref = today
-    cut = (ref - dt.timedelta(days=7)).strftime("%Y%m%d")
+    cut = (dt.datetime.strptime(a[-1][0], "%Y%m%d").date() - dt.timedelta(days=7)).strftime("%Y%m%d")
     old = [v for d, v in series if d <= cut]
-    bp = round((r["value"] - old[-1]) * 100) if old else None
-    return {"v": r["value"], "bp": bp}
+    return {"v": a[-1][1], "bp": round((a[-1][1] - old[-1]) * 100) if old else None, "date": a[-1][0]}
 
 
 def _bp_long(bp):
@@ -77,7 +74,7 @@ def compute(data, rows, areas, rent_label, gu_slug, site, today):
         "deals": [{k: r.get(k) for k in ("gu", "dong", "use", "landArea", "buildingArea", "built", "amount", "date")} for r in sorted(new, key=lambda r: r.get("date") or "", reverse=True)],
         "top": [{"gu": r["gu"], "dong": r["dong"], "amount": r["amount"], "landPy": round(r["amount"] / (r["landArea"] / PY)) if r.get("landArea") else None,
                  "ba": r.get("buildingArea"), "built": r.get("built") or ""} for r in top],
-        "gus": gus, "ktb3": _rate(rates.get("ktb3"), today), "corp": _rate(rates.get("corp"), today),
+        "gus": gus, "ktb3": _rate(rates.get("ktb3"), end), "corp": _rate(rates.get("corp"), end),
         "vac": vac, "vacLabel": rent_label, "guSlug": gu_slug,
     }
 
@@ -102,7 +99,7 @@ def texts(w, site):
     k, c = w["ktb3"], w["corp"]
     rate_long = None
     if k:
-        rate_long = f"국고채 3년 금리는 {k['v']:.2f}%" + (f"로 지난주보다 {_bp_long(k['bp'])}." if k["bp"] is not None else "입니다.")
+        rate_long = f"국고채 3년 금리는 {int(k['date'][4:6])}월 {int(k['date'][6:])}일 기준 {k['v']:.2f}%" + (f"로 지난주보다 {_bp_long(k['bp'])}." if k["bp"] is not None else "입니다.")
         if c:
             rate_long += f" 회사채 3년(AA-)은 {c['v']:.2f}%" + (f"로 {_bp_long(c['bp'])}." if c["bp"] is not None else "입니다.")
     gus_txt = ", ".join(f"{g} {m}건" for g, m in w["gus"])
