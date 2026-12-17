@@ -1,0 +1,25 @@
+# GSC(관악송파러닝크루) 앱: Worker 하나가 화면(public/)과 API(/api/*)를 같이 낸다.
+name = "gsc"
+main = "worker/main.ts"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# 데이터는 Durable Object(Store) 하나의 SQLite 에 둔다. 표 모양은 worker/main.ts 의 SCHEMA.
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+# 매일 08:07 (한국 시간): 대회 접수·대회 직전·투표 마감 푸시
+[triggers]
+crons = ["7 23 * * *"]
+
+# 시크릿(대표가 Cloudflare 대시보드에서 넣음): KAKAO_REST_KEY, KAKAO_CLIENT_SECRET(카카오에서 켰을 때만)
+# 로컬 개발만: .dev.vars 에 DEV_MODE="1" (운영에는 절대 넣지 않음)

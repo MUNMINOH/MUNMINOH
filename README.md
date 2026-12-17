@@ -14,7 +14,7 @@
 ## 폴더 구조
 
 ```
-crewrun/                 크루런(가칭) 러닝크루 운영 앱 (index.html, logic.js, 규칙 테스트)
+crewrun/                 GSC(관악송파러닝크루) 앱: 홈 화면 설치 앱 (public/ 화면, worker/ 서버)
 church/                  교적노트(가칭) 웹 서비스 (화면 src/, 서버 worker/, DB migrations/, 기획 PRD.md)
 budongpan/               부동판 웹 서비스 (화면 src/, 서버 worker/, DB migrations/)
 shop/                    스마트스토어 구매대행 자동화

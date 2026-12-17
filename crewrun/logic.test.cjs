@@ -1,6 +1,6 @@
 // 실행: node crewrun/logic.test.cjs
 const assert = require('assert');
-const C = require('./logic.js');
+const C = require('./public/logic.js');
 const H = C.HOUR;
 
 const run = { id: 'r1', type: 'regular', date: '2026-12-17', meet: '19:10', start: '19:30', durMin: 60, cap: 2, status: 'open', groups: [{ id: 'a', cap: 10 }, { id: 'b', cap: 10 }] };

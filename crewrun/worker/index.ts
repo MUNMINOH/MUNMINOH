@@ -1,0 +1,354 @@
+// GSC 앱 서버: 카카오 로그인, 앱 데이터(문서 경로 → JSON) 읽기·쓰기, 휴대폰 푸시.
+// 화면(public/index.html)은 Claude 앱 DB 와 같은 모양(doc/collection, set/update)으로 이 API 를 쓴다.
+// 읽기·쓰기 규칙은 예전 Claude 앱 DB 규칙과 같다: 운영진은 다, 크루원은 자기 members/priv/flash 만 쓴다.
+import CR from "../public/logic.js";
+import { makeVapidKeys, sendPush, validEndpoint, type PushMessage } from "./push.ts";
+
+// D1 과 같은 모양의 SQL 연결(실제로는 Durable Object 안의 SQLite, main.ts 의 sqlDb)
+type Stmt = { bind(...a: unknown[]): Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<{ meta: { changes: number } }> };
+export type Env = {
+  DB: { prepare(q: string): Stmt };
+  ASSETS: Fetcher;
+  KAKAO_REST_KEY?: string;
+  KAKAO_CLIENT_SECRET?: string;
+  DEV_MODE?: string;
+};
+type User = { uid: string; name: string; role: "owner" | "admin" | "member" };
+type Doc = Record<string, unknown>;
+
+const COLS = ["crew", "runs", "flash", "members", "priv", "roster", "att", "dues", "settle", "audit", "races"];
+const PATH = /^([a-z]+)\/([A-Za-z0-9_.-]{1,100})$/;
+const OPEN_TO_ALL = new Set(["crew", "runs", "flash", "races"]); // 가입 승인 전에도 보이는 것(첫 런 고르기)
+const SESSION_DAYS = 180;
+const MAX_BODY = 256 * 1024;
+const KST = 9 * 3600e3;
+
+const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+const err = (status: number, error: string) => json({ error }, status);
+const isObj = (v: unknown): v is Doc => !!v && typeof v === "object" && !Array.isArray(v);
+const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const isDev = (env: Env) => env.DEV_MODE === "1";
+
+// update: 객체는 안쪽까지 합치고, 배열·값은 바꾸고, null 은 지운다(Claude 앱 DB 의 update 와 같은 동작).
+export function merge(base: unknown, patch: Doc): Doc {
+  const out: Doc = isObj(base) ? { ...base } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (BAD_KEYS.has(k)) continue;
+    if (v === null) delete out[k];
+    else if (isObj(v)) out[k] = merge(out[k], v);
+    else out[k] = v;
+  }
+  return out;
+}
+
+const sha256 = async (s: string) => {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return [...h].map((x) => x.toString(16).padStart(2, "0")).join("");
+};
+const randHex = (n = 32) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
+const cookie = (req: Request, name: string) => {
+  const m = (req.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return m ? decodeURIComponent(m[1]) : null;
+};
+const setCookie = (name: string, value: string, maxAge: number) => `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+
+async function currentUser(req: Request, env: Env): Promise<User | null> {
+  const t = cookie(req, "gsc_s");
+  if (!t) return null;
+  return env.DB.prepare("SELECT u.uid, u.name, u.role FROM sessions s JOIN users u ON u.uid = s.uid WHERE s.hash = ? AND s.expires > ?")
+    .bind(await sha256(t), Date.now())
+    .first<User>();
+}
+
+// 첫 로그인 사람이 크루장이 된다. shortcut: 배포 직후 대표가 먼저 로그인해야 함, 사람이 늘면 크루장 지정 시크릿으로 바꿀 것
+async function login(env: Env, uid: string, name: string) {
+  await env.DB.prepare(
+    "INSERT INTO users (uid, name, role, created_at) VALUES (?1, ?2, CASE WHEN EXISTS (SELECT 1 FROM users WHERE role = 'owner') THEN 'member' ELSE 'owner' END, ?3) ON CONFLICT(uid) DO UPDATE SET name = excluded.name",
+  )
+    .bind(uid, name.slice(0, 40), Date.now())
+    .run();
+  const token = randHex();
+  await env.DB.prepare("INSERT INTO sessions (hash, uid, expires) VALUES (?, ?, ?)").bind(await sha256(token), uid, Date.now() + SESSION_DAYS * 864e5).run();
+  return setCookie("gsc_s", token, SESSION_DAYS * 86400);
+}
+
+const redirect = (to: string, cookies: string[] = []) => {
+  const h = new Headers({ location: to });
+  cookies.forEach((c) => h.append("set-cookie", c));
+  return new Response(null, { status: 302, headers: h });
+};
+
+async function kakaoStart(req: Request, env: Env) {
+  if (!env.KAKAO_REST_KEY) return err(503, "카카오 로그인이 아직 설정되지 않았어요.");
+  const origin = new URL(req.url).origin;
+  const state = randHex(16);
+  const u = new URL("https://kauth.kakao.com/oauth/authorize");
+  u.searchParams.set("client_id", env.KAKAO_REST_KEY);
+  u.searchParams.set("redirect_uri", origin + "/api/auth/kakao/callback");
+  u.searchParams.set("response_type", "code");
+  u.searchParams.set("state", state);
+  return redirect(u.toString(), [setCookie("gsc_st", state, 600)]);
+}
+
+async function kakaoCallback(req: Request, env: Env) {
+  const url = new URL(req.url);
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  if (!code || !state || state !== cookie(req, "gsc_st") || !env.KAKAO_REST_KEY) return redirect("/?login=fail");
+  const form = new URLSearchParams({ grant_type: "authorization_code", client_id: env.KAKAO_REST_KEY, redirect_uri: url.origin + "/api/auth/kakao/callback", code });
+  if (env.KAKAO_CLIENT_SECRET) form.set("client_secret", env.KAKAO_CLIENT_SECRET);
+  const tr = await fetch("https://kauth.kakao.com/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded;charset=utf-8" }, body: form });
+  const tok = (await tr.json().catch(() => ({}))) as { access_token?: string };
+  if (!tr.ok || !tok.access_token) return redirect("/?login=fail");
+  const mr = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { authorization: "Bearer " + tok.access_token } });
+  const me = (await mr.json().catch(() => ({}))) as { id?: number; kakao_account?: { profile?: { nickname?: string } }; properties?: { nickname?: string } };
+  if (!mr.ok || !me.id) return redirect("/?login=fail");
+  const name = me.kakao_account?.profile?.nickname || me.properties?.nickname || "";
+  return redirect("/", [await login(env, "k" + me.id, name), setCookie("gsc_st", "", 0)]);
+}
+
+// ---------- 데이터 ----------
+type Row = { path: string; data: string };
+const allDocs = async (env: Env) => {
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs").all<Row>();
+  return new Map(results.map((r) => [r.path, JSON.parse(r.data) as Doc]));
+};
+const isAdmin = (u: User) => u.role === "owner" || u.role === "admin";
+
+// 승인된 크루원(또는 운영진)인지: 예전 앱과 같이 roster 에 없으면 '가입 자동 승인' 설정을 따른다.
+export function approvedUid(uid: string, docs: Map<string, Doc>, admins?: Set<string>) {
+  if (admins?.has(uid)) return true;
+  if (!docs.has("members/" + uid)) return false;
+  const rules = (docs.get("crew/main")?.rules || {}) as Doc;
+  const st = ((docs.get("roster/main") || {})[uid] as Doc | undefined)?.st ?? (rules.autoApprove === false ? "pending" : "active");
+  return st === "active" || st === "rest";
+}
+const approved = (u: User, docs: Map<string, Doc>) => isAdmin(u) || approvedUid(u.uid, docs);
+export { canRead, canWrite };
+
+function canRead(u: User, path: string, ok: boolean) {
+  const [col, id] = path.split("/");
+  if (col === "audit") return isAdmin(u);
+  if (col === "priv") return isAdmin(u) || id === u.uid;
+  if (col === "members" && id === u.uid) return true;
+  return ok || OPEN_TO_ALL.has(col);
+}
+function canWrite(u: User, path: string) {
+  if (isAdmin(u)) return true;
+  const [col, id] = path.split("/");
+  return ["members", "priv", "flash"].includes(col) && id === u.uid;
+}
+
+// 크루원이 쓰는 문서(members·priv·flash)의 모양을 서버에서 확인한다.
+// 화면이 이 값을 HTML 에 넣으므로 꺾쇠·따옴표를 막고(저장형 XSS), 날짜·숫자 칸이 깨져 화면이 멈추지 않게 한다.
+const SAFE_KEY = /^[\w.:-]{1,120}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HM = /^\d{2}:\d{2}$/;
+const num = (v: unknown) => v === undefined || (typeof v === "number" && Number.isFinite(v));
+function unsafeText(v: unknown, depth = 0): string | null {
+  if (depth > 6) return "내용이 너무 깊어요.";
+  if (typeof v === "string") return /[<>"'`]/.test(v) || v.length > 2000 ? "꺾쇠·따옴표는 쓸 수 없어요." : null;
+  if (Array.isArray(v)) { for (const x of v) { const e = unsafeText(x, depth + 1); if (e) return e; } return null; }
+  if (isObj(v)) { for (const [k, x] of Object.entries(v)) { if (!SAFE_KEY.test(k)) return "잘못된 항목 이름이에요."; const e = unsafeText(x, depth + 1); if (e) return e; } }
+  return null;
+}
+export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash: boolean, flashApproval: boolean): string | null {
+  const bad = unsafeText(next);
+  if (bad) return bad;
+  if (col === "members") {
+    const recs = next.recs;
+    if (recs !== undefined && (!Array.isArray(recs) || recs.length > 300 || recs.some((r) => !isObj(r) || typeof r.d !== "string" || !DATE.test(r.d) || !num(r.km) || !num(r.sec)))) return "기록 형식이 올바르지 않아요.";
+    for (const k of ["votes", "fav", "chk"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
+  }
+  if (col === "flash") {
+    if (!canFlash) return "번개런은 정회원부터 열 수 있어요.";
+    const runs = next.runs;
+    if (!Array.isArray(runs) || runs.length > 30) return "번개런 형식이 올바르지 않아요.";
+    const before = new Map(((old?.runs as Doc[]) || []).map((r) => [r.id, r.status]));
+    for (const r of runs) {
+      if (!isObj(r) || typeof r.date !== "string" || !DATE.test(r.date) || typeof r.start !== "string" || !HM.test(r.start)) return "날짜·시각 형식이 올바르지 않아요.";
+      if (!["km", "cap", "durMin", "pace", "createdAt"].every((k) => num(r[k]))) return "숫자 칸 형식이 올바르지 않아요.";
+      if (!["pending", "open", "canceled"].includes(String(r.status))) return "상태가 올바르지 않아요.";
+      if (flashApproval && r.status === "open" && before.get(r.id) !== "open") return "운영진 승인 뒤 공개돼요.";
+    }
+  }
+  return null;
+}
+
+async function sync(u: User, env: Env) {
+  const docs = await allDocs(env);
+  const ok = approved(u, docs);
+  const out = [...docs].filter(([p]) => canRead(u, p, ok)).map(([path, data]) => ({ path, data: !ok && path === "crew/main" ? { ...data, fee: { amount: (data.fee as Doc | undefined)?.amount ?? 0 }, emergency: "" } : data }));
+  const { results } = await env.DB.prepare("SELECT uid, role FROM users WHERE role != 'member'").all<{ uid: string; role: string }>();
+  return json({ docs: out, roles: Object.fromEntries(results.map((r) => [r.uid, r.role])) });
+}
+
+async function writeDoc(req: Request, u: User, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+  const b = (await req.json().catch(() => null)) as { path?: unknown; op?: unknown; data?: unknown } | null;
+  if (!b || typeof b.path !== "string" || !isObj(b.data) || (b.op !== "set" && b.op !== "update")) return err(400, "잘못된 요청이에요.");
+  const m = b.path.match(PATH);
+  if (!m || !COLS.includes(m[1])) return err(400, "없는 자리예요.");
+  if (!canWrite(u, b.path)) return err(403, "이 내용은 운영진만 바꿀 수 있어요.");
+  const prev = await env.DB.prepare("SELECT data FROM docs WHERE path = ?").bind(b.path).first<{ data: string }>();
+  const old = prev ? (JSON.parse(prev.data) as Doc) : null;
+  if (b.op === "update" && !old) return err(404, "아직 없는 내용이라 고칠 수 없어요.");
+  // 읽고-합치고-쓰기는 Durable Object 가 요청을 하나씩 처리해서 서로 덮지 않는다.
+  const next = b.op === "set" ? merge({}, b.data) : merge(old, b.data);
+  if (!isAdmin(u)) {
+    const docs = await allDocs(env);
+    const tier = ((docs.get("roster/main") || {})[u.uid] as Doc | undefined)?.tier;
+    const rules = (docs.get("crew/main")?.rules || {}) as Doc;
+    const e = checkMemberDoc(m[1], next, old, approved(u, docs) && (tier === "reg" || tier === "staff"), !!rules.flashApproval);
+    if (e) return err(400, e);
+  }
+  const text = JSON.stringify(next);
+  if (text.length > MAX_BODY) return err(413, "내용이 너무 길어요.");
+  await env.DB.prepare("INSERT INTO docs (path, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(path) DO UPDATE SET data = ?2, updated_at = ?3").bind(b.path, text, Date.now()).run();
+  if (m[1] === "runs" && next.status === "open" && old?.status !== "open") ctx.waitUntil(pushNewRun(env, next, u.uid));
+  return json({ ok: true });
+}
+
+async function setRole(req: Request, u: User, env: Env) {
+  if (u.role !== "owner") return err(403, "크루장만 운영진을 정할 수 있어요.");
+  const b = (await req.json().catch(() => null)) as { uid?: unknown; role?: unknown } | null;
+  if (!b || typeof b.uid !== "string" || (b.role !== "admin" && b.role !== "member") || b.uid === u.uid) return err(400, "잘못된 요청이에요.");
+  const r = await env.DB.prepare("UPDATE users SET role = ? WHERE uid = ? AND role != 'owner'").bind(b.role, b.uid).run();
+  return r.meta.changes ? json({ ok: true }) : err(404, "그 회원을 찾지 못했어요.");
+}
+
+// ---------- 푸시 ----------
+type Keys = { publicKey: string; privateJwk: JsonWebKey };
+async function vapidKeys(env: Env): Promise<Keys> {
+  const get = () => env.DB.prepare("SELECT value FROM app_keys WHERE name = 'vapid'").first<{ value: string }>();
+  let row = await get();
+  if (!row) {
+    await env.DB.prepare("INSERT OR IGNORE INTO app_keys (name, value) VALUES ('vapid', ?)").bind(JSON.stringify(await makeVapidKeys())).run();
+    row = await get();
+  }
+  return JSON.parse(row!.value) as Keys;
+}
+
+async function subscribe(req: Request, u: User, env: Env) {
+  const b = (await req.json().catch(() => null)) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null;
+  const endpoint = validEndpoint(b?.endpoint);
+  const p256dh = b?.keys?.p256dh, auth = b?.keys?.auth;
+  if (!endpoint || typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 100) return err(400, "알림 등록 정보가 올바르지 않아요.");
+  await env.DB.prepare("INSERT INTO push_subs (endpoint, uid, p256dh, auth, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(endpoint) DO UPDATE SET uid = ?2, p256dh = ?3, auth = ?4, fails = 0")
+    .bind(endpoint, u.uid, p256dh, auth, Date.now())
+    .run();
+  return json({ ok: true });
+}
+
+async function pushTo(env: Env, uids: string[] | null, msg: (uid: string) => PushMessage | null, origin: string) {
+  const { results } = await env.DB.prepare("SELECT endpoint, uid, p256dh, auth FROM push_subs WHERE fails < 5").all<{ endpoint: string; uid: string; p256dh: string; auth: string }>();
+  const keys = await vapidKeys(env);
+  await Promise.all(
+    results
+      .filter((s) => !uids || uids.includes(s.uid))
+      .map(async (s) => {
+        const m = msg(s.uid);
+        if (!m) return;
+        try {
+          const r = await sendPush(s, m, keys, origin);
+          if (r.gone) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run();
+          else if (r.status >= 400) await env.DB.prepare("UPDATE push_subs SET fails = fails + 1 WHERE endpoint = ?").bind(s.endpoint).run();
+        } catch (e) {
+          console.error("push", e);
+          await env.DB.prepare("UPDATE push_subs SET fails = fails + 1 WHERE endpoint = ?").bind(s.endpoint).run();
+        }
+      }),
+  );
+}
+
+const DAYS = "일월화수목금토";
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${DAYS[new Date(d + "T00:00Z").getUTCDay()]})`;
+let ORIGIN = "https://gsc.alsdh1127.workers.dev"; // 요청이 들어오면 실제 주소로 바뀐다(크론은 이 값)
+
+const adminSet = async (env: Env) => new Set((await env.DB.prepare("SELECT uid FROM users WHERE role != 'member'").all<{ uid: string }>()).results.map((r) => r.uid));
+async function pushNewRun(env: Env, run: Doc, actor: string) {
+  const docs = await allDocs(env), admins = await adminSet(env);
+  const members = [...docs.keys()].filter((p) => p.startsWith("members/")).map((p) => p.slice(8)).filter((u) => u !== actor && !(docs.get("members/" + u) as Doc).left && approvedUid(u, docs, admins));
+  const msg = { title: `${md(String(run.date))} ${run.start} 런 투표가 열렸어요`, body: String(run.place || "") + " · 앱에서 참석을 눌러 주세요", url: "/", tag: "run-" + String(run.date) };
+  await pushTo(env, members, () => msg, ORIGIN);
+}
+
+// 매일 아침: 관심·접수·단체 대회 알림 + 오늘 마감인 런 투표 안 한 사람
+export async function dailyMessages(docs: Map<string, Doc>, races: Doc[], nowKst: number, admins = new Set<string>()) {
+  const today = CR.ymd(nowKst);
+  const crew = (docs.get("crew/main") || {}) as Doc;
+  const team = (crew.teamRaces || {}) as Doc;
+  const xr = [...docs].filter(([p]) => p.startsWith("races/")).map(([, d]) => d);
+  const byId = new Map(races.map((r) => [r.id, r]));
+  xr.forEach((r) => (r.hidden ? byId.delete(r.id) : byId.set(r.id, r)));
+  const all = [...byId.values()].filter((r) => typeof r.date === "string" && typeof r.name === "string");
+  const runs = [...docs].filter(([p]) => p.startsWith("runs/")).map(([p, d]) => ({ id: p.slice(5), ...d }));
+  const out = new Map<string, PushMessage>();
+  for (const [p, m] of docs) {
+    const uid = p.slice(8);
+    if (!p.startsWith("members/") || m.left || !approvedUid(uid, docs, admins)) continue;
+    const fav = (m.fav || {}) as Doc;
+    const lines: string[] = [];
+    for (const r of all) {
+      for (const a of CR.raceAlerts(r, fav[r.id as string], team[r.id as string], today)) {
+        lines.push(a.k === "open" ? `${r.name} 접수 ${a.d ? `시작 D-${a.d}` : "오늘 시작"}` : a.k === "close" ? `${r.name} 접수 마감 ${a.d ? "D-" + a.d : "오늘"}` : `${r.name} ${a.d ? "D-" + a.d : "오늘 대회"}`);
+      }
+    }
+    const votes = (m.votes || {}) as Doc;
+    for (const r of runs) {
+      if (r.status !== "open" || votes[r.id]) continue;
+      const t = CR.times(r, crew.rules || {});
+      // 다음 아침 알림 전에 마감되는 투표(기본 마감은 전날 21:00)
+      if (t.vote > nowKst && t.vote - nowKst <= 24 * 3600e3) lines.unshift(`${md(String(r.date))} 런 투표 ${CR.ymd(t.vote) === today ? "오늘" : "내일"} ${CR.pad(new Date(t.vote).getUTCHours())}:${CR.pad(new Date(t.vote).getUTCMinutes())} 마감`);
+    }
+    if (lines.length) out.set(uid, { title: lines.length === 1 ? lines[0] : `오늘 알림 ${lines.length}개`, body: lines.length === 1 ? "앱에서 확인해 주세요" : lines.slice(0, 3).join(" · "), url: "/", tag: "daily-" + today });
+  }
+  return out;
+}
+
+export async function daily(env: Env, races: Doc[]) {
+  const docs = await allDocs(env);
+  const msgs = await dailyMessages(docs, races, Date.now() + KST, await adminSet(env));
+  if (msgs.size) await pushTo(env, [...msgs.keys()], (u) => msgs.get(u) || null, ORIGIN);
+  await env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(Date.now()).run();
+}
+
+// /api/* 요청 하나를 처리한다(Durable Object 안에서 한 번에 하나씩 돈다)
+export async function handle(req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    const url = new URL(req.url);
+    ORIGIN = url.origin;
+    const p = url.pathname;
+    if (req.method === "POST" && req.headers.get("content-type")?.split(";")[0] !== "application/json") return err(415, "잘못된 요청이에요.");
+    if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return err(413, "내용이 너무 길어요.");
+    try {
+      if (p === "/api/auth/kakao") return kakaoStart(req, env);
+      if (p === "/api/auth/kakao/callback") return kakaoCallback(req, env);
+      if (p === "/api/auth/dev" && isDev(env)) {
+        const u = (url.searchParams.get("u") || "dev").replace(/[^a-z0-9]/gi, "").slice(0, 20) || "dev";
+        return redirect("/", [await login(env, "d" + u, u)]);
+      }
+      const u = await currentUser(req, env);
+      if (p === "/api/logout" && req.method === "POST") {
+        const t = cookie(req, "gsc_s");
+        if (t) await env.DB.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha256(t)).run();
+        return json({ ok: true }, 200, { "set-cookie": setCookie("gsc_s", "", 0) });
+      }
+      if (p === "/api/me") {
+        if (!u) return json({ login: true, kakao: !!env.KAKAO_REST_KEY, dev: isDev(env) }, 401);
+        return json({ uid: u.uid, name: u.name, role: u.role, vapid: (await vapidKeys(env)).publicKey });
+      }
+      if (!u) return err(401, "로그인이 필요해요.");
+      if (p === "/api/sync" && req.method === "GET") return sync(u, env);
+      if (p === "/api/doc" && req.method === "POST") return writeDoc(req, u, env, ctx);
+      if (p === "/api/role" && req.method === "POST") return setRole(req, u, env);
+      if (p === "/api/push" && req.method === "POST") return subscribe(req, u, env);
+      if (p === "/api/push/test" && req.method === "POST") {
+        ctx.waitUntil(pushTo(env, [u.uid], () => ({ title: "GSC 알림이 켜졌어요", body: "대회 접수·런 투표 마감을 이렇게 알려 드려요.", url: "/" }), url.origin));
+        return json({ ok: true });
+      }
+      return err(404, "없는 주소예요.");
+    } catch (e) {
+      console.error(e);
+      return err(500, "서버에서 문제가 생겼어요. 잠시 뒤 다시 해 주세요.");
+    }
+}
