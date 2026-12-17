@@ -683,7 +683,7 @@ def about_page():
     faq = "".join(f"<div><dt>{e(q)}</dt><dd>{e(a)}</dd></div>" for q, a in ABOUT_FAQ)
     return (
         '<section class="cat-head"><div class="big"><i>소개</i></div><div><h1>CADENCE 소개</h1>'
-        '<p>CADENCE는 빌딩러너가 만드는 서울 빌딩 데이터 매거진입니다. 공개된 실거래·금리·통계를 모아 건물주와 예비 건물주가 바로 쓸 수 있게 정리하고, '
+        '<p>CADENCE는 빌딩러너가 만드는 서울 빌딩 데이터 매거진입니다. 공개된 실거래·금리·통계를 모아 건물주와 예비 건물주, 빌딩 컨설턴트가 바로 쓸 수 있게 정리하고, '
         '모든 숫자에 출처를 붙입니다.</p></div></section>'
         f'<section>{sec("", "이런 분이, 이렇게 쓰세요")}<div class="who-grid">{cards}</div></section>'
         f'<section>{sec("", "숫자는 이렇게 만듭니다")}<div class="table-scroll"><table class="gustats"><thead><tr><th>출처</th><th>무엇</th><th>반영 주기</th></tr></thead>'
@@ -991,13 +991,22 @@ def sgn1(v):
     return "-" if v is None else f"{'+' if v >= 0 else '-'}{_trim(abs(v), 1)}%"
 
 
+def man_won(v):   # index.html manWon·eokWon 과 같은 표기
+    return "-" if v is None else (f"{_trim(v / 10000, 1)}억 원" if v >= 10000 else f"{v:,}만 원")
+
+
+def eok_won(v):
+    return "-" if v is None else f"{_trim(v, 0 if v >= 100 else 1)}억 원"
+
+
 def sales_table(items, with_gu=False):
-    head = ("<thead><tr>" + ("<th>구</th>" if with_gu else "") + '<th>행정동</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th>'
+    head = ("<thead><tr>" + ("<th>구</th>" if with_gu else "") + '<th>행정동</th><th class="r">점포당 월평균 매출</th><th class="r">동 전체 월평균 매출</th><th class="r">구 안 매출 비중</th><th class="r">전년 같은 분기 대비</th>'
             '<th class="r">주말 매출 비중</th><th>매출 많은 업종</th></tr></thead>')
     body = "".join(
         "<tr>" + (f"<td>{e(g)}</td>" if with_gu else "") + f"<td>{e(x['n'])}</td>"
+        f"<td class=\"r\">{man_won(x.get('avg'))}</td><td class=\"r\">{eok_won(x.get('amt'))}</td>"
         f"<td class=\"r\">{pct_s(x.get('share'))}</td><td class=\"r\">{sgn1(x.get('yoy'))}</td><td class=\"r\">{pct_s(x.get('wk'), 0)}</td>"
-        f"<td>{e(' · '.join(f'{n} {v:.0f}%' for n, v in (x.get('top') or [])[:2]))}</td></tr>"
+        f"<td>{e(' · '.join(f'{n} {v:.0f}%' for n, v, *_ in (x.get('top') or [])[:2]))}</td></tr>"
         for g, x in items)
     return f'<div class="table-scroll"><table class="gustats">{head}<tbody>{body}</tbody></table></div>'
 
@@ -1005,7 +1014,7 @@ def sales_table(items, with_gu=False):
 def sales_note():
     D = dongsales()
     return (f'<p class="foot-note">출처: 서울시 상권분석서비스 추정매출-행정동({e(q_label(D.get("quarter")))}, 전년 비교 {e(q_label(D.get("yoyQuarter")))}). '
-            "카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다르며, 금액은 옮기지 않고 비율만 옮겼습니다. "
+            "카드 결제 자료 등을 바탕으로 서울시가 추정한 값이라 실제 매출과 다릅니다. 금액은 분기 추정 매출을 3으로 나눈 월평균이고, 점포당 금액은 매출이 잡히는 업종의 점포 수(프랜차이즈 포함)로 나눈 단순 평균이라 개별 점포의 매출이 아닙니다. 도매시장이나 대형 점포가 있는 동은 점포당 평균이 크게 나옵니다. "
             "매출 많은 업종의 %는 그 행정동 추정 매출 안에서의 비중입니다. 전년 대비가 100%를 넘는 동은 점포 변화나 추정 방식의 영향일 수 있습니다. "
             "행정동은 법정동(실거래·지번의 동)과 경계가 다릅니다.</p>")
 

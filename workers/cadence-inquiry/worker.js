@@ -133,7 +133,7 @@ function titleOf(it) {
 //   /KEY/json/서비스/시작/끝/SIGUNGU_NM/BJDONG_NM/BONBEON/BUBEON/PILGI_CD/YEAR  (YEAR 필수, PILGI_CD 1 토지·2 임야)
 async function landYear(key, p, year) {
   const seg = [p.gu, p.dong, p.bun, p.ji, p.san ? "2" : "1", String(year)].map(encodeURIComponent).join("/");
-  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/IndividuallyPostedLandPriceService/1/5/${seg}/`);
+  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/IndividuallyPostedLandPriceService/1/5/${seg}/`, { signal: AbortSignal.timeout(8000) });
   const j = JSON.parse(await res.text());
   const body = j.IndividuallyPostedLandPriceService || {};
   const code = (body.RESULT || j.RESULT || {}).CODE || "";
@@ -231,10 +231,10 @@ async function guStore(env) {
 // 서울시 상권분석 원자료 중계: GET /seoulraw?svc=VwsmAdstrdSelngW&q=20262&page=0
 //   GitHub Actions(매거진 배포)가 행정동 추정매출을 모을 때 쓴다. 키는 Worker에만 있다.
 //   허용한 서비스·최근 분기·페이지만 받고, 같은 페이지는 하루 캐시해 서울 API 호출량을 묶어 둔다.
-const SEOUL_RAW = { VwsmAdstrdSelngW: true };
+const SEOUL_RAW = { VwsmAdstrdSelngW: true, VwsmAdstrdStorW: true };   // 추정매출-행정동, 점포-행정동
 async function seoulRaw(env, url, ctx) {
   const svc = url.searchParams.get("svc") || "", q = url.searchParams.get("q") || "", page = +(url.searchParams.get("page") || 0);
-  if (!SEOUL_RAW[svc] || !(page >= 0 && page < 25 && Number.isInteger(page))) return new Response('{"error":"bad"}', { status: 400 });
+  if (!SEOUL_RAW[svc] || !(page >= 0 && page < 45 && Number.isInteger(page))) return new Response('{"error":"bad"}', { status: 400 });
   {
     const now = new Date(Date.now() + 9 * 3600e3), nowQ = now.getUTCFullYear() * 4 + Math.floor(now.getUTCMonth() / 3);
     const m = /^(20\d\d)([1-4])$/.exec(q);
@@ -401,7 +401,9 @@ export default {
       if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
       const { status, body } = await parcel(env, url);
       const resp = reply(body, status);
-      if (status === 200 && !body.errors.length && (body.titles.length || body.zones.length)) ctx.waitUntil(cache.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": "max-age=86400" } })));
+      // 공시지가 일부 연도만 빠진 결과는 10분만 캐시한다(늘 실패하는 연도가 있어도 서울 API 를 매번 부르지 않게)
+      const onlyPartial = body.errors && body.errors.length === 1 && body.errors[0] === "land: partial";
+      if (status === 200 && (!body.errors.length || onlyPartial) && (body.titles.length || body.zones.length)) ctx.waitUntil(cache.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${onlyPartial ? 600 : 86400}` } })));
       return resp;
     }
     if (url.pathname === "/visit") {
