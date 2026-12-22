@@ -1000,7 +1000,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 @media print { .print-only { display: block; margin: 0 0 10px; font-size: 10pt; color: #000; } .cmp-ask { display: none; } .table-scroll { overflow: visible; } }
 @media (max-width: 760px) {   /* 휴대폰: 표를 화면 폭에 맞추고, 그래도 넘치면 오른쪽에 그림자로 알린다 */
   table.gustats, table.mini { min-width: 0; }
-  table.gustats th, table.gustats td, table.mini th, table.mini td { padding: 11px 7px; }
+  table.gustats th, table.gustats td, table.mini th, table.mini td { padding: 11px 4px; }
   table.gustats th, table.mini th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
   table.gustats.wrap td { white-space: normal; word-break: keep-all; vertical-align: top; }
   .table-scroll { background: linear-gradient(to left, var(--bg) 40%, transparent) right / 40px 100% no-repeat local, linear-gradient(to left, rgba(0,0,0,.16), transparent) right / 14px 100% no-repeat scroll; }
@@ -1743,7 +1743,7 @@ function renderExplorer() {
       </tr>`).join("")}</tbody></table></div>
       ${rows.length > shown.length ? `<button class="pill more-btn" id="ex-more" type="button">${fmt(rows.length - shown.length, 0)}건 더 보기</button>` : ""}`
       : `<p class="empty">조건에 맞는 거래가 없습니다. 기간을 늘리거나 조건을 넓혀 보세요.</p>`}
-    <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위(일반) 거래 · 건물명과 지번은 공개되지 않습니다 · 해제된 거래는 뺐습니다.</p>`;
+    <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위(일반) 거래 · 건물명과 지번은 공개되지 않습니다 · 해제된 거래와 지분 거래는 뺐습니다.</p>`;
   const more = document.getElementById("ex-more");
   if (more) more.addEventListener("click", () => { EXP.shown += 30; renderExplorer(); });
 }

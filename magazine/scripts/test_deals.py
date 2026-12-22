@@ -37,8 +37,20 @@ cut = {m: [r for r in rs if r["gu"] != "중구"] for m, rs in months.items()}
 res, _ = F.fetch_deals("k", day, cut, "", [])
 assert sorted({r["date"][:7] for r in res["history"]["rows"] if r.get("seen")}) == ["2026.11", "2026.12"]
 
+# 지분 거래가 절반을 넘는 달도 '응답 이상'으로 막히지 않는다 (지난 자료에는 지분 거래가 섞여 있었다)
+mixed = {m: rs + [{**r, "amount": 500 + i} for i, r in enumerate(rs * 2)] for m, rs in months.items()}
+XML1, F.get = F.get, lambda url, timeout=15: fake_get(url).replace(b"</items>", IT.format(amt="501", m=1, sh="지분").encode() + b"</items>") if "11110" in url or "11140" in url else fake_get(url)
+res, _ = F.fetch_deals("k", day, mixed, "", [])
+assert len(res["history"]["noShare"]) == 12 and len(res["history"]["rows"]) == 24
+F.get = XML1
+
+# 처음 받는 달에 일부 구가 끊기면 저장하지 않는다
+down.add("11110")
+assert F.fetch_deals("k", day, {}, "") is None
+down.clear()
+
 for t, ok in {"메리츠증권, 차트분석 기업 손잡고 플랫폼에 투자분석 기능 강화": False, "폴라리스오피스, 글로벌 AI 영상 플랫폼 힉스필드와 맞손": False,
               "[한경 매물마당] 인천 도화지구 독점 약국 상가 등 5건": False, "임차인 못 구해도 월세 못 낮춰…충청권 상가 공실의 악순환": False,
-              "코람코리츠, 강남 빌딩 매각": True, "서울 오피스 공실률 5.4%": True, "전국 일반상가 공실률 13.7% 역대 최고": True}.items():
+              "코람코리츠, 강남 빌딩 매각": True, "세종대로 프라임 오피스 매각": True, "용산 빌딩 거래액 전주 대비 20% 증가": True, "일본계 자금, 마포 오피스 빌딩 매입": True, "서울 오피스 공실률 5.4%": True, "전국 일반상가 공실률 13.7% 역대 최고": True}.items():
     assert F.is_cre(t) is ok, t
 print("점검 통과")

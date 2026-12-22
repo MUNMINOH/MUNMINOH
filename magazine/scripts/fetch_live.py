@@ -152,9 +152,10 @@ def num(s: str) -> float:
 
 
 def _fetch_month(key: str, ymd: str):
-    """한 달치 서울 25개 구 상업업무용 매매 신고 (거래 목록, 실패한 구 이름들)."""
+    """한 달치 서울 25개 구 상업업무용 매매 신고 (거래 목록, 실패한 구 이름들, 뺀 지분 거래 수)."""
     rows, failed, shares = [], set(), 0
-    for code, gu in SEOUL_GU.items():
+    todo = [(c, g, True) for c, g in SEOUL_GU.items()]
+    for code, gu, again in todo:
         q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": code, "DEAL_YMD": ymd, "numOfRows": 1000, "pageNo": 1}, safe="%")
         url = f"https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade?{q}"
         try:
@@ -184,11 +185,14 @@ def _fetch_month(key: str, ymd: str):
                     "date": f"{pick(item, 'year')}.{pick(item, 'month').zfill(2)}.{pick(item, 'day').zfill(2)}",
                 })
         except Exception as e:
+            if again:
+                todo.append((code, gu, False))   # 잠깐 끊긴 경우가 많아 맨 뒤에서 한 번 더
+                continue
             failed.add(gu)
             log(f"실거래 {gu} {ymd} 실패: {e}")
         time.sleep(0.12)
     log(f"실거래 {ymd}: 건물 단위 {len(rows)}건, 지분 거래 {shares}건 제외 (실패 구 {len(failed)}곳)")
-    return rows, failed
+    return rows, failed, shares
 
 
 def _months_back(today: dt.date, n: int) -> list:
@@ -234,12 +238,14 @@ def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "", clean:
         if m in missing and elapsed() > BUDGET_DEALS:
             log(f"실거래 {m}: 시간 제한으로 다음 실행에 채움")
             continue
-        rows, failed = _fetch_month(key, m)
-        if rows and len(failed) < 5 or not failed:
-            old = months.get(m)
+        rows, failed, shares = _fetch_month(key, m)
+        old = months.get(m)
+        if failed and not old:
+            continue   # 견줄 지난 자료가 없는데 일부 구가 끊겼으면 다음에 통째로 받는다 (끊긴 구가 나중에 새 거래로 잡히지 않게)
+        if not failed or (rows and len(failed) < 5):
             # 응답이 끊긴 구는 지난 자료를 그대로 둔다. 빼 두면 다음 실행에서 '새로 공개된 거래'로 잘못 잡힌다
             rows += [dict(r) for r in old or [] if r["gu"] in failed]
-            if old and len(rows) < len(old) * 0.5:
+            if old and len(rows) + shares < len(old) * 0.5:
                 # 응답이 갑자기 절반 아래로 줄면 API 이상으로 보고 지난 자료를 지킨다 (해제 거래로 줄어드는 건 몇 건 수준)
                 log(f"실거래 {m}: 이번 {len(rows)}건 < 지난번 {len(old)}건 → 응답 이상으로 보고 지난 자료 유지")
                 continue
@@ -303,12 +309,12 @@ EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정�
                            r"|흉기|살인|폭행|체포|검거|성추행|성폭행|마약|숨진 채|사망 사고"      # 사건·사고
                            r"|박스오피스|농구|야구|축구|콘서트|드라마|가전|콘퍼런스|컨퍼런스|세미나|목표가|연임|인사 발령"  # 연예·스포츠·행사·주가·인사
                            r"|킹타이드|관광객"
-                           r"|추천매물|매물마당|토큰화|블록체인|휴머노이드|에어컨|센서 시장|1인 쇼핑몰|임대리츠|장기전세")   # 매물 광고·제품 홍보·임대주택
+                           r"|추천매물|매물마당|토큰화|블록체인|휴머노이드|시스템에어컨|디지털트윈|\[사진=|센서 시장|1인 쇼핑몰|임대리츠|장기전세")   # 매물 광고·제품 홍보·임대주택
 # 해외 소식: 국내 지명·국내라는 말이 없으면 뺀다 (서울 건물주 중심)
 FOREIGN = re.compile(r"호주|선양|베트남|중국|도쿄|일본|日|뉴욕|런던|싱가포르|홍콩|미국 |美 |유럽|독일|프랑스|와이오밍|라스베[이]?가스|에반스턴")
-DOMESTIC = re.compile(r"서울|국내|한국|강남|여의도|성수|종로|명동|을지로|판교|부산|인천|경기|수도권")
+DOMESTIC = re.compile(r"마포|홍대|용산|서초|송파|테헤란로|서울|국내|한국|강남|여의도|성수|종로|명동|을지로|판교|부산|인천|경기|수도권")
 # 서울 밖 지역 소식: 서울·전국·수도권 비교가 없으면 뺀다 (서울 건물주 중심)
-LOCAL = re.compile(r"부산|대구|대전|울산|세종|제주|창원|청주|천안|전주|포항|김해|평택|원주|춘천|강릉|여수|순천|목포|군산|익산|구미|경주|진주|양산|광양|당진|아산|오송|오창|충북|충남|전북|전남|경북|경남|강원|충청|나주|내포|도청|시청사|군청")
+LOCAL = re.compile(r"부산|대구|대전|울산|세종(?!대로)|제주|창원|청주|천안|전주(?! ?대비)|포항|김해|평택|원주|춘천|강릉|여수|순천|목포|군산|익산|구미|경주|진주|양산|광양|당진|아산|오송|오창|충북|충남|전북|전남|경북|경남|강원|충청|나주|내포|도청|시청사|군청")
 NOT_LOCAL = re.compile(r"서울|전국|수도권|국내|강남|여의도|성수|종로|명동|을지로")
 # 부동산과 상관없는 '빌딩·주차장' 비유 기사
 OFFTOPIC = re.compile(r"출항|선박|운반선|조선소|제철소|함정|항공기")
@@ -410,11 +416,11 @@ def fetch_news(now: dt.datetime, prev: list) -> list:
         try:
             n = 0
             for x in _items(get(url)):
-                if not x["title"] or not is_cre(x["title"]):
-                    continue
-                # 구글 뉴스 제목은 "제목 - 언론사" 형식
+                # 구글 뉴스 제목은 "제목 - 언론사" 형식 (언론사 이름의 '부산' 같은 말로 거르지 않게 먼저 뗀다)
                 if x["source"] and x["title"].endswith(" - " + x["source"]):
                     x["title"] = x["title"][: -len(" - " + x["source"])].strip()
+                if not x["title"] or not is_cre(x["title"]):
+                    continue
                 x["source"] = x["source"] or "Google 뉴스"
                 x["title"] = re.sub(r"\s+By\s+\S+.*$", "", x["title"]).strip()
                 x["section"] = _section(x["title"], None)

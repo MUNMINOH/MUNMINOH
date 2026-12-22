@@ -126,7 +126,8 @@ def head(title, desc):
 # 페이지 제목은 index.html 한 곳에서만 정한다: 미리 그린 제목과 화면 제목이 다르면 열 때 글자가 바뀐다
 _SPA = (ROOT / "index.html").read_text(encoding="utf-8")
 CATS = {k: (f, n, h, d) for k, f, n, h, d in re.findall(r'^  (\w+):\s+\{ f: "([^"]+)", name: "([^"]+)",.*? h1: "([^"]+)", desc: "([^"]+)" \}', _SPA, re.M)}
-HOME_H1 = re.search(r'<section class="hero".*?<h1>([^<$]+)</h1>', _SPA, re.S).group(1)
+HOME_H1 = re.search(r'<section class="hero".*?<h1>(.*?)</h1>', _SPA, re.S).group(1)
+assert not re.search(r"[<$]", HOME_H1), "홈 h1 에는 글자만 넣어 주세요"
 assert {"price", "deal", "report", "policy", "news", "column"} <= CATS.keys(), "index.html 의 CATS 형식이 바뀌었습니다"
 
 
@@ -453,7 +454,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
 
 def deal_sheet(title, period, rs, weeks, current=None, brief=""):
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
-    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · '
+    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(지분 거래 제외) · '
             '"공개일"은 CADENCE가 3시간마다 받는 자료에 이 거래가 처음 나타난 날입니다 (계약 후 30일 안에 신고). ×표시는 계약일·위치·금액·면적이 모두 같은 신고 건수입니다. 건물명과 지번은 공개되지 않습니다.</p>')
     if rs:
         total = sum(r["amount"] * r["n"] for r in rs)
@@ -600,7 +601,7 @@ def insight_sentences(ins):
 
 def insight_page(ins):
     sec = lambda f, t, sub="": f'<div class="sec-head"><h2><span class="fl">{f}</span>{e(t)}</h2>{sub}</div>'
-    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
+    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(지분 거래 제외) · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
     head_ = ('<section class="cat-head"><div class="big">7F<i>인덱스</i></div><div><h1>빌딩러너 인덱스</h1>'
              '<p>국토교통부 실거래 원자료로 CADENCE가 직접 계산하는 서울 빌딩 지표입니다. 꼬마빌딩 평당가, 누가 사고 누가 파는지, 용도지역별 시세처럼 건물주가 궁금한 숫자를 3시간마다 다시 계산합니다.</p></div></section>')
     if not ins:
@@ -707,7 +708,8 @@ def about_page():
         '<li><b>계산 방식을 밝힙니다.</b> 평당가는 거래금액 ÷ 면적(평), 대표값은 중위값입니다. 용어는 <a href="/guide/#glossary">용어 풀이</a>에 근거와 함께 정리했습니다.</li>'
         '<li><b>한계를 함께 적습니다.</b> 국토교통부 공개 자료에는 지번·건물명이 없고, 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</li>'
         '<li><b>확인한 것만 씁니다.</b> 법령·기관 발표·기사 원문으로 확인한 내용만 싣고, 확인 날짜를 표시합니다. 만든 기사나 지어낸 숫자는 없습니다.</li>'
-        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요.</li>'
+        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요. '
+        '2026년 12월 22일부터 건물의 일부 지분만 판 거래를 실거래 집계에서 뺐습니다. 그전에 보신 거래 건수·평당가와 다를 수 있습니다.</li>'
         '</ul></section>'
         f'<section id="process">{sec("", "의뢰하면 이렇게 진행됩니다")}<ol class="steps-line">'
         '<li><b>의뢰 남기기</b><span>매도는 지번과 희망가, 매수는 지역과 예산. 1분이면 됩니다.</span></li>'
