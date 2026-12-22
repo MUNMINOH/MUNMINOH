@@ -952,6 +952,33 @@ def area_rows(name, rows):
     return [r for r in rows if r["gu"] in gus], " · ".join(gus) + " 전체 (상권 주변 동의 거래가 적어 구 전체)"
 
 
+def area_numbers(data, rows):
+    """부동판 동네 페이지가 읽는 data/areas.json: 동네 이름 → 구별 거래·평당가·상권 공실률."""
+    # 부동판 shared/constants.ts 의 areaFromAddress 와 같은 이름 규칙 (성수동2가 → 성수동, 을지로3가 → 을지로)
+    norm = lambda d: re.sub(r"\d+동$", "동", re.sub(r"\d+가$", "", d))
+    R, areas = area_list(data)
+    out = {}
+    at = lambda gu, dong: out.setdefault(norm(dong), {}).setdefault(gu, {"gu": gu, "rows": [], "rent": []})
+    for r in rows:
+        at(r["gu"], r["dong"])["rows"].append(r)
+    for a in areas:
+        rent = {k: {"vac": hup(a[k]["vac"]), "rent": a[k].get("rent")} for k in ("mid", "small", "office") if (a.get(k) or {}).get("vac") is not None}
+        geo = AREA_GEO.get(a["name"], ())
+        for gu, dongs in zip(geo[0::2], geo[1::2]):
+            for name in {norm(d) for d in dongs}:
+                if rent:
+                    at(gu, name)["rent"].append({"name": a["name"], **rent})
+    for gus in out.values():
+        for x in gus.values():
+            rs = sorted(x.pop("rows"), key=lambda r: r["date"], reverse=True)
+            x["n"] = len(rs)
+            lands = [v for v in map(land_py, rs) if v]
+            x["land"] = round(med(lands)) if len(lands) >= 3 else None   # 1~2건의 중위값은 시세로 오해된다
+            x["recent"] = [{"date": r["date"], "dong": r["dong"], "use": r["use"], "land": r["landArea"], "floor": r["buildingArea"], "amount": r["amount"]} for r in rs[:3]]
+    return {"asOf": (data["deals"].get("lastOk") or "")[:10], "months": data["deals"]["history"]["months"], "shareOut": SHARE_OUT, "rentLabel": R.get("label", ""),
+            "areas": {k: sorted(v.values(), key=lambda x: -x["n"]) for k, v in out.items()}}
+
+
 def hup(v, d=1):
     """사사오입(4.25 → 4.3). 파이썬 기본 반올림은 4.25를 4.2로 내려 화면(JS)과 0.1 어긋난다."""
     from decimal import Decimal, ROUND_HALF_UP
@@ -1617,6 +1644,12 @@ def build() -> None:
     for d in ("data", "assets"):
         if (ROOT / d).exists():
             shutil.copytree(ROOT / d, OUT / d, dirs_exist_ok=True)
+
+    if rows:
+        try:
+            (OUT / "data" / "areas.json").write_text(json.dumps(area_numbers(data, rows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        except Exception as ex:   # 부동판용 자료가 실패해도 사이트 배포는 계속한다 (부동판은 칸을 숨긴다)
+            print("동네 숫자 실패:", ex)
 
     # 주간 요약: 새 실거래 알림 메일용 data/weekly.json + 대표가 복사해 올리는 /share/weekly/ (검색 제외)
     try:
