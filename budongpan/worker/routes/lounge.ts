@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, isIndustryBoard, loungeGroup } from "../../shared/constants";
+import type { AreaData, AreaStats } from "../../shared/areaStats";
+import { areaFromAddress, LOUNGES, MEMBER_ROLES, ASK_TAGS, NOTICE_TAG, OWNER_VERIFIED_TAG, TEAM_TAG, boardTags, isAskTag, isIndustryBoard, loungeGroup } from "../../shared/constants";
 import { findNameMentions } from "../../shared/names";
 import { assertCanWrite, requireLounge, requireUser } from "../lib/auth";
 import { notifyComment, notifySolved } from "../lib/notify";
@@ -59,6 +60,28 @@ function checkNames(text: string, ack: unknown) {
     throw new HttpError(409, "name_warning", "특정 회사나 사람 이름이 들어 있는 것 같아요", { hits });
   }
 }
+
+// 동네 숫자: 매거진 빌드가 만드는 공개 자료 요약(magazine/scripts/build_site.py 의 area_numbers)을 읽어요
+const AREA_DATA = "https://cadence.bldgrunner.com/data/areas.json";
+export function pickArea(d: AreaData, area: string): AreaStats | null {
+  const key = [area, `${area}동`, areaFromAddress(area) ?? ""].find((k) => Object.hasOwn(d.areas, k)); // "성수"·"성수동2가"로 찾아도 성수동
+  return key ? { asOf: d.asOf, months: d.months, shareOut: d.shareOut, rentLabel: d.rentLabel, items: d.areas[key] } : null;
+}
+r.get("/area-stats", async (c) => {
+  const area = areaOf(c.req.query("area"));
+  if (!area) return c.json({ stats: null });
+  try {
+    const res = await fetch(AREA_DATA, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": 0 } }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    c.header("Cache-Control", "public, max-age=3600");
+    return c.json({ stats: pickArea(await res.json<AreaData>(), area) });
+  } catch (e) {
+    // 숫자는 곁들이는 자료라, 못 받으면 칸만 숨기고 동네 글은 그대로 보여 줘요
+    console.log("동네 숫자", String((e as Error).message || e));
+    c.header("Cache-Control", "no-store");
+    return c.json({ stats: null });
+  }
+});
 
 r.get("/", async (c) => {
   const { results } = await c.env.DB.prepare(

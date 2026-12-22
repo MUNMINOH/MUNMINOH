@@ -1440,3 +1440,15 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .mail-off { margin: 0; }
 .crash { padding-top: 60px; }
 .crash .empty { display: grid; gap: 8px; justify-items: center; }
+
+/* 동네 이야기: 이 동네 숫자 */
+.area-num h3 { font-size: 15px; color: var(--ink-2); }
+.an-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 0; }
+.an-kpi > div { background: var(--fill); border-radius: var(--radius-sm); padding: 12px 14px; }
+.an-kpi dt { font-size: 13px; color: var(--ink-2); }
+.an-kpi dd { margin: 4px 0 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.an-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.an-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+.an-list b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.an-rent th:not(:first-child), .an-rent td:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.area-num summary { cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
