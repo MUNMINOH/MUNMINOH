@@ -6,7 +6,7 @@ import { ExclusiveTag } from "../components/Exclusive";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
 import { AuthorTag, Empty, Icon, timeAgo, useAsync } from "../components/ui";
-import { ChatStrip, Composer, HotRank, LiveFeed, Waiting, useIndustryReadable } from "../components/Community";
+import { ChatStrip, Composer, HotRank, LiveFeed, START_AREAS, Waiting, areaUrl, useIndustryReadable } from "../components/Community";
 import { AppBanner } from "../components/AppBanner";
 // 채팅 코드는 넓은 화면에서만 따로 불러와요 (첫 화면 번들을 가볍게)
 const HomeChat = lazy(() => import("./Chat").then((m) => ({ default: m.HomeChat })));
@@ -112,6 +112,10 @@ export default function Home() {
             <Link to="/lounge/owners">건물주예요</Link>
             <Link to="/lounge/tenants">임차인·사장님이에요</Link>
             <Link to="/lounge/invest">건물 살 준비 중이에요</Link>
+          </nav>
+          <nav className="hero-roles hero-areas" aria-labelledby="hero-areas-t">
+            <span id="hero-areas-t">동네 이야기와 서울 건물 실거래·공실률</span>
+            {START_AREAS.map((a) => <Link key={a} to={areaUrl(a)}>{a}</Link>)}
           </nav>
           <div className="hero-links">
             <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>

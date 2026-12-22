@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { LoungeGroup } from "../../shared/constants";
 import { api, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { type BoardInfo, CHANNELS, ChannelBar, ChatStrip, Composer, FeedCard, HotRank, LiveFeed, Rail, WriteFab, areaUrl, channelParams, useIndustryReadable } from "../components/Community";
+import { type BoardInfo, CHANNELS, ChannelBar, ChatStrip, Composer, FeedCard, HotRank, LiveFeed, Rail, START_AREAS, WriteFab, areaUrl, channelParams, useIndustryReadable } from "../components/Community";
 import { Empty, Icon, useAsync } from "../components/ui";
 
 export { areaUrl };
@@ -58,8 +58,6 @@ export function IndustryLocked() {
 }
 
 // 동네 찾기: 동네 이름을 넣으면 그 동네 이야기를 게시판 상관없이 모아 봐요
-// 동네 글이 쌓이기 전에도 들어갈 길이 있게 기본 동네를 붙여요 (2026-12-22 기준 매매가 많고 상권 공실률 자료가 있는, 이름이 '동'인 서울 동네)
-const START_AREAS = ["성수동", "논현동", "신사동", "역삼동", "서교동", "신당동", "영등포동", "서초동"];
 export function AreaFinder({ areas, limit }: { areas: { area: string; n: number }[]; limit?: number }) {
   const nav = useNavigate();
   const chips = [...areas, ...START_AREAS.filter((s) => !areas.some((a) => a.area === s)).map((area) => ({ area, n: 0 }))].slice(0, limit);
