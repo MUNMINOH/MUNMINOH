@@ -366,7 +366,9 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   // 비회원도 읽을 수 있고, 말머리·동네로 모아 볼 수 있어요
   await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}&tag=${encodeURIComponent("질문")}`);
   await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).waitFor();
-  await guest.goto(`${BASE}/lounge/area/${encodeURIComponent("성수동")}`);
+  await guest.goto(`${BASE}/lounge`);
+  await guest.locator(".area-finder .chip", { hasText: "논현동" }).waitFor(); // 글이 없는 동네도 기본 버튼으로
+  await guest.locator(".area-finder .chip", { hasText: "성수동" }).click();
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
   await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).locator(".solved-tag").waitFor();
   await shot(nb, "06b-open-board");

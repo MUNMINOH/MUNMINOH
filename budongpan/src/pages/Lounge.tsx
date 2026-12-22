@@ -58,24 +58,26 @@ export function IndustryLocked() {
 }
 
 // 동네 찾기: 동네 이름을 넣으면 그 동네 이야기를 게시판 상관없이 모아 봐요
-export function AreaFinder({ areas }: { areas: { area: string; n: number }[] }) {
+// 동네 글이 쌓이기 전에도 들어갈 길이 있게 기본 동네를 붙여요 (2026-12-22 기준 매매가 많고 상권 공실률 자료가 있는, 이름이 '동'인 서울 동네)
+const START_AREAS = ["성수동", "논현동", "신사동", "역삼동", "서교동", "신당동", "영등포동", "서초동"];
+export function AreaFinder({ areas, limit }: { areas: { area: string; n: number }[]; limit?: number }) {
   const nav = useNavigate();
+  const chips = [...areas, ...START_AREAS.filter((s) => !areas.some((a) => a.area === s)).map((area) => ({ area, n: 0 }))].slice(0, limit);
   const [v, setV] = useState("");
   return (
-    <div className="area-finder">
+    <section className="area-finder" aria-labelledby="area-finder-t">
+      <h3 id="area-finder-t">동네 이야기와 서울 건물 실거래·공실률</h3>
       <form className="row" onSubmit={(e) => { e.preventDefault(); const a = v.trim(); if (a) nav(areaUrl(a)); }}>
         <Icon name="pin" size={16} />
-        <input className="input pill-input" placeholder="우리 동네 찾기 (예: 성수동)" maxLength={12} value={v} onChange={(e) => setV(e.target.value)} />
+        <input className="input pill-input" aria-label="동네 이름" placeholder="우리 동네 찾기 (예: 성수동)" maxLength={12} value={v} onChange={(e) => setV(e.target.value)} />
         <button className="btn sm">보기</button>
       </form>
-      {areas.length > 0 && (
-        <div className="chips wrap">
-          {areas.map((a) => (
-            <Link key={a.area} className="chip" to={areaUrl(a.area)}>{a.area} <span className="muted">{a.n}</span></Link>
-          ))}
-        </div>
-      )}
-    </div>
+      <div className="chips wrap">
+        {chips.map((a) => (
+          <Link key={a.area} className="chip" to={areaUrl(a.area)}>{a.area}{a.n > 0 && <span className="muted"> {a.n}</span>}</Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -132,7 +134,7 @@ export default function Lounge() {
               <HotRank limit={5} compact />
             </section>
           )}
-          {ch === "local" && <AreaFinder areas={info.data?.areas ?? []} />}
+          {(ch === "local" || (ch === "" && !query)) && <AreaFinder areas={info.data?.areas ?? []} limit={ch ? undefined : 8} />}
           {ch === "industry" && !readable ? (
             <IndustryLocked />
           ) : (

@@ -89,7 +89,10 @@ r.get("/", async (c) => {
   ).all<{ lounge: string; posts: number; last_at: string }>();
   const by = Object.fromEntries(results.map((x) => [x.lounge, x]));
   const { results: areas } = await c.env.DB.prepare(
-    `SELECT area, COUNT(*) AS n FROM posts WHERE status = 'visible' AND area IS NOT NULL GROUP BY area ORDER BY n DESC LIMIT 16`,
+    // 업계 라운지 글은 인증한 사람에게만 세어 보여요 (글이 있다는 것도 비인증자에게 드러나지 않게)
+    `SELECT area, COUNT(*) AS n FROM posts WHERE status = 'visible' AND area IS NOT NULL
+     ${publicRead(c) ? "" : `AND lounge IN (${LOUNGES.filter((l) => l.group !== "industry").map((l) => `'${l.id}'`).join(",")})`}
+     GROUP BY area ORDER BY n DESC LIMIT 16`,
   ).all<{ area: string; n: number }>();
   return c.json({ items: LOUNGES.map((l) => ({ ...l, posts: by[l.id]?.posts ?? 0, lastAt: by[l.id]?.last_at ?? null })), areas });
 });
