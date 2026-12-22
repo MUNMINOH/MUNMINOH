@@ -1333,6 +1333,7 @@ main.page.community { max-width: 1120px; padding-top: 20px; }
 .hero-roles span { font-size: 13.5px; font-weight: 700; color: var(--muted); margin-right: 2px; }
 .hero-roles a { font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; border: 1.5px solid var(--line, #e5e8eb); padding: 7px 13px; border-radius: 999px; transition: border-color 0.15s, color 0.15s; }
 .hero-roles a:hover { border-color: var(--brand); color: var(--brand); }
+.hero-areas span { flex-basis: 100%; color: var(--ink-2); }
 .waiting-home { background: #fff; border-radius: 18px; padding: 16px 18px 8px; }
 .waiting-home ul { list-style: none; margin: 0; padding: 0; }
 .waiting-home li + li { border-top: 1px solid var(--fill, #f2f4f6); }

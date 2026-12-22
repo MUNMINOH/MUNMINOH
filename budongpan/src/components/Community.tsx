@@ -9,6 +9,8 @@ import { AuthorTag, Empty, ErrorBox, Icon, Loading, timeAgo, useAsync } from "./
 // 위쪽 채널 바로 전체·인기·토픽·업계 라운지·건물주·임차인·각 게시판을 오가고, 새 글은 15초마다 확인해 위에 알려 줘요.
 
 export const areaUrl = (a: string) => `/lounge/area/${encodeURIComponent(a)}`;
+// 동네 글이 쌓이기 전에도 들어갈 길이 있게 기본 동네를 붙여요 (2026-12-22 기준 매매가 많고 상권 공실률 자료가 있는, 이름이 '동'인 서울 동네)
+export const START_AREAS = ["성수동", "논현동", "신사동", "역삼동", "서교동", "신당동", "영등포동", "서초동"];
 export type BoardInfo = { id: string; label: string; group: string; section: string; featured: boolean; desc: string; posts: number; lastAt: string | null };
 
 // 업계 라운지 글을 읽을 수 있는지 (설정으로 공개했거나, 업계 인증했거나, 운영자)

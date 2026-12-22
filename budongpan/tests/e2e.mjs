@@ -109,6 +109,9 @@ await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색),
   await guest.getByRole("search").getByRole("textbox").waitFor();
   await guest.locator(".ind-invite").getByText("감정평가").waitFor(); // 업계 라운지 입구는 한 줄 (방 이름만, 글 제목 없음)
   await guest.locator(".hero-roles").getByRole("link", { name: "건물주예요" }).waitFor();
+  await guest.locator(".hero-areas").getByRole("link", { name: "성수동" }).click(); // 동네 버튼은 그 동네 화면으로
+  await guest.waitForURL((u) => decodeURIComponent(u.pathname) === "/lounge/area/성수동");
+  await guest.goBack();
   // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로). 데이터가 다 그려진 뒤 센다
   await guest.locator(".top-hot .row-link, .top-hot li").first().waitFor();
   await guest.waitForTimeout(500);
