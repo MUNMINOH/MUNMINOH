@@ -49,6 +49,15 @@ down.add("11110")
 assert F.fetch_deals("k", day, {}, "") is None
 down.clear()
 
+# 서버가 통째로 멈추면 네 번 만에 포기하고 지난 자료를 그대로 쓴다
+calls = []
+def dead(url, timeout=15):
+    calls.append(url); raise OSError("시간 초과")
+F.get = dead
+res, _ = F.fetch_deals("k", day, months, "지난 시각", ["202611"])
+assert len(calls) == 4 and len(res["history"]["rows"]) == 24 and res["lastOk"] == "지난 시각" and res["history"]["noShare"] == ["202611"]
+F.get = fake_get
+
 for t, ok in {"메리츠증권, 차트분석 기업 손잡고 플랫폼에 투자분석 기능 강화": False, "폴라리스오피스, 글로벌 AI 영상 플랫폼 힉스필드와 맞손": False,
               "[한경 매물마당] 인천 도화지구 독점 약국 상가 등 5건": False, "임차인 못 구해도 월세 못 낮춰…충청권 상가 공실의 악순환": False,
               "코람코리츠, 강남 빌딩 매각": True, "세종대로 프라임 오피스 매각": True, "용산 빌딩 거래액 전주 대비 20% 증가": True, "일본계 자금, 마포 오피스 빌딩 매입": True, "서울 오피스 공실률 5.4%": True, "전국 일반상가 공실률 13.7% 역대 최고": True}.items():

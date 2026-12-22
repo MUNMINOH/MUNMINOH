@@ -153,19 +153,20 @@ def num(s: str) -> float:
 
 def _fetch_month(key: str, ymd: str):
     """한 달치 서울 25개 구 상업업무용 매매 신고 (거래 목록, 실패한 구 이름들, 뺀 지분 거래 수)."""
-    rows, failed, shares = [], set(), 0
+    rows, failed, shares, streak = [], set(), 0, 0
     todo = [(c, g, True) for c, g in SEOUL_GU.items()]
     for code, gu, again in todo:
         q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": code, "DEAL_YMD": ymd, "numOfRows": 1000, "pageNo": 1}, safe="%")
         url = f"https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade?{q}"
         try:
-            root = ET.fromstring(get(url))
+            root = ET.fromstring(get(url, timeout=10))
             code_el = root.find(".//resultCode")
             if root.tag == "OpenAPI_ServiceResponse" or root.findtext(".//errMsg") or code_el is None:
                 # 공공데이터포털 게이트웨이 오류(HTTP_ERROR 등). '거래 0건'으로 보면 쌓아 둔 달이 지워지므로 실패로 센다
                 raise RuntimeError(f"API 오류 응답: {root.findtext('.//errMsg') or root.findtext('.//returnAuthMsg') or root.tag}")
             if code_el.text not in ("00", "000"):
                 raise RuntimeError(root.findtext(".//resultMsg"))
+            streak = 0
             for it in root.iter("item"):
                 item = {c.tag: (c.text or "") for c in it}
                 if pick(item, "cancel") == "O":
@@ -185,6 +186,10 @@ def _fetch_month(key: str, ymd: str):
                     "date": f"{pick(item, 'year')}.{pick(item, 'month').zfill(2)}.{pick(item, 'day').zfill(2)}",
                 })
         except Exception as e:
+            streak += 1
+            if streak >= 4:   # 연달아 끊기면 서버 장애. 구마다 기다리면 작업 시간 제한에 걸려 배포까지 멈춘다
+                log(f"실거래 {ymd}: 서버 응답 없음({e}) → 이번 수집은 그만두고 지난 자료 유지")
+                return [], set(SEOUL_GU.values()), 0
             if again:
                 todo.append((code, gu, False))   # 잠깐 끊긴 경우가 많아 맨 뒤에서 한 번 더
                 continue
@@ -239,6 +244,8 @@ def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "", clean:
             log(f"실거래 {m}: 시간 제한으로 다음 실행에 채움")
             continue
         rows, failed, shares = _fetch_month(key, m)
+        if len(failed) == len(SEOUL_GU):
+            break
         old = months.get(m)
         if failed and not old:
             continue   # 견줄 지난 자료가 없는데 일부 구가 끊겼으면 다음에 통째로 받는다 (끊긴 구가 나중에 새 거래로 잡히지 않게)
