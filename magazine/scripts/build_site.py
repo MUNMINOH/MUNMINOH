@@ -123,6 +123,28 @@ def head(title, desc):
     return f'<section class="cat-head"><div><h1>{e(title)}</h1><p>{e(desc)}</p></div></section>'
 
 
+# 페이지 제목은 index.html 한 곳에서만 정한다: 미리 그린 제목과 화면 제목이 다르면 열 때 글자가 바뀐다
+_SPA = (ROOT / "index.html").read_text(encoding="utf-8")
+CATS = {k: (f, n, h, d) for k, f, n, h, d in re.findall(r'^  (\w+):\s+\{ f: "([^"]+)", name: "([^"]+)",.*? h1: "([^"]+)", desc: "([^"]+)" \}', _SPA, re.M)}
+HOME_H1 = re.search(r'<section class="hero".*?<h1>(.*?)</h1>', _SPA, re.S).group(1)
+assert not re.search(r"[<$]", HOME_H1), "홈 h1 에는 글자만 넣어 주세요"
+assert {"price", "deal", "report", "policy", "news", "column"} <= CATS.keys(), "index.html 의 CATS 형식이 바뀌었습니다"
+
+
+SHARE_OUT = False   # build() 에서 정한다: 모든 달에서 지분 거래를 실제로 뺐을 때만 '제외'라고 쓴다
+
+
+def share_note():
+    return "지분 거래 제외" if SHARE_OUT else "지분 거래가 일부 섞여 있음"
+
+
+def cat_head(slug):
+    f, name, h1, desc = CATS[slug]
+    t1, *t2 = h1.split(" · ")
+    sub = f'<span class="h1-sub"><span class="sr-only"> · </span>{e(" · ".join(t2))}</span>' if t2 else ""
+    return f'<section class="cat-head"><div class="big">{e(f)}<i>{e(name)}</i></div><div><h1>{e(t1)}{sub}</h1><p>{e(desc)}</p></div></section>'
+
+
 def gu_table(rows, limit=None):
     by = {}
     for r in rows:
@@ -133,7 +155,7 @@ def gu_table(rows, limit=None):
         stats = stats[:limit]
     body = "".join(f"<tr><td>{e(g)}</td><td>{l:,.0f}</td><td>{f:,.0f}</td><td>{n}</td></tr>" for g, l, f, n in stats)
     return ('<div class="table-scroll"><table class="gustats"><caption>서울 구별 빌딩 평당가 (중위값, 만 원)</caption>'
-            '<thead><tr><th>구</th><th>토지 3.3㎡당</th><th>연면적 3.3㎡당</th><th>거래 건수</th></tr></thead>'
+            '<thead><tr><th>구</th><th>토지 <span class="nb">3.3㎡당</span></th><th>연면적 <span class="nb">3.3㎡당</span></th><th>거래 건수</th></tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
 
 
@@ -143,7 +165,7 @@ def deals_table(rows, limit=20):
         f'<tr><td>{e(r["date"])}</td><td>서울 {e(r["gu"])} {e(r["dong"])}</td><td>{e(r.get("use"))}</td>'
         f'<td>{eok(r["amount"])}억 원</td><td>{land_py(r):,.0f}만 원</td></tr>' for r in rows)
     return ('<div class="table-scroll"><table class="deals"><caption>최근 서울 빌딩 매매 실거래</caption>'
-            '<thead><tr><th>계약일</th><th>위치</th><th>용도</th><th>거래금액</th><th>토지 3.3㎡당</th></tr></thead>'
+            '<thead><tr><th>계약일</th><th>위치</th><th>용도</th><th>거래금액</th><th>토지 <span class="nb">3.3㎡당</span></th></tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
 
 
@@ -323,7 +345,7 @@ def monthly_page(m, months, rows, today):
     nav = " · ".join(f'<a href="/report/{month_slug(x)}/">{month_label(x)}</a>' if x != m else f"<b>{month_label(x)}</b>"
                      for x in reversed(months))
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
-    note = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위(일반) 거래 · 지분 거래 제외 · 건물명과 지번은 공개되지 않습니다.</p>'
+    note = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위(일반) 거래 · ' + share_note() + ' · 건물명과 지번은 공개되지 않습니다.</p>'
     return (f'<section class="cat-head"><div class="big">3F<i>시장 리포트</i></div><div><h1>{month_label(m)} 서울 빌딩 매매 거래 리포트</h1>'
             f'<p>국토교통부 실거래 신고 자료로 집계한 {month_label(m)} 서울 빌딩(상업·업무용 건물) 매매 거래입니다. {e(status)}</p></div></section>'
             f'<section><div class="kpis four">{kpis}</div>{note}</section>'
@@ -334,7 +356,7 @@ def monthly_page(m, months, rows, today):
             f'<section>{sec("구별 거래")}<div class="table-scroll"><table class="gustats"><thead><tr><th>구</th><th class="r">거래 건수</th>'
             f'<th class="r">거래금액 합계 (억 원)</th><th class="r">토지 3.3㎡당 중위 (만 원)</th></tr></thead><tbody>{gu_rows}</tbody></table></div></section>'
             f'<section>{sec("금액 상위 거래")}<div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>위치</th><th>용도</th>'
-            f'<th class="r">거래금액 (억 원)</th><th class="r">토지 3.3㎡당 (만 원)</th></tr></thead><tbody>{top_rows}</tbody></table></div>{note}</section>'
+            f'<th class="r">거래금액 (억 원)</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead><tbody>{top_rows}</tbody></table></div>{note}</section>'
             f'<section>{sec("다른 달 리포트")}<p>{nav}</p><p><a href="/deal/">서울 빌딩 실거래 검색 →</a></p>{SUBSCRIBE}</section>')
 
 
@@ -408,7 +430,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
         lines.append("<ul>" + "".join(
             f'<li>{e(r["gu"])} {e(r["dong"])} {e(r.get("use") or "")} <b>{eok(r["amount"])}억 원</b>'
             + (f' · 토지 3.3㎡당 {land_py(r):,.0f}만 원' if r.get("landArea") else "") + (f' · {e(r["built"])}년 준공' if r.get("built") else "")
-            + f' (계약 {e(r["date"])})' + (' <small>· 1,000억 원 이상: 지분·일괄 거래일 수 있습니다</small>' if r["amount"] >= 10000000 else "")
+            + f' (계약 {e(r["date"])})' + (' <small>· 1,000억 원 이상: 여러 건물 일괄 거래일 수 있습니다</small>' if r["amount"] >= 10000000 else "")
             + '</li>' for r in top) + "</ul>")
     by = {}
     for r in rs:
@@ -439,7 +461,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
 
 def deal_sheet(title, period, rs, weeks, current=None, brief=""):
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
-    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · '
+    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(' + share_note() + ') · '
             '"공개일"은 CADENCE가 3시간마다 받는 자료에 이 거래가 처음 나타난 날입니다 (계약 후 30일 안에 신고). ×표시는 계약일·위치·금액·면적이 모두 같은 신고 건수입니다. 건물명과 지번은 공개되지 않습니다.</p>')
     if rs:
         total = sum(r["amount"] * r["n"] for r in rs)
@@ -458,7 +480,7 @@ def deal_sheet(title, period, rs, weeks, current=None, brief=""):
         main = (f'<section><div class="kpis four">{kpis}</div></section>'
                 f'<section>{sec("거래 목록 (금액 순)")}<div class="table-scroll"><table class="deals"><thead><tr><th>공개일</th><th>계약일</th><th>위치</th><th>용도</th>'
                 f'<th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th>'
-                f'<th class="r">토지 3.3㎡당 (만 원)</th><th>매도→매수</th></tr></thead><tbody>{body}</tbody></table></div>{note}</section>')
+                f'<th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead><tbody>{body}</tbody></table></div>{note}</section>')
     else:
         main = (f'<section><p class="empty">이 기간에 새로 확인된 거래가 없습니다. CADENCE는 2026년 11월 말부터 국토교통부 자료에 거래가 처음 나타난 날(공개일)을 기록하고 있습니다.</p>{note}</section>')
     nav = " · ".join(f'<a href="/deal-sheet/{w}/">{week_label(w)}</a>' if w != current else f"<b>{week_label(w)}</b>" for w in weeks)
@@ -586,7 +608,7 @@ def insight_sentences(ins):
 
 def insight_page(ins):
     sec = lambda f, t, sub="": f'<div class="sec-head"><h2><span class="fl">{f}</span>{e(t)}</h2>{sub}</div>'
-    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래 · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
+    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(' + share_note() + ') · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
     head_ = ('<section class="cat-head"><div class="big">7F<i>인덱스</i></div><div><h1>빌딩러너 인덱스</h1>'
              '<p>국토교통부 실거래 원자료로 CADENCE가 직접 계산하는 서울 빌딩 지표입니다. 꼬마빌딩 평당가, 누가 사고 누가 파는지, 용도지역별 시세처럼 건물주가 궁금한 숫자를 3시간마다 다시 계산합니다.</p></div></section>')
     if not ins:
@@ -611,15 +633,15 @@ def insight_page(ins):
     return (head_
             + f'<section>{sec("요약", "이번 주 숫자로 본 서울 빌딩 시장")}<ul class="ix-summary">{summary}</ul>{src}</section>'
             + f'<section>{sec("01", "꼬마빌딩 평당가")}<div class="ix-split">{kcard}<div class="table-scroll"><table class="gustats"><thead><tr><th>월</th><th class="r">꼬마빌딩 거래</th>'
-              f'<th class="r">토지 3.3㎡당 (만 원)</th><th class="r">연면적 3.3㎡당 (만 원)</th><th class="r">전체 거래</th></tr></thead><tbody>{krows}</tbody></table></div></div>'
+              f'<th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">전체 거래</th></tr></thead><tbody>{krows}</tbody></table></div></div>'
               '<p class="foot-note">꼬마빌딩은 거래금액 50억 원 미만 건물 단위 매매로 정의했습니다. 평당가 변화는 그 기간에 거래된 건물들의 중위값 비교라, 거래된 건물의 위치·크기가 달라지면 오르내릴 수 있습니다. 같은 건물 값이 그만큼 변했다는 뜻은 아닙니다.</p></section>'
             + f'<section>{sec("02", "누가 팔고, 누가 사나")}{flow}</section>'
-            + f'<section>{sec("03", "용도지역별 평당가")}<div class="table-scroll"><table class="gustats"><thead><tr><th>용도지역</th><th class="r">토지 3.3㎡당 (만 원)</th>'
-              f'<th class="r">연면적 3.3㎡당 (만 원)</th><th class="r">중위 거래금액 (억 원)</th><th class="r">거래 건수</th></tr></thead><tbody>{zrows}</tbody></table></div>'
+            + f'<section>{sec("03", "용도지역별 평당가")}<div class="table-scroll"><table class="gustats"><thead><tr><th>용도지역</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th>'
+              f'<th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">중위 거래금액 <span class="nb">(억 원)</span></th><th class="r">거래 건수</th></tr></thead><tbody>{zrows}</tbody></table></div>'
               '<p class="foot-note">같은 구라도 용도지역에 따라 지을 수 있는 건물 규모(용적률)가 달라 땅값 차이가 큽니다. 내 땅의 용도지역은 '
               '<a href="https://www.eum.go.kr" target="_blank" rel="noopener noreferrer">토지이음 ↗</a>에서 지번으로 확인할 수 있습니다. 거래 10건 이상인 용도지역만 표시합니다.</p></section>'
-            + f'<section>{sec("04", "동별 순위")}<div class="data"><div class="panel"><h3>토지 평당가 높은 동</h3><div class="table-scroll"><table class="mini"><thead><tr><th>#</th><th>동</th><th class="r">토지 3.3㎡당</th><th class="r">건수</th></tr></thead><tbody>{drow(ins["topLand"])}</tbody></table></div></div>'
-              f'<div class="panel"><h3>거래 많은 동</h3><div class="table-scroll"><table class="mini"><thead><tr><th>#</th><th>동</th><th class="r">토지 3.3㎡당</th><th class="r">건수</th></tr></thead><tbody>{drow(ins["topCount"])}</tbody></table></div></div></div>'
+            + f'<section>{sec("04", "동별 순위")}<div class="data"><div class="panel"><h3>토지 평당가 높은 동</h3><div class="table-scroll"><table class="mini"><thead><tr><th>#</th><th>동</th><th class="r">토지 <span class="nb">3.3㎡당</span></th><th class="r">건수</th></tr></thead><tbody>{drow(ins["topLand"])}</tbody></table></div></div>'
+              f'<div class="panel"><h3>거래 많은 동</h3><div class="table-scroll"><table class="mini"><thead><tr><th>#</th><th>동</th><th class="r">토지 <span class="nb">3.3㎡당</span></th><th class="r">건수</th></tr></thead><tbody>{drow(ins["topCount"])}</tbody></table></div></div></div>'
               '<p class="foot-note">최근 12개월 거래 5건 이상인 동 · 토지 3.3㎡당 단위 만 원 · 큰 거래 한두 건에 순위가 바뀔 수 있습니다</p></section>'
             + f'<section>{sec("05", "금리와 거래량")}<div class="table-scroll"><table class="gustats"><thead><tr><th>월</th><th class="r">{e(ins["rateName"] or "대출 금리")} (신규)</th><th class="r">서울 빌딩 거래 건수</th></tr></thead><tbody>{rrows}</tbody></table></div>'
               '<p class="foot-note">금리: 한국은행 경제통계시스템(ECOS), 월별 신규 취급액 기준 · 거래: 국토교통부 실거래 (최근 두 달 잠정)</p>'
@@ -671,7 +693,7 @@ def about_page():
         + "".join(f'<li><a href="{h}"><b>{e(q)}</b><small>{e(how)}</small></a></li>' for q, h, how in items)
         + "</ul></article>" for t, sub, items in who)
     data = [
-        ("국토교통부 상업업무용 부동산 매매 신고 자료", "서울 25개 구 건물 단위 매매, 최근 12개월", "3시간마다"),
+        ("국토교통부 상업업무용 부동산 매매 신고 자료", f"서울 25개 구 건물 단위 매매({share_note()}), 최근 12개월", "3시간마다"),
         ("한국은행 경제통계시스템(ECOS)", "기준금리, 국고채·회사채, CD, 은행 기업·중소기업대출 금리", "3시간마다 (대출 금리는 월별 발표)"),
         ("한국부동산원 상업용부동산 임대동향조사 (R-ONE Open API)", "서울 상권별 오피스·상가 공실률, 임대료, 임대가격지수", "매일 확인 · 분기 발표 시 반영"),
         ("국토교통부 건축HUB 건축물대장", "지번 조회: 연면적·층수·사용승인·용적률·층별 용도", "조회할 때마다 (하루 캐시)"),
@@ -687,13 +709,14 @@ def about_page():
         '<p>CADENCE는 빌딩러너가 만드는 서울 빌딩 데이터 매거진입니다. 공개된 실거래·금리·통계를 모아 건물주와 예비 건물주, 빌딩 컨설턴트가 바로 쓸 수 있게 정리하고, '
         '모든 숫자에 출처를 붙입니다.</p></div></section>'
         f'<section>{sec("", "이런 분이, 이렇게 쓰세요")}<div class="who-grid">{cards}</div></section>'
-        f'<section>{sec("", "숫자는 이렇게 만듭니다")}<div class="table-scroll"><table class="gustats"><thead><tr><th>출처</th><th>무엇</th><th>반영 주기</th></tr></thead>'
+        f'<section>{sec("", "숫자는 이렇게 만듭니다")}<div class="table-scroll"><table class="gustats wrap"><thead><tr><th>출처</th><th>무엇</th><th>반영 주기</th></tr></thead>'
         f'<tbody>{data_rows}</tbody></table></div>'
         '<ul class="principles">'
         '<li><b>계산 방식을 밝힙니다.</b> 평당가는 거래금액 ÷ 면적(평), 대표값은 중위값입니다. 용어는 <a href="/guide/#glossary">용어 풀이</a>에 근거와 함께 정리했습니다.</li>'
         '<li><b>한계를 함께 적습니다.</b> 국토교통부 공개 자료에는 지번·건물명이 없고, 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</li>'
         '<li><b>확인한 것만 씁니다.</b> 법령·기관 발표·기사 원문으로 확인한 내용만 싣고, 확인 날짜를 표시합니다. 만든 기사나 지어낸 숫자는 없습니다.</li>'
-        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요.</li>'
+        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요.'
+        + (' 2026년 12월부터 건물의 일부 지분만 판 거래를 실거래 집계에서 뺍니다. 그전에 보신 거래 건수·평당가와 다를 수 있습니다.' if SHARE_OUT else '') + '</li>'
         '</ul></section>'
         f'<section id="process">{sec("", "의뢰하면 이렇게 진행됩니다")}<ol class="steps-line">'
         '<li><b>의뢰 남기기</b><span>매도는 지번과 희망가, 매수는 지역과 예산. 1분이면 됩니다.</span></li>'
@@ -753,14 +776,14 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
                 + (f'<section><h2>{e(gu)} 빌딩 평당가 요약</h2><ul><li>토지 3.3㎡당 중위값: {med([land_py(r) for r in rs]):,.0f}만 원</li>'
                    f'<li>연면적 3.3㎡당 중위값: {med([gfa_py(r) for r in rs]):,.0f}만 원</li><li>중위 거래금액: {eok(med([r["amount"] for r in rs]))}억 원</li>'
                    f'<li>거래 건수: {len(rs)}건</li></ul></section>' if rs else "")
-                + (f'<section><h2>{e(gu)} 동별 평당가</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 3.3㎡당</th><th>거래 건수</th></tr></thead><tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
+                + (f'<section><h2>{e(gu)} 동별 평당가</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 <span class="nb">3.3㎡당</span></th><th>거래 건수</th></tr></thead><tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
                 + gu_sales_section(gu)
                 + (f'<section><h2>{e(gu)} 최근 실거래</h2>{deals_table(rs, 20)}</section>' if rs else "")
                 + f'<section><h2>다른 구 시세</h2>{gu_links()}</section>')
     if slug == "home":
         top = ((data.get("deals") or {}).get("top") or [None])[0]
         land = med([land_py(r) for r in rows]) if rows else 0
-        lead = ('<section class="hero"><div class="hero-head"><h1>서울 빌딩 시세, 우리 구는 얼마일까?</h1>'
+        lead = ('<section class="hero"><div class="hero-head"><h1>' + e(HOME_H1) + '</h1>'
                 f'<p>{e(desc)}</p></div><ul>'
                 + (f"<li>서울 빌딩 토지 3.3㎡당 중위값 {land / 10000:,.2f}억 원 (국토교통부 실거래 {len(rows)}건)</li>" if land else "")
                 + (f'<li>최근 두 달 최대 거래: 서울 {e(top["gu"])} {e(top["dong"])} {e(top.get("use"))} {eok(top["amount"])}억 원 ({e(top["date"])})</li>' if top else "")
@@ -788,7 +811,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
             by.setdefault((r["gu"], r["dong"]), []).append(r)
         dongs = sorted(((g, d, med([land_py(r) for r in v]), len(v)) for (g, d), v in by.items() if len(v) >= 5), key=lambda x: -x[2])[:20]
         dong_rows = "".join(f'<tr><td>{e(g)} {e(d)}</td><td>{l:,.0f}만 원</td><td>{n}건</td></tr>' for g, d, l, n in dongs)
-        return (head(name, desc)
+        return (cat_head(slug)
                 + (f'<section><h2>구별 빌딩 평당가</h2>{gu_table(rows)}</section>' if rows else "")
                 + (f'<section><h2>토지 평당가 높은 동 (거래 5건 이상)</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 3.3㎡당 중위</th><th>거래</th></tr></thead>'
                    f'<tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
@@ -796,12 +819,12 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
                    f'<thead><tr><th>상권</th><th>권역</th><th>중대형 상가 공실률 (%)</th><th>임대료 (천원/㎡)</th><th>오피스 공실률 (%)</th></tr></thead><tbody>{area_rows_}</tbody></table></div></section>' if area_rows_ else "")
                 + f'<section><h2>구별 상세</h2>{gu_links()}</section>')
     if slug == "deal":
-        return (head(name, desc) + (deals_table(rows, 30) if rows else "")
+        return (cat_head(slug) + (deals_table(rows, 30) if rows else "")
                 + news_list([n for n in news if n.get("section") == "deal"], 20))
     if slug == "report":
         rates = data.get("rates", {})
         rate_items = "".join(f'<li>{e(r["name"])}: {r["value"]}{e(r.get("unit"))} ({e(r.get("date"))})</li>' for r in rates.values())
-        return (head(name, desc) + f'<section><h2>기관별 시장 지표</h2>{market_board(market)}</section>'
+        return (cat_head(slug) + f'<section><h2>기관별 시장 지표</h2>{market_board(market)}</section>'
                 + (f'<section><h2>금리·환율·은행 대출 금리</h2><ul>{rate_items}</ul><p class="foot-note">출처: 한국은행 경제통계시스템(ECOS)</p></section>' if rates else "")
                 + news_list([n for n in news if n.get("section") in ("market", "players")], 20))
     if slug == "policy":
@@ -809,13 +832,13 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
             f'<article class="fact"><h3>{e(f["q"])}</h3><p class="fact-a">{e(f["a"])}</p><p>{e(f["d"])}</p>'
             f'<p class="fact-src">근거: {e(f.get("law") or f.get("src"))}</p></article>' for f in guide.get("facts", []))
         cal = "".join(f"<li>{m}월 · {e(t)} ({e(w)}): {e(d)}</li>" for m, t, w, d in OWNER_CAL)
-        return (head(name, desc) + f'<section><h2>세금·공시 일정</h2><ul>{cal}</ul></section>' + f'<section><h2>자주 묻는 기준</h2><div class="facts">{facts}</div>'
+        return (cat_head(slug) + f'<section><h2>세금·공시 일정</h2><ul>{cal}</ul></section>' + f'<section><h2>자주 묻는 기준</h2><div class="facts">{facts}</div>'
                 f'<p class="foot-note">{e(guide.get("checked"))} 기준으로 법령과 공개 자료를 확인해 정리했습니다.</p></section>'
                 + news_list([n for n in news if n.get("section") == "policy"], 20))
     if slug == "news":
-        return head(name, desc) + news_list(news, 60)
+        return cat_head(slug) + news_list(news, 60)
     if slug == "column":
-        return head(name, desc) + columns_list(cols)
+        return cat_head(slug) + columns_list(cols)
     if slug == "dealsheet" and deals_notice(data):
         return deals_notice(data) + prerender("dealsheet", name, desc, {**data, "deals": {**data["deals"], "lastOk": ""}}, guide, market)
     if slug == "dealsheet":
@@ -1293,7 +1316,7 @@ def build_og_images(data, rows, months, cols_unused=None):
     base = (f"토지 3.3㎡당 {man_text(seoul)}" if seoul else "", f"서울 빌딩 실거래 최근 12개월 {n:,}건 · 중위값" if n else "")
     ins = compute_insight(data)
     pages = {
-        "/": ("home", "서울 빌딩 시세, 우리 구는 얼마일까?", *base),
+        "/": ("home", HOME_H1, *base),
         "/price/": ("price", "서울 빌딩 시세 · 권역·구·동별 평당가", *base),
         "/lookup/": ("lookup", "내 건물 시세 비교", "같은 동 실거래와 평당가 범위", "구·동·지번을 고르면 바로 비교"),
         "/deal/": ("deal", "서울 빌딩 매매 실거래 검색", f"최근 12개월 {n:,}건" if n else "", "구·용도·금액대·기간별 검색"),
@@ -1434,11 +1457,14 @@ def archive_old_pages():
     return kept
 
 def build() -> None:
+    global SHARE_OUT
     template = (ROOT / "index.html").read_text(encoding="utf-8")
     data_path = ROOT / "data" / "live.json"
     data = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {}
     guide = json.loads((ROOT / "content" / "guide.json").read_text(encoding="utf-8"))
     market = json.loads((ROOT / "content" / "market.json").read_text(encoding="utf-8"))
+    hist = (data.get("deals") or {}).get("history") or {}
+    SHARE_OUT = bool(hist.get("months")) and set(hist["months"]) <= set(hist.get("noShare") or [])
     ins = compute_insight(data)
     ins_js = {k: ins[k] for k in ("k3", "k3chg", "w3", "wp3", "corpBuy", "indivSell", "flows", "topLand", "n", "kn")} if ins else None
     if ins:

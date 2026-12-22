@@ -170,7 +170,7 @@ def checks(t, w=None):
         spike = (p and n >= 3 * p) or (not p and n > 20)
         out.append((f"앞 주({p}건)보다 건수가 크게 많습니다. 수집이 밀렸다가 한꺼번에 잡혔을 수 있으니 확인 후 게시하세요" if spike else f"앞 주 대비 건수 정상 ({p}→{n}건)", not spike))
         big = [t_ for t_ in w["top"] if t_["amount"] >= 10000000]
-        out.append(("1,000억 원 이상 거래가 있습니다. 지분·일괄 거래일 수 있으니 게시 전 확인하세요" if big else "1,000억 원 이상 거래 없음", not big))
+        out.append(("1,000억 원 이상 거래가 있습니다. 여러 건물 일괄 거래일 수 있으니 게시 전 확인하세요" if big else "1,000억 원 이상 거래 없음", not big))
     body_blog = t["blog"].split("■ 더 보기")[0]
     for name, txt, lo, hi in (("블로그 본문(링크·출처 제외)", body_blog, 600, 900), ("카카오", t["kakao"], 0, 300), ("인스타(해시태그 제외)", t["instaBody"], 0, 150)):
         n = len(txt)
