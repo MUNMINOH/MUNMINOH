@@ -6,7 +6,7 @@ import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
 import { b64u, encryptPayload, unb64u, validEndpoint } from "../worker/lib/push";
 import { adminEmails, roleFor } from "../worker/lib/auth";
-import { FIRST_POSTS, HOT_POSTS } from "../src/pages/firstPosts";
+import { AREA_POSTS, FIRST_POSTS, HOT_POSTS } from "../src/pages/firstPosts";
 import { detectInApp } from "../src/inapp";
 import { DEFAULT_DESC, staticMeta } from "../shared/seo";
 import { REALTY_EMAIL_DOMAINS, isPlainEmail, isRealtyEmailDomain } from "../shared/realtyDomains";
@@ -45,6 +45,7 @@ eq("첫 글 말머리", FIRST_POSTS.filter((p) => p.tag !== NOTICE_TAG && !board
 eq("첫 글 제목 80자 이내", FIRST_POSTS.filter((p) => p.title.length > 80).map((p) => p.lounge), []);
 eq("뜨는 이야기 후보 10개, 게시판·말머리 맞음", [HOT_POSTS.length, HOT_POSTS.filter((p) => !LOUNGES.some((l) => l.id === p.lounge) || isIndustryBoard(p.lounge) || !boardTags(p.lounge).includes(p.tag)).map((p) => p.title)], [10, []]);
 eq("뜨는 이야기 후보: 운영팀 표기·제목 길이·실명 경고 없음·제목 겹침 없음", HOT_POSTS.filter((p) => !p.body.startsWith("부동판 운영팀이에요.") || p.title.length > 80 || findNameMentions(p.title + "\n" + p.body).length || FIRST_POSTS.some((f) => f.title === p.title)).map((p) => p.title), []);
+eq("동네별 첫 질문 8개: 게시판·말머리·동네 이름·운영팀 표기·실명 경고·제목 겹침", [AREA_POSTS.length, new Set(AREA_POSTS.map((p) => p.area)).size, AREA_POSTS.filter((p) => isIndustryBoard(p.lounge) || !boardTags(p.lounge).includes(p.tag) || !p.area || !p.title.includes(p.area) || p.title.length > 80 || !p.body.startsWith("부동판 운영팀이에요.") || findNameMentions(p.title + "\n" + p.body).length || [...FIRST_POSTS, ...HOT_POSTS].some((f) => f.title === p.title)).map((p) => p.title)], [8, 8, []]);
 eq("첫 글 실명 경고 없음", FIRST_POSTS.filter((p) => findNameMentions(p.title + "\n" + p.body).length).map((p) => [p.lounge, findNameMentions(p.title + "\n" + p.body)]), []);
 
 // 국토부 상업업무용 매매 응답 형태 (영문 필드)
