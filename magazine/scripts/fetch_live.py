@@ -186,7 +186,7 @@ def _fetch_month(key: str, ymd: str):
                     "date": f"{pick(item, 'year')}.{pick(item, 'month').zfill(2)}.{pick(item, 'day').zfill(2)}",
                 })
         except Exception as e:
-            streak += 1
+            streak += again   # 다시 받는 차례는 끊긴 구만 모여 있어 세지 않는다
             if streak >= 4:   # 연달아 끊기면 서버 장애. 구마다 기다리면 작업 시간 제한에 걸려 배포까지 멈춘다
                 log(f"실거래 {ymd}: 서버 응답 없음({e}) → 이번 수집은 그만두고 지난 자료 유지")
                 return [], set(SEOUL_GU.values()), 0

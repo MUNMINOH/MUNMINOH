@@ -32,6 +32,12 @@ down.clear()
 res, months = F.fetch_deals("k", day + dt.timedelta(days=1), months, "", res["history"]["noShare"])
 assert not any(r.get("seen") for r in res["history"]["rows"]), "끊겼던 구가 새 거래로 잡힘"
 
+# 서로 떨어진 4곳이 끊겨도 서버 장애로 보지 않고, 그 구만 지난 자료를 둔다
+down.update(("11110", "11200", "11350", "11740"))
+res, _ = F.fetch_deals("k", day, months, "", [])
+assert len(res["history"]["rows"]) == 24 and res["lastOk"], "떨어진 구 몇 곳 때문에 수집이 멈춤"
+down.clear()
+
 # 진짜 새 거래만 오늘 날짜가 붙고, 예전 달을 다시 받을 때는 붙지 않는다
 cut = {m: [r for r in rs if r["gu"] != "중구"] for m, rs in months.items()}
 res, _ = F.fetch_deals("k", day, cut, "", [])

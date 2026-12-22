@@ -135,7 +135,7 @@ SHARE_OUT = False   # build() 에서 정한다: 모든 달에서 지분 거래�
 
 
 def share_note():
-    return "지분 거래 제외" if SHARE_OUT else "일부 달에 지분 거래 포함"
+    return "지분 거래 제외" if SHARE_OUT else "지분 거래가 일부 섞여 있음"
 
 
 def cat_head(slug):
