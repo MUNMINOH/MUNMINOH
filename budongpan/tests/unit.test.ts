@@ -1,5 +1,6 @@
 // 서버 로직 단위 점검: npm run test:unit
 import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
+import { pickArea } from "../worker/routes/lounge";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
@@ -27,6 +28,12 @@ eq("을지로3가 → 을지로", areaFromAddress("서울 중구 을지로3가 5
 eq("역삼동 그대로", areaFromAddress("서울 강남구 역삼동 7**"), "역삼동");
 eq("동 없는 도로명 주소", areaFromAddress("서울 강남구 테헤란로 152"), null);
 eq("빈 주소", areaFromAddress(""), null);
+// 동네 숫자
+{
+  const d = { asOf: "2026-12-22", months: ["202601"], shareOut: true, rentLabel: "", areas: { 성수동: [{ gu: "성동구", n: 3, land: 1, recent: [], rent: [] }] } };
+  eq("성수·성수동2가로 찾아도 성수동 숫자", ["성수", "성수동2가"].map((a) => pickArea(d, a)?.items[0].gu), ["성동구", "성동구"]);
+  eq("없는 동네·상속 속성은 숫자 없음", [pickArea(d, "없는동"), pickArea(d, "constructor")], [null, null]);
+}
 // 게시판 말머리
 eq("게시판 id 중복 없음", new Set(LOUNGES.map((l) => l.id)).size, LOUNGES.length);
 eq("공동중개 말머리", boardTags("coop").includes("손님 찾아요"), true);

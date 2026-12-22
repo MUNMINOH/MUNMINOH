@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, qs, type PostSummary } from "../api";
 import { useAuth } from "../auth";
+import { AreaNumbers } from "../components/AreaNumbers";
 import { ErrorBox, Icon, Loading, useAsync } from "../components/ui";
 import { LoungeIntro, PostList } from "./Lounge";
 
@@ -27,13 +28,14 @@ export default function LoungeArea() {
           <h1><span className="area-title"><Icon name="pin" size={22} /> {area}</span> 이야기</h1>
           <p className="muted">'{area}' 동네를 단 글을 모든 게시판에서 모았어요. 상권·공실·임대료처럼 이 동네 이야기를 나눠요.</p>
         </div>
-        <div className="row wrap">
+        <div className="row wrap" style={{ flex: "none", maxWidth: "50%" }}>
           {config?.marketOpen && <Link className="btn" to={`/map?q=${enc}`}>지도에서 보기</Link>}
           <Link className="btn primary" to={`/lounge/write?lounge=town&area=${enc}`}><Icon name="plus" size={16} /> 이 동네 글쓰기</Link>
         </div>
       </div>
       <div className="stack">
         <LoungeIntro group="open" />
+        <AreaNumbers key={area} area={area} />
         <div className="chips wrap">
           <Link className="chip" to={`/lounge/town?area=${enc}`}>동네 상권</Link>
           <Link className="chip" to={`/lounge/owners?area=${enc}`}>건물주·임대인</Link>
