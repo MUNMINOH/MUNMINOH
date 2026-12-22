@@ -492,6 +492,15 @@ await step("운영자: 첫 글 초안을 '부동판 운영팀'으로 올리고, 
   const hot = admin.locator(".first-post", { hasText: "공인중개사 합격 후 첫 1년" });
   await hot.getByRole("button", { name: "이대로 올리기" }).click();
   await hot.getByRole("link", { name: "올린 글 보기" }).waitFor();
+  // 동네별 첫 질문은 동네 이름이 붙어 그 동네 페이지에 모여요
+  const areaQ = admin.locator(".first-post", { hasText: "신당동 상가건물을 본다면" });
+  if (!decodeURIComponent(await areaQ.getByRole("link", { name: "고쳐서 올리기" }).getAttribute("href")).includes("area=신당동")) throw new Error("고쳐서 올리기 링크에 동네가 없어요");
+  await areaQ.getByRole("button", { name: "이대로 올리기" }).click();
+  await areaQ.getByRole("link", { name: "올린 글 보기" }).waitFor();
+  await shot(admin, "10b-area-posts");
+  await admin.locator(".first-post", { hasText: "첫 건물 준비, 무엇부터" }).getByRole("button", { name: "이대로 올리기" }).waitFor();
+  await admin.goto(`${BASE}/lounge/area/${encodeURIComponent("신당동")}`);
+  await admin.locator(".feed-card", { hasText: "신당동 상가건물을 본다면" }).waitFor();
   await admin.goBack().catch(() => {});
   await admin.goto(`${BASE}/admin`);
   await admin.getByRole("button", { name: "첫 글" }).click();

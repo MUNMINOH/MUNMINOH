@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { sourceLabel } from "../../shared/source";
 import { INDUSTRIES, LOUNGES, NOTICE_TAG, SANCTION_LEVELS, TEAM_LABEL, YEARS_BANDS, isIndustryBoard, labelOf } from "../../shared/constants";
-import { FIRST_POSTS, HOT_POSTS, type FirstPost } from "./firstPosts";
+import { AREA_POSTS, FIRST_POSTS, HOT_POSTS, type FirstPost } from "./firstPosts";
 import { api, qs } from "../api";
 import { Empty, ErrorBox, Gate, Loading, timeAgo, useAsync, useToast } from "../components/ui";
 
@@ -262,7 +262,11 @@ function FirstPosts() {
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState("");
   if (loading) return <Loading />;
-  const done = Object.fromEntries((data?.items ?? []).map((x) => [x.lounge, x.id]));
+  const byTitle = Object.fromEntries((data?.titles ?? []).map((x) => [x.title, x.id]));
+  // 동네 글을 먼저 올려도 그 게시판의 첫 글이 '올림'으로 바뀌지 않게, 동네 글은 빼고 봐요
+  const areaIds = new Set(AREA_POSTS.map((p) => byTitle[p.title]));
+  const done = Object.fromEntries((data?.items ?? []).filter((x) => !areaIds.has(x.id)).map((x) => [x.lounge, x.id]));
+  for (const p of FIRST_POSTS) if (byTitle[p.title]) done[p.lounge] = byTitle[p.title];
   // 업계 라운지 초안(공지 제외)은 운영팀이 올리지 않고, 업계 지인에게 전달해 직접 쓰게 해요
   const relay = (p: FirstPost) => isIndustryBoard(p.lounge) && p.tag !== NOTICE_TAG;
   const own = FIRST_POSTS.filter((p) => !relay(p));
@@ -275,12 +279,11 @@ function FirstPosts() {
       toast("복사하지 못했어요. 글을 열어 직접 복사해 주세요");
     }
   };
-  const byTitle = Object.fromEntries((data?.titles ?? []).map((x) => [x.title, x.id]));
   const hotLeft = HOT_POSTS.filter((p) => !byTitle[p.title]).length;
   const post = async (p: FirstPost, key = p.lounge) => {
     setBusy(key);
     try {
-      await api.post("/lounge/posts", { lounge: p.lounge, tag: p.tag, title: p.title, body: p.body });
+      await api.post("/lounge/posts", { lounge: p.lounge, tag: p.tag, title: p.title, body: p.body, area: p.area });
       toast(`${labelOf(LOUNGES, p.lounge)}에 올렸어요`);
       reload();
     } catch (e) {
@@ -288,6 +291,29 @@ function FirstPosts() {
     } finally {
       setBusy("");
     }
+  };
+  // 제목으로 올렸는지 확인하는 질문 글 한 칸 (뜨는 이야기 후보, 동네별 첫 질문)
+  const question = (p: FirstPost, key: string) => {
+    const id = byTitle[p.title];
+    return (
+      <div key={key} className="list-item first-post">
+        <div className="li-board">{p.area && `${p.area} · `}{labelOf(LOUNGES, p.lounge)} {id && <span className="badge green">올림</span>}</div>
+        <button type="button" className="li-title as-link" onClick={() => setOpen(open === key ? "" : key)}>
+          <span className="post-tag">{p.tag}</span>{p.title}
+        </button>
+        {open === key && <div className="pre small" style={{ marginTop: 6 }}>{p.body}</div>}
+        <div className="row" style={{ marginTop: 8 }}>
+          {id ? (
+            <Link className="btn sm" to={`/lounge/post/${id}`}>올린 글 보기</Link>
+          ) : (
+            <>
+              <button className="btn sm primary" disabled={!!busy} onClick={() => post(p, key)}>{busy === key ? "올리는 중…" : "이대로 올리기"}</button>
+              <Link className="btn sm" to={`/lounge/write${qs({ lounge: p.lounge, tag: p.tag, title: p.title, body: p.body, area: p.area })}`}>고쳐서 올리기</Link>
+            </>
+          )}
+        </div>
+      </div>
+    );
   };
   return (
     <div className="stack">
@@ -324,29 +350,15 @@ function FirstPosts() {
         첫 글 다음에 올리는 질문 글이에요. 공감·댓글이 붙으면 첫 화면 '지금 뜨는 이야기'에 올라가요. 하루 한두 개씩 나눠 올리면 피드가 계속 새로워 보여요. 남은 글 {hotLeft}개 / 전체 {HOT_POSTS.length}개.
       </p>
       <div className="list">
-        {HOT_POSTS.map((p, i) => {
-          const key = `hot${i}`;
-          const id = byTitle[p.title];
-          return (
-            <div key={key} className="list-item first-post">
-              <div className="li-board">{labelOf(LOUNGES, p.lounge)} {id && <span className="badge green">올림</span>}</div>
-              <button type="button" className="li-title as-link" onClick={() => setOpen(open === key ? "" : key)}>
-                <span className="post-tag">{p.tag}</span>{p.title}
-              </button>
-              {open === key && <div className="pre small" style={{ marginTop: 6 }}>{p.body}</div>}
-              <div className="row" style={{ marginTop: 8 }}>
-                {id ? (
-                  <Link className="btn sm" to={`/lounge/post/${id}`}>올린 글 보기</Link>
-                ) : (
-                  <>
-                    <button className="btn sm primary" disabled={!!busy} onClick={() => post(p, key)}>{busy === key ? "올리는 중…" : "이대로 올리기"}</button>
-                    <Link className="btn sm" to={`/lounge/write${qs({ lounge: p.lounge, tag: p.tag, title: p.title, body: p.body })}`}>고쳐서 올리기</Link>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {HOT_POSTS.map((p, i) => question(p, `hot${i}`))}
+      </div>
+
+      <h3 style={{ marginTop: 24 }}>동네별 첫 질문</h3>
+      <p className="small muted">
+        올리면 동네 이름이 붙어 그 동네 페이지에 모여요. 하루 두세 개씩 나눠 올려 주세요. 글 속 숫자는 2026년 3분기 공실률 조사예요(신당동은 12월 22일까지 모인 실거래 신고). 남은 글 {AREA_POSTS.filter((p) => !byTitle[p.title]).length}개.
+      </p>
+      <div className="list">
+        {AREA_POSTS.map((p) => question(p, `area-${p.area}`))}
       </div>
     </div>
   );
