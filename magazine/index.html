@@ -1743,7 +1743,7 @@ function renderExplorer() {
       </tr>`).join("")}</tbody></table></div>
       ${rows.length > shown.length ? `<button class="pill more-btn" id="ex-more" type="button">${fmt(rows.length - shown.length, 0)}건 더 보기</button>` : ""}`
       : `<p class="empty">조건에 맞는 거래가 없습니다. 기간을 늘리거나 조건을 넓혀 보세요.</p>`}
-    <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위(일반) 거래 · 건물명과 지번은 공개되지 않습니다 · 해제된 거래와 지분 거래는 뺐습니다.</p>`;
+    <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위(일반) 거래 · 건물명과 지번은 공개되지 않습니다 · 해제된 거래는 뺐습니다 · ${(h => h.months.every(m => (h.noShare || []).includes(m)))(LIVE.deals.history) ? "지분 거래 제외" : "일부 달에 지분 거래 포함"}.</p>`;
   const more = document.getElementById("ex-more");
   if (more) more.addEventListener("click", () => { EXP.shown += 30; renderExplorer(); });
 }

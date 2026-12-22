@@ -131,6 +131,13 @@ assert not re.search(r"[<$]", HOME_H1), "홈 h1 에는 글자만 넣어 주세�
 assert {"price", "deal", "report", "policy", "news", "column"} <= CATS.keys(), "index.html 의 CATS 형식이 바뀌었습니다"
 
 
+SHARE_OUT = False   # build() 에서 정한다: 모든 달에서 지분 거래를 실제로 뺐을 때만 '제외'라고 쓴다
+
+
+def share_note():
+    return "지분 거래 제외" if SHARE_OUT else "일부 달에 지분 거래 포함"
+
+
 def cat_head(slug):
     f, name, h1, desc = CATS[slug]
     t1, *t2 = h1.split(" · ")
@@ -338,7 +345,7 @@ def monthly_page(m, months, rows, today):
     nav = " · ".join(f'<a href="/report/{month_slug(x)}/">{month_label(x)}</a>' if x != m else f"<b>{month_label(x)}</b>"
                      for x in reversed(months))
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
-    note = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위(일반) 거래 · 지분 거래 제외 · 건물명과 지번은 공개되지 않습니다.</p>'
+    note = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위(일반) 거래 · ' + share_note() + ' · 건물명과 지번은 공개되지 않습니다.</p>'
     return (f'<section class="cat-head"><div class="big">3F<i>시장 리포트</i></div><div><h1>{month_label(m)} 서울 빌딩 매매 거래 리포트</h1>'
             f'<p>국토교통부 실거래 신고 자료로 집계한 {month_label(m)} 서울 빌딩(상업·업무용 건물) 매매 거래입니다. {e(status)}</p></div></section>'
             f'<section><div class="kpis four">{kpis}</div>{note}</section>'
@@ -454,7 +461,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
 
 def deal_sheet(title, period, rs, weeks, current=None, brief=""):
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
-    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(지분 거래 제외) · '
+    note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(' + share_note() + ') · '
             '"공개일"은 CADENCE가 3시간마다 받는 자료에 이 거래가 처음 나타난 날입니다 (계약 후 30일 안에 신고). ×표시는 계약일·위치·금액·면적이 모두 같은 신고 건수입니다. 건물명과 지번은 공개되지 않습니다.</p>')
     if rs:
         total = sum(r["amount"] * r["n"] for r in rs)
@@ -601,7 +608,7 @@ def insight_sentences(ins):
 
 def insight_page(ins):
     sec = lambda f, t, sub="": f'<div class="sec-head"><h2><span class="fl">{f}</span>{e(t)}</h2>{sub}</div>'
-    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(지분 거래 제외) · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
+    src = '<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(' + share_note() + ') · 최근 12개월 · CADENCE 계산 · 모두 중위값 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</p>'
     head_ = ('<section class="cat-head"><div class="big">7F<i>인덱스</i></div><div><h1>빌딩러너 인덱스</h1>'
              '<p>국토교통부 실거래 원자료로 CADENCE가 직접 계산하는 서울 빌딩 지표입니다. 꼬마빌딩 평당가, 누가 사고 누가 파는지, 용도지역별 시세처럼 건물주가 궁금한 숫자를 3시간마다 다시 계산합니다.</p></div></section>')
     if not ins:
@@ -686,7 +693,7 @@ def about_page():
         + "".join(f'<li><a href="{h}"><b>{e(q)}</b><small>{e(how)}</small></a></li>' for q, h, how in items)
         + "</ul></article>" for t, sub, items in who)
     data = [
-        ("국토교통부 상업업무용 부동산 매매 신고 자료", "서울 25개 구 건물 단위 매매(지분 거래 제외), 최근 12개월", "3시간마다"),
+        ("국토교통부 상업업무용 부동산 매매 신고 자료", f"서울 25개 구 건물 단위 매매({share_note()}), 최근 12개월", "3시간마다"),
         ("한국은행 경제통계시스템(ECOS)", "기준금리, 국고채·회사채, CD, 은행 기업·중소기업대출 금리", "3시간마다 (대출 금리는 월별 발표)"),
         ("한국부동산원 상업용부동산 임대동향조사 (R-ONE Open API)", "서울 상권별 오피스·상가 공실률, 임대료, 임대가격지수", "매일 확인 · 분기 발표 시 반영"),
         ("국토교통부 건축HUB 건축물대장", "지번 조회: 연면적·층수·사용승인·용적률·층별 용도", "조회할 때마다 (하루 캐시)"),
@@ -708,8 +715,8 @@ def about_page():
         '<li><b>계산 방식을 밝힙니다.</b> 평당가는 거래금액 ÷ 면적(평), 대표값은 중위값입니다. 용어는 <a href="/guide/#glossary">용어 풀이</a>에 근거와 함께 정리했습니다.</li>'
         '<li><b>한계를 함께 적습니다.</b> 국토교통부 공개 자료에는 지번·건물명이 없고, 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</li>'
         '<li><b>확인한 것만 씁니다.</b> 법령·기관 발표·기사 원문으로 확인한 내용만 싣고, 확인 날짜를 표시합니다. 만든 기사나 지어낸 숫자는 없습니다.</li>'
-        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요. '
-        '2026년 12월 22일부터 건물의 일부 지분만 판 거래를 실거래 집계에서 뺐습니다. 그전에 보신 거래 건수·평당가와 다를 수 있습니다.</li>'
+        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요.'
+        + (' 2026년 12월부터 건물의 일부 지분만 판 거래를 실거래 집계에서 뺍니다. 그전에 보신 거래 건수·평당가와 다를 수 있습니다.' if SHARE_OUT else '') + '</li>'
         '</ul></section>'
         f'<section id="process">{sec("", "의뢰하면 이렇게 진행됩니다")}<ol class="steps-line">'
         '<li><b>의뢰 남기기</b><span>매도는 지번과 희망가, 매수는 지역과 예산. 1분이면 됩니다.</span></li>'
@@ -1450,11 +1457,14 @@ def archive_old_pages():
     return kept
 
 def build() -> None:
+    global SHARE_OUT
     template = (ROOT / "index.html").read_text(encoding="utf-8")
     data_path = ROOT / "data" / "live.json"
     data = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {}
     guide = json.loads((ROOT / "content" / "guide.json").read_text(encoding="utf-8"))
     market = json.loads((ROOT / "content" / "market.json").read_text(encoding="utf-8"))
+    hist = (data.get("deals") or {}).get("history") or {}
+    SHARE_OUT = bool(hist.get("months")) and set(hist["months"]) <= set(hist.get("noShare") or [])
     ins = compute_insight(data)
     ins_js = {k: ins[k] for k in ("k3", "k3chg", "w3", "wp3", "corpBuy", "indivSell", "flows", "topLand", "n", "kn")} if ins else None
     if ins:
