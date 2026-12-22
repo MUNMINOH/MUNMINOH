@@ -132,6 +132,7 @@ FIELD = {
     "btype": ["buildingType", "유형"], "bar": ["buildingAr", "건물면적"], "par": ["plottageAr", "대지면적"],
     "built": ["buildYear", "건축년도"], "floor": ["floor", "층"], "zone": ["landUse", "용도지역"],
     "buyer": ["buyerGbn", "매수자"], "seller": ["slerGbn", "매도자"], "cancel": ["cdealType", "해제여부"],
+    "share": ["shareDealingType", "지분구분"],
 }
 
 
@@ -151,8 +152,8 @@ def num(s: str) -> float:
 
 
 def _fetch_month(key: str, ymd: str):
-    """한 달치 서울 25개 구 상업업무용 매매 신고. 실패한 구가 있으면 None."""
-    rows, errors = [], 0
+    """한 달치 서울 25개 구 상업업무용 매매 신고 (거래 목록, 실패한 구 이름들)."""
+    rows, failed, shares = [], set(), 0
     for code, gu in SEOUL_GU.items():
         q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": code, "DEAL_YMD": ymd, "numOfRows": 1000, "pageNo": 1}, safe="%")
         url = f"https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade?{q}"
@@ -170,6 +171,9 @@ def _fetch_month(key: str, ymd: str):
                     continue  # 해제된 거래
                 if pick(item, "btype") not in ("일반", ""):
                     continue  # 집합(구분상가 호실)은 빼고 건물 단위 거래만
+                if pick(item, "share") == "지분":
+                    shares += 1
+                    continue  # 건물 일부 지분만 판 거래는 건물값이 아니다
                 amount = num(pick(item, "amount"))  # 만 원
                 if amount <= 0:
                     continue
@@ -180,11 +184,11 @@ def _fetch_month(key: str, ymd: str):
                     "date": f"{pick(item, 'year')}.{pick(item, 'month').zfill(2)}.{pick(item, 'day').zfill(2)}",
                 })
         except Exception as e:
-            errors += 1
+            failed.add(gu)
             log(f"실거래 {gu} {ymd} 실패: {e}")
         time.sleep(0.12)
-    log(f"실거래 {ymd}: 건물 단위 {len(rows)}건 (실패 구 {errors}곳)")
-    return rows if errors == 0 or (errors < 5 and rows) else None
+    log(f"실거래 {ymd}: 건물 단위 {len(rows)}건, 지분 거래 {shares}건 제외 (실패 구 {len(failed)}곳)")
+    return rows, failed
 
 
 def _months_back(today: dt.date, n: int) -> list:
@@ -199,9 +203,9 @@ def _deal_key(r: dict) -> tuple:
     return (r["gu"], r["dong"], r["date"], r["amount"], r.get("landArea"), r.get("buildingArea"), r.get("use"), r.get("built"))
 
 
-def _mark_seen(rows: list, old: list | None, today: dt.date) -> list:
+def _mark_seen(rows: list, old: list | None, today: dt.date | None) -> list:
     """처음 공개된 날(seen)을 기록한다. 지난번에 있던 거래는 그 날짜를 이어받고,
-    이번에 처음 보이는 거래는 오늘 날짜. 예전 달을 처음 채울 때(old 없음)는 기록하지 않는다."""
+    이번에 처음 보이는 거래는 오늘 날짜. 예전 달을 처음 채우거나(old 없음) 다시 받을 때(today 없음)는 기록하지 않는다."""
     pool = {}
     for r in old or []:
         pool.setdefault(_deal_key(r), []).append(r.get("seen", ""))
@@ -210,35 +214,40 @@ def _mark_seen(rows: list, old: list | None, today: dt.date) -> list:
         prev = pool.get(_deal_key(r))
         if prev:
             r["seen"] = prev.pop()
-        elif old is not None:
+        elif old is not None and today:
             r["seen"] = today.isoformat(); new += 1
     if old is not None:
         log(f"  새로 공개된 거래 {new}건")
     return rows
 
 
-def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "") -> dict | None:
+def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "", clean: list | None = None) -> dict | None:
     """최근 12개월치를 월별로 쌓는다. 매번 이번 달·지난달은 새로 받고(신고 기한 30일),
-    비어 있는 예전 달은 한 번에 2개월씩 채운다 (API 호출량 제한 때문)."""
+    비어 있거나 지분 거래를 아직 빼지 않은 예전 달(clean 에 없는 달)은 시간이 되는 만큼 다시 받는다."""
     want = _months_back(today, 12)
     months = {m: v for m, v in (cache or {}).items() if m in want}
     refresh = want[:2]
-    missing = [m for m in want[2:] if not months.get(m)][:2]   # 없거나 비어 있는 달
+    clean = {m for m in clean or [] if m in want}
+    missing = [m for m in want[2:] if not months.get(m) or m not in clean]
     refreshed = 0
     for m in refresh + missing:
         if m in missing and elapsed() > BUDGET_DEALS:
             log(f"실거래 {m}: 시간 제한으로 다음 실행에 채움")
             continue
-        rows = _fetch_month(key, m)
-        if rows is not None:
+        rows, failed = _fetch_month(key, m)
+        if rows and len(failed) < 5 or not failed:
             old = months.get(m)
+            # 응답이 끊긴 구는 지난 자료를 그대로 둔다. 빼 두면 다음 실행에서 '새로 공개된 거래'로 잘못 잡힌다
+            rows += [dict(r) for r in old or [] if r["gu"] in failed]
             if old and len(rows) < len(old) * 0.5:
                 # 응답이 갑자기 절반 아래로 줄면 API 이상으로 보고 지난 자료를 지킨다 (해제 거래로 줄어드는 건 몇 건 수준)
                 log(f"실거래 {m}: 이번 {len(rows)}건 < 지난번 {len(old)}건 → 응답 이상으로 보고 지난 자료 유지")
                 continue
             # 비어 있던 달을 한꺼번에 다시 채우는 경우(자료 복구)는 '새로 공개'로 표시하지 않는다
             restoring = old is not None and not old and len(rows) > 40
-            months[m] = _mark_seen(rows, None if restoring else old, today)
+            months[m] = _mark_seen(rows, None if restoring else old, today if m in refresh else None)
+            if not failed:
+                clean.add(m)
             if m in refresh:
                 refreshed += 1
     if not months:
@@ -258,7 +267,7 @@ def fetch_deals(key: str, today: dt.date, cache: dict, last_ok: str = "") -> dic
         "source": "국토교통부 상업업무용 부동산 매매 신고 자료",
         "months": refresh, "count": len(recent), "totalAmount": sum(x["amount"] for x in recent),
         "top": recent[:12], "byGu": by_gu, "byUse": by_use,
-        "history": {"months": sorted(months), "rows": rows},
+        "history": {"months": sorted(months), "noShare": sorted(clean), "rows": rows},
         # 이번 달·지난달을 모두 새로 받았으면 지금 시각, 아니면 마지막으로 성공한 시각을 유지
         "lastOk": dt.datetime.now(KST).isoformat(timespec="minutes") if refreshed == len(refresh) else last_ok,
     }, months
@@ -283,21 +292,23 @@ NEWS_QUERIES = ["꼬마빌딩 매매", "중소형 빌딩 거래", "빌딩 매매
                 "오피스 빌딩 매각", "서울 오피스 공실률", "상업용 부동산", "빌딩 리모델링", "상가 임대차보호법"]
 
 # 상업용 부동산이 분명한 단어
-CRE = re.compile(r"빌딩|(?<!박스)오피스(?!텔)|상가|상업용|물류센터|물류 센터|리츠|REIT|꼬마빌딩|지식산업센터|호텔 매각|호텔 인수|리테일 부동산|쇼핑몰|업무시설|근린생활|프라임 오피스|CBD|GBD|YBD")
+CRE = re.compile(r"빌딩|(?<!박스)(?<!폴라리스)오피스(?!텔)|상가|상업용|물류센터|물류 센터|(?<!메)리츠|REIT|꼬마빌딩|지식산업센터|호텔 매각|호텔 인수|리테일 부동산|쇼핑몰|업무시설|근린생활|프라임 오피스|CBD|GBD|YBD")
 # 사옥은 거래·이전 기사일 때만 (기업 홍보성 '사옥' 기사 제외)
 SAOK = re.compile(r"사옥.*(매각|매입|인수|매물|이전|임차|입찰|팔|사들)|(매각|매입|인수|매물|이전|임차|입찰|팔|사들).*사옥")
 # 빌딩 오너에게 필요 없는 기사: 해외 기업 자동 번역 기사, 코인, 지방 의회·민원
 EXCLUDE_SOURCES = {"Investing.com 한국어", "Investing.com", "Simply Wall St", "데이터투자", "토큰포스트", "코인리더스",
-                   "Mezha.net", "블록미디어", "코인데스크코리아", "Vietnam.vn", "더구루"}
+                   "Mezha.net", "블록미디어", "코인데스크코리아", "Vietnam.vn", "더구루",
+                   "IndexBox", "라디오코리아", "Korea Times Chicago", "미주조선일보", "Dosya Haber", "주달"}
 EXCLUDE_TITLE = re.compile(r"(시|구|도|군)의원|(시|도|군)의회|행정사무감사|도지사|주민들? 반대|비트코인|BTC|가상자산"
                            r"|흉기|살인|폭행|체포|검거|성추행|성폭행|마약|숨진 채|사망 사고"      # 사건·사고
                            r"|박스오피스|농구|야구|축구|콘서트|드라마|가전|콘퍼런스|컨퍼런스|세미나|목표가|연임|인사 발령"  # 연예·스포츠·행사·주가·인사
-                           r"|킹타이드|관광객")
+                           r"|킹타이드|관광객"
+                           r"|추천매물|매물마당|토큰화|블록체인|휴머노이드|에어컨|센서 시장|1인 쇼핑몰|임대리츠|장기전세")   # 매물 광고·제품 홍보·임대주택
 # 해외 소식: 국내 지명·국내라는 말이 없으면 뺀다 (서울 건물주 중심)
-FOREIGN = re.compile(r"호주|선양|베트남|중국|도쿄|일본|日|뉴욕|런던|싱가포르|홍콩|미국 |美 |유럽|독일|프랑스|와이오밍")
+FOREIGN = re.compile(r"호주|선양|베트남|중국|도쿄|일본|日|뉴욕|런던|싱가포르|홍콩|미국 |美 |유럽|독일|프랑스|와이오밍|라스베[이]?가스|에반스턴")
 DOMESTIC = re.compile(r"서울|국내|한국|강남|여의도|성수|종로|명동|을지로|판교|부산|인천|경기|수도권")
 # 서울 밖 지역 소식: 서울·전국·수도권 비교가 없으면 뺀다 (서울 건물주 중심)
-LOCAL = re.compile(r"부산|대구|대전|울산|세종|제주|창원|청주|천안|전주|포항|김해|평택|원주|춘천|강릉|여수|순천|목포|군산|익산|구미|경주|진주|양산|광양|당진|아산|오송|오창|충북|충남|전북|전남|경북|경남|강원|도청|시청사|군청")
+LOCAL = re.compile(r"부산|대구|대전|울산|세종|제주|창원|청주|천안|전주|포항|김해|평택|원주|춘천|강릉|여수|순천|목포|군산|익산|구미|경주|진주|양산|광양|당진|아산|오송|오창|충북|충남|전북|전남|경북|경남|강원|충청|나주|내포|도청|시청사|군청")
 NOT_LOCAL = re.compile(r"서울|전국|수도권|국내|강남|여의도|성수|종로|명동|을지로")
 # 부동산과 상관없는 '빌딩·주차장' 비유 기사
 OFFTOPIC = re.compile(r"출항|선박|운반선|조선소|제철소|함정|항공기")
@@ -784,7 +795,7 @@ def main() -> int:
                     log(f"실거래 {m}: 비어 있어 사본({bk.get('asOf')})에서 {len(rs)}건 복구")
         except Exception as e:
             log(f"실거래 사본 읽기 실패: {e}")
-    res = fetch_deals(key, now.date(), cache, last_ok) if key else None
+    res = fetch_deals(key, now.date(), cache, last_ok, hist.get("noShare")) if key else None
     deals = res[0] if res else prev.get("deals")  # 이번에 실패하면 지난번 값을 유지
     if deals:
         data["deals"] = deals
