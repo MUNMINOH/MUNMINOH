@@ -240,6 +240,7 @@ main > * { min-width: 0; }
 .table-scroll { overflow-x: auto; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
 table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 table.deals { min-width: 820px; }
+table.deals th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
 th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--accent-soft); }
@@ -355,10 +356,6 @@ footer .wrap { padding-block: 52px 40px; display: grid; gap: 32px; }
 .prose ol li b { display: block; }
 .disclaimer { font-size: var(--t-sm); color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 2em; line-height: 1.7; }
 .aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); display: grid; gap: 18px; min-width: 0; }
-.toc { border-left: 2px solid var(--line); padding-left: 14px; display: grid; gap: 4px; }
-.toc strong { font-size: var(--t-xs); color: var(--muted); font-weight: 600; margin-bottom: 4px; }
-.toc button { text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; }
-.toc button:hover { color: var(--accent); }
 .back { font-size: var(--t-sm); color: var(--muted); }
 .back:hover { color: var(--accent); }
 .empty { padding: 48px 0; color: var(--muted); }
@@ -372,7 +369,7 @@ footer .wrap { padding-block: 52px 40px; display: grid; gap: 32px; }
 .parcel-floors { margin-top: 14px; }
 .parcel-floors summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .parcel-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 10px; }
-.parcel-bars div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.parcel-bars div { flex: 1; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: end; justify-items: center; }   /* 연도 글자를 뺀 칸에서 높이를 재야 큰 값끼리 같은 높이로 눌리지 않는다 */
 .parcel-bars i { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; opacity: .85; }
 .parcel-bars small { font-size: 11px; color: var(--muted); margin-top: 4px; }
 
@@ -676,7 +673,7 @@ table.month-sum th, table.month-sum td { padding: 11px 10px; }
 .zone-sub { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; font-size: var(--t-xs); color: var(--ink-2); }
 .disclaimer { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: var(--t-xs); line-height: 1.65; }
 .filters.one { grid-template-columns: minmax(0, 320px); margin-bottom: 14px; }
-table.seg { min-width: 0; }
+table.seg-t { min-width: 0; }
 .area-spark { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: var(--t-xs); }
 .area-spark .spark { width: 240px; height: 48px; }
 .foot-note a, a[style*="var(--accent)"] { text-decoration: underline; text-underline-offset: 2px; }
@@ -697,7 +694,7 @@ a.zone.near:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rent-top { font-size: var(--t-sm); margin: 10px 0 0; }
 .panel h3 small { font-weight: 400; color: var(--muted); font-size: var(--t-xs); margin-left: 6px; }
 .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.toc a { padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-xs); font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface); }
+.toc a { padding: 9px 14px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-xs); font-weight: 600; color: var(--ink); text-decoration: none; background: var(--surface); }
 .toc a:hover { border-color: var(--accent); color: var(--accent); }
 section[id] { scroll-margin-top: 72px; }
 .brief { border: 2px solid var(--ink); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
@@ -835,7 +832,6 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   .rates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .a-body { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .aside { position: static; }
-  .toc { display: none; }
   .inq { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .calcs { grid-template-columns: minmax(0, 1fr); }
   .two { grid-template-columns: minmax(0, 1fr); gap: 56px; }
@@ -889,12 +885,18 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   /* 실거래 표 → 카드 */
   table.deals { min-width: 0; }
   table.deals thead { display: none; }
+  table.deals caption { display: block; }
   table.deals, table.deals tbody { display: block; }
   table.deals tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   table.deals tr:last-child { border-bottom: 1px solid var(--line); }
   table.deals td { display: block; padding: 0; border: 0; text-align: left; font-size: 13px; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
   table.deals td[data-l]::before { content: attr(data-l) " "; display: inline; font-size: 11px; font-weight: 400; color: var(--muted); margin-right: 3px; }
-  table.deals td.amt { font-size: var(--t-md); }
+  table.deals td.amt { font-size: 1.125rem; }
+  table.deals tr:has(> .lead) { position: relative; }
+  table.deals tr:has(> .amt) .lead { padding-right: 6.5rem; }
+  table.deals tr:has(> .lead) .amt { position: absolute; top: 11px; right: 0; }
+  table.deals tr:has(> .lead) .amt::before { content: none; }
+  table.deals tr:has(> .lead) .amt::after { content: "억 원"; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; }
   table.deals td.lead { grid-column: 1 / -1; order: -1; font-size: var(--t-md); }
   table.deals td.lead small { display: inline; margin-left: 6px; }
   .d-amt { font-size: 1.0625rem; white-space: nowrap; }
@@ -1004,6 +1006,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
   table.gustats th, table.mini th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
   table.gustats.wrap td { white-space: normal; word-break: keep-all; vertical-align: top; }
   .table-scroll { background: linear-gradient(to left, var(--bg) 40%, transparent) right / 40px 100% no-repeat local, linear-gradient(to left, rgba(0,0,0,.16), transparent) right / 14px 100% no-repeat scroll; }
+  .parcel-box .table-scroll { background-image: linear-gradient(to left, var(--surface) 40%, transparent), linear-gradient(to left, rgba(0,0,0,.16), transparent); }
   .mb dl { grid-template-columns: minmax(56%, 1fr) minmax(0, auto); gap: 10px 14px; align-items: baseline; }
   .mb dt { font-size: var(--t-sm); color: var(--ink-2); word-break: keep-all; }
   .mb dd { font-size: var(--t-md); text-align: right; word-break: keep-all; }
@@ -1047,6 +1050,10 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
   .cat-head .big { font-size: 12px; margin-bottom: 10px; }
 }
 @media print { .sec-head::before { display: none; } }
+.more-rows summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--accent); }
+#lk-out { margin-top: 24px; } #lk-out > .sec-head { margin-top: 44px; } #dong-sales { margin-top: 28px; }
+/* 휴대폰: 맨 위에서는 조회·상담 버튼을 가리므로 조금 내린 뒤에 보여 준다 */
+@media (max-width: 760px) { .at-top .kakao-float { visibility: hidden; } }
 .nb { white-space: nowrap; }
 .h1-sub { display: block; margin-top: 6px; font-family: var(--f-body); font-weight: 700; font-size: 0.5em; line-height: 1.4; letter-spacing: -0.005em; color: var(--ink-2); }
 @media (max-width: 760px) { .sh-t { flex-basis: 100%; } .h1-sub { font-size: 0.58em; } }
@@ -1278,7 +1285,7 @@ function dealsBlock() {
     return `<p class="loading">${LIVE_STATE === "loading" ? "국토교통부 실거래 자료를 불러오는 중입니다." : "지금은 실거래 자료를 불러오지 못했습니다."}</p>`;
   const months = d.months.map(m => `${m.slice(0, 4)}.${m.slice(4)}`).reverse().join("~");
   return `<div class="table-scroll"><table class="deals">
-    <thead><tr><th>위치</th><th>용도</th><th class="r">연면적 (평)</th><th class="r">대지 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매수</th><th>계약일</th></tr></thead>
+    <thead><tr><th>위치</th><th>용도</th><th class="r">연면적 (평)</th><th class="r">대지 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매수</th><th>계약일</th></tr></thead>
     <tbody>${d.top.map(x => `<tr>
       <td><b>서울 ${esc(x.gu)} ${esc(x.dong)}</b><small>${esc(x.zone || "")}</small></td>
       <td>${esc(useLabel(x.use))}</td>
@@ -1619,7 +1626,7 @@ function zoneCards() {
     return `<div class="zone">
       <div class="zone-top"><b>${esc(name)}</b><span>${esc(sub)}</span></div>
       <div class="zone-val"><small>토지 3.3㎡당</small><strong>${st.land ? fmt(st.land / 10000, 2) : "-"}<em>억 원</em></strong></div>
-      <div class="zone-sub"><span>연면적 3.3㎡당 ${st.gfa ? fmt(st.gfa, 0) + "만 원" : "-"}</span><span>${st.n}건</span>${chgChip(halfChange(rs))}</div>
+      <div class="zone-sub"><span>연면적 3.3㎡당 <span class="nb">${st.gfa ? fmt(st.gfa, 0) + "만 원" : "-"}</span></span><span>${st.n}건</span>${chgChip(halfChange(rs))}</div>
     </div>`;
   }).join("")}</div>
   <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위 거래 · ${periodLabel()} · 모든 값은 중위값입니다. 권역은 구 단위로 묶은 것이라 실제 업무권역 경계와는 다를 수 있습니다. ${chgNote()}</p>`;
@@ -1674,7 +1681,7 @@ function segTable(title, groups) {
   const rows = histRows();
   if (!rows.length) return noHist();
   const list = groups.map(([k, f]) => ({ k, ...statsOf(rows.filter(f)) })).filter(x => x.n);
-  return `<div class="panel"><h3>${esc(title)}</h3><div class="table-scroll"><table class="mini seg">
+  return `<div class="panel"><h3>${esc(title)}</h3><div class="table-scroll"><table class="mini seg-t">
     <thead><tr><th>구분</th><th class="r">토지 <span class="nb">3.3㎡당</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span></th><th class="r">건수</th></tr></thead>
     <tbody>${list.map(x => `<tr><td>${esc(x.k)}</td><td class="r hl">${x.land ? fmt(x.land, 0) + "만" : "-"}</td><td class="r">${x.gfa ? fmt(x.gfa, 0) + "만" : "-"}</td><td class="r">${x.n}</td></tr>`).join("")}</tbody>
   </table></div></div>`;
@@ -1689,7 +1696,8 @@ function segBlocks() {
 }
 
 /* 실거래 검색 */
-const EXP = { gu: "", use: "", bucket: "", period: 12, sort: "date", shown: 30 };
+const LIST_N = matchMedia("(max-width: 520px)").matches ? 10 : 30;   // 휴대폰은 카드라 30건이면 열 화면이 넘는다
+const EXP = { gu: "", use: "", bucket: "", period: 12, sort: "date", shown: LIST_N };
 function dealExplorer() {
   const rows = histRows();
   if (!rows.length) return noHist();
@@ -1728,7 +1736,7 @@ function renderExplorer() {
       <div><span>중위 연면적 3.3㎡당</span><b>${rows.length ? fmt(median(rows.map(gfaPy)), 0) + "만" : "-"}</b></div>
     </div>
     ${rows.length ? `<div class="table-scroll"><table class="deals">
-      <thead><tr><th>계약일</th><th>위치</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead>
+      <thead><tr><th>계약일</th><th>위치</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead>
       <tbody>${shown.map(r => `<tr>
         <td class="num">${esc(r.date)}</td>
         <td><b>${esc(r.gu)} ${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td>
@@ -1751,7 +1759,7 @@ function bindExplorer() {
   const box = document.getElementById("explorer");
   if (!box) return;
   [["ex-gu", "gu"], ["ex-use", "use"], ["ex-bucket", "bucket"], ["ex-period", "period"], ["ex-sort", "sort"]].forEach(([id, k]) => {
-    document.getElementById(id).addEventListener("change", e => { EXP[k] = k === "period" ? +e.target.value : e.target.value; EXP.shown = 30; renderExplorer(); });
+    document.getElementById(id).addEventListener("change", e => { EXP[k] = k === "period" ? +e.target.value : e.target.value; EXP.shown = LIST_N; renderExplorer(); });
   });
   renderExplorer();
 }
@@ -1828,8 +1836,8 @@ function calcBlock() {
           <option value="69000">과밀억제권역(서울 제외)·부산 (6억 9천만 원)</option>
           <option value="54000">광역시·세종·파주·화성·안산·용인·김포·광주(경기) (5억 4천만 원)</option>
           <option value="37000">그 밖의 지역 (3억 7천만 원)</option></select>`, { full: 1 })}
-        ${fld("cl-m2", "임대 면적 (선택)", unit("cl-m2", "㎡", "예: 66", "decimal"), { help: "계약서의 임대 면적. 넣으면 ㎡당 월세를 계산합니다." })}
-        ${fld("cl-area2", "비교할 상권 (선택)", `<select id="cl-area2"><option value="">선택 안 함</option>${rentAreaOptions()}</select>`, { full: 1 })}
+        ${fld("cl-m2", "임대 면적", unit("cl-m2", "㎡", "예: 66", "decimal"), { help: "계약서의 임대 면적. 넣으면 ㎡당 월세를 계산합니다." })}
+        ${fld("cl-area2", "비교할 상권", `<select id="cl-area2"><option value="">선택 안 함</option>${rentAreaOptions()}</select>`, { full: 1 })}
       </div>
       <dl class="calc-out" id="cl-out"></dl>
     </form>
@@ -1928,13 +1936,14 @@ function renderGuide() {
   const c = CATS.policy;
   view.innerHTML = `
   ${pageHead(c)}
-  <section>${secHead("", "자주 묻는 기준", "", "세금·대출·임대차 기준과 그 근거")}${factCards()}</section>
+  <section><nav class="toc" aria-label="이 페이지 목차">${[["g-facts", "자주 묻는 기준"], ["g-calc", "계산기"], ["owner-cal", "세금 일정"], ["g-interest", "월 이자"], ["glossary", "용어 풀이"], ["g-news", "뉴스"]].map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav></section>
+  <section id="g-facts">${secHead("", "자주 묻는 기준", "", "세금·대출·임대차 기준과 그 근거")}${factCards()}</section>
+  <section id="g-calc">${secHead("", "건물주 계산기", "", "매입 비용 · 수익률·대출(RTI) · 임대료 인상")}${calcBlock()}</section>
   <section id="owner-cal">${secHead("", "세금·공시 일정", "", "개인 일반과세자·12월 결산 법인 기준")}${ownerCalendar(false)}<div id="lease-wrap">${leaseBox()}</div></section>
-  <section>${secHead("", "대출금별 월 이자")}<div id="guide-interest">${interestBox()}</div></section>
+  <section id="g-interest">${secHead("", "대출금별 월 이자")}<div id="guide-interest">${interestBox()}</div></section>
   <section id="glossary">${secHead("", "빌딩 용어 풀이")}${glossaryBlock()}</section>
-  <section>${secHead("", "건물주 계산기", "", "매입 비용 · 수익률·대출(RTI) · 임대료 인상")}${calcBlock()}</section>
   <section>${secHead("", "서울 구별 빌딩 시세", link("/price/", "시세 페이지에서 더 보기"))}<div id="guide-gu">${guStats(10)}</div></section>
-  <section>${secHead("", "세금·대출·규제 뉴스")}<div id="guide-news">${guideNews()}</div></section>`;
+  <section id="g-news">${secHead("", "세금·대출·규제 뉴스")}<div id="guide-news">${guideNews()}</div></section>`;
   bindCalcs();
 }
 
@@ -2679,7 +2688,7 @@ function drawLookup() {
     <div class="zones fit">${d.length ? card(`${LOOK.gu} ${LOOK.dong}`, d) : ""}${card(`${LOOK.gu} 전체`, g)}</div>
     <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위 거래 · ${periodLabel()} · "중간 50% 범위"는 거래를 평당가 순으로 세웠을 때 가운데 절반이 놓인 구간입니다. 위치·연식·용도가 섞여 있어 개별 건물의 가격과는 다릅니다.</p>
     <div class="sec-head"><h2>${esc(d.length ? LOOK.gu + " " + LOOK.dong : LOOK.gu)} 최근 실거래</h2>${link(guPath(LOOK.gu), LOOK.gu + " 시세 전체")}</div>
-    <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
+    <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
     <tbody>${list.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
     <div class="side-box" style="margin-top:20px">
       <h3>공식 서류는 여기서 무료로 떼 보세요</h3>
@@ -2758,7 +2767,8 @@ function parcelHtml() {
     if (lp.length > 1) {
       const pts = lp.slice(0, 12).reverse(), mx = Math.max(...pts.map(x => x.price));
       land += `<div class="zone"><div class="zone-top"><b>공시지가 추이</b><span>㎡당, 원</span></div>
-        <div class="parcel-bars">${pts.map(x => `<div title="${x.year}년 ${fmt(x.price, 0)}원/㎡"><i style="height:${Math.max(4, x.price / mx * 100)}%"></i><small>${String(x.year).slice(2)}</small></div>`).join("")}</div></div>`;
+        <div class="parcel-bars">${pts.map(x => `<div title="${x.year}년 ${fmt(x.price, 0)}원/㎡"><i style="height:${Math.max(4, x.price / mx * 100)}%"></i><small>${String(x.year).slice(2)}</small></div>`).join("")}</div>
+        <div class="zone-sub"><span>${pts[0].year}년 ${fmt(pts[0].price, 0)}원 → ${cur.year}년 ${fmt(cur.price, 0)}원</span>${L.partial ? "" : `<span>이 기간 가장 높은 해 ${pts.filter(x => x.price === mx).map(x => x.year + "년").join("·")} ${fmt(mx, 0)}원</span>`}</div></div>`;
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
   return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><button type="button" class="btn ghost small" data-csv="one">엑셀(CSV) 내려받기</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>${printLine()}
@@ -2828,7 +2838,7 @@ function similarHtml(q, t) {
   const st = statsOf(pool);
   return `<div class="similar"><h3>비슷한 건물 실거래 <small>${esc(scope)} · ${esc(cond)} · ${pool.length}건</small></h3>
     <p>토지 3.3㎡당 중위 <b>${st.land ? fmt(st.land, 0) + "만 원" : "-"}</b> · 연면적 3.3㎡당 중위 <b>${st.gfa ? fmt(st.gfa, 0) + "만 원" : "-"}</b> · 중위 거래금액 ${eok(st.amt)}억 원</p>
-    <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">준공</th><th class="r">연면적 (평)</th><th class="r">대지 (평)</th><th class="r">거래금액 (억 원)</th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
+    <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">준공</th><th class="r">연면적 (평)</th><th class="r">대지 (평)</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
     <tbody>${list.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b></td><td>${esc(useLabel(r.use))}</td><td class="r">${esc(r.built || "-")}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${gfaPy(r) ? fmt(gfaPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
     <p class="foot-note">이 건물의 건축물대장(준공 ${year > 1900 ? year + "년" : "-"}, 연면적 ${tot ? fmt(tot / PYEONG, 1) + "평" : "-"})과 조건이 비슷한 최근 12개월 실거래입니다. 위치·상태·임대 현황이 달라 이 건물의 가격이 아닙니다. 출처: 국토교통부 실거래 신고 자료.</p></div>`;
 }
@@ -3058,7 +3068,7 @@ function sellHref() {
 }
 
 /* ===== 상권별 공실률·임대료 (한국부동산원 상업용부동산 임대동향조사, live.json rent) ===== */
-const RENT_TAB = { t: "mid", sort: "vac", shown: 15 };
+const RENT_TAB = { t: "mid", sort: "vac", shown: LIST_N === 10 ? 8 : 15 };
 const RENT_TYPES = [["mid", "중대형 상가"], ["small", "소규모 상가"], ["office", "오피스"]];
 function rentData() { return LIVE && LIVE.rent && LIVE.rent.areas && LIVE.rent.areas.length ? LIVE.rent : null; }
 const signed = (v, d = 2) => v == null ? "-" : `${v > 0 ? "+" : ""}${fmt(v, d)}%`;
@@ -3172,6 +3182,8 @@ function renderGu(gu) {
   const rows = histRows().filter(r => r.gu === gu);
   const st = statsOf(rows), chg = halfChange(rows);
   const recent = rows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  const dealTbl = rs => `<div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
+      <tbody>${rs.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>`;
   view.innerHTML = `
   <section class="cat-head"><div class="big">1F<i>시세</i></div><div>
     <p class="crumb"><a href="/price/">서울 빌딩 시세</a> › ${esc(gu)}</p>
@@ -3192,8 +3204,7 @@ function renderGu(gu) {
     <section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>
     <section>${secHead("", `${esc(gu)} 행정동별 상가 추정 매출`)}<div id="gu-sales" data-gu="${esc(gu)}">${guSalesHtml(gu)}</div></section>
     <section>${secHead("", `${esc(gu)} 최근 실거래 ${recent.length}건`, link("/deal/", "서울 전체 실거래 검색"))}
-      <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
-      <tbody>${recent.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
+      ${dealTbl(recent.slice(0, 8))}${recent.length > 8 ? `<details class="more-rows more-deals"><summary>나머지 ${recent.length - 8}건 더 보기</summary>${dealTbl(recent.slice(8))}</details>` : ""}
       <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 건물명과 지번은 공개되지 않습니다.</p></section>` : `<section>${noHist()}</section>`}
   <section>${secHead("", "다른 구 시세")}${guChips()}</section>
   ${ctaBlock()}`;
@@ -3836,6 +3847,9 @@ function init() {
   startVisitors();
 }
 
+const atTop = () => document.documentElement.classList.toggle("at-top", scrollY < 400);
+addEventListener("scroll", atTop, { passive: true }); atTop();
+
 /* 휴대폰에서 실거래 표를 카드로 보여 주기 위해 칸마다 머리글을 붙인다 */
 function labelDealTables() {
   document.querySelectorAll("table.deals tbody tr:not([data-c])").forEach(tr => {
@@ -3843,7 +3857,7 @@ function labelDealTables() {
     tr.dataset.c = "1";
     [...tr.children].forEach((td, i) => {
       const h = hs[i] || "";
-      if (/^(위치|동)$/.test(h)) td.classList.add("lead"); else td.dataset.l = h.replace(/\s*\((만|억) 원\)$/, "($1)").replace(/\s*\(평\)$/, "(평)").replace("3.3㎡당", "평당");
+      if (/^(위치|동|상권)$/.test(h)) td.classList.add("lead"); else td.dataset.l = h.replace(/\s*\((만|억) 원\)$/, "($1)").replace(/\s*\(평\)$/, "(평)").replace("3.3㎡당", "평당");
       if (/^거래금액/.test(h)) td.classList.add("amt");
     });
   });
