@@ -31,7 +31,7 @@ permissions:
 # 회원제(카카오 로그인): "1" 이면 로그인 전에는 일부만 공개한다.
 # 켜기 전에 조회 서버(workers/cadence-inquiry)를 먼저 올리고 build_site.py 의 PRIVACY 를 채운다.
 env:
-  MEMBER_ON: "0"
+  MEMBER_ON: "1"
 
 concurrency:
   group: magazine-pages
