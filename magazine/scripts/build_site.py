@@ -150,7 +150,7 @@ def cat_head(slug):
 # ---------------------------------------------------------------- 회원제: 로그인 전에는 일부만 공개
 # 켜는 곳은 .github/workflows/magazine-pages.yml 의 MEMBER_ON 하나. 꺼져 있으면 전부 공개한다.
 MEMBER_ON = os.environ.get("MEMBER_ON") == "1"
-PRIVACY = {"officer": "", "email": "", "from": ""}   # 개인정보 보호책임자, 연락 메일, 시행일. 비어 있으면 회원제를 켤 수 없다
+PRIVACY = {"officer": "", "email": "", "from": "", "formsubmit": ""}   # 개인정보 보호책임자, 연락 메일, 시행일, FormSubmit 운영사와 나라(확인 필요). 비어 있으면 회원제를 켤 수 없다
 MEMBER_OUT = ROOT.parent / "_member.json"            # 회원용 전체 자료. _site 밖에 두고 워크플로가 조회 서버로 보낸다
 PUB_DEALS = 10   # 로그인 전에 보이는 최근 거래 (구별로는 3건)
 
@@ -221,31 +221,36 @@ def write_member_split(data, col_html):
 def privacy_page():
     P = PRIVACY
     row = lambda *c: "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+    tbl = lambda heads, rows_: ('<div class="table-scroll"><table class="gustats"><thead><tr>' + "".join(f"<th>{h}</th>" for h in heads)
+                                + "</tr></thead><tbody>" + "".join(row(*r) for r in rows_) + "</tbody></table></div>")
+    mail = f'<a href="mailto:{e(P["email"])}">{e(P["email"])}</a>'
     return (
         '<section class="cat-head"><div class="big"><i>안내</i></div><div><h1>개인정보 처리방침</h1>'
         '<p>CADENCE(빌딩러너)가 어떤 정보를 왜 받고, 언제 지우는지 적었습니다.</p></div></section>'
-        '<section><h2>1. 받는 정보와 보유 기간</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>언제</th><th>받는 정보</th><th>쓰는 곳</th><th>보유 기간</th></tr></thead><tbody>'
-        + row("매도·매수 의뢰", "이름, 연락처, 의뢰 내용", "의뢰 상담과 회신", "상담 종료 후 1년. 요청하시면 바로 삭제")
-        + row("새 실거래 알림 신청", "이메일 주소, 관심 지역", "알림 메일 발송", "수신 해지 때까지. 확인하지 않은 신청은 7일 뒤 삭제")
-        + row("카카오 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일")
-        + row("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계", "무작위 번호는 30일. Google Analytics 쿠키는 브라우저에서 지울 수 있음")
-        + '</tbody></table></div></section>'
-        '<section><h2>2. 카카오 로그인</h2><p>카카오에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 카카오가 확인 과정에서 보내는 값도 저장하지 않습니다. '
-        '연결을 끊으려면 카카오톡 설정의 카카오계정에서 연결된 서비스를 관리하는 화면을 이용해 주세요.</p></section>'
-        '<section><h2>3. 정보를 처리해 주는 회사</h2><p>아래 회사의 서비스를 거쳐 정보를 보관하거나 전달하며, 서버가 해외에 있습니다. 서비스를 이용하는 시점에 네트워크로 전송됩니다.</p>'
-        '<div class="table-scroll"><table class="gustats"><thead><tr><th>회사</th><th>하는 일</th></tr></thead><tbody>'
-        + row("Cloudflare, Inc. (미국)", "의뢰 전달, 알림 신청 정보 보관, 로그인 처리, 방문자 수 집계")
-        + row("Notion Labs, Inc. (미국)", "의뢰 내용 보관")
-        + row("FormSubmit", "의뢰 내용을 메일로 전달")
-        + row("Resend, Inc. (미국)", "알림 메일 발송")
-        + row("Google LLC (미국)", "이용 통계(Google Analytics), 의뢰 메일 수신")
-        + '</tbody></table></div><p>그 밖의 제3자에게는 법령에 따른 경우가 아니면 제공하지 않습니다.</p></section>'
-        '<section><h2>4. 이 기기에만 저장되는 정보</h2><p>최근 조회한 지번, 고른 구, 글자 크기, 메뉴 선택은 쓰시는 브라우저에만 저장되고 서버로 보내 보관하지 않습니다. 브라우저의 사이트 데이터를 지우면 없어집니다.</p></section>'
-        '<section><h2>5. 삭제</h2><p>보유 기간이 지나거나 목적을 이룬 정보는 복구할 수 없게 지웁니다.</p></section>'
-        '<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 요청하실 수 있습니다. 동의를 거부하실 수도 있으며, 이 경우 의뢰 접수나 알림 메일만 이용할 수 없습니다.</p></section>'
-        f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · <a href="mailto:{e(P["email"])}">{e(P["email"])}</a></p>'
+        '<section><h2>1. 받는 정보와 보유 기간</h2>' + tbl(("언제", "받는 정보", "쓰는 곳", "보유 기간"), (
+            ("매도·매수 의뢰", "이름, 연락처, 의뢰 내용", "의뢰 상담과 회신", "상담 종료 후 1년. 요청하시면 바로 삭제"),
+            ("새 실거래 알림 신청", "이메일 주소, 관심 지역", "알림 메일 발송", "수신 해지 때까지. 확인하지 않은 신청은 7일 뒤 삭제"),
+            ("카카오 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일"),
+            ("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계", "무작위 번호는 서버 기록 30일, 브라우저에는 지울 때까지(쿠키는 최대 1년)")))
+        + '</section><section><h2>2. 카카오 로그인</h2><p>카카오에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 카카오가 확인 과정에서 보내는 값도 저장하지 않습니다. '
+        '연결을 끊으려면 카카오계정의 연결된 서비스 관리 화면을 이용해 주세요.</p></section>'
+        '<section><h2>3. 정보를 처리해 주는 회사와 국외 이전</h2><p>아래 회사의 서비스를 거쳐 정보를 보관하거나 전달합니다. 서비스를 이용하시는 시점에 네트워크로 전송됩니다.</p>'
+        + tbl(("회사 (나라)", "넘어가는 정보", "하는 일", "보유 기간"), (
+            ("Cloudflare, Inc. (미국)", "의뢰 내용, 이메일 주소·관심 지역, 방문 무작위 번호", "의뢰 전달, 알림 신청 보관, 로그인 처리, 방문자 수 집계", "의뢰는 전달만 하고 보관하지 않음. 나머지는 1번 표와 같음"),
+            ("Notion Labs, Inc. (미국)", "이름, 연락처, 의뢰 내용", "의뢰 보관", "1번 표와 같음"),
+            (e(P["formsubmit"]), "이름, 연락처, 의뢰 내용", "의뢰를 메일로 전달", "그 회사의 방침에 따름"),
+            ("Google LLC (미국)", "이름, 연락처, 의뢰 내용 / 이용 통계 쿠키", "의뢰 메일 수신 / Google Analytics", "의뢰 메일은 1번 표와 같음"),
+            ("Resend, Inc. (미국)", "이메일 주소, 관심 지역", "알림 메일 발송", "1번 표와 같음")))
+        + '<p>국외 이전을 원하지 않으시면 의뢰서와 알림 신청을 이용하지 않으시면 됩니다. 이 경우 의뢰 접수와 알림 메일만 이용할 수 없고 다른 기능은 그대로 쓸 수 있습니다. '
+        '그 밖의 제3자에게는 법령에 따른 경우가 아니면 제공하지 않습니다.</p></section>'
+        '<section><h2>4. 이 기기에 저장되는 정보와 쿠키</h2><p>최근 조회한 지번, 고른 구, 임대차 만료일과 세금 일정 메모, 글자 크기, 메뉴 선택, 마지막 방문 시각은 쓰시는 브라우저에 저장됩니다. '
+        '지번을 조회할 때는 그 지번이 조회 서버로 전송되며, 같은 조회를 빨리 보여 드리려고 결과를 최대 하루 임시로 둡니다. 누가 조회했는지는 함께 남기지 않습니다. '
+        '브라우저 설정에서 쿠키와 사이트 데이터를 지우거나 막을 수 있습니다. 막으면 로그인이 유지되지 않습니다.</p></section>'
+        '<section><h2>5. 삭제 방법과 보호 조치</h2><p>보유 기간이 지나거나 목적을 이룬 정보는 보관한 곳에서 지웁니다. 전송은 암호화(HTTPS)하고, 의뢰 내용은 운영자만 볼 수 있게 관리합니다.</p></section>'
+        f'<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 {mail} 로 요청하실 수 있습니다.</p></section>'
+        f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · {mail}</p>'
         '<p>다른 곳에 상담하시려면 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)를 이용하실 수 있습니다.</p></section>'
-        f'<section><p class="foot-note">시행일: {e(P["from"])}</p></section>')
+        f'<section><p class="foot-note">시행일: {e(P["from"])}. 내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
 
 
 def gu_table(rows, limit=None):
@@ -1634,7 +1639,7 @@ def archive_old_pages():
         if not path.endswith("/") or path == "/":
             continue
         target = OUT / path.strip("/") / "index.html"
-        if target.exists():
+        if target.exists() or (MEMBER_ON and path.startswith("/deal-sheet/")):   # 회원제 이전의 딜 시트에는 전체 목록이 있다
             continue
         try:
             req = urllib.request.Request(SITE + urllib.parse.quote(path), headers={"User-Agent": "CADENCE build (archive)"})

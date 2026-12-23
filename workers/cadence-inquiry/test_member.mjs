@@ -44,6 +44,10 @@ assert.equal(await put(await jwt(good), '{"live":{"deals":{"history":{"rows":[]}
 assert.equal(await put(await jwt(good)), 200);
 assert.equal(await (await call("/member/data", { headers: { Authorization: await jwt(good) } })).text(), full);
 
+const less = JSON.parse(full); less.live.deals.history.rows.length = 3000;
+assert.equal(await put(await jwt(good), JSON.stringify(less)), 409);   // 갑자기 반으로 준 자료는 거절하고 원본을 지킨다
+assert.equal(await (await call("/member/data", { headers: { Authorization: await jwt(good) } })).text(), full);
+
 // 로그인 전·위조 쿠키는 거절
 assert.equal((await call("/member/data")).status, 401);
 assert.equal((await call("/member/data", { headers: { Cookie: `__Host-cd_m=m${Date.now() + 1e9}.AAAA; cd_in=1` } })).status, 401);

@@ -30,7 +30,10 @@ export class Counter {
     }
     if (path === "/full") {   // 회원에게만 주는 전체 자료 (배포 워크플로가 올린다)
       if (request.method === "PUT") {   // 저장 한 칸이 2MB 까지라 나눠 담는다
-        const t = await request.text(), n = Math.ceil(t.length / 5e5);
+        const t = await request.text(), n = Math.ceil(t.length / 5e5), rows = JSON.parse(t).live.deals.history.rows.length;
+        const had = (await this.ctx.storage.get("rows")) || 0;   // 여기가 원본이라, 갑자기 크게 줄어든 자료는 받지 않는다
+        if (rows < had * 0.8) return new Response("", { status: 409 });
+        await this.ctx.storage.put("rows", rows);
         await this.ctx.storage.put(Object.fromEntries(Array.from({ length: n }, (_, i) => [`full${i}`, t.slice(i * 5e5, (i + 1) * 5e5)]).concat([["fulln", n]])));
         return new Response("ok");
       }
@@ -87,7 +90,7 @@ export class Counter {
     }
     if (path === "/subs/list") return Response.json(q("SELECT email, gu, dong, utoken, last_week FROM subs WHERE confirmed = 1"));
     if (path === "/subs/sent") { for (const e of b.emails || []) q("UPDATE subs SET last_week = ? WHERE email = ?", b.week, e); return Response.json({ ok: true }); }
-    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); return Response.json({ ok: true }); }
+    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); q("DELETE FROM visits WHERE d < ?", new Date(now + 9 * 3600e3 - 30 * 86400e3).toISOString().slice(0, 10)); return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
 }
