@@ -180,6 +180,11 @@ def columns_list(cols, limit=None):
     return f'<ol class="headlines">{items}</ol>'
 
 
+# 건물 내부 3D(magazine/3d/<이름>/). 다시 써도 되는 공개 도면이 있는 건물만 올린다
+TOURS = ["/3d/yongsan-railway-hospital/"]
+TOURS_HTML = '<p><a href="/3d/yongsan-railway-hospital/">3D로 걸어 보는 서울 건물: 구 용산철도병원 본관 1층</a></p>'
+
+
 def col_path(c):
     return f"/column/{c['id']}/" if c.get("id") else c["link"]
 
@@ -842,7 +847,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
     if slug == "news":
         return cat_head(slug) + news_list(news, 60)
     if slug == "column":
-        return cat_head(slug) + columns_list(cols)
+        return cat_head(slug) + TOURS_HTML + columns_list(cols)
     if slug == "dealsheet" and deals_notice(data):
         return deals_notice(data) + prerender("dealsheet", name, desc, {**data, "deals": {**data["deals"], "lastOk": ""}}, guide, market)
     if slug == "dealsheet":
@@ -1380,6 +1385,15 @@ def build_og_images(data, rows, months, cols_unused=None):
 
 
 # ---------------------------------------------------------------- 머리말 (SEO)
+def ga_tags():
+    return ([f'<script async src="https://www.googletagmanager.com/gtag/js?id={e(GA4_ID)}"></script>',
+          # 운영자 기기(?nocount=1로 제외한 브라우저)는 통계에서 뺀다
+          f"<script>try{{if(localStorage.getItem('cadence-nocount')==='1'||/[?&]nocount=1/.test(location.search))window['ga-disable-{e(GA4_ID)}']=true}}catch(e){{}}"
+          "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+          f"gtag('js',new Date());var u_=new URL(location.href);['gu','dong','jibun','addr','b'].forEach(function(k){{u_.searchParams.delete(k)}});gtag('config','{e(GA4_ID)}',{{page_location:u_.href}});</script>"] if GA4_ID
+         else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"])
+
+
 def seo_head(slug, path, title, desc, data, noindex=False, post=None):
     url = SITE + urllib.parse.quote(path, safe="/.-_~")   # 한글 주소는 사이트맵과 같은 인코딩으로
     crumbs = [{"@type": "ListItem", "position": 1, "name": "CADENCE", "item": SITE + "/"}]
@@ -1445,12 +1459,7 @@ def seo_head(slug, path, title, desc, data, noindex=False, post=None):
         f'<script type="application/ld+json">{ld}</script>',
     ] + [f'<meta name="{k}" content="{e(v)}">' if v else f'<!-- {k}: 코드 발급 후 build_site.py SITE_VERIFICATION에 입력 -->'
          for k, v in SITE_VERIFICATION.items()]
-      + ([f'<script async src="https://www.googletagmanager.com/gtag/js?id={e(GA4_ID)}"></script>',
-          # 운영자 기기(?nocount=1로 제외한 브라우저)는 통계에서 뺀다
-          f"<script>try{{if(localStorage.getItem('cadence-nocount')==='1'||/[?&]nocount=1/.test(location.search))window['ga-disable-{e(GA4_ID)}']=true}}catch(e){{}}"
-          "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-          f"gtag('js',new Date());var u_=new URL(location.href);['gu','dong','jibun','addr','b'].forEach(function(k){{u_.searchParams.delete(k)}});gtag('config','{e(GA4_ID)}',{{page_location:u_.href}});</script>"] if GA4_ID
-         else ["<!-- Google Analytics 4: 측정 ID 발급 후 build_site.py GA4_ID에 입력 -->"]))
+      + ga_tags())
 
 
 
@@ -1649,6 +1658,11 @@ def build() -> None:
         if (ROOT / d).exists():
             shutil.copytree(ROOT / d, OUT / d, dirs_exist_ok=True)
 
+    shutil.copytree(ROOT / "3d", OUT / "3d", dirs_exist_ok=True)
+    for path in TOURS:
+        f = OUT / path.strip("/") / "index.html"
+        f.write_text(f.read_text(encoding="utf-8").replace("<!--GA-->", "\n".join(ga_tags()), 1), encoding="utf-8")
+
     if rows:
         try:
             (OUT / "data" / "areas.json").write_text(json.dumps(area_numbers(data, rows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -1667,6 +1681,7 @@ def build() -> None:
     lastmod = (data.get("updatedAt") or dt.datetime.now(dt.timezone.utc).isoformat())[:10]
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
                    for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
+    urls += "".join(f"<url><loc>{SITE}{t}</loc><changefreq>yearly</changefreq></url>" for t in TOURS)
     urls += "".join(f"<url><loc>{SITE}/seoul/{v}/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for v in GU_SLUG.values())
     urls += "".join(f"<url><loc>{SITE}/report/{rent_slug(q)}/</loc><lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq></url>" for q in rquarters)
     if areas:
@@ -1679,6 +1694,7 @@ def build() -> None:
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
+                                                     + [SITE + t for t in TOURS]
                                                      + [f"{SITE}/seoul/{v}/" for v in GU_SLUG.values()]
                                                      + [f"{SITE}/report/{rent_slug(q)}/" for q in rquarters]
                                                      + ([f"{SITE}/area/"] if areas else [])

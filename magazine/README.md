@@ -186,3 +186,9 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 - 동네 상가 매출: `scripts/fetch_dongsales.py`가 Worker `/seoulraw` 중계로 서울시 상권분석서비스 행정동 추정매출을 받아 `data/dongsales.json`(분기, 점포당·동 전체 월평균 금액과 비율·전년 대비)으로 만든다. 지번 조회에서 법정동 이름으로 행정동을 맞춰 보여 준다.
 - 부동판용 동네 자료: `build_site.py`의 `area_numbers`가 배포 때 `data/areas.json`(동네별 매매 건수·대지 평당가 중간값·최근 거래 3건·주변 상권 공실률)을 만든다. 부동판 동네 화면이 읽으니 이름과 형식을 바꿀 때는 `budongpan/shared/areaStats.ts`도 함께 고친다.
 - GA4: page_view 주소에서 gu·dong·jibun·addr 를 지우고 보낸다. 이벤트: lookup, addr_search, generate_lead, kakao_click, print, share_link, quick_button, calc_use, alert_subscribe. 주소·연락처·이메일은 보내지 않는다.
+
+## 건물 내부 3D (`/3d/<이름>/`, 2026-12-23)
+- 화제가 되는 건물 중 **이미 공개되어 있고 다시 써도 되는 도면**(공공누리 제1유형 등)이 있는 곳만 만든다. 소유자·운용사에 도면을 문의하지 않는다. 서울 전역을 다루는 것은 별도 사이트로 한다(대표 결정).
+- 페이지는 `3d/<이름>/index.html` 한 파일(도면 좌표가 그대로 들어 있음)이고, three.js 0.170.0은 `assets/three/`에 둔다. 다른 페이지는 이 파일들을 읽지 않는다.
+- 건물을 더할 때: 폴더를 만들고 `build_site.py`의 `TOURS`·`TOURS_HTML`과 `index.html`의 `.tour` 카드에 함께 넣는다. 도면 출처·이용 조건·추정한 부분을 화면에 적는다.
+- 내릴 때: 폴더와 `TOURS`만 지우면 `archive_old_pages`가 공개본을 다시 받아 되살린다. `REDIRECTS`에 주소를 넣어 내린다.
