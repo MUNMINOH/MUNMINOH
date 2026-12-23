@@ -68,6 +68,8 @@ ROUTES = [
      "국토교통부 실거래로 CADENCE가 직접 계산한 서울 빌딩 지표. 50억 미만 꼬마빌딩 평당가 추이, 개인·법인 매수·매도 흐름, 용도지역별 평당가, 동별 순위, 금리와 거래량."),
     ("lookup", "/lookup/", "내 건물 시세 비교", "내 빌딩 시세 비교: 지번으로 공시지가·건축물대장·동네 실거래 | CADENCE",
      "서울 구·동·지번을 넣으면 그 필지의 개별공시지가 10년 추이와 건축물대장(연면적·층수·준공·용적률·층별 용도), 같은 동·구의 빌딩 실거래 평당가를 한 화면에서 비교합니다."),
+    ("brokers", "/brokers/", "중개소 개업 분석", "서울 동네별 부동산 중개소 개업 분석: 경쟁강도·예상 매출·세대수 | CADENCE",
+     "서울 425개 동의 중개소 수와 경쟁강도, 중개소 1곳당 예상 월매출, 올해 새로 등록한 중개소, 배후 세대수를 동 이름이나 지도로 바로 확인합니다."),
     ("dealsheet", "/deal-sheet/", "주간 딜 시트", "이번 주 서울 빌딩 딜 시트: 새로 공개된 매매 실거래 | CADENCE",
      "최근 7일 동안 국토교통부 실거래 자료에 새로 공개된 서울 빌딩 매매 거래를 금액 순으로 모았습니다. 매주 자동으로 쌓입니다."),
     ("about", "/about/", "소개", "CADENCE 소개: 건물주·예비 건물주를 위한 서울 빌딩 데이터 | CADENCE",
@@ -690,6 +692,7 @@ def about_page():
             ("후보 건물 2~3곳 나란히 비교", "/lookup/", "최근 조회한 3곳을 한 표로"),
             ("고객에게 보내기", "/lookup/", "결과 링크 · 인쇄·PDF · 엑셀(CSV)"),
             ("미팅 전 상권 확인", "/area/", "서울 상권별 공실률·임대료"),
+            ("중개소 개업 전 동네 확인", "/brokers/", "동네별 경쟁강도·예상 월매출·세대수"),
             ("이번 주 새로 확인된 거래", "/deal-sheet/", "주간 딜 시트")]),
     ]
     cards = "".join(
@@ -702,6 +705,7 @@ def about_page():
         ("한국부동산원 상업용부동산 임대동향조사 (R-ONE Open API)", "서울 상권별 오피스·상가 공실률, 임대료, 임대가격지수", "매일 확인 · 분기 발표 시 반영"),
         ("국토교통부 건축HUB 건축물대장", "지번 조회: 연면적·층수·사용승인·용적률·층별 용도", "조회할 때마다 (하루 캐시)"),
         ("서울 열린데이터광장 개별공시지가", "지번 조회: 최근 10년 개별공시지가", "조회할 때마다 (하루 캐시)"),
+        ("서울 열린데이터광장 중개업소·주택 실거래·상주인구", "중개소 개업 분석: 동네별 중개소 수, 주택 거래, 세대수", brokers_asof() + "수시 갱신"),
         ("민간 리서치 (알스퀘어·JLL·CBRE)", "서울 오피스 공실률·거래액 (보도 기사 기준)", "분기마다"),
         ("언론사 기사", "상업용 부동산 뉴스 (제목·출처·원문 링크만)", "3시간마다"),
         ("빌딩러너 네이버 블로그", "칼럼 (요약과 원문 링크)", "3시간마다"),
@@ -865,6 +869,8 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
         return insight_page(compute_insight(data))
     if slug == "about":
         return about_page()
+    if slug == "brokers":
+        return brokers_page()
     if slug == "lookup":
         R, areas = area_list(data)
         top = sorted([x for x in areas if (x.get("mid") or {}).get("vac") is not None], key=lambda x: -x["mid"]["vac"])[:10]
@@ -1183,6 +1189,55 @@ def area_index_page(areas, R):
             f'<th class="r">소규모 상가 (%)</th><th class="r">오피스 (%)</th><th class="r">1층 (%)</th></tr></thead><tbody>{rows}</tbody></table></div>'
             f'<p class="foot-note">출처: 한국부동산원 상업용부동산 임대동향조사({e(R.get("label", ""))}, R-ONE). 표본 건물 조사값이며 개별 건물과 다릅니다.</p>'
             f'<p><a href="/price/#rent">상권 비교 표 (정렬) →</a></p></section>')
+
+
+# ---------------------------------------------------------------- 중개소 개업 분석 (/brokers/) — 자료는 scripts/make_brokers.py, 지도·검색은 index.html bindBrokers
+def brokers_asof():
+    try:
+        return json.loads((ROOT / "data" / "brokers.json").read_text(encoding="utf-8"))["asOf"].replace("-", ".") + " 기준 · "
+    except Exception:
+        return ""
+
+
+def brokers_page():
+    try:
+        B = json.loads((ROOT / "data" / "brokers.json").read_text(encoding="utf-8"))
+    except Exception:   # 이 자료 하나 때문에 정기 배포 전체가 멈추지 않게 한다
+        return '<section class="cat-head"><div class="big"><i>중개소</i></div><div><h1>서울 동네별 중개소 개업 분석</h1><p>자료를 준비하고 있습니다.</p></div></section>'
+    day, last = B["asOf"].replace("-", "."), f'{B["year"]}년 1~{B["months"]}월'
+    ranked = [x for x in B["d"] if x["lv"]]
+
+    def table(cap_, rows_):
+        return (f'<div class="panel"><h3>{cap_}</h3><div class="table-scroll"><table class="mini"><thead><tr><th>동</th><th class="r">1곳당 세대</th><th class="r">예상 월매출</th></tr></thead><tbody>'
+                + "".join(f'<tr><td><a href="/brokers/?dong={x["c"]}" data-c="{x["c"]}">{e(x["gu"])} {e(x["n"])}</a></td><td class="r">{x["hh"] / x["off"]:,.0f}</td><td class="r">{x["fee"]:,}만 원</td></tr>' for x in rows_)
+                + "</tbody></table></div></div>")
+    key = "".join(f'<li><i style="opacity:{o}"></i>{t}</li>' for o, t in ((.92, "매우 높음"), (.66, "높음"), (.44, "보통"), (.26, "낮음"), (.10, "매우 낮음")))
+    return (
+        '<section class="cat-head"><div class="big"><i>중개소</i></div><div><h1>서울 동네별 중개소 개업 분석</h1>'
+        '<p>동 이름을 넣거나 지도에서 동네를 누르면 경쟁강도, 1곳당 예상 월매출, 올해 새로 등록한 중개소, 배후 세대수가 나옵니다.</p></div></section>'
+        '<section id="bk"><form class="addr-q big"><label for="bk-q">동 이름</label><div class="addr-row"><input id="bk-q" type="search" autocomplete="off" placeholder="예: 역삼동, 성수동2가"><button class="btn" type="submit">보기</button></div>'
+        '<p class="addr-msg" role="status"></p></form><div class="bk-opts"></div>'
+        f'<div class="bk-grid"><div class="bk-map"><svg viewBox="0 0 1000 {B["h"]}" role="img" aria-label="서울 동네별 중개소 경쟁강도 지도. 키보드로는 위의 동 이름 검색을 쓰세요."></svg><button type="button" class="bk-all" hidden>서울 전체</button>'
+        f'<ul class="bk-key" aria-label="경쟁강도 색">{key}<li><i style="background:var(--bar);opacity:.5"></i>비교 제외</li></ul></div>'
+        f'<div class="bk-out" aria-live="polite"><h2>서울 전체</h2><dl><div><dt>영업 중인 중개소</dt><dd>{B["total"]:,}곳<small>{day} 기준, 위치가 확인된 곳</small></dd></div>'
+        f'<div><dt>중개소 1곳당 세대수</dt><dd>{B["hh"] / B["total"]:,.0f}세대</dd></div>'
+        f'<div><dt>1곳당 예상 월매출, 동별 중간값 (주택 중개보수)</dt><dd>약 {B["feeMid"]:,}만 원<small>상한요율을 양쪽에서 다 받았다고 본 추정</small></dd></div>'
+        f'<div><dt>{B["year"]}년 새로 등록한 중개소</dt><dd>{B["newTotal"]:,}곳<small>영업 중인 곳의 {B["newTotal"] / B["total"] * 100:.1f}%</small></dd></div></dl></div></div></section>'
+        '<section><div class="bk-two">'
+        + table("중개소 1곳당 세대가 많은 동", sorted(ranked, key=lambda x: -x["hh"] / x["off"])[:10])
+        + table("중개소 1곳당 예상 월매출이 큰 동", sorted((x for x in ranked if x["off"] >= 30), key=lambda x: -x["fee"])[:10])
+        + '</div><p class="foot-note">예상 월매출은 상한요율로 계산한 추정이며 실제 수입을 보장하지 않습니다. 월매출 순위는 중개소가 30곳 이상인 동만 비교했습니다.</p></section>'
+        '<section><div class="sec-head"><h2>계산 방법과 한계</h2></div><ul class="principles">'
+        f'<li><b>경쟁강도</b>: 동 세대수를 영업 중인 중개소 수로 나눠, 1곳당 세대가 적은 순으로 다섯 등급으로 나눴습니다. 세대수가 1,000 미만인 동은 비교에서 뺐습니다. 사무실이 많은 동네는 찾아오는 손님을 세지 못해 실제보다 치열하게 보일 수 있습니다.</li>'
+        f'<li><b>예상 월매출</b>: {last}에 계약한 주택(아파트·연립·단독·오피스텔)의 중개 매매와 새 전월세에 서울시 상한요율을 적용하고, 양쪽에서 받는다고 보아 그 동네 중개소 수와 개월 수로 나눈 값입니다. 부가세는 뺐습니다. '
+        '그 동네 거래를 그 동네 중개소가 똑같이 나눠 맡는다고 가정했습니다. 할인과 다른 동네 중개소가 맡은 거래는 반영하지 못합니다. 전월세는 중개소 없이 한 계약도 섞여 있어 실제보다 크게 나올 수 있습니다. 실제 수입을 보장하는 숫자가 아닙니다.</li>'
+        '<li><b>같은 값이 나오는 동</b>: 실거래는 법정동까지만 공개됩니다. 잠실2동·3동처럼 한 법정동을 나눠 쓰는 동은 예상 월매출이 같게 나옵니다.</li>'
+        f'<li><b>새로 등록한 중개소</b>: {B["year"]}년 등록번호를 받아 지금 영업 중인 곳입니다. 등록번호에 연도만 있어 최근 1년 대신 1월 1일부터 {day}까지로 셌습니다. 기존 사무소를 넘겨받아 새로 등록한 곳, 다른 구에서 옮겨 온 곳이 들어 있을 수 있고, 올해 열었다가 닫은 곳은 빠집니다.</li>'
+        f'<li><b>출처</b>: 서울 열린데이터광장 <a href="https://data.seoul.go.kr/dataList/OA-23037/S/1/datasetView.do" target="_blank" rel="noopener noreferrer">부동산 중개업소 정보</a>({day}), '
+        '<a href="https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do" target="_blank" rel="noopener noreferrer">부동산 실거래가</a>, '
+        '<a href="https://data.seoul.go.kr/dataList/OA-21276/S/1/datasetView.do" target="_blank" rel="noopener noreferrer">부동산 전월세가</a>, '
+        f'<a href="https://data.seoul.go.kr/dataList/OA-22183/S/1/datasetView.do" target="_blank" rel="noopener noreferrer">상권분석서비스 상주인구</a>({B["quarter"][:4]}년 {B["quarter"][4:]}분기). 요율은 서울특별시 주택 중개보수 등에 관한 조례 별표 1, 오피스텔은 공인중개사법 시행규칙의 전용 85㎡ 이하 요율로 계산했습니다.</li>'
+        '</ul></section>')
 
 
 # ---------------------------------------------------------------- 분기 상권 리포트 (/report/rent-YYYY-qN/) — 한국부동산원 임대동향 자동 정리
