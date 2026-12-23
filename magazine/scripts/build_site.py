@@ -150,7 +150,7 @@ def cat_head(slug):
 # ---------------------------------------------------------------- 회원제: 로그인 전에는 일부만 공개
 # 켜는 곳은 .github/workflows/magazine-pages.yml 의 MEMBER_ON 하나. 꺼져 있으면 전부 공개한다.
 MEMBER_ON = os.environ.get("MEMBER_ON") == "1"
-PRIVACY = {"officer": "", "email": "", "from": "", "formsubmit": ""}   # 개인정보 보호책임자, 연락 메일, 시행일, FormSubmit 운영사와 나라(확인 필요). 비어 있으면 회원제를 켤 수 없다
+PRIVACY = {"officer": "문민오", "email": "mtreeoh@gmail.com", "from": "", "formsubmit": ""}   # 개인정보 보호책임자, 연락 메일, 시행일, FormSubmit 운영사와 나라(확인 필요). 비어 있으면 회원제를 켤 수 없다
 MEMBER_OUT = ROOT.parent / "_member.json"            # 회원용 전체 자료. _site 밖에 두고 워크플로가 조회 서버로 보낸다
 PUB_DEALS = 10   # 로그인 전에 보이는 최근 거래 (구별로는 3건)
 
