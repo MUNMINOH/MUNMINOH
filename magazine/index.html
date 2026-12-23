@@ -899,6 +899,7 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   table.deals tr:has(> .lead) .amt::after { content: "억 원"; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; }
   table.deals td.lead { grid-column: 1 / -1; order: -1; font-size: var(--t-md); }
   table.deals td.lead small { display: inline; margin-left: 6px; }
+  table.policy td { grid-column: 1 / -1; font-size: var(--t-sm, 14px); }
   .d-amt { font-size: 1.0625rem; white-space: nowrap; }
   .d-pp { grid-column: 2; text-align: left; }
   .cta-btns { grid-template-columns: minmax(0, 1fr); }
@@ -977,6 +978,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 .role button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .role button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .login { font-weight: 600; white-space: nowrap; }
+table.policy td { white-space: normal; vertical-align: top; }
 .lock { margin: 14px 0; padding: 18px; border: 1px solid var(--line-strong); background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .lock p { margin: 0; flex: 1 1 260px; }
 .lock b { display: block; }
@@ -1176,8 +1178,8 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 /* ================= 섹션 =================
    모든 기사는 언론사·기관의 원문 링크입니다. CADENCE는 제목, 출처, 날짜만 모읍니다. */
 const CATS = {
-  price:  { f: "1F", name: "시세",        art: "chart",   h1: "서울 빌딩 시세 · 권역·구·동별 평당가", desc: "국토교통부 실거래로 계산한 서울 빌딩 토지·연면적 평당가. 권역·구·동, 연식·용도별로 보고 월별 거래와 금액대 분포까지 확인합니다." },
-  deal:   { f: "2F", name: "실거래",      art: "tower",   h1: "서울 빌딩 매매 실거래", desc: "서울 빌딩 매매 신고를 구·용도·금액대·기간별로 검색하고, 최근 두 달 큰 거래와 매매 뉴스를 봅니다." },
+  price:  { f: "1F", name: "시세",        art: "chart",   h1: "서울 빌딩 시세 · 권역·구·동별 평당가", desc: "국토교통부 실거래로 계산한 서울 빌딩 토지·연면적 평당가. 구별 평당가, 월별 거래와 금액대 분포를 보고, 로그인하면(무료) 권역·동, 연식·용도별로도 확인합니다." },
+  deal:   { f: "2F", name: "실거래",      art: "tower",   h1: "서울 빌딩 매매 실거래", desc: "서울 빌딩 매매의 최근 거래와 두 달간 큰 거래, 매매 뉴스를 봅니다. 로그인하면(무료) 12개월 전체를 구·용도·금액대·기간별로 검색합니다." },
   report: { f: "3F", name: "시장 리포트",  art: "skyline", h1: "상업용 부동산 시장 리포트", desc: "한국부동산원·알스퀘어·JLL·CBRE의 분기 지표, 금리와 은행 대출 금리를 한곳에 모았습니다." },
   policy: { f: "4F", name: "건물주 가이드", art: "section", h1: "건물주 가이드 · 세금·대출·임대차 기준과 계산기", desc: "빌딩을 사고, 보유하고, 임대할 때 꼭 확인할 세금·대출·임대차 기준과 계산기. 근거 법령을 함께 적었습니다." },
   news:   { f: "5F", name: "뉴스",        art: "skyline", h1: "상업용 부동산 뉴스", desc: "오피스·상가·빌딩 매매·정책 뉴스를 언론사 원문 링크로 모았습니다. 3시간마다 갱신합니다." },
@@ -1449,22 +1451,22 @@ function renderInquiry(type) {
       </div>
 
       <div class="fields">
-        ${fld("f-name", "이름", `<input id="f-name" name="f-name" autocomplete="name" placeholder="회사명도 괜찮아요">`, { req: 1 })}
+        ${fld("f-name", "이름", `<input id="f-name" name="f-name" maxlength="100" autocomplete="name" placeholder="회사명도 괜찮아요">`, { req: 1 })}
         ${fld("f-phone", "연락처", `<input id="f-phone" name="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000">`, { req: 1 })}
       </div>
 
       <div class="fields" data-for="매도">
-        ${fld("s-addr", "건물 주소 (지번)", `<input id="s-addr" name="s-addr" autocomplete="off" placeholder="예: 서울 강남구 역삼동 123-45">`, { req: 1, full: 1, help: "정확한 지번까지 적어 주세요. 등기부와 건축물대장으로 건물을 확인하는 데 씁니다." })}
+        ${fld("s-addr", "건물 주소 (지번)", `<input id="s-addr" name="s-addr" maxlength="200" autocomplete="off" placeholder="예: 서울 강남구 역삼동 123-45">`, { req: 1, full: 1, help: "정확한 지번까지 적어 주세요. 등기부와 건축물대장으로 건물을 확인하는 데 씁니다." })}
         ${fld("s-price", "희망 매도가", unit("s-price", "억 원", "예: 120", "text"))}
       </div>
 
       <div class="fields" data-for="매수">
-        ${fld("b-area", "희망 지역", `<input id="b-area" name="b-area" placeholder="예: 강남·서초, 성수">`, { req: 1 })}
+        ${fld("b-area", "희망 지역", `<input id="b-area" name="b-area" maxlength="200" placeholder="예: 강남·서초, 성수">`, { req: 1 })}
         ${fld("b-budget", "예산", unit("b-budget", "억 원", "예: 50~80", "text"), { req: 1, help: "대출 포함 총액. 대략이어도 됩니다." })}
       </div>
 
       <div class="fields">
-        ${fld("f-memo", "문의 내용", `<textarea id="f-memo" name="f-memo" rows="3"></textarea>`, { full: 1 })}
+        ${fld("f-memo", "문의 내용", `<textarea id="f-memo" name="f-memo" rows="3" maxlength="1900"></textarea>`, { full: 1 })}
       </div>
       <div class="hp" aria-hidden="true"><label for="f-hp">비워 두세요</label><input id="f-hp" name="_honey" tabindex="-1" autocomplete="off"></div>
 
@@ -2682,8 +2684,8 @@ function renderLookup() {
     }
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div class="big">1F<i>시세</i></div><div><h1>내 건물 시세 비교</h1>
-    <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
-  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억해 나란히 비교할 수 있고, 결과는 링크·PDF·엑셀로 보낼 수 있습니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>
+    <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 구 빌딩의 평당가 범위를 함께 보여 줍니다. 로그인하면(무료) 같은 동 실거래와 비슷한 건물 거래도 나옵니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
+  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억하고, 결과는 링크로 보낼 수 있습니다. 나란히 비교, PDF·엑셀 저장은 로그인하면 됩니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>
   ${ctaBlock()}`;
   drawLookup();
   cmpInit();
@@ -3011,7 +3013,7 @@ function addrBox(id, big) {
     <label for="${id}">${ROLE === "pro" ? "건물 지번 주소" : "내 건물 지번 주소"}</label>
     <div class="addr-row"><input id="${id}" type="search" inputmode="search" autocomplete="off" placeholder="예: 강남구 역삼동 737 · 서교동 395-166">
     <button class="btn" type="submit">조회</button></div>
-    <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률 · 비슷한 건물 실거래를 한 번에 봅니다. (도로명 주소 말고 지번으로)</p>
+    <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률을 한 번에 봅니다. 비슷한 건물 실거래는 로그인하면(무료) 나옵니다. (도로명 주소 말고 지번으로)</p>
   </form>`;
 }
 function parseAddr(text, B) {
