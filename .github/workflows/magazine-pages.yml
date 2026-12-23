@@ -28,6 +28,11 @@ permissions:
   id-token: write
   issues: write
 
+# 회원제(카카오 로그인): "1" 이면 로그인 전에는 일부만 공개한다.
+# 켜기 전에 조회 서버(workers/cadence-inquiry)를 먼저 올리고 build_site.py 의 PRIVACY 를 채운다.
+env:
+  MEMBER_ON: "0"
+
 concurrency:
   group: magazine-pages
   cancel-in-progress: false
@@ -46,6 +51,19 @@ jobs:
         with:
           python-version: "3.12"
 
+      # 회원제에서는 공개 파일에 전체 거래가 없으므로 쌓아 온 자료를 조회 서버에서 받는다.
+      # 못 받으면 여기서 멈춘다: 지금 공개된 사이트가 그대로 남고, 빈 자료가 쌓인 자료를 덮지 않는다.
+      - name: 쌓아 온 자료 받기
+        run: |
+          curl -sf --retry 4 --retry-all-errors --max-time 60 "https://cadence.bldgrunner.com/data/live.json?v=$GITHUB_RUN_ID" -o /tmp/prev.json || { [ "$MEMBER_ON" = "1" ] && exit 1; exit 0; }
+          python3 -c "import json; json.load(open('/tmp/prev.json'))['deals']" || { [ "$MEMBER_ON" = "1" ] && exit 1; exit 0; }   # 깨진 파일
+          if python3 -c "import json,sys; sys.exit('pub' not in json.load(open('/tmp/prev.json')).get('deals',{}).get('history',{}))"; then
+            token=$(curl -sf --retry 4 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.bldgrunner.com" | python3 -c "import json,sys; print(json.load(sys.stdin)['value'])")
+            curl -sf --retry 4 --retry-all-errors --max-time 120 -H "Authorization: Bearer $token" https://api.bldgrunner.com/member/data -o /tmp/full.json
+            python3 -c "import json; json.dump(json.load(open('/tmp/full.json'))['live'], open('/tmp/prev.json','w'), ensure_ascii=False)"
+          fi
+          echo "PREV_LIVE=/tmp/prev.json" >> "$GITHUB_ENV"
+
       - name: 최신 지표 받기
         id: fetch
         timeout-minutes: 15
@@ -62,7 +80,7 @@ jobs:
         if: steps.fetch.outcome != 'success'
         run: |
           echo "::warning::지표 수집이 끝나지 않아 공개된 마지막 데이터로 배포합니다"
-          curl -sf --max-time 30 https://cadence.bldgrunner.com/data/live.json -o magazine/data/live.json || true
+          cp "$PREV_LIVE" magazine/data/live.json || { [ "$MEMBER_ON" = "1" ] && exit 1; curl -sf --max-time 30 https://cadence.bldgrunner.com/data/live.json -o magazine/data/live.json || true; }
 
       # 서울시 상권분석서비스 행정동 추정매출(분기). 실패해도 저장소에 있는 마지막 파일로 배포한다
       - name: 동네 상가 매출 받기
@@ -107,6 +125,13 @@ jobs:
         env:
           OLD_URLS_FILE: /tmp/old-urls.txt   # 지난 배포에 있던 페이지는 지우지 않고 보관
         run: python magazine/scripts/build_site.py
+
+      # 공개 파일을 줄이기 전에 전체 자료를 먼저 조회 서버에 둔다. 실패하면 배포하지 않는다
+      - name: 회원용 전체 자료 보내기
+        if: env.MEMBER_ON == '1'
+        run: |
+          token=$(curl -sf --retry 4 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.bldgrunner.com" | python3 -c "import json,sys; print(json.load(sys.stdin)['value'])")
+          curl -sf --retry 4 --retry-all-errors --max-time 120 -X PUT -H "Authorization: Bearer $token" --data-binary @_member.json https://api.bldgrunner.com/member/data
 
       - uses: actions/configure-pages@v5
 

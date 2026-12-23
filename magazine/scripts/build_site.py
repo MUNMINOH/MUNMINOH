@@ -147,6 +147,112 @@ def cat_head(slug):
     return f'<section class="cat-head"><div class="big">{e(f)}<i>{e(name)}</i></div><div><h1>{e(t1)}{sub}</h1><p>{e(desc)}</p></div></section>'
 
 
+# ---------------------------------------------------------------- 회원제: 로그인 전에는 일부만 공개
+# 켜는 곳은 .github/workflows/magazine-pages.yml 의 MEMBER_ON 하나. 꺼져 있으면 전부 공개한다.
+MEMBER_ON = os.environ.get("MEMBER_ON") == "1"
+PRIVACY = {"officer": "", "email": "", "from": "", "formsubmit": ""}   # 개인정보 보호책임자, 연락 메일, 시행일, FormSubmit 운영사와 나라(확인 필요). 비어 있으면 회원제를 켤 수 없다
+MEMBER_OUT = ROOT.parent / "_member.json"            # 회원용 전체 자료. _site 밖에 두고 워크플로가 조회 서버로 보낸다
+PUB_DEALS = 10   # 로그인 전에 보이는 최근 거래 (구별로는 3건)
+
+
+def lock(kind, what, **attrs):
+    """로그인하면 index.html 의 fillLocks 가 같은 자리에 자료를 채운다."""
+    a = "".join(f' data-{k}="{e(v)}"' for k, v in attrs.items())
+    return (f'<div class="lock" data-lock="{kind}" data-what="{e(what)}"{a}><p><b>{e(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p>'
+            '<a class="btn kakao" data-login href="https://api.bldgrunner.com/auth/kakao">카카오로 로그인</a></div>')
+
+
+def public_live(data, col_html):
+    """로그인 전에 내려보내는 live.json. 전체 거래 목록 대신 index.html 이 쓰는 구별 값과 최근 거래만 넣는다."""
+    D = data["deals"]
+    H = D["history"]
+    rows, ms = sorted(H["rows"], key=lambda r: r["date"], reverse=True), H["months"]
+
+    def quant(vals, p):   # index.html quant 와 같은 계산
+        a = sorted(v for v in vals if v > 0)
+        i = (len(a) - 1) * p
+        lo = int(i)
+        return a[lo] + (a[min(lo + 1, len(a) - 1)] - a[lo]) * (i - lo)
+
+    def agg(rs):   # index.html aggOf 와 같은 값
+        lands = [land_py(r) for r in rs]
+        half = lambda m: [land_py(r) for r in rs if month_key(r) in m]
+        old, new = half(ms[-12:-6]), half(ms[-6:])
+        chg = (med(new) / med(old) - 1) * 100 if len(ms) >= 12 and len(old) >= 3 and len(new) >= 3 and med(old) else None
+        return {"n": len(rs), "amt": med([r["amount"] for r in rs]), "land": med(lands), "gfa": med([gfa_py(r) for r in rs]), "chg": chg,
+                "kk": sum(r["amount"] < KKOMA for r in rs), "q": [quant(lands, .25), quant(lands, .75)] if len(rs) >= 4 and any(lands) else None}
+
+    def month(m):
+        rs = [r for r in rows if month_key(r) == m]
+        return {"m": m, "n": len(rs), "land": med([land_py(r) for r in rs]), "sum": sum(r["amount"] for r in rs), "amt": med([r["amount"] for r in rs]),
+                "kk": sum(r["amount"] < KKOMA for r in rs), "big": sum(r["amount"] >= 1000000 for r in rs), "corp": sum(r.get("buyer") == "법인" for r in rs)}
+    today = dt.datetime.now(KST).date()
+    seen = {}
+    for r in rows:
+        if r.get("seen") and r["seen"] >= (today - dt.timedelta(days=30)).isoformat():
+            seen[r["seen"]] = seen.get(r["seen"], 0) + 1
+    by = {gu: [r for r in rows if r["gu"] == gu] for gu in GU_SLUG}
+    few = {id(r): r for r in rows[:PUB_DEALS] + [r for rs in by.values() for r in rs[:3]]}
+    week = sheet_rows(rows, today - dt.timedelta(days=6), today)
+    pub = {"all": agg(rows), "gu": {gu: agg(rs) for gu, rs in by.items() if rs}, "months": [month(m) for m in ms],
+           "bands": [sum(lo <= r["amount"] < (hi or float("inf")) for r in rows) for lo, hi in ((0, 500000), (500000, 1000000), (1000000, 3000000), (3000000, 10000000), (10000000, 0))],
+           "recent30": sum(r["date"] >= (today - dt.timedelta(days=30)).strftime("%Y.%m.%d") for r in rows),
+           "seen": seen, "week": week[:5], "weekN": sum(r["n"] for r in week), "col": col_html,
+           "rows": sorted(few.values(), key=lambda r: r["date"], reverse=True)}
+    return {**data, "deals": {**D, "top": D.get("top", [])[:5], "history": {**H, "rows": [], "pub": pub}}}
+
+
+def write_member_split(data, col_html):
+    """공개 폴더에는 일부만 남기고, 전체는 MEMBER_OUT 에 모은다."""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    d = OUT / "data"
+    B = json.loads((d / "brokers.json").read_text(encoding="utf-8"))
+    weekly = d / "weekly.json"
+    hidden = ("fee", "new", "hh", "s", "r")
+    MEMBER_OUT.write_text(dump({"live": data, "weekly": json.loads(weekly.read_text(encoding="utf-8")) if weekly.exists() else None,
+                                "brokersTop": brokers_tops(B), "brokers": {x["c"]: {k: x[k] for k in hidden} for x in B["d"]}}), encoding="utf-8")
+    B["d"] = [{k: v for k, v in x.items() if k not in hidden} for x in B["d"]]
+    (d / "brokers.json").write_text(dump(B), encoding="utf-8")
+    (d / "live.json").write_text(dump(public_live(data, col_html)), encoding="utf-8")
+    for f in (weekly, d / "deals_backup.json"):
+        f.unlink(missing_ok=True)
+
+
+def privacy_page():
+    P = PRIVACY
+    row = lambda *c: "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+    tbl = lambda heads, rows_: ('<div class="table-scroll"><table class="gustats"><thead><tr>' + "".join(f"<th>{h}</th>" for h in heads)
+                                + "</tr></thead><tbody>" + "".join(row(*r) for r in rows_) + "</tbody></table></div>")
+    mail = f'<a href="mailto:{e(P["email"])}">{e(P["email"])}</a>'
+    return (
+        '<section class="cat-head"><div class="big"><i>안내</i></div><div><h1>개인정보 처리방침</h1>'
+        '<p>CADENCE(빌딩러너)가 어떤 정보를 왜 받고, 언제 지우는지 적었습니다.</p></div></section>'
+        '<section><h2>1. 받는 정보와 보유 기간</h2>' + tbl(("언제", "받는 정보", "쓰는 곳", "보유 기간"), (
+            ("매도·매수 의뢰", "이름, 연락처, 의뢰 내용", "의뢰 상담과 회신", "상담 종료 후 1년. 요청하시면 바로 삭제"),
+            ("새 실거래 알림 신청", "이메일 주소, 관심 지역", "알림 메일 발송", "수신 해지 때까지. 확인하지 않은 신청은 7일 뒤 삭제"),
+            ("카카오 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일"),
+            ("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계", "무작위 번호는 서버 기록 30일, 브라우저에는 지울 때까지(쿠키는 최대 1년)")))
+        + '</section><section><h2>2. 카카오 로그인</h2><p>카카오에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 카카오가 확인 과정에서 보내는 값도 저장하지 않습니다. '
+        '연결을 끊으려면 카카오계정의 연결된 서비스 관리 화면을 이용해 주세요.</p></section>'
+        '<section><h2>3. 정보를 처리해 주는 회사와 국외 이전</h2><p>아래 회사의 서비스를 거쳐 정보를 보관하거나 전달합니다. 서비스를 이용하시는 시점에 네트워크로 전송됩니다.</p>'
+        + tbl(("회사 (나라)", "넘어가는 정보", "하는 일", "보유 기간"), (
+            ("Cloudflare, Inc. (미국)", "의뢰 내용, 이메일 주소·관심 지역, 방문 무작위 번호", "의뢰 전달, 알림 신청 보관, 로그인 처리, 방문자 수 집계", "의뢰는 전달만 하고 보관하지 않음. 나머지는 1번 표와 같음"),
+            ("Notion Labs, Inc. (미국)", "이름, 연락처, 의뢰 내용", "의뢰 보관", "1번 표와 같음"),
+            (e(P["formsubmit"]), "이름, 연락처, 의뢰 내용", "의뢰를 메일로 전달", "그 회사의 방침에 따름"),
+            ("Google LLC (미국)", "이름, 연락처, 의뢰 내용 / 이용 통계 쿠키", "의뢰 메일 수신 / Google Analytics", "의뢰 메일은 1번 표와 같음"),
+            ("Resend, Inc. (미국)", "이메일 주소, 관심 지역", "알림 메일 발송", "1번 표와 같음")))
+        + '<p>국외 이전을 원하지 않으시면 의뢰서와 알림 신청을 이용하지 않으시면 됩니다. 이 경우 의뢰 접수와 알림 메일만 이용할 수 없고 다른 기능은 그대로 쓸 수 있습니다. '
+        '그 밖의 제3자에게는 법령에 따른 경우가 아니면 제공하지 않습니다.</p></section>'
+        '<section><h2>4. 이 기기에 저장되는 정보와 쿠키</h2><p>최근 조회한 지번, 고른 구, 임대차 만료일과 세금 일정 메모, 글자 크기, 메뉴 선택, 마지막 방문 시각은 쓰시는 브라우저에 저장됩니다. '
+        '지번을 조회할 때는 그 지번이 조회 서버로 전송되며, 같은 조회를 빨리 보여 드리려고 결과를 최대 하루 임시로 둡니다. 누가 조회했는지는 함께 남기지 않습니다. '
+        '브라우저 설정에서 쿠키와 사이트 데이터를 지우거나 막을 수 있습니다. 막으면 로그인이 유지되지 않습니다.</p></section>'
+        '<section><h2>5. 삭제 방법과 보호 조치</h2><p>보유 기간이 지나거나 목적을 이룬 정보는 보관한 곳에서 지웁니다. 전송은 암호화(HTTPS)하고, 의뢰 내용은 운영자만 볼 수 있게 관리합니다.</p></section>'
+        f'<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 {mail} 로 요청하실 수 있습니다.</p></section>'
+        f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · {mail}</p>'
+        '<p>다른 곳에 상담하시려면 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)를 이용하실 수 있습니다.</p></section>'
+        f'<section><p class="foot-note">시행일: {e(P["from"])}. 내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
+
+
 def gu_table(rows, limit=None):
     by = {}
     for r in rows:
@@ -461,7 +567,7 @@ def week_brief(w, rs, rows, data, areas, R, today):
             + (f"<section>{gu_tbl}</section>" if gu_tbl else ""))
 
 
-def deal_sheet(title, period, rs, weeks, current=None, brief=""):
+def deal_sheet(title, period, rs, weeks, current=None, brief="", span=None):
     sec = lambda t: f'<div class="sec-head"><h2>{e(t)}</h2></div>'
     note = ('<p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 25개 구 건물 단위 거래(' + share_note() + ') · '
             '"공개일"은 CADENCE가 3시간마다 받는 자료에 이 거래가 처음 나타난 날입니다 (계약 후 30일 안에 신고). ×표시는 계약일·위치·금액·면적이 모두 같은 신고 건수입니다. 건물명과 지번은 공개되지 않습니다.</p>')
@@ -484,7 +590,10 @@ def deal_sheet(title, period, rs, weeks, current=None, brief=""):
                          '<th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead>'
                          f'<tbody>{"".join(x)}</tbody></table></div>')
         # 공개가 몰린 주는 150건이 넘어 휴대폰에서 끝이 없다: 큰 거래 30줄만 펼쳐 둔다
-        more = f'<details class="parcel-floors more-deals"><summary>나머지 거래 {len(trs) - 30}줄</summary>{tbl(trs[30:])}</details>' if len(trs) > 30 else ""
+        if MEMBER_ON and span and len(trs) > 5:
+            more, trs = lock("sheet", f"나머지 거래 {len(trs) - 5}줄", since=span[0].isoformat(), until=span[1].isoformat()), trs[:5]
+        else:
+            more = f'<details class="parcel-floors more-deals"><summary>나머지 거래 {len(trs) - 30}줄</summary>{tbl(trs[30:])}</details>' if len(trs) > 30 else ""
         main = (f'<section><div class="kpis four">{kpis}</div></section>'
                 f'<section>{sec("거래 목록 (금액 순)")}{tbl(trs[:30])}{more}{note}</section>')
     else:
@@ -784,9 +893,9 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
                 + (f'<section><h2>{e(gu)} 빌딩 평당가 요약</h2><ul><li>토지 3.3㎡당 중위값: {med([land_py(r) for r in rs]):,.0f}만 원</li>'
                    f'<li>연면적 3.3㎡당 중위값: {med([gfa_py(r) for r in rs]):,.0f}만 원</li><li>중위 거래금액: {eok(med([r["amount"] for r in rs]))}억 원</li>'
                    f'<li>거래 건수: {len(rs)}건</li></ul></section>' if rs else "")
-                + (f'<section><h2>{e(gu)} 동별 평당가</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 <span class="nb">3.3㎡당</span></th><th>거래 건수</th></tr></thead><tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
+                + (f'<section><h2>{e(gu)} 동별 평당가</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 <span class="nb">3.3㎡당</span></th><th>거래 건수</th></tr></thead><tbody>{dong_rows}</tbody></table></div></section>' if dong_rows and not MEMBER_ON else "")
                 + gu_sales_section(gu)
-                + (f'<section><h2>{e(gu)} 최근 실거래</h2>{deals_table(rs, 20)}</section>' if rs else "")
+                + (f'<section><h2>{e(gu)} 최근 실거래</h2>{deals_table(rs, 3 if MEMBER_ON else 20)}{lock("gu", f"{gu} 동별 평당가와 실거래 전체 목록") if MEMBER_ON else ""}</section>' if rs else "")
                 + f'<section><h2>다른 구 시세</h2>{gu_links()}</section>')
     if slug == "home":
         top = ((data.get("deals") or {}).get("top") or [None])[0]
@@ -822,12 +931,12 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
         return (cat_head(slug)
                 + (f'<section><h2>구별 빌딩 평당가</h2>{gu_table(rows)}</section>' if rows else "")
                 + (f'<section><h2>토지 평당가 높은 동 (거래 5건 이상)</h2><div class="table-scroll"><table class="gustats"><thead><tr><th>동</th><th>토지 3.3㎡당 중위</th><th>거래</th></tr></thead>'
-                   f'<tbody>{dong_rows}</tbody></table></div></section>' if dong_rows else "")
+                   f'<tbody>{dong_rows}</tbody></table></div></section>' if dong_rows and not MEMBER_ON else "")
                 + (f'<section id="rent"><h2>서울 상권별 공실률·임대료 ({e(R.get("label", ""))}, 한국부동산원)</h2><div class="table-scroll"><table class="gustats">'
                    f'<thead><tr><th>상권</th><th>권역</th><th>중대형 상가 공실률 (%)</th><th>임대료 (천원/㎡)</th><th>오피스 공실률 (%)</th></tr></thead><tbody>{area_rows_}</tbody></table></div></section>' if area_rows_ else "")
                 + f'<section><h2>구별 상세</h2>{gu_links()}</section>')
     if slug == "deal":
-        return (cat_head(slug) + (deals_table(rows, 30) if rows else "")
+        return (cat_head(slug) + (deals_table(rows, PUB_DEALS if MEMBER_ON else 30) + (lock("deal", "서울 실거래 전체 목록과 검색") if MEMBER_ON else "") if rows else "")
                 + news_list([n for n in news if n.get("section") == "deal"], 20))
     if slug == "report":
         rates = data.get("rates", {})
@@ -855,7 +964,7 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
         weeks = sorted({week_of(dt.date.fromisoformat(r["seen"])) for r in rows if r.get("seen")}, reverse=True)[:12]
         rs = sheet_rows(rows, start, today)
         if rs:
-            return deal_sheet("이번 주 서울 빌딩 딜 시트", f"최근 7일({start.month}월 {start.day}일~{today.month}월 {today.day}일)", rs, weeks)
+            return deal_sheet("이번 주 서울 빌딩 딜 시트", f"최근 7일({start.month}월 {start.day}일~{today.month}월 {today.day}일)", rs, weeks, span=(start, today))
         # 공개일 기록이 쌓이기 전: 최근 14일 안에 계약된 거래로 대신 보여 준다 (공개일 칸은 '-')
         c = (today - dt.timedelta(days=13)).strftime("%Y.%m.%d")
         recent = [{**r, "seen": r.get("seen") or "-"} for r in rows if r["date"] >= c]
@@ -869,6 +978,8 @@ def prerender(slug, name, desc, data, guide, market, gu=None):
         return insight_page(compute_insight(data))
     if slug == "about":
         return about_page()
+    if slug == "privacy":
+        return privacy_page()
     if slug == "brokers":
         return brokers_page()
     if slug == "lookup":
@@ -1150,7 +1261,7 @@ def area_page(x, all_areas, R, rows):
         lands = [land_py(r) for r in rs]
         deal_html = (f'<section><div class="sec-head"><h2>{e(name)} 주변 빌딩 실거래</h2></div>'
                      f'<p>범위: {e(geo_label)} · 최근 12개월 {len(rs)}건 · 토지 3.3㎡당 중위 <b>{med(lands):,.0f}만 원</b> · 중위 거래금액 {eok(med([r["amount"] for r in rs]))}억 원</p>'
-                     f'{deals_table(rs, 15)}<p class="foot-note">실거래 범위는 한국부동산원 상권 경계가 공개되지 않아 상권 위치를 기준으로 CADENCE가 정한 구·동입니다. '
+                     f'{deals_table(rs, 3 if MEMBER_ON else 15)}{lock("area", f"{name} 주변 실거래 전체 목록", area=name) if MEMBER_ON else ""}<p class="foot-note">실거래 범위는 한국부동산원 상권 경계가 공개되지 않아 상권 위치를 기준으로 CADENCE가 정한 구·동입니다. '
                      '출처: 국토교통부 상업업무용 부동산 매매 신고 자료.</p></section>')
     group = x["groups"][0] if x["groups"] else ""
     sibs = [a for a in all_areas if a["name"] != name and group in a["groups"]]
@@ -1199,18 +1310,25 @@ def brokers_asof():
         return ""
 
 
-def brokers_page():
-    try:
-        B = json.loads((ROOT / "data" / "brokers.json").read_text(encoding="utf-8"))
-    except Exception:   # 이 자료 하나 때문에 정기 배포 전체가 멈추지 않게 한다
-        return '<section class="cat-head"><div class="big"><i>중개소</i></div><div><h1>서울 동네별 중개소 개업 분석</h1><p>자료를 준비하고 있습니다.</p></div></section>'
-    day, last = B["asOf"].replace("-", "."), f'{B["year"]}년 1~{B["months"]}월'
+def brokers_tops(B):
     ranked = [x for x in B["d"] if x["lv"]]
 
     def table(cap_, rows_):
         return (f'<div class="panel"><h3>{cap_}</h3><div class="table-scroll"><table class="mini"><thead><tr><th>동</th><th class="r">1곳당 세대</th><th class="r">예상 월매출</th></tr></thead><tbody>'
                 + "".join(f'<tr><td><a href="/brokers/?dong={x["c"]}" data-c="{x["c"]}">{e(x["gu"])} {e(x["n"])}</a></td><td class="r">{x["hh"] / x["off"]:,.0f}</td><td class="r">{x["fee"]:,}만 원</td></tr>' for x in rows_)
                 + "</tbody></table></div></div>")
+    return ('<div class="bk-two">'
+            + table("중개소 1곳당 세대가 많은 동", sorted(ranked, key=lambda x: -x["hh"] / x["off"])[:10])
+            + table("중개소 1곳당 예상 월매출이 큰 동", sorted((x for x in ranked if x["off"] >= 30), key=lambda x: -x["fee"])[:10])
+            + '</div><p class="foot-note">예상 월매출은 상한요율로 계산한 추정이며 실제 수입을 보장하지 않습니다. 월매출 순위는 중개소가 30곳 이상인 동만 비교했습니다.</p>')
+
+
+def brokers_page():
+    try:
+        B = json.loads((ROOT / "data" / "brokers.json").read_text(encoding="utf-8"))
+    except Exception:   # 이 자료 하나 때문에 정기 배포 전체가 멈추지 않게 한다
+        return '<section class="cat-head"><div class="big"><i>중개소</i></div><div><h1>서울 동네별 중개소 개업 분석</h1><p>자료를 준비하고 있습니다.</p></div></section>'
+    day, last = B["asOf"].replace("-", "."), f'{B["year"]}년 1~{B["months"]}월'
     key = "".join(f'<li><i style="opacity:{o}"></i>{t}</li>' for o, t in ((.92, "매우 높음"), (.66, "높음"), (.44, "보통"), (.26, "낮음"), (.10, "매우 낮음")))
     return (
         '<section class="cat-head"><div class="big"><i>중개소</i></div><div><h1>서울 동네별 중개소 개업 분석</h1>'
@@ -1223,10 +1341,7 @@ def brokers_page():
         f'<div><dt>중개소 1곳당 세대수</dt><dd>{B["hh"] / B["total"]:,.0f}세대</dd></div>'
         f'<div><dt>1곳당 예상 월매출, 동별 중간값 (주택 중개보수)</dt><dd>약 {B["feeMid"]:,}만 원<small>상한요율을 양쪽에서 다 받았다고 본 추정</small></dd></div>'
         f'<div><dt>{B["year"]}년 새로 등록한 중개소</dt><dd>{B["newTotal"]:,}곳<small>영업 중인 곳의 {B["newTotal"] / B["total"] * 100:.1f}%</small></dd></div></dl></div></div></section>'
-        '<section><div class="bk-two">'
-        + table("중개소 1곳당 세대가 많은 동", sorted(ranked, key=lambda x: -x["hh"] / x["off"])[:10])
-        + table("중개소 1곳당 예상 월매출이 큰 동", sorted((x for x in ranked if x["off"] >= 30), key=lambda x: -x["fee"])[:10])
-        + '</div><p class="foot-note">예상 월매출은 상한요율로 계산한 추정이며 실제 수입을 보장하지 않습니다. 월매출 순위는 중개소가 30곳 이상인 동만 비교했습니다.</p></section>'
+        '<section>' + (lock("brokers", "동별 예상 월매출, 새로 등록한 중개소, 배후 세대수") if MEMBER_ON else brokers_tops(B)) + '</section>'
         '<section><div class="sec-head"><h2>계산 방법과 한계</h2></div><ul class="principles">'
         f'<li><b>경쟁강도</b>: 동 세대수를 영업 중인 중개소 수로 나눠, 1곳당 세대가 적은 순으로 다섯 등급으로 나눴습니다. 세대수가 1,000 미만인 동은 비교에서 뺐습니다. 사무실이 많은 동네는 찾아오는 손님을 세지 못해 실제보다 치열하게 보일 수 있습니다.</li>'
         f'<li><b>예상 월매출</b>: {last}에 계약한 주택(아파트·연립·단독·오피스텔)의 중개 매매와 새 전월세에 서울시 상한요율을 적용하고, 양쪽에서 받는다고 보아 그 동네 중개소 수와 개월 수로 나눈 값입니다. 부가세는 뺐습니다. '
@@ -1524,7 +1639,7 @@ def archive_old_pages():
         if not path.endswith("/") or path == "/":
             continue
         target = OUT / path.strip("/") / "index.html"
-        if target.exists():
+        if target.exists() or (MEMBER_ON and path.startswith("/deal-sheet/")):   # 회원제 이전의 딜 시트에는 전체 목록이 있다
             continue
         try:
             req = urllib.request.Request(SITE + urllib.parse.quote(path), headers={"User-Agent": "CADENCE build (archive)"})
@@ -1544,6 +1659,9 @@ def archive_old_pages():
 
 def build() -> None:
     global SHARE_OUT
+    if MEMBER_ON and not all(PRIVACY.values()):
+        raise SystemExit("회원제를 켜려면 PRIVACY 의 책임자·메일·시행일을 먼저 채워야 합니다")
+    routes = ROUTES + ([("privacy", "/privacy/", "개인정보 처리방침", "개인정보 처리방침 | CADENCE", "CADENCE(빌딩러너)가 받는 정보와 쓰는 목적, 보유 기간, 삭제 요청 방법.")] if MEMBER_ON else [])
     template = (ROOT / "index.html").read_text(encoding="utf-8")
     data_path = ROOT / "data" / "live.json"
     data = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else {}
@@ -1557,7 +1675,7 @@ def build() -> None:
         ins_js["kspark"] = [x["kland"] for x in ins["monthly"]]
         ins_js["corpSpark"] = [x["corp"] for x in ins["monthly"]]
         ins_js["sentences"] = insight_sentences(ins)
-    guide_js = ("<script>window.INSIGHT = " + json.dumps(ins_js, ensure_ascii=False).replace("</", "<\\/") + ";\n"
+    guide_js = (("<script>window.MEMBER_ON = 1;</script>" if MEMBER_ON else "") + "<script>window.INSIGHT = " + json.dumps(ins_js, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.GUIDE_DATA = " + json.dumps(guide, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.MARKET_DATA = " + json.dumps(market, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.AREA_GEO = " + json.dumps({k: [[v[i], v[i + 1]] for i in range(0, len(v), 2)] for k, v in AREA_GEO.items()}, ensure_ascii=False) + ";</script>")
@@ -1658,7 +1776,7 @@ def build() -> None:
                 "구별 거래, 금액 상위 거래, 금리, 공실률 높은 상권을 한 페이지로 정리했습니다.")
         out = template[:a] + seo_head("sheetweek", path, title, desc, data) + template[b:]
         out = out.replace("<!--DATA-->", guide_js, 1).replace("<!--PRERENDER-->", deal_sheet(f"{week_label(w)} 서울 빌딩 딜 시트", week_label(w), rs, weeks, w,
-                                                                                week_brief(w, rs, rows, data, areas, R, today)), 1)
+                                                                                week_brief(w, rs, rows, data, areas, R, today), (a_, b_)), 1)
         target = OUT / "deal-sheet" / w / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(out, encoding="utf-8")
@@ -1694,7 +1812,7 @@ def build() -> None:
                      f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={new}">'
                      f'<a href="{new}">새 주소로 이동</a>', encoding="utf-8")
 
-    for slug, path, name, title, desc in ROUTES:
+    for slug, path, name, title, desc in routes:
         target = OUT / path.strip("/") / "index.html" if path != "/" else OUT / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page(slug, path, name, title, desc), encoding="utf-8")
@@ -1718,10 +1836,13 @@ def build() -> None:
     except Exception as ex:   # 주간 글이 실패해도 사이트 배포는 계속한다
         print("주간 요약 실패:", ex)
 
+    if MEMBER_ON:
+        write_member_split(data, {c["id"]: h for c in cols if (h := area_block(c, rows, idx))})
+
     archived = archive_old_pages()
     lastmod = (data.get("updatedAt") or dt.datetime.now(dt.timezone.utc).isoformat())[:10]
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
-                   for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
+                   for slug, path, *_ in routes if slug not in ("sell", "buy"))
     urls += "".join(f"<url><loc>{SITE}/seoul/{v}/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for v in GU_SLUG.values())
     urls += "".join(f"<url><loc>{SITE}/report/{rent_slug(q)}/</loc><lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq></url>" for q in rquarters)
     if areas:
@@ -1733,7 +1854,7 @@ def build() -> None:
     urls += "".join(f"<url><loc>{SITE}{urllib.parse.quote(p_)}</loc><lastmod>{lastmod}</lastmod><changefreq>yearly</changefreq></url>" for p_ in archived)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
-    (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
+    (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in routes if p not in ("/sell/", "/buy/")]
                                                      + [f"{SITE}/seoul/{v}/" for v in GU_SLUG.values()]
                                                      + [f"{SITE}/report/{rent_slug(q)}/" for q in rquarters]
                                                      + ([f"{SITE}/area/"] if areas else [])
@@ -1743,7 +1864,7 @@ def build() -> None:
                                                      + [f"{SITE}/deal-sheet/{w}/" for w in weeks]
                                                      + [f"{SITE}{urllib.parse.quote(p_)}" for p_ in archived]), encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /share/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
-    print(f"빌드 완료: {OUT} (페이지 {len(ROUTES)}개 + 구별 {len(GU_SLUG)}개 + 상권 {len(areas)}개 + 칼럼 {len(cols)}개 + 월간 리포트 {len(report_months)}개 + 404, sitemap.xml, robots.txt)")
+    print(f"빌드 완료: {OUT} (페이지 {len(routes)}개 + 구별 {len(GU_SLUG)}개 + 상권 {len(areas)}개 + 칼럼 {len(cols)}개 + 월간 리포트 {len(report_months)}개 + 404, sitemap.xml, robots.txt)")
 
 
 if __name__ == "__main__":

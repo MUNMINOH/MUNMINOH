@@ -23,6 +23,25 @@ export class Counter {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/subs/")) return this.subs(path, await request.json().catch(() => ({})));
+    if (path === "/key") {   // 로그인 쿠키 서명 키: 처음 한 번 만들어 여기에만 둔다
+      let k = await this.ctx.storage.get("key");
+      if (!k) await this.ctx.storage.put("key", k = b64u(crypto.getRandomValues(new Uint8Array(32))));
+      return new Response(k);
+    }
+    if (path === "/full") {   // 회원에게만 주는 전체 자료 (배포 워크플로가 올린다)
+      if (request.method === "PUT") {   // 저장 한 칸이 2MB 까지라 나눠 담는다
+        const t = await request.text(), n = Math.ceil(t.length / 5e5), rows = JSON.parse(t).live.deals.history.rows.length;
+        const had = (await this.ctx.storage.get("rows")) || 0;   // 여기가 원본이라, 갑자기 크게 줄어든 자료는 받지 않는다
+        if (rows < had * 0.8) return new Response("", { status: 409 });
+        await this.ctx.storage.put("rows", rows);
+        await this.ctx.storage.put(Object.fromEntries(Array.from({ length: n }, (_, i) => [`full${i}`, t.slice(i * 5e5, (i + 1) * 5e5)]).concat([["fulln", n]])));
+        return new Response("ok");
+      }
+      const n = await this.ctx.storage.get("fulln");
+      if (!n) return new Response("", { status: 404 });
+      const keys = Array.from({ length: n }, (_, i) => `full${i}`), m = await this.ctx.storage.get(keys);
+      return new Response(keys.map(k => m.get(k)).join(""));
+    }
     const { vid } = await request.json().catch(() => ({}));
     const now = Date.now();
     const d = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
@@ -71,7 +90,7 @@ export class Counter {
     }
     if (path === "/subs/list") return Response.json(q("SELECT email, gu, dong, utoken, last_week FROM subs WHERE confirmed = 1"));
     if (path === "/subs/sent") { for (const e of b.emails || []) q("UPDATE subs SET last_week = ? WHERE email = ?", b.week, e); return Response.json({ ok: true }); }
-    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); return Response.json({ ok: true }); }
+    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); q("DELETE FROM visits WHERE d < ?", new Date(now + 9 * 3600e3 - 30 * 86400e3).toISOString().slice(0, 10)); return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
 }
@@ -79,6 +98,107 @@ export class Counter {
 const BOT_UA = /bot|crawl|spider|slurp|yeti|daumoa|headless|lighthouse|phantom|puppeteer|playwright|preview|scrap|facebookexternalhit|python|curl|wget|google-inspectiontool|googleother|bingpreview/i;
 
 const ALLOWED_ORIGINS = ["https://cadence.bldgrunner.com", "https://munminoh.github.io"];
+
+// ===== 회원 (카카오 로그인) =====
+//   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. GET /auth/logout
+//   카카오가 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
+//   GET /member/data: 로그인 쿠키가 있거나 '매거진 배포' 워크플로(GitHub OIDC)일 때만. PUT 은 워크플로만.
+//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿)
+const MEMBER_DAYS = 30;
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const store = env => env.COUNTER.get(env.COUNTER.idFromName("member"));
+const cookieOf = (request, name) => (request.headers.get("Cookie") || "").split(/;\s*/).find(c => c.startsWith(name + "="))?.slice(name.length + 1) || "";
+async function signKey(env) {
+  const k = await (await store(env).fetch("https://counter/key")).text();
+  return crypto.subtle.importKey("raw", unb64u(k), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+async function seal(env, text) {
+  return `${text}.${b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await signKey(env), new TextEncoder().encode(text))))}`;
+}
+async function unseal(env, sealed) {
+  const i = sealed.lastIndexOf(".");
+  if (i < 1) return "";
+  const text = sealed.slice(0, i);
+  try { return await crypto.subtle.verify("HMAC", await signKey(env), unb64u(sealed.slice(i + 1)), new TextEncoder().encode(text)) ? text : ""; } catch { return ""; }
+}
+async function isMember(env, request) {
+  const m = /^m(\d+)$/.exec(await unseal(env, cookieOf(request, "__Host-cd_m")));
+  return !!m && +m[1] > Date.now();
+}
+/* 우리 저장소 기본 브랜치의 '매거진 배포' 워크플로가 보낸 요청인지 GitHub 서명으로 확인 */
+async function isDeploy(request) {
+  try {
+    const [h, p, sig] = (request.headers.get("Authorization") || "").replace(/^Bearer /, "").split(".");
+    if (!sig) return false;
+    const dec = t => JSON.parse(new TextDecoder().decode(unb64u(t))), head = dec(h), c = dec(p);
+    const iss = "https://token.actions.githubusercontent.com";
+    if (head.alg !== "RS256" || c.iss !== iss || c.aud !== API || !(c.exp * 1000 > Date.now())
+      || c.repository !== GH_REPO || c.ref !== `refs/heads/${GH_REF}`
+      || c.workflow_ref !== `${GH_REPO}/.github/workflows/${GH_WORKFLOW}@refs/heads/${GH_REF}`) return false;
+    const { keys } = await (await fetch(`${iss}/.well-known/jwks`)).json();
+    const jwk = keys.find(k => k.kid === head.kid);
+    if (!jwk) return false;
+    const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e }, alg, false, ["verify"]);
+    return await crypto.subtle.verify(alg, key, unb64u(sig), new TextEncoder().encode(`${h}.${p}`));
+  } catch { return false; }
+}
+async function member(request, env, url, origin) {
+  const path = url.pathname;
+  const go = (to, cookies = []) => {
+    const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+    cookies.forEach(c => h.append("Set-Cookie", c));
+    return new Response(null, { status: 302, headers: h });
+  };
+  const ck = (v, age) => `__Host-cd_m=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
+  const st = (v, age) => `__Host-cd_s=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
+  const flag = age => `cd_in=1; Domain=bldgrunner.com; Path=/; Max-Age=${age}; Secure; SameSite=Lax`;   // 화면이 로그인 여부를 아는 표시(자료를 여는 힘은 없다)
+  const safe = v => /^\/(?![\/\\])[^\s]{0,300}$/.test(v || "") ? v : "/";
+  const back = (next, q) => { const u = new URL(safe(next), SITE); if (q) u.searchParams.set("login", q); return u.toString(); };
+
+  if (path === "/member/data") {
+    const ok = ALLOWED_ORIGINS[0];
+    const h = { "Access-Control-Allow-Origin": ok, "Access-Control-Allow-Credentials": "true", "Vary": "Origin", "Cache-Control": "private, no-store", "Content-Type": "application/json; charset=utf-8" };
+    if (origin && origin !== ok) return new Response("{}", { status: 403, headers: h });
+    const deploy = request.headers.has("Authorization") && await isDeploy(request);
+    if (request.method === "PUT") {
+      if (!deploy) return new Response("{}", { status: 401, headers: h });
+      const t = await request.text();
+      if (t.length > 6e6 || !(JSON.parse(t).live?.deals?.history?.rows?.length > 100)) return new Response("{}", { status: 400, headers: h });   // 빈 자료가 쌓인 자료를 덮지 못하게
+      return store(env).fetch("https://counter/full", { method: "PUT", body: t });
+    }
+    if (request.method !== "GET") return new Response("{}", { status: 405, headers: h });
+    if (!deploy && !(await isMember(env, request))) return new Response("{}", { status: 401, headers: h });
+    const r = await store(env).fetch("https://counter/full");
+    return new Response(r.ok ? r.body : "{}", { status: r.status, headers: h });
+  }
+  if (request.method !== "GET") return new Response(null, { status: 405 });
+  if (path === "/auth/logout") return go(back(url.searchParams.get("next")), [ck("", 0), flag(0)]);
+  if (!env.KAKAO_REST_KEY) return go(back(url.searchParams.get("next"), "off"));
+  const cb = `${API}/auth/kakao/callback`;
+  if (path === "/auth/kakao") {
+    const state = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    const q = new URLSearchParams({ client_id: env.KAKAO_REST_KEY, redirect_uri: cb, response_type: "code", state });
+    return go(`https://kauth.kakao.com/oauth/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}`, 600)]);
+  }
+  if (path === "/auth/kakao/callback") {
+    const [state, n] = cookieOf(request, "__Host-cd_s").split("|");
+    let next = "/";
+    try { next = decodeURIComponent(n || "/"); } catch {}
+    const code = url.searchParams.get("code");
+    if (!state || state !== url.searchParams.get("state")) return go(back(next, "retry"), [st("", 0)]);
+    if (!code) return go(back(next, "cancel"), [st("", 0)]);   // 동의 화면에서 취소
+    const form = new URLSearchParams({ grant_type: "authorization_code", client_id: env.KAKAO_REST_KEY, redirect_uri: cb, code });
+    if (env.KAKAO_CLIENT_SECRET) form.set("client_secret", env.KAKAO_CLIENT_SECRET);
+    const r = await fetch("https://kauth.kakao.com/oauth/token", { method: "POST", body: form });
+    const t = await r.json().catch(() => ({}));
+    if (!r.ok || !t.access_token) { console.log("kakao token", r.status, t.error_code || ""); return go(back(next, "fail"), [st("", 0)]); }
+    const age = MEMBER_DAYS * 86400;
+    return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
+  }
+  return new Response(null, { status: 404 });
+}
 
 async function dispatchRefresh(env) {
   if (!env.GH_TOKEN) { console.log("GH_TOKEN 없음: 정기 갱신을 건너뜀"); return; }
@@ -319,7 +439,9 @@ async function sendWeekly(env) {
   if (!env.RESEND_KEY || !env.COUNTER) return;
   const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
   const call = async (p, b) => (await stub.fetch("https://counter" + p, { method: "POST", body: JSON.stringify(b || {}) })).json();
-  const w = await (await fetch(`${SITE}/data/weekly.json?v=${Date.now()}`)).json().catch(() => null);
+  // 회원제를 켜면 주간 목록은 공개 파일이 아니라 회원 자료 안에 있다
+  const pub = await fetch(`${SITE}/data/weekly.json?v=${Date.now()}`);
+  const w = await (pub.ok ? pub.json() : store(env).fetch("https://counter/full").then(r => r.json()).then(j => j.weekly)).catch(() => null);
   if (!w || !w.week || !Array.isArray(w.deals)) { console.log("weekly.json 없음"); return; }
   const subs = (await call("/subs/list")).filter(x => x.last_week !== w.week);
   const won = a => a >= 10000 ? `${(a / 10000).toFixed(a >= 100000 ? 0 : 1)}억` : `${Math.round(a).toLocaleString("ko-KR")}만`;
@@ -372,6 +494,10 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/seoulraw") return request.method === "GET" ? seoulRaw(env, url, ctx) : new Response(null, { status: 405 });
+    if (url.pathname.startsWith("/auth/") || url.pathname === "/member/data") {
+      if (!env.COUNTER) return reply({ ok: false, error: "not_configured" }, 503);
+      return member(request, env, url, origin);
+    }
     if (url.pathname.startsWith("/alerts/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } });
       if (!env.COUNTER) return reply({ ok: false, error: "not_configured" }, 503);
