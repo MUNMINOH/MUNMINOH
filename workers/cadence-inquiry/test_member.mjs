@@ -62,7 +62,7 @@ const state = to.searchParams.get("state");
 r = await cb({ code: "c", state: "x" }); assert.match(r.headers.get("Location"), /login=retry/); assert.equal(jar(r)["__Host-cd_m"], undefined);
 r = await cb({ code: "c", state }, ""); assert.match(r.headers.get("Location"), /login=retry/);
 r = await cb({ error: "access_denied", state }); assert.match(r.headers.get("Location"), /login=cancel/);
-kakaoOk = false; r = await cb({ code: "c", state }); assert.match(r.headers.get("Location"), /login=fail/); assert.equal(jar(r)["__Host-cd_m"], undefined);
+kakaoOk = false; r = await cb({ code: "c", state }); assert.match(r.headers.get("Location"), /login=fail/); assert.equal(r.headers.get("X-Kakao-Error"), "400 KOE320"); assert.equal(jar(r)["__Host-cd_m"], undefined);
 kakaoOk = true; r = await cb({ code: "c", state });
 assert.equal(r.headers.get("Location"), S + "/deal/?a=1&login=ok");
 assert.equal(sent.get("client_secret"), "sec");

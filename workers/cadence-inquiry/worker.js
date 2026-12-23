@@ -193,7 +193,11 @@ async function member(request, env, url, origin) {
     if (env.KAKAO_CLIENT_SECRET) form.set("client_secret", env.KAKAO_CLIENT_SECRET);
     const r = await fetch("https://kauth.kakao.com/oauth/token", { method: "POST", body: form });
     const t = await r.json().catch(() => ({}));
-    if (!r.ok || !t.access_token) { console.log("kakao token", r.status, t.error_code || ""); return go(back(next, "fail"), [st("", 0)]); }
+    if (!r.ok || !t.access_token) {
+      const x = go(back(next, "fail"), [st("", 0)]);
+      x.headers.set("X-Kakao-Error", `${r.status} ${String(t.error_code || "").replace(/\W/g, "")}`);   // 설정 점검용: KOE010 = 시크릿 불일치, KOE320 = 코드 만료
+      return x;
+    }
     const age = MEMBER_DAYS * 86400;
     return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
   }
