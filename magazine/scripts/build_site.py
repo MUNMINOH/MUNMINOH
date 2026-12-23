@@ -71,16 +71,11 @@ ROUTES = [
     ("dealsheet", "/deal-sheet/", "주간 딜 시트", "이번 주 서울 빌딩 딜 시트: 새로 공개된 매매 실거래 | CADENCE",
      "최근 7일 동안 국토교통부 실거래 자료에 새로 공개된 서울 빌딩 매매 거래를 금액 순으로 모았습니다. 매주 자동으로 쌓입니다."),
     ("about", "/about/", "소개", "CADENCE 소개: 건물주·예비 건물주를 위한 서울 빌딩 데이터 | CADENCE",
-     "CADENCE가 무엇을 어떻게 만드는지, 건물주·예비 건물주·매도 검토 중인 분이 어떻게 쓰면 되는지, 데이터 출처와 한계, 의뢰 진행 방식과 개인정보 처리를 정리했습니다."),
-    ("inquiry", "/inquiry/", "매도·매수 의뢰", "빌딩 매도·매수 의뢰 | CADENCE",
-     "팔고 싶은 빌딩, 찾고 있는 빌딩을 남겨 주세요. 빌딩러너가 조건을 검토해 연락드립니다."),
-    ("sell", "/sell/", "매도 의뢰", "빌딩 매도 의뢰 | CADENCE",
-     "팔고 싶은 빌딩의 지번과 조건을 남겨 주세요. 빌딩러너가 검토해 연락드립니다."),
-    ("buy", "/buy/", "매수 의뢰", "빌딩 매수 의뢰 | CADENCE",
-     "찾고 있는 빌딩의 지역과 예산을 남겨 주세요. 빌딩러너가 검토해 연락드립니다."),
+     "CADENCE가 무엇을 어떻게 만드는지, 건물주·예비 건물주·매도 검토 중인 분이 어떻게 쓰면 되는지, 데이터 출처와 한계, 개인정보 처리를 정리했습니다."),
 ]
 # 예전 주소 → 새 주소
-REDIRECTS = {"/market/": "/news/", "/building/": "/news/", "/players/": "/news/", "/data/": "/price/",
+REDIRECTS = {"/inquiry/": "/about/", "/sell/": "/about/", "/buy/": "/about/",   # 의뢰 접수 종료 (2026-12)
+             "/market/": "/news/", "/building/": "/news/", "/players/": "/news/", "/data/": "/price/",
              # 보관 기능 전에 1년 범위를 벗어나 사라진 월간 리포트 → 리포트 목록
              "/report/2025-11/": "/report/", "/report/2025-12/": "/report/"}
 GU_SLUG = {"강남구": "gangnam", "서초구": "seocho", "송파구": "songpa", "강동구": "gangdong", "종로구": "jongno", "중구": "jung",
@@ -657,9 +652,7 @@ ABOUT_FAQ = [
     ("CADENCE 정보는 무료인가요?", "네. 시세·실거래·리포트·계산기 등 사이트의 모든 정보는 로그인 없이 무료로 볼 수 있습니다."),
     ("숫자는 어디서 오나요?", "국토교통부 상업업무용 부동산 매매 신고 자료, 한국은행 경제통계시스템(ECOS), 한국부동산원 상업용부동산 임대동향조사(보도 기사 기준), 각 언론사 기사입니다. 실거래와 금리는 3시간마다, 기관 통계는 분기마다 반영합니다."),
     ("여기 나온 평당가로 내 건물 값을 알 수 있나요?", "아닙니다. 국토교통부 공개 자료에는 지번과 건물명이 없고, 평당가는 위치·연식·용도가 섞인 중위값입니다. 시세 비교 자료일 뿐 감정평가나 매매 가능 가격이 아닙니다."),
-    ("의뢰하면 내 건물 정보가 공개되나요?", "아닙니다. 의뢰서는 사이트에 게시되지 않고 빌딩러너의 메일과 업무용 노션에만 저장됩니다(전달에 FormSubmit, 보관에 Notion을 씁니다). 상담 종료 후 1년 동안 보관하며, 요청하면 바로 삭제합니다."),
-    ("매도 의뢰에 왜 정확한 지번이 필요한가요?", "등기부와 건축물대장으로 건물을 정확히 확인하기 위해서입니다. 같은 동에도 비슷한 건물이 많아 지번 없이는 검토가 어렵습니다."),
-    ("거래가 진행되면 비용이 드나요?", "의뢰와 상담은 무료입니다. 실제 거래가 진행되면 등록된 개업공인중개사가 중개하며, 중개보수는 공인중개사법 시행규칙에 따라 거래금액의 0.9% 이내에서 협의합니다(중개사무소가 일반과세자면 부가세 별도)."),
+    ("건물을 팔거나 사는 일을 맡길 수 있나요?", "아닙니다. 빌딩러너는 공인중개사가 아니며, 매물 중개·소개·광고를 하지 않습니다. 매도·매수 의뢰도 받지 않습니다."),
 ]
 
 
@@ -677,14 +670,12 @@ def about_page():
             ("어느 동이 비싸고, 어디서 많이 거래되나", "/insight/", "빌딩러너 인덱스 · 동별 순위"),
             ("살 때 드는 세금과 대출 한도", "/guide/#calc-yield", "취득세 4.6% · RTI 1.5배 최대 대출 · 금리 오를 때 수익률"),
             ("상권별 공실률 비교", "/price/#rent", "중대형·소규모 상가·오피스, 1층 공실률"),
-            ("이번 주 새로 공개된 거래", "/deal-sheet/", "주간 딜 시트"),
-            ("조건에 맞는 건물 찾기", "/buy/", "매수 의뢰 (지역·예산만 남기면 됩니다)")]),
+            ("이번 주 새로 공개된 거래", "/deal-sheet/", "주간 딜 시트")]),
         ("매도 검토", "보유 빌딩을 팔지 고민 중인 분", [
             ("우리 동네에서 최근 얼마에 팔렸나", "/lookup/", "비슷한 연식·규모 건물 실거래와 평당가 범위"),
             ("누가 사고 있나 (개인·법인)", "/insight/", "매수·매도 주체 통계"),
             ("시장 분위기 (거래량·금리)", "/report/", "월간 리포트 · 금리와 거래량"),
-            ("팔 때 챙길 것 (부가세·포괄양수도·과세기준일)", "/guide/", "건물주 가이드"),
-            ("매도 상담", "/sell/", "지번과 희망가만 남기면 됩니다")]),
+            ("팔 때 챙길 것 (부가세·포괄양수도·과세기준일)", "/guide/", "건물주 가이드")]),
         ("빌딩 컨설턴트 · 자산관리", "고객 건물 자료를 정리해 보내는 분", [
             ("고객 건물 공공 자료를 한 화면에서", "/lookup/", "건축물대장 · 공시지가 10년 · 용도지역 · 비슷한 건물 실거래"),
             ("후보 건물 2~3곳 나란히 비교", "/lookup/", "최근 조회한 3곳을 한 표로"),
@@ -719,20 +710,15 @@ def about_page():
         '<li><b>계산 방식을 밝힙니다.</b> 평당가는 거래금액 ÷ 면적(평), 대표값은 중위값입니다. 용어는 <a href="/guide/#glossary">용어 풀이</a>에 근거와 함께 정리했습니다.</li>'
         '<li><b>한계를 함께 적습니다.</b> 국토교통부 공개 자료에는 지번·건물명이 없고, 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치입니다.</li>'
         '<li><b>확인한 것만 씁니다.</b> 법령·기관 발표·기사 원문으로 확인한 내용만 싣고, 확인 날짜를 표시합니다. 만든 기사나 지어낸 숫자는 없습니다.</li>'
-        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="/inquiry/">문의</a>로 알려 주세요.'
+        '<li><b>틀린 곳은 고칩니다.</b> 잘못된 숫자나 문구를 발견하면 <a href="https://blog.naver.com/morrison119" target="_blank" rel="noopener noreferrer">네이버 블로그</a> 댓글로 알려 주세요.'
         + (' 2026년 12월부터 건물의 일부 지분만 판 거래를 실거래 집계에서 뺍니다. 그전에 보신 거래 건수·평당가와 다를 수 있습니다.' if SHARE_OUT else '') + '</li>'
         '</ul></section>'
-        f'<section id="process">{sec("", "의뢰하면 이렇게 진행됩니다")}<ol class="steps-line">'
-        '<li><b>의뢰 남기기</b><span>매도는 지번과 희망가, 매수는 지역과 예산. 1분이면 됩니다.</span></li>'
-        '<li><b>빌딩러너 연락</b><span>남긴 연락처로 조건을 자세히 여쭙니다.</span></li>'
-        '<li><b>시세·입지 검토</b><span>같은 동·구 실거래와 시장 자료로 검토합니다.</span></li>'
-        '<li><b>개업공인중개사 연결</b><span>거래가 필요하면 등록된 개업공인중개사(협업 법인)가 중개를 진행합니다.</span></li>'
-        '</ol>'
-        '<p class="foot-note">개인정보: 이름·연락처·의뢰 내용만 받으며, 상담과 회신에만 씁니다. 의뢰서는 메일 전달 서비스(FormSubmit)를 거쳐 빌딩러너 메일로, 동시에 업무용 노션(Notion)에 저장됩니다. 상담 종료 후 1년 동안 보관하고 요청하면 바로 삭제합니다. 의뢰 내용은 사이트에 공개되지 않습니다. '
+        f'<section id="privacy">{sec("", "개인정보")}'
+        '<p class="foot-note">이름·연락처를 받지 않습니다. 예전에 매도·매수 의뢰로 받은 내용은 메일(FormSubmit 경유)과 노션에 상담 종료 후 1년 동안 보관합니다. 삭제를 원하시면 <a href="https://pf.kakao.com/_cdKeX" target="_blank" rel="noopener noreferrer">카카오톡 채널</a>로 알려 주세요. 바로 삭제합니다. '
         '방문 통계를 위해 Google Analytics(쿠키)와 브라우저별 무작위 번호(오늘 방문·지금 접속 표시용)를 씁니다. 이름·연락처 같은 개인 정보는 여기에 담기지 않습니다. '
-        '임대차 만료일·내 건물·일정 선택은 이 기기 브라우저에만 저장되고 어디에도 보내지 않습니다.</p></section>'
+        '임대차 만료일·내 건물·일정 선택은 이 기기 브라우저에만 저장합니다. 지번은 조회·비교할 때 공공 자료를 불러오려고 서버로 보냅니다.</p></section>'
         f'<section>{sec("", "CADENCE가 하지 않는 것")}<ul class="principles no">'
-        '<li>특정 매물을 광고하거나 알선하지 않습니다.</li>'
+        '<li>매물을 중개·소개·광고하지 않습니다. 빌딩러너는 공인중개사가 아닙니다.</li>'
         '<li>감정평가를 하지 않습니다. 시세 비교 자료는 감정가나 매매 가능 가격이 아닙니다.</li>'
         '<li>투자를 권유하거나 수익을 보장하지 않습니다.</li>'
         '<li>세무·법률 자문을 대신하지 않습니다. 기준 정리는 일반적인 내용이며, 개별 상황은 세무사·변호사와 확인하세요.</li>'
@@ -744,11 +730,7 @@ def about_page():
         '<a href="https://www.threads.net/@building_runner" target="_blank" rel="noopener noreferrer">스레드 ↗</a> · '
         '<a href="https://cafe.daangn.com/geonmulju-doego" target="_blank" rel="noopener noreferrer">당근 카페 ↗</a> · '
         f'<a href="{KAKAO}" target="_blank" rel="noopener noreferrer">카카오톡 채널 ↗</a></p></section>'
-        f'<section>{sec("", "자주 묻는 질문")}<dl class="glossary faq">{faq}</dl></section>'
-        '<section class="cta" aria-label="매도·매수 의뢰"><div><span class="eyebrow">빌딩러너 매도·매수 의뢰</span><h2>빌딩을 팔거나 사려고 하시나요?</h2>'
-        '<p>위치와 조건을 남겨 주시면 빌딩러너가 시세를 검토해 연락드립니다.</p></div>'
-        '<div class="cta-btns"><a class="cta-btn primary" href="/sell/"><b>매도 의뢰</b><span>건물을 팔고 싶어요</span></a>'
-        '<a class="cta-btn" href="/buy/"><b>매수 의뢰</b><span>건물을 찾고 있어요</span></a></div></section>')
+        f'<section>{sec("", "자주 묻는 질문")}<dl class="glossary faq">{faq}</dl></section>')
 
 
 def gu_links():
@@ -1666,7 +1648,7 @@ def build() -> None:
     archived = archive_old_pages()
     lastmod = (data.get("updatedAt") or dt.datetime.now(dt.timezone.utc).isoformat())[:10]
     urls = "".join(f"<url><loc>{SITE}{path}</loc><lastmod>{lastmod}</lastmod><changefreq>{'hourly' if slug in ('home', 'deal', 'price', 'news', 'insight') else 'daily'}</changefreq></url>"
-                   for slug, path, *_ in ROUTES if slug not in ("sell", "buy"))
+                   for slug, path, *_ in ROUTES)
     urls += "".join(f"<url><loc>{SITE}/seoul/{v}/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for v in GU_SLUG.values())
     urls += "".join(f"<url><loc>{SITE}/report/{rent_slug(q)}/</loc><lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq></url>" for q in rquarters)
     if areas:
@@ -1678,7 +1660,7 @@ def build() -> None:
     urls += "".join(f"<url><loc>{SITE}{urllib.parse.quote(p_)}</loc><lastmod>{lastmod}</lastmod><changefreq>yearly</changefreq></url>" for p_ in archived)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
     (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
-    (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES if p not in ("/sell/", "/buy/")]
+    (OUT / "indexnow-urls.txt").write_text("\n".join([SITE + p for _, p, *_ in ROUTES]
                                                      + [f"{SITE}/seoul/{v}/" for v in GU_SLUG.values()]
                                                      + [f"{SITE}/report/{rent_slug(q)}/" for q in rquarters]
                                                      + ([f"{SITE}/area/"] if areas else [])

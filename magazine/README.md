@@ -31,7 +31,6 @@
 | 섹션 | `#market` `#deal` `#building` `#players` | 섹션별 뉴스. 클로징에는 실거래 검색 |
 | 건물주 가이드 | `#policy` | 자주 묻는 기준(근거 법령), 매입 비용·수익률(RTI)·임대차 보호 범위 계산기, 구별 시세, 정책 뉴스 |
 | 랩타임 | `#data` | 금리·환율, 구별 시세, 월별 거래, 금액대 분포, 실거래 검색 |
-| 의뢰 | `#inquiry` `#sell` `#buy` | 매도·매수 의뢰서 (FormSubmit으로 메일 전달) |
 
 ## 주소와 검색엔진 최적화(SEO)
 
@@ -47,7 +46,7 @@
 | `/guide/` | 4F 건물주 가이드: 기준 정리와 계산기 |
 | `/news/` | 5F 뉴스: 주제 탭 (시장·임대, 매매·투자, 개발, 정책·세금·금융, 운용사·기관) |
 | `/column/` | 6F 빌딩러너 칼럼 |
-| `/inquiry/` `/sell/` `/buy/` | 매도·매수 의뢰 |
+| `/inquiry/` `/sell/` `/buy/` | 의뢰 접수 종료(2026-12), `/about/`로 이동 |
 
 예전 주소(`/market/` `/building/` `/players/` `/data/`, `#deal` 같은 주소)는 새 주소로 넘깁니다.
 
@@ -121,7 +120,7 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 
 ## 내 건물 시세 비교 (/lookup/)
 
-구·동·지번을 고르면 같은 동·구의 실거래와 토지 평당가 중위값·중간 50% 범위를 보여 주고, "매도 상담" 버튼은 지번을 채운 의뢰서(`/sell/?addr=`)로 이어집니다.
+구·동·지번을 고르면 같은 동·구의 실거래와 토지 평당가 중위값·중간 50% 범위를 보여 줍니다.
 공시지가·건축물대장 자동 조회는 공공데이터포털 API 활용신청(건축물대장, 개별공시지가)과 Worker 키 등록이 필요해 아직 넣지 않았습니다.
 
 ## RSS (/feed.xml)
@@ -152,14 +151,13 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 3. 건물주 체크: 이번 달 할 일 · 대출 이자 · 임대 시장(한국부동산원 전국 상가 공실률·1층 공실률·임대가격지수, 상권별은 R-ONE 링크)
 4. 월간 리포트 · 주간 딜 시트
 5. 칼럼 · 뉴스
-6. 의뢰 안내
 
 임대 시장 숫자는 `content/market.json`의 한국부동산원 항목(기사 2곳 이상에서 같은 값으로 확인한 것만)을 씁니다. 가이드(/guide/#glossary)에 용어 풀이(근거 법령 표시)가 있습니다.
 
 ## 소개 (/about/)
 
-자주 올 방문자(건물주 · 예비 건물주·매수 검토 · 매도 검토)별로 "무엇을 어디서 보면 되는지", 데이터 출처·반영 주기·계산 방식·한계, 의뢰 진행 4단계와 개인정보 처리(FormSubmit·Notion 사용 명시), CADENCE가 하지 않는 것(매물 광고·감정평가·투자 권유·세무 자문), 자주 묻는 질문(FAQPage 구조화 데이터)을 담았습니다. 내용은 `build_site.py`의 `about_page`, `ABOUT_FAQ`.
-운영자 이름·경력·협업 법인 표기는 운영자가 정해 주면 "빌딩러너" 섹션에 넣습니다.
+자주 올 방문자(건물주 · 예비 건물주·매수 검토 · 매도 검토)별로 "무엇을 어디서 보면 되는지", 데이터 출처·반영 주기·계산 방식·한계, 개인정보 처리, CADENCE가 하지 않는 것(매물 중개·소개·광고·감정평가·투자 권유·세무 자문), 자주 묻는 질문(FAQPage 구조화 데이터)을 담았습니다. 내용은 `build_site.py`의 `about_page`, `ABOUT_FAQ`.
+운영자 이름·경력 표기는 운영자가 정해 주면 "빌딩러너" 섹션에 넣습니다.
 
 ## 실거래 수집 안전장치 (2026-11-29)
 
@@ -185,4 +183,4 @@ Settings → Secrets and variables → Actions → **Repository secrets**에 `DA
 - 새 실거래 알림(2026-12-17 대표 결정으로 보류, 화면에 안 보임): Worker `/alerts/*`. 이메일·관심 지역만 Durable Object(COUNTER)에 저장, 이중 확인(확인 메일), 해지 시 즉시 삭제. 매주 월요일 08시대(KST) Cron이 `data/weekly.json`을 읽어 Resend로 보낸다. Worker 시크릿 `RESEND_KEY`가 있어야 화면에 신청 칸이 보인다(없으면 숨김).
 - 동네 상가 매출: `scripts/fetch_dongsales.py`가 Worker `/seoulraw` 중계로 서울시 상권분석서비스 행정동 추정매출을 받아 `data/dongsales.json`(분기, 점포당·동 전체 월평균 금액과 비율·전년 대비)으로 만든다. 지번 조회에서 법정동 이름으로 행정동을 맞춰 보여 준다.
 - 부동판용 동네 자료: `build_site.py`의 `area_numbers`가 배포 때 `data/areas.json`(동네별 매매 건수·대지 평당가 중간값·최근 거래 3건·주변 상권 공실률)을 만든다. 부동판 동네 화면이 읽으니 이름과 형식을 바꿀 때는 `budongpan/shared/areaStats.ts`도 함께 고친다.
-- GA4: page_view 주소에서 gu·dong·jibun·addr 를 지우고 보낸다. 이벤트: lookup, addr_search, generate_lead, kakao_click, print, share_link, quick_button, calc_use, alert_subscribe. 주소·연락처·이메일은 보내지 않는다.
+- GA4: page_view 주소에서 gu·dong·jibun·addr 를 지우고 보낸다. 이벤트: lookup, addr_search, kakao_click, print, share_link, quick_button, calc_use, alert_subscribe. 주소·연락처·이메일은 보내지 않는다.
