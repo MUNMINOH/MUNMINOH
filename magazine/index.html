@@ -378,20 +378,7 @@ footer .wrap { padding-block: 52px 40px; display: grid; gap: 32px; }
 
 
 
-/* ---------- 매도·매수 의뢰 ---------- */
-.cta { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: 36px; background: var(--surface); border: 1px solid var(--line-strong); }
-.cta h2 { margin: 6px 0 8px; font-size: var(--t-2xl); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
-.cta p { margin: 0; color: var(--ink-2); }
-.cta-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cta-btn { display: grid; gap: 4px; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 4px; transition: background-color .15s ease; }
-.cta-btn b { font-size: var(--t-lg); font-weight: 700; }
-.cta-btn span { font-size: var(--t-xs); color: var(--muted); }
-.cta-btn:hover { background: var(--accent-soft); }
-.cta-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.cta-btn.primary span { color: inherit; opacity: 0.85; }
-.cta-btn.primary:hover { filter: brightness(1.08); }
-
-.inq { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; align-items: start; }
+/* ---------- 입력 칸 ---------- */
 .form { display: grid; gap: 22px; min-width: 0; max-width: 40rem; }
 .form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
 .form legend { font-weight: 700; font-size: var(--t-lg); padding: 0; margin-bottom: 12px; }
@@ -420,18 +407,10 @@ footer .wrap { padding-block: 52px 40px; display: grid; gap: 32px; }
 .unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: var(--t-sm); pointer-events: none; }
 .range2 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.consent { border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; font-size: var(--t-sm); color: var(--ink-2); background: var(--surface); }
-.consent label { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; color: var(--ink); cursor: pointer; }
-.consent input { width: 18px; height: 18px; margin: 3px 0 0; flex: none; accent-color: var(--accent); }
-.consent summary { margin-top: 8px; color: var(--muted); font-size: var(--t-xs); cursor: pointer; }
-.consent dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
-.consent dt { color: var(--muted); }
-.consent dd { margin: 0; }
 .submit-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .form-msg { padding: 14px 16px; border-radius: 6px; font-size: var(--t-sm); line-height: 1.6; background: var(--accent-soft); color: var(--ink); }
 .form-msg.err { background: color-mix(in srgb, var(--up) 12%, transparent); }
-.inq-side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); display: grid; gap: 22px; min-width: 0; }
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
 .steps li:last-child { border-bottom: 0; }
@@ -571,8 +550,6 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .check3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 @media (max-width: 1000px) { .hero-map, .check3 { grid-template-columns: minmax(0, 1fr); } }
 .rent-link { margin: 0; }
-.cta-kakao { grid-column: 1 / -1; margin: 4px 0 0; font-size: var(--t-sm); }
-.cta-kakao a { text-decoration: underline; text-underline-offset: 3px; }
 .deal-notice { margin: 0 0 8px; padding: 10px 12px; border-left: 3px solid var(--up); background: color-mix(in srgb, var(--up) 8%, var(--surface)); font-size: var(--t-xs); line-height: 1.6; color: var(--ink-2); }
 .rent-link a { color: var(--accent); font-weight: 600; }
 @media (max-width: 520px) { .gp-facts li { padding: 8px; } .gp-facts b { font-size: var(--t-sm); } .gu-panel { padding: 16px; } .gp-main strong { font-size: 2rem; } }
@@ -608,12 +585,8 @@ table.mini th, table.mini td { padding: 8px 6px; }
 .principles { margin: 16px 0 0; padding-left: 1.1em; display: grid; gap: 8px; line-height: 1.7; color: var(--ink-2); }
 .principles a { color: var(--accent); }
 .principles.no li::marker { content: "✕  "; color: var(--muted); }
-.steps-line { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: st; }
-.steps-line li { counter-increment: st; border-top: 3px solid var(--accent); padding-top: 10px; display: grid; gap: 4px; }
-.steps-line li::before { content: counter(st); font-family: var(--f-mono); color: var(--accent); font-weight: 500; }
-.steps-line span { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.6; }
 .about-runner { margin: 0 0 8px; line-height: 1.8; max-width: 46rem; }
-@media (max-width: 1000px) { .who-grid { grid-template-columns: minmax(0, 1fr); } .steps-line { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .who-grid { grid-template-columns: minmax(0, 1fr); } }
 .glossary { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
 .glossary div { padding: 12px 0; border-top: 1px solid var(--line); }
 .glossary dt { font-weight: 700; margin-bottom: 4px; }
@@ -691,7 +664,6 @@ table.mini.rank small { color: var(--muted); font-weight: 400; margin-left: 4px;
 .addr-q.big .addr-row input { padding: 16px 18px; font-size: 1.05rem; border-color: var(--accent); }
 .addr-msg { margin: 0; color: var(--muted); font-size: var(--t-xs); line-height: 1.5; }
 .addr-msg.err { color: var(--up); font-weight: 600; }
-.parcel-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 6px; }
 a.zone.near { color: inherit; text-decoration: none; }
 a.zone.near:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rent-top { font-size: var(--t-sm); margin: 10px 0 0; }
@@ -731,10 +703,8 @@ html.big table.deals td, html.big .foot-note, html.big .kpi-s, html.big .kpi-l {
 .quick4 a:hover { border-color: var(--accent); }
 .quick4 b { font-size: var(--t-md); } .quick4 span { font-size: var(--t-xs); color: var(--muted); line-height: 1.4; }
 @media (max-width: 760px) { .quick4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-body { padding-bottom: 72px; }
-.kakao-float { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 40; background: #FEE500; color: #191919; font-weight: 800; padding: 13px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.18); text-decoration: none; font-size: var(--t-sm); }
 @media print {
-  .util, .masthead, .nav, .ticker, footer, .cta, .kakao-float, .parcel-act, .parcel-cta, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief, .tip, .alert-wrap { display: none !important; }
+  .util, .masthead, .nav, .ticker, footer, .parcel-act, [data-print], .addr-q, .toc, #lk-form, .filters, .side-box, .quick4, .brief, .tip, .alert-wrap { display: none !important; }
   body { background: #fff; color: #000; font-size: 13pt; }
   .parcel-box, .panel, .zone { break-inside: avoid; border-color: #999; }
   a { color: #000; text-decoration: none; }
@@ -842,7 +812,6 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .inq-side { position: static; }
 }
 @media (max-width: 760px) {
   .cover, .data, .feature, .letter .wrap, .directory { grid-template-columns: minmax(0, 1fr); }
@@ -853,7 +822,6 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   .cat-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   main { gap: 56px; }
   .tools { margin-left: 0; }
-  .cta { grid-template-columns: minmax(0, 1fr); padding: 26px 22px; }
   .facts, .guide-links { grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ex-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -899,7 +867,6 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
   table.deals td.lead small { display: inline; margin-left: 6px; }
   .d-amt { font-size: 1.0625rem; white-space: nowrap; }
   .d-pp { grid-column: 2; text-align: left; }
-  .cta-btns { grid-template-columns: minmax(0, 1fr); }
   .util .wrap > span:first-child { display: none; }
   /* 방문자 수가 들어오면서 두 줄로 늘었다 줄면 화면 전체가 밀린다: 한 줄로 고정 */
   .util .wrap { flex-wrap: nowrap; justify-content: flex-end; }
@@ -910,20 +877,19 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 }
 /* 화면 아래쪽 칸은 보일 때 계산한다(첫 화면이 빨리 뜨게). auto 는 한 번 그린 높이를 기억해 스크롤이 튀지 않는다 */
 /* 홈에만 적용: 글이 많은 다른 페이지는 화면낭독기 제목 목록에 영향이 없도록 그대로 둔다 */
-#view:has(> .hero) > section:nth-child(n+3), #view:has(> .hero) > .cta, body:has(#view > .hero) footer { content-visibility: auto; contain-intrinsic-size: auto 900px; }
-@media print { #view:has(> .hero) > section:nth-child(n+3), #view:has(> .hero) > .cta, body:has(#view > .hero) footer { content-visibility: visible; } }
+#view:has(> .hero) > section:nth-child(n+3), body:has(#view > .hero) footer { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+@media print { #view:has(> .hero) > section:nth-child(n+3), body:has(#view > .hero) footer { content-visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ===== 디자인 정리: 카드·칸·입력칸 모양을 한 가지로 맞춘다 =====
    카드 = 흰 바탕 + 가는 선 + 둥근 모서리. 굵은 검정·파랑 테두리는 쓰지 않는다. */
 :root { --r: 16px; --r-sm: 10px; --shadow: 0 1px 2px rgba(17, 21, 24, 0.06); }
-.gu-panel, .ix-home, .brief, .lookup-teaser, .who, .cta, .parcel-box, .calc, .spec, .guide-links a { border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); background: var(--surface); }
+.gu-panel, .ix-home, .brief, .lookup-teaser, .who, .parcel-box, .calc, .spec, .guide-links a { border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); background: var(--surface); }
 .kpis, .zones, .board-grid, .facts, .board { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
 .kpis :focus-visible, .zones :focus-visible, .board-grid :focus-visible, .facts :focus-visible, .board :focus-visible { outline-offset: -3px; }
 .gp-facts li, .ix-card, .brief-card { border: 0; border-radius: var(--r-sm); background: var(--bg); }
 a.ix-card:hover, .brief-card:hover { background: var(--accent-soft); }
 .brief .sec-head, .parcel-box .sec-head { border-top: 0; padding-top: 0; margin-bottom: 14px; }
-.cta-btn { border-radius: 12px; border-color: var(--line); }
 .toc a, .seg { border-color: var(--line); }
 .zone-line, .lease-list li { border-radius: var(--r-sm); }
 /* 입력칸: 경계가 보이되(명도 대비 3:1 이상) 검정 굵은 선은 쓰지 않는다 */
@@ -1037,7 +1003,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 .cat-head p.crumb { margin: 0 0 8px; font-size: var(--t-xs); }
 .hero-head h1 { word-break: keep-all; }
 /* 카드 제목·작은 제목 */
-.gp-head b, .cta h2 { font-family: var(--f-head); font-weight: 800; letter-spacing: -0.01em; }
+.gp-head b { font-family: var(--f-head); font-weight: 800; letter-spacing: -0.01em; }
 .panel h3, .sub-h, .calc h3 { font-size: var(--t-md); font-weight: 800; letter-spacing: -0.01em; line-height: 1.4; word-break: keep-all; }
 .sub-h, .panel > h3 { position: relative; padding-left: 12px; }
 .sub-h::before, .panel > h3::before { content: ""; position: absolute; left: 0; top: 0.22em; height: 1em; width: 4px; border-radius: 2px; background: var(--accent); }
@@ -1058,7 +1024,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 <script>try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
 <div class="util">
   <div class="wrap">
-    <span id="today" class="num">2026.11.17 (화)</span>
+    <span id="today" class="num"></span>
     <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
   </div>
 </div>
@@ -1116,11 +1082,11 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
     <div class="fine">
       <span>CADENCE는 빌딩러너가 운영하는 상업용 부동산 뉴스·데이터 페이지입니다. 기사는 각 언론사와 기관의 원문으로 연결되며, 기사의 저작권은 해당 언론사와 기관에 있습니다.</span>
       <span>데이터 출처: 서울 빌딩 실거래 국토교통부 상업업무용 부동산 매매 신고 자료, 금리·환율 한국은행 경제통계시스템(ECOS), 공실률·임대료·임대가격지수 한국부동산원(R-ONE), 공시지가 서울시, 건축물대장 국토교통부 건축HUB. 투자 판단의 근거로 쓰기 전에 원자료를 확인하세요. <a href="/about/">데이터 원칙</a></span>
+      <span>빌딩러너는 공인중개사가 아니며, 매물 중개·소개·광고를 하지 않습니다. 투자 권유가 아니며, 투자 판단과 그 결과는 본인에게 있습니다.</span>
       <span>방문 통계를 위해 Google Analytics(쿠키)를 사용합니다. 브라우저 설정에서 쿠키를 끄면 수집되지 않습니다.</span>
     </div>
   </div>
 </footer>
-<a class="kakao-float" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카톡 문의</a>
 
 <!--DATA-->
 <script>
@@ -1146,8 +1112,7 @@ const TICKER_RATES = ["loan_sme", "loan_corp", "base", "cd91", "ktb3", "corp"];
 const PYEONG = 3.3058;
 
 /* ================= 운영 설정 =================
-   SOCIAL: 주소를 넣으면 버튼이 켜집니다.
-   INQUIRY_ENDPOINT: 의뢰서를 받을 주소. 예) "https://formsubmit.co/ajax/받을이메일" */
+   SOCIAL: 주소를 넣으면 버튼이 켜집니다. */
 const SOCIAL = [
   { id: "youtube",   name: "유튜브",       url: "https://www.youtube.com/@building_runner_official" },
   { id: "blog",      name: "네이버 블로그", url: "https://blog.naver.com/morrison119" },
@@ -1156,10 +1121,8 @@ const SOCIAL = [
   { id: "kakao",     name: "카카오톡 채널", url: "https://pf.kakao.com/_cdKeX" },
   { id: "rss",       name: "RSS 구독",     url: "/feed.xml" }
 ];
-const INQUIRY_ENDPOINT = "https://formsubmit.co/ajax/alsdh1127@gmail.com";
 const CHARACTER_IMAGE = "";   // 캐릭터 이미지를 넣으면 경로 지정. 예: "assets/character.png"
-const NOTION_ENDPOINT = "https://api.bldgrunner.com/inquiry";
-const VISIT_ENDPOINT = "https://api.bldgrunner.com/visit";   // 방문자 수 (같은 Worker의 /visit)   // 노션 저장용 Cloudflare Worker (workers/cadence-inquiry)
+const VISIT_ENDPOINT = "https://api.bldgrunner.com/visit";   // 방문자 수 (workers/cadence-inquiry 의 /visit)
 
 const ICONS = {
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
@@ -1364,178 +1327,9 @@ function renderNotFound() {
   view.innerHTML = `<section class="cat-head"><div class="big">B2<i>없는 페이지</i></div><div><h1>찾는 페이지가 없습니다</h1><p>주소가 바뀌었거나 없어진 페이지입니다. <a href="/" style="color:var(--accent)">홈으로 돌아가기</a></p></div></section>`;
 }
 
-function ctaBlock() {
-  return `<section class="cta" aria-label="매도·매수 의뢰">
-    <div>
-      <span class="eyebrow">빌딩러너 매도·매수 의뢰</span>
-      <h2>빌딩을 팔거나 사려고 하시나요?</h2>
-      <p>위치와 조건을 남겨 주시면 빌딩러너가 시세를 검토해 연락드립니다. 거래가 필요하면 등록된 개업공인중개사(협업 법인)와 연결합니다. <a href="/about/#process" style="text-decoration:underline">진행 방식 보기</a></p>
-    </div>
-    <div class="cta-btns">
-      <a class="cta-btn primary" href="/sell/"><b>매도 의뢰</b><span>건물을 팔고 싶어요</span></a>
-      <a class="cta-btn" href="/buy/"><b>매수 의뢰</b><span>건물을 찾고 있어요</span></a>
-    </div>
-    <p class="cta-kakao"><a href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 바로 문의 ↗</a> · <a href="https://pf.kakao.com/_cdKeX/friend" target="_blank" rel="noopener noreferrer">채널 추가하고 소식 받기 ↗</a></p>
-  </section>`;
-}
-
 const fld = (id, label, input, o = {}) =>
   `<div class="field${o.full ? " full" : ""}"><label for="${id}">${label}${o.req ? '<i aria-hidden="true">*</i><span class="hp">필수</span>' : ' <small>(선택)</small>'}</label>${input}${o.help ? `<small>${o.help}</small>` : ""}</div>`;
 const unit = (id, u, ph = "", mode = "decimal") => `<div class="unit"><input id="${id}" name="${id}" inputmode="${mode}" placeholder="${ph}" autocomplete="off"><span>${u}</span></div>`;
-const MEMO_PH = {
-  "매도": "예: 지상 6층 근생 건물, 현재 만실이에요. 연내 매각을 생각하고 있어요.",
-  "매수": "예: 사옥 용도로 엘리베이터 있는 건물을 찾고 있어요. 대출을 일부 활용할 예정이에요."
-};
-
-function renderInquiry(type) {
-  view.innerHTML = `
-  <section class="cat-head">
-    <div class="big">RF<i>매도·매수 의뢰</i></div>
-    <div><h1>빌딩 매도·매수 의뢰</h1><p>필요한 것만 짧게 남겨 주세요. 자세한 내용은 빌딩러너가 연락드려 상담하면서 여쭤보겠습니다.</p></div>
-  </section>
-  <section class="inq">
-    <form class="form" id="inq-form" novalidate>
-      <div class="seg" role="radiogroup" aria-label="의뢰 종류">
-        <input type="radio" name="kind" id="kind-sell" value="매도"${type === "매도" ? " checked" : ""}><label for="kind-sell">팔고 싶어요 · 매도</label>
-        <input type="radio" name="kind" id="kind-buy" value="매수"${type === "매수" ? " checked" : ""}><label for="kind-buy">사고 싶어요 · 매수</label>
-      </div>
-
-      <div class="fields">
-        ${fld("f-name", "이름", `<input id="f-name" name="f-name" autocomplete="name" placeholder="회사명도 괜찮아요">`, { req: 1 })}
-        ${fld("f-phone", "연락처", `<input id="f-phone" name="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000">`, { req: 1 })}
-      </div>
-
-      <div class="fields" data-for="매도">
-        ${fld("s-addr", "건물 주소 (지번)", `<input id="s-addr" name="s-addr" autocomplete="off" placeholder="예: 서울 강남구 역삼동 123-45">`, { req: 1, full: 1, help: "정확한 지번까지 적어 주세요. 등기부와 건축물대장으로 건물을 확인하는 데 씁니다." })}
-        ${fld("s-price", "희망 매도가", unit("s-price", "억 원", "예: 120", "text"))}
-      </div>
-
-      <div class="fields" data-for="매수">
-        ${fld("b-area", "희망 지역", `<input id="b-area" name="b-area" placeholder="예: 강남·서초, 성수">`, { req: 1 })}
-        ${fld("b-budget", "예산", unit("b-budget", "억 원", "예: 50~80", "text"), { req: 1, help: "대출 포함 총액. 대략이어도 됩니다." })}
-      </div>
-
-      <div class="fields">
-        ${fld("f-memo", "문의 내용", `<textarea id="f-memo" name="f-memo" rows="3"></textarea>`, { full: 1 })}
-      </div>
-      <div class="hp" aria-hidden="true"><label for="f-hp">비워 두세요</label><input id="f-hp" name="_honey" tabindex="-1" autocomplete="off"></div>
-
-      <div class="consent">
-        <label for="f-agree"><input type="checkbox" id="f-agree" name="f-agree"> [필수] 개인정보 수집·이용에 동의합니다</label>
-        <details>
-          <summary>내용 보기</summary>
-          <dl>
-            <dt>수집 항목</dt><dd>이름, 연락처, 의뢰 내용</dd>
-            <dt>이용 목적</dt><dd>매도·매수 의뢰 상담과 회신</dd>
-            <dt>보유 기간</dt><dd>상담 종료 후 1년. 요청하시면 바로 삭제합니다.</dd>
-          </dl>
-          <p class="foot-note" style="margin-top:8px">동의하지 않으실 수 있지만, 이 경우 의뢰를 접수할 수 없습니다.</p>
-        </details>
-      </div>
-
-      <div class="submit-row">
-        <button class="btn" type="submit" id="inq-submit">의뢰 보내기</button>
-      </div>
-      <p class="disclaimer">이 접수 창구는 특정 매물의 중개·알선이나 거래 조건 안내가 아닙니다. 상권·입지 데이터 리서치와, 거래가 필요한 경우 등록된 개업공인중개사(협업 법인) 연결을 위한 기초 자료 접수용입니다. 남기신 내용은 공개되지 않습니다.</p>
-      <div class="form-msg" id="inq-msg" role="status" hidden></div>
-    </form>
-
-    <aside class="inq-side">
-      <div class="spec">
-        <div class="spec-title"><span>진행 순서</span><span>RF</span></div>
-        <ol class="steps">
-          <li data-n="1"><span><b>의뢰 남기기</b><span>1분이면 충분합니다</span></span></li>
-          <li data-n="2"><span><b>빌딩러너 연락</b><span>조건을 자세히 여쭤봅니다</span></span></li>
-          <li data-n="3"><span><b>검토와 연결</b><span>시세·입지를 검토하고, 거래가 필요하면 등록된 개업공인중개사(협업 법인)와 연결합니다</span></span></li>
-        </ol>
-      </div>
-      <div class="side-box">
-        <h3>빠르게 물어보고 싶다면</h3>
-        <p>빌딩러너 SNS 메시지로도 문의할 수 있습니다.</p>
-        ${socialHtml()}
-      </div>
-    </aside>
-  </section>`;
-
-  const form = document.getElementById("inq-form");
-  const msg = document.getElementById("inq-msg");
-  const kind = () => form.querySelector('input[name="kind"]:checked').value;
-  const sync = () => {
-    form.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== kind(); });
-    document.getElementById("f-memo").placeholder = MEMO_PH[kind()];
-  };
-  form.querySelectorAll('input[name="kind"]').forEach(r => r.addEventListener("change", sync));
-  sync();
-  try {   // '내 건물 시세 비교'에서 넘어오면 주소를 미리 채운다
-    const addr = new URLSearchParams(location.search).get("addr");
-    if (addr && !document.getElementById("s-addr").value) document.getElementById("s-addr").value = addr.slice(0, 100);
-  } catch (e) {}
-
-  const val = id => (document.getElementById(id)?.value || "").trim();
-  const say = (text, err) => { msg.hidden = false; msg.className = "form-msg" + (err ? " err" : ""); msg.textContent = text; };
-
-  form.addEventListener("submit", e => {
-    e.preventDefault();
-    form.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
-    const k = kind();
-    const problems = [];
-    const need = (id, ok, text) => { if (!ok) { problems.push([id, text]); } };
-    need("f-name", val("f-name"), "이름을 적어 주세요.");
-    need("f-phone", val("f-phone").replace(/\D/g, "").length >= 9, "연락처를 적어 주세요. 예: 010-1234-5678");
-    if (k === "매도") need("s-addr", /\d/.test(val("s-addr")) && val("s-addr").length >= 6, "건물 주소를 지번까지 정확히 적어 주세요. 예: 서울 강남구 역삼동 123-45");
-    else { need("b-area", val("b-area"), "희망 지역을 적어 주세요."); need("b-budget", val("b-budget"), "예산을 대략이라도 적어 주세요."); }
-    need("f-agree", document.getElementById("f-agree").checked, "개인정보 수집·이용에 동의해 주세요.");
-    if (problems.length) {
-      problems.forEach(([id]) => document.getElementById(id).setAttribute("aria-invalid", "true"));
-      say(problems.map(p => p[1]).join(" "), true);
-      document.getElementById(problems[0][0]).focus();
-      return;
-    }
-    if (val("f-hp")) return; // 스팸 봇
-
-    const data = { "의뢰 종류": k, "이름": val("f-name"), "연락처": val("f-phone") };
-    if (k === "매도") { data["건물 위치"] = val("s-addr"); if (val("s-price")) data["희망 매도가"] = val("s-price") + "억 원"; }
-    else { data["희망 지역"] = val("b-area"); data["예산"] = val("b-budget") + "억 원"; }
-    if (val("f-memo")) data["문의 내용"] = val("f-memo");
-    data._subject = `[CADENCE] ${k} 의뢰 · ${data["이름"]}`;
-    data._template = "table";
-    data._honey = val("f-hp");
-    data._captcha = "false";
-
-    if (!INQUIRY_ENDPOINT) {
-      say("온라인 접수 창구를 연결하는 중입니다. 지금은 오른쪽의 빌딩러너 SNS 메시지로 문의해 주세요. 작성하신 내용은 이 화면에 그대로 남아 있습니다.", true);
-      return;
-    }
-    const btn = document.getElementById("inq-submit");
-    btn.disabled = true; btn.textContent = "보내는 중…";
-    // 메일(FormSubmit)과 노션(Cloudflare Worker)으로 동시에 보내고, 한 곳이라도 받으면 접수로 본다
-    const toMail = fetch(INQUIRY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(data) })
-      .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(res => {
-        if (res && (res.success === false || res.success === "false")) {
-          const m = String(res.message || "");
-          throw { mine: /activat/i.test(m) ? "접수 창구 인증이 아직 끝나지 않았습니다. 잠시 후 다시 보내 주시거나 빌딩러너 SNS 메시지로 문의해 주세요." : "" };
-        }
-      });
-    const toNotion = NOTION_ENDPOINT
-      ? fetch(NOTION_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
-          .then(r => r.ok ? r.json() : Promise.reject(r.status))
-          .then(res => { if (!res || !res.ok) throw res; })
-      : Promise.reject("off");
-    Promise.allSettled([toMail, toNotion])
-      .then(([m, n]) => {
-        if (m.status === "fulfilled" || n.status === "fulfilled") {
-          track("generate_lead", { kind: k });
-          form.reset(); sync();
-          say(`${k} 의뢰를 접수했습니다. 확인하는 대로 ${data["연락처"]}로 연락드리겠습니다.`);
-        } else {
-          say((m.reason && m.reason.mine) || "의뢰를 보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 빌딩러너 SNS 메시지로 문의해 주세요.", true);
-        }
-      })
-      .finally(() => { btn.disabled = false; btn.textContent = "의뢰 보내기"; });
-  });
-}
-
 /* ================= 실거래 분석 (국토교통부 신고 자료, 최근 최대 12개월) ================= */
 const median = arr => { const a = arr.filter(v => v > 0).sort((x, y) => x - y); if (!a.length) return 0; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 const histRows = () => (LIVE && LIVE.deals && LIVE.deals.history && LIVE.deals.history.rows) || [];
@@ -2051,8 +1845,7 @@ function renderColumnDetail(id) {
     <a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">네이버 블로그에서 전체 글 읽기 ↗</a>
   </article>
   ${columnAreaBlock(c)}
-  ${others.length ? `<section>${secHead(CATS.column.f, "다른 칼럼", link("/column/", "칼럼 전체"))}<div class="grid">${others.map(columnCard).join("")}</div></section>` : ""}
-  ${ctaBlock()}`;
+  ${others.length ? `<section>${secHead(CATS.column.f, "다른 칼럼", link("/column/", "칼럼 전체"))}<div class="grid">${others.map(columnCard).join("")}</div></section>` : ""}`;
 }
 
 function renderColumns() {
@@ -2062,8 +1855,7 @@ function renderColumns() {
   <section>
     <div id="col-grid">${columnGrid()}</div>
     ${colSource}
-  </section>
-  ${ctaBlock()}`;
+  </section>`;
 }
 
 /* ================= 개편 화면 ================= */
@@ -2586,7 +2378,7 @@ function renderHome() {
         <a href="/lookup/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><b>내 건물 조회</b><span>공시지가·건축물대장·주변 시세</span></a>
         <a href="/guide/#calc-buy"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
         <a href="/report/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg><b>이번 달 시장</b><span>거래·금리·상권 공실률</span></a>
-        <a href="/sell/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg><b>매도 상담</b><span>지번과 희망가만 남기면 됩니다</span></a>
+        <a href="/deal/"><svg class="q-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><b>실거래 검색</b><span>구·용도·금액대별 매매</span></a>
       </nav>
       <p class="hero-sub"><b>구별 시세 지도</b> 구를 누르면 평당가와 최근 거래가 나옵니다. <span class="num">${updatedLabel()}</span></p>
     </div>
@@ -2613,8 +2405,7 @@ function renderHome() {
     <div>${secHead("6F", "빌딩러너 칼럼", link("/column/", "칼럼 전체"), "빌딩러너가 네이버 블로그에 쓴 글")}${columnRows(4)}</div>
     <div>${secHead("5F", "상업용 부동산 뉴스", link("/news/", "뉴스 전체"), "언론사 원문 링크 · 3시간마다 갱신")}${newsRows(all.slice(0, 7))}</div>
   </section>
-
-  ${ctaBlock()}`;
+`;
   bindGuPick();
 }
 
@@ -2639,8 +2430,7 @@ function renderLookup() {
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div class="big">1F<i>시세</i></div><div><h1>내 건물 시세 비교</h1>
     <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 동·같은 구에서 최근 12개월 동안 거래된 빌딩의 실거래와 평당가 범위를 함께 보여 줍니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
-  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억해 나란히 비교할 수 있고, 결과는 링크·PDF·엑셀로 보낼 수 있습니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>
-  ${ctaBlock()}`;
+  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억해 나란히 비교할 수 있고, 결과는 링크·PDF·엑셀로 보낼 수 있습니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>`;
   drawLookup();
   cmpInit();
 }
@@ -2663,7 +2453,7 @@ function drawLookup() {
     <div class="field"><label>&nbsp;</label><button class="btn" id="lk-go" type="button">건축물대장·공시지가 보기</button></div>`;
   form.querySelector("#lk-gu").addEventListener("change", e => { LOOK.gu = e.target.value; LOOK.dong = ""; drawLookup(); });
   form.querySelector("#lk-dong").addEventListener("change", e => { LOOK.dong = e.target.value; drawLookup(); });
-  form.querySelector("#lk-jibun").addEventListener("input", e => { LOOK.jibun = e.target.value.trim(); const a = document.getElementById("lk-sell"); if (a) a.href = sellHref(); });
+  form.querySelector("#lk-jibun").addEventListener("input", e => { LOOK.jibun = e.target.value.trim(); });
   form.querySelector("#lk-jibun").addEventListener("keydown", e => { if (e.key === "Enter") fetchParcel(); });
   form.querySelector("#lk-go").addEventListener("click", fetchParcel);
   if (LOOK.auto) { LOOK.auto = false; setTimeout(fetchParcel, 0); }
@@ -2684,7 +2474,6 @@ function drawLookup() {
     <div class="side-box" style="margin-top:20px">
       <h3>공식 서류는 여기서 무료로 떼 보세요</h3>
       <p>공시지가: <a href="https://www.realtyprice.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">부동산 공시가격 알리미 ↗</a> · 건축물대장: <a href="https://www.gov.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">정부24 ↗</a></p>
-      <p style="margin-top:12px"><a class="btn" id="lk-sell" href="${sellHref()}">이 건물 매도 상담 받기</a></p>
     </div>`;
 }
 /* ===== 지번 조회: 건축물대장(국토교통부 건축HUB) + 개별공시지가(서울시) — Worker /parcel ===== */
@@ -2763,7 +2552,6 @@ function parcelHtml() {
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
   return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><button type="button" class="btn ghost small" data-csv="one">엑셀(CSV) 내려받기</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>${printLine()}
     <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}<div id="dong-sales" data-gu="${esc(q.gu)}" data-dong="${esc(q.dong)}">${dongSalesHtml(q.gu, q.dong)}</div>${similarHtml(q, main[0])}${alertWrap(q.gu, q.dong)}
-    <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
 }
 /* 서울특별시 도시계획 조례 제44조(건폐율)·제48조(용적률) 기본 상한 [용적률, 건폐율, 서울도심 용적률]
@@ -3052,10 +2840,6 @@ document.addEventListener("input", e => {
   const f = e.target.closest("form.calc");
   if (f && !CALC_USED.has(f.id)) { CALC_USED.add(f.id); track("calc_use", { calc: f.id }); }
 });
-function sellHref() {
-  const addr = ["서울", LOOK.gu, LOOK.dong, LOOK.jibun].filter(Boolean).join(" ");
-  return `/sell/?addr=${encodeURIComponent(addr)}`;
-}
 
 /* ===== 상권별 공실률·임대료 (한국부동산원 상업용부동산 임대동향조사, live.json rent) ===== */
 const RENT_TAB = { t: "mid", sort: "vac", shown: 15 };
@@ -3114,8 +2898,7 @@ function renderPrice() {
   <section id="p-dong">${secHead("", "동별 빌딩 평당가")}${dongBlock()}</section>
   <section id="p-seg">${secHead("", "연식·용도별 평당가")}${segBlocks()}</section>
   <section id="p-month">${secHead("", "월별 거래 건수")}${monthTrend()}</section>
-  <section id="p-band">${secHead("", "금액대별 거래 분포")}${priceBuckets()}</section>
-  ${ctaBlock()}`;
+  <section id="p-band">${secHead("", "금액대별 거래 분포")}${priceBuckets()}</section>`;
 }
 
 function renderDeals() {
@@ -3124,8 +2907,7 @@ function renderDeals() {
   <section>${secHead("", "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
   <section>${secHead("", "최근 두 달 큰 거래", link("/deal-sheet/", "이번 주 딜 시트"))}<div id="live-deals">${dealsBlock()}</div></section>
   <section>${secHead("", "구별·용도별 거래")}${dealCharts()}</section>
-  <section>${secHead("", "매매·투자 뉴스", link("/news/", "뉴스 전체"))}${newsRows(newsOf("deal").slice(0, 15))}</section>
-  ${ctaBlock()}`;
+  <section>${secHead("", "매매·투자 뉴스", link("/news/", "뉴스 전체"))}${newsRows(newsOf("deal").slice(0, 15))}</section>`;
 }
 
 function monthlyLinks() {
@@ -3195,8 +2977,7 @@ function renderGu(gu) {
       <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
       <tbody>${recent.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>
       <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 건물명과 지번은 공개되지 않습니다.</p></section>` : `<section>${noHist()}</section>`}
-  <section>${secHead("", "다른 구 시세")}${guChips()}</section>
-  ${ctaBlock()}`;
+  <section>${secHead("", "다른 구 시세")}${guChips()}</section>`;
   DONG.gu = gu;
   loadGuStore(gu);
   loadAlerts();
@@ -3372,7 +3153,7 @@ function setActive(slug) {
     if (l < bar.scrollLeft) bar.scrollLeft = l; else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth;
   });
 }
-const PATHS = { home: "/", about: "/about/", insight: "/insight/", price: "/price/", lookup: "/lookup/", deal: "/deal/", report: "/report/", policy: "/guide/", news: "/news/", column: "/column/", inquiry: "/inquiry/", sell: "/sell/", buy: "/buy/" };
+const PATHS = { home: "/", about: "/about/", insight: "/insight/", price: "/price/", lookup: "/lookup/", deal: "/deal/", report: "/report/", policy: "/guide/", news: "/news/", column: "/column/" };
 const pathOf = k => PATHS[k] || "/";
 function currentSlug() {
   const seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0].replace(/\.html$/, "");
@@ -3389,7 +3170,7 @@ function legacyHash() {
   return false;
 }
 let lastHash = null;
-// keep = true: 데이터가 도착해 같은 화면을 다시 그릴 때 (스크롤 위치 유지, 의뢰서 작성 중이면 건드리지 않음)
+// keep = true: 데이터가 도착해 같은 화면을 다시 그릴 때 (스크롤 위치 유지, 계산기 입력 중이면 건드리지 않음)
 function tidyTitles() {
   view.querySelectorAll("h1, h2").forEach(h => {
     if (h.dataset.nb) return;
@@ -3408,8 +3189,7 @@ function tidyTitles() {
 }
 function route(keep) {
   const h = currentSlug();
-  const isInquiry = h === "inquiry" || h === "sell" || h === "buy";
-  const hasInputs = isInquiry || h === "policy";
+  const hasInputs = h === "policy";
   const seg2 = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[1] || "";
   if (keep === true && hasInputs && h === lastHash && document.querySelector("#view form, #view .calc")) { refreshGuide(); return; }
   let active = null;
@@ -3428,7 +3208,6 @@ function route(keep) {
   else if (h === "news") { renderNews(); active = h; }
   else if (h === "column" && seg2) { renderColumnDetail(seg2); active = h; }
   else if (h === "column") { renderColumns(); active = h; }
-  else if (isInquiry) { renderInquiry(h === "buy" ? "매수" : "매도"); active = "inquiry"; }
   else renderNotFound();
   setActive(active);
   if (keep !== true || h !== lastHash) window.scrollTo(0, 0);
@@ -3795,10 +3574,8 @@ function init() {
     mascot.src = CHARACTER_IMAGE;
   }
   document.getElementById("floors").innerHTML = `<a class="floor-btn" href="/" data-cat="__home"><span class="lamp">L</span><span class="txt">로비</span></a>` +
-    Object.entries(CATS).map(([k, c]) => `<a class="floor-btn" href="${pathOf(k)}" data-cat="${k}"><span class="lamp">${c.f}</span><span class="txt">${esc(c.name)}</span></a>`).join("") +
-    `<a class="floor-btn" href="/inquiry/" data-cat="inquiry"><span class="lamp">RF</span><span class="txt">매도·매수 의뢰</span></a>`;
-  document.getElementById("board").innerHTML = `<li><a href="/inquiry/"><span class="mono">RF</span><b>매도·매수 의뢰</b><span>팔고 싶은 빌딩, 찾고 있는 빌딩을 알려 주세요.</span></a></li>` +
-    Object.entries(CATS).slice().reverse()
+    Object.entries(CATS).map(([k, c]) => `<a class="floor-btn" href="${pathOf(k)}" data-cat="${k}"><span class="lamp">${c.f}</span><span class="txt">${esc(c.name)}</span></a>`).join("");
+  document.getElementById("board").innerHTML = Object.entries(CATS).slice().reverse()
     .map(([k, c]) => `<li><a href="${pathOf(k)}"><span class="mono">${c.f}</span><b>${esc(c.name)}</b><span>${esc(c.desc)}</span></a></li>`).join("");
   document.getElementById("footer-sns").innerHTML = socialHtml();
   document.getElementById("footer-gu").innerHTML = Object.keys(GU_SLUG).map(g => `<a href="${guPath(g)}">${esc(g)} 빌딩 시세</a>`).join("");

@@ -9,7 +9,7 @@
 | **부동판 (가칭) 부동산 업계 플랫폼** | [`budongpan/`](budongpan/README.md) | 데이터 지도·매물 광고·업계 익명 라운지·구인구직 웹 서비스 (Cloudflare Worker + D1) | [budongpan/README.md](budongpan/README.md) |
 | **교적노트 (가칭) 교회 교적 서비스** | [`church/`](church/README.md) | 교적·권한·엑셀 가져오기·접속 기록 웹 서비스 (Cloudflare Worker + D1), 기획은 PRD.md | [church/README.md](church/README.md) |
 | **레벨업 코리안 (가칭) TOPIK 대비 웹앱** | [`topik/`](topik/README.md) | 베트남 TOPIK 준비생용 퀴즈·연습문제·3개월 패스, 틱톡 크리에이터 코드별 퍼널 (Cloudflare Worker + D1), 6주 실험판 | [topik/README.md](topik/README.md) |
-| **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 의뢰서 접수용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
+| **CADENCE 상업용 부동산 매거진** | [`magazine/`](magazine/README.md), [`workers/cadence-inquiry/`](workers/cadence-inquiry/README.md) | cadence.bldgrunner.com 사이트와 방문자 수·지번 조회용 Cloudflare Worker | [magazine/README.md](magazine/README.md) |
 
 ## 폴더 구조
 
@@ -27,7 +27,7 @@ shorts/                  쇼츠 자동 생성기
   make_short.py
   examples/
 magazine/                CADENCE 매거진 사이트 (GitHub Actions 로 자동 배포)
-workers/cadence-inquiry/ CADENCE 의뢰서 접수 Worker (magazine 의 일부)
+workers/cadence-inquiry/ CADENCE 방문자 수·지번 조회 Worker (magazine 의 일부)
 .github/workflows/       CADENCE 매거진 배포·데이터 점검, 부동판 빌드 점검 (GitHub 규칙상 맨 위에 있어야 함)
 ```
 
