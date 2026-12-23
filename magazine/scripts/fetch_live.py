@@ -795,7 +795,8 @@ def main() -> int:
     now = dt.datetime.now(KST)
     prev = {}
     try:  # 배포된 사이트의 최신 데이터 (월별 실거래·뉴스 누적에 씀)
-        prev = json.loads(get(PUBLISHED_URL, timeout=15))
+        # 회원제에서는 공개된 live.json 에 전체 거래가 없어, 워크플로가 조회 서버에서 받아 둔 파일을 쓴다
+        prev = json.loads(Path(os.environ["PREV_LIVE"]).read_text(encoding="utf-8") if os.environ.get("PREV_LIVE") else get(PUBLISHED_URL, timeout=15))
         log("지난 데이터: 배포된 사이트에서 읽음")
     except Exception as e:
         log(f"지난 데이터: 배포본을 읽지 못해 저장소 파일 사용 ({e})")

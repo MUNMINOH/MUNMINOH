@@ -976,11 +976,17 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 .role button { padding: 5px 12px; min-height: 32px; border: 0; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .role button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .role button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.login { font-weight: 600; white-space: nowrap; }
+.lock { margin: 14px 0; padding: 18px; border: 1px solid var(--line-strong); background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.lock p { margin: 0; flex: 1 1 260px; }
+.lock b { display: block; }
+.btn.kakao { background: #fee500; border-color: #fee500; color: #191600; }   /* 카카오 로그인 버튼 색 */
+.login-msg { margin: 0; padding: 10px 16px; text-align: center; background: var(--surface); border-bottom: 1px solid var(--line-strong); }
 .util .wrap { align-items: center; }
 #today { margin-right: auto; }
 @media (max-width: 760px) { #today { display: none; } .role button { min-height: 36px; } }
 @media (max-width: 480px) { #visitors { display: none; } }
-@media (max-width: 380px) { .role button { padding-inline: 8px; } }
+@media (max-width: 380px) { .role button { padding-inline: 8px; } .util .wrap { flex-wrap: wrap; row-gap: 4px; } }
 .bk-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; scroll-margin-top: 76px; }
 .bk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; }
 .bk-map { position: relative; }
@@ -1099,7 +1105,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
   <div class="wrap">
     <span class="role" role="group" aria-label="보는 사람에 맞게 메뉴 바꾸기"><button type="button" data-role="owner" aria-pressed="true">건물주</button><button type="button" data-role="pro" aria-pressed="false">업계 종사자</button></span>
     <span id="today" class="num">2026.11.17 (화)</span>
-    <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
+    <span class="util-right"><a class="login" id="login" data-login href="https://api.bldgrunner.com/auth/kakao" hidden>로그인</a><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
   </div>
 </div>
 
@@ -1583,6 +1589,9 @@ function renderInquiry(type) {
 /* ================= 실거래 분석 (국토교통부 신고 자료, 최근 최대 12개월) ================= */
 const median = arr => { const a = arr.filter(v => v > 0).sort((x, y) => x - y); if (!a.length) return 0; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 const histRows = () => (LIVE && LIVE.deals && LIVE.deals.history && LIVE.deals.history.rows) || [];
+/* 회원제: 로그인 전 live.json 에는 거래 목록(rows) 대신 빌드 때 계산한 공개 값(pub)만 있다. 회원제가 꺼져 있거나 로그인했으면 null */
+const pub = () => (LIVE && LIVE.deals && LIVE.deals.history && LIVE.deals.history.pub) || null;
+const hasDeals = () => !!(pub() || histRows().length);
 const histMonths = () => (LIVE && LIVE.deals && LIVE.deals.history && LIVE.deals.history.months) || [];
 const landPy = r => r.landArea ? r.amount / (r.landArea / PYEONG) : 0;
 const gfaPy = r => r.buildingArea ? r.amount / (r.buildingArea / PYEONG) : 0;
@@ -1593,12 +1602,16 @@ const USE_GROUPS = [["업무", r => /업무/.test(r.use)], ["근린생활", r =>
 const BUCKETS = [["50억 미만", 0, 500000], ["50억~100억", 500000, 1000000], ["100억~300억", 1000000, 3000000], ["300억~1,000억", 3000000, 10000000], ["1,000억 이상", 10000000, Infinity]];
 const noHist = () => `<p class="loading">${LIVE_STATE === "loading" ? "실거래 자료를 불러오는 중입니다." : "실거래 자료가 아직 없습니다."}</p>`;
 
+const monthAgg = m => {
+  if (pub()) return pub().months.find(x => x.m === m);
+  const rs = histRows().filter(r => monthOf(r) === m), c = f => rs.filter(f).length;
+  return { m, n: rs.length, land: median(rs.map(landPy)), sum: rs.reduce((a, r) => a + r.amount, 0), amt: median(rs.map(r => r.amount)),
+    kk: c(r => r.amount < 500000), big: c(r => r.amount >= 1000000), corp: c(r => r.buyer === "법인") };
+};
 function monthTrend() {
-  const rows = histRows(), ms = histMonths();
-  if (!rows.length || !ms.length) return noHist();
-  const by = {};
-  rows.forEach(r => { const m = r.date.slice(0, 4) + r.date.slice(5, 7); (by[m] = by[m] || []).push(r); });
-  const data = ms.map(m => ({ m, n: (by[m] || []).length, land: median((by[m] || []).map(landPy)) }));
+  const ms = histMonths();
+  if (!hasDeals() || !ms.length) return noHist();
+  const data = ms.map(monthAgg);
   const W = 560, H = 220, L = 40, R = 16, T = 16, B = 36, bw = (W - L - R) / data.length;
   const maxN = Math.max(...data.map(d => d.n), 1);
   const y = n => T + (H - T - B) * (1 - n / maxN);
@@ -1617,11 +1630,11 @@ function monthTrend() {
 }
 
 function priceBuckets() {
-  const rows = histRows();
-  if (!rows.length) return noHist();
-  const total = rows.length;
+  const rows = histRows(), P = pub();
+  if (!hasDeals()) return noHist();
+  const total = P ? P.all.n : rows.length;
   const colors = ["var(--accent)", "var(--seg-2)", "var(--seg-3)", "var(--seg-4)", "var(--bar)"];
-  const list = BUCKETS.map(([k, lo, hi], i) => ({ k, n: rows.filter(r => r.amount >= lo && r.amount < hi).length, c: colors[i] }));
+  const list = BUCKETS.map(([k, lo, hi], i) => ({ k, n: P ? P.bands[i] : rows.filter(r => r.amount >= lo && r.amount < hi).length, c: colors[i] }));
   return `<div class="stack" role="img" aria-label="금액대별 거래 비중">${list.map(x => `<div style="flex:${x.n || 0.0001};background:${x.c}" title="${x.k} ${x.n}건"></div>`).join("")}</div>
     <ul class="legend">${list.map(x => `<li><i style="background:${x.c}"></i><span>${x.k}</span><span class="num">${x.n}건</span><span class="pct">${Math.round(x.n / total * 100)}%</span></li>`).join("")}</ul>
     <p class="foot-note">서울 건물 단위 거래 ${fmt(total, 0)}건 · ${periodLabel()}</p>`;
@@ -1651,6 +1664,15 @@ function halfChange(rs) {
   const pa = median(a.map(landPy)), pb = median(b.map(landPy));
   return pa ? (pb - pa) / pa * 100 : null;
 }
+// 구(빈 값이면 서울 전체)의 거래 요약. build_site.py public_live 의 agg 와 같은 값
+const aggOf = rs => { const l = rs.map(landPy); return { ...statsOf(rs), chg: halfChange(rs), kk: rs.filter(r => r.amount < 500000).length, q: rs.length >= 4 ? [quant(l, 0.25), quant(l, 0.75)] : null }; };
+const aggAll = gu => {
+  const P = pub();
+  if (P) return (gu ? P.gu[gu] : P.all) || null;
+  const rs = gu ? histRows().filter(r => r.gu === gu) : histRows();
+  return rs.length ? aggOf(rs) : null;
+};
+const recentOf = (gu, n) => (pub() ? pub().rows : histRows()).filter(r => !gu || r.gu === gu).sort((a, b) => b.date.localeCompare(a.date)).slice(0, pub() && gu ? 3 : n);
 const chgChip = v => v == null ? `<span class="chg flat">-</span>` : `<span class="chg ${v > 0.05 ? "up" : v < -0.05 ? "down" : "flat"}">${v > 0.05 ? "▲" : v < -0.05 ? "▼" : ""} ${Math.abs(v).toFixed(1)}%</span>`;
 const chgNote = () => histMonths().length >= 12 ? "변화는 최근 6개월과 그 전 6개월의 중위 토지 평당가를 비교한 값이며, 양쪽 모두 3건 이상일 때만 표시합니다." : "6개월 변화는 12개월치 자료가 모이면 표시됩니다.";
 
@@ -1671,11 +1693,8 @@ function zoneCards() {
 
 // 구별 표에 6개월 변화 추가
 function guStats(limit) {
-  const rows = histRows();
-  if (!rows.length) return noHist();
-  const by = {};
-  rows.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
-  let list = Object.entries(by).map(([gu, rs]) => ({ gu, ...statsOf(rs), chg: halfChange(rs) })).sort((a, b) => b.land - a.land);
+  if (!hasDeals()) return noHist();
+  let list = Object.keys(GU_SLUG).map(gu => ({ gu, ...aggAll(gu) })).filter(x => x.n).sort((a, b) => b.land - a.land);
   if (limit) list = list.slice(0, limit);
   return `<div class="table-scroll"><table class="gustats">
     <thead><tr><th>구</th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">6개월 변화</th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">중위 거래금액 <span class="nb">(억 원)</span></th><th class="r">거래 건수</th></tr></thead>
@@ -1736,6 +1755,7 @@ function segBlocks() {
 const LIST_N = matchMedia("(max-width: 520px)").matches ? 10 : 30;   // 휴대폰은 카드라 30건이면 열 화면이 넘는다
 const EXP = { gu: "", use: "", bucket: "", period: 12, sort: "date", shown: LIST_N };
 function dealExplorer() {
+  if (pub()) return `<p>최근 신고된 거래 10건입니다.</p>${dealTable(recentOf("", 10))}${lockBox("deal", "서울 실거래 전체 목록과 검색")}`;
   const rows = histRows();
   if (!rows.length) return noHist();
   const gus = [...new Set(rows.map(r => r.gu))].sort();
@@ -1761,18 +1781,7 @@ function explorerRows() {
   const key = { date: r => r.date, amount: r => r.amount, land: r => landPy(r) }[EXP.sort];
   return rows.slice().sort((a, b) => key(b) > key(a) ? 1 : key(b) < key(a) ? -1 : 0);
 }
-function renderExplorer() {
-  const out = document.getElementById("ex-out");
-  if (!out) return;
-  const rows = explorerRows();
-  const shown = rows.slice(0, EXP.shown);
-  out.innerHTML = `<div class="ex-summary">
-      <div><span>거래</span><b>${fmt(rows.length, 0)}건</b></div>
-      <div><span>중위 거래금액</span><b>${rows.length ? eok(median(rows.map(r => r.amount))) + "억" : "-"}</b></div>
-      <div><span>중위 토지 3.3㎡당</span><b>${rows.length ? fmt(median(rows.map(landPy)), 0) + "만" : "-"}</b></div>
-      <div><span>중위 연면적 3.3㎡당</span><b>${rows.length ? fmt(median(rows.map(gfaPy)), 0) + "만" : "-"}</b></div>
-    </div>
-    ${rows.length ? `<div class="table-scroll"><table class="deals">
+const dealTable = shown => `<div class="table-scroll"><table class="deals">
       <thead><tr><th>계약일</th><th>위치</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th class="r">연면적 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead>
       <tbody>${shown.map(r => `<tr>
         <td class="num">${esc(r.date)}</td>
@@ -1785,7 +1794,19 @@ function renderExplorer() {
         <td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td>
         <td class="r">${gfaPy(r) ? fmt(gfaPy(r), 0) : "-"}</td>
         <td>${esc(r.seller || "-")}→${esc(r.buyer || "-")}</td>
-      </tr>`).join("")}</tbody></table></div>
+      </tr>`).join("")}</tbody></table></div>`;
+function renderExplorer() {
+  const out = document.getElementById("ex-out");
+  if (!out) return;
+  const rows = explorerRows();
+  const shown = rows.slice(0, EXP.shown);
+  out.innerHTML = `<div class="ex-summary">
+      <div><span>거래</span><b>${fmt(rows.length, 0)}건</b></div>
+      <div><span>중위 거래금액</span><b>${rows.length ? eok(median(rows.map(r => r.amount))) + "억" : "-"}</b></div>
+      <div><span>중위 토지 3.3㎡당</span><b>${rows.length ? fmt(median(rows.map(landPy)), 0) + "만" : "-"}</b></div>
+      <div><span>중위 연면적 3.3㎡당</span><b>${rows.length ? fmt(median(rows.map(gfaPy)), 0) + "만" : "-"}</b></div>
+    </div>
+    ${rows.length ? `${dealTable(shown)}
       ${rows.length > shown.length ? `<button class="pill more-btn" id="ex-more" type="button">${fmt(rows.length - shown.length, 0)}건 더 보기</button>` : ""}`
       : `<p class="empty">조건에 맞는 거래가 없습니다. 기간을 늘리거나 조건을 넓혀 보세요.</p>`}
     <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위(일반) 거래 · 건물명과 지번은 공개되지 않습니다 · 해제된 거래는 뺐습니다 · ${(h => h.months.every(m => (h.noShare || []).includes(m)))(LIVE.deals.history) ? "지분 거래 제외" : "지분 거래가 일부 섞여 있음"}.</p>`;
@@ -2066,6 +2087,7 @@ function areasFor(c, idx) {
   return [...found].slice(0, 2);
 }
 function columnAreaBlock(c) {
+  if (pub()) return pub().col[c.id] || "";
   const rows = histRows();
   if (!rows.length) return "";
   const items = areasFor(c, areaIndex(rows)).flatMap(([gu, dong]) => {
@@ -2138,11 +2160,11 @@ function kpi(label, value, sub, src) {
 function heroKpis() {
   const rows = histRows(), r = (LIVE && LIVE.rates) || {}, top = LIVE && LIVE.deals && LIVE.deals.top && LIVE.deals.top[0];
   const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10).replace(/-/g, ".");
-  const recent = rows.filter(x => x.date >= cut).length;
+  const all = aggAll(""), recent = pub() ? pub().recent30 : rows.filter(x => x.date >= cut).length;
   const vac = MARKET.groups[0] && MARKET.groups[0].items[0];
   const items = [];
-  if (rows.length) items.push(kpi("서울 빌딩 토지 3.3㎡당", `${fmt(median(rows.map(landPy)) / 10000, 2)}<em>억 원</em>`, `중위값 · 최근 ${histMonths().length}개월 ${fmt(rows.length, 0)}건`, "국토교통부 실거래"));
-  if (rows.length) items.push(kpi("최근 30일 계약 신고", `${fmt(recent, 0)}<em>건</em>`, "서울 건물 단위 매매 · 신고 기한 30일", "국토교통부 실거래"));
+  if (all) items.push(kpi("서울 빌딩 토지 3.3㎡당", `${fmt(all.land / 10000, 2)}<em>억 원</em>`, `중위값 · 최근 ${histMonths().length}개월 ${fmt(all.n, 0)}건`, "국토교통부 실거래"));
+  if (all) items.push(kpi("최근 30일 계약 신고", `${fmt(recent, 0)}<em>건</em>`, "서울 건물 단위 매매 · 신고 기한 30일", "국토교통부 실거래"));
   if (top) items.push(kpi("최근 두 달 최대 거래", `${eok(top.amount)}<em>억 원</em>`, `${esc(top.gu)} ${esc(top.dong)} ${esc(useLabel(top.use))} · ${esc(top.date)}`, "국토교통부 실거래"));
   if (r.loan_sme) items.push(kpi("은행 중소기업대출 금리", `${r.loan_sme.value.toFixed(2)}<em>%</em>`, `${ymd(r.loan_sme.date)} 신규 취급 · ${change(r.loan_sme.value, r.loan_sme.prev, "bp")}`, "한국은행"));
   if (r.ktb3) items.push(kpi("국고채 3년", `${r.ktb3.value.toFixed(2)}<em>%</em>`, `${ymd(r.ktb3.date)} · ${change(r.ktb3.value, r.ktb3.prev, "bp")}`, "한국은행"));
@@ -2160,9 +2182,7 @@ function bigDealsCompact(limit = 8) {
     <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 최근 2개월 신고분 중 금액 상위 · 건물명·지번 비공개</p>`;
 }
 function guChips() {
-  const rows = histRows();
-  const counts = {};
-  rows.forEach(r => counts[r.gu] = (counts[r.gu] || 0) + 1);
+  const counts = Object.fromEntries(Object.keys(GU_SLUG).map(g => [g, (aggAll(g) || {}).n]));
   return `<nav class="gu-chips" aria-label="구별 빌딩 시세">${Object.keys(GU_SLUG).map(g => `<a href="${guPath(g)}">${esc(g)}${counts[g] ? `<small>${counts[g]}</small>` : ""}</a>`).join("")}</nav>`;
 }
 function marketBoard(compact) {
@@ -2192,10 +2212,7 @@ const GU_TILE = { "강북구": [0, 3], "도봉구": [0, 4], "노원구": [0, 5],
 const MAP = { mode: "land" };
 const MAP_MODES = [["land", "토지 평당가"], ["count", "거래 건수"], ["chg", "6개월 변화"], ["sales", "상가 매출"], ["store", "점포당 매출"]];
 function seoulMap(pick) {
-  const rows = histRows();
-  if (!rows.length) return noHist();
-  const by = {};
-  rows.forEach(r => (by[r.gu] = by[r.gu] || []).push(r));
+  if (!hasDeals()) return noHist();
   // 상가 매출: 행정동 자료(dongsales.json)를 구로 합친다. 점포당은 구 합계 ÷ 구 점포 수
   const sales = MAP.mode === "sales" || MAP.mode === "store";
   if (sales && !DONGSALES) loadDongSales();   // 받고 나면 loadDongSales 가 지도를 다시 그린다
@@ -2207,10 +2224,8 @@ function seoulMap(pick) {
   };
   const val = gu => {
     if (sales) return guSales(gu);
-    const rs = by[gu] || [];
-    if (MAP.mode === "count") return rs.length || null;
-    if (MAP.mode === "chg") return halfChange(rs);
-    return rs.length ? median(rs.map(landPy)) : null;
+    const a = aggAll(gu);
+    return a ? a[{ count: "n", chg: "chg" }[MAP.mode] || "land"] : null;
   };
   const vals = Object.keys(GU_TILE).map(val).filter(v => v != null);
   const lo = Math.min(...vals), hi = Math.max(...vals);
@@ -2397,33 +2412,31 @@ const monthPath = m => m ? `/report/${m.slice(0, 4)}-${m.slice(4)}/` : "/report/
 const monthKo = m => `${+m.slice(4)}월`;
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function monthlySummary() {
-  const rows = histRows(), ms = histMonths();
-  if (!rows.length || !ms.length) return noHist();
+  const ms = histMonths();
+  if (!hasDeals() || !ms.length) return noHist();
   const last = ms.slice(-2).reverse();   // 최근 달이 앞
-  const of = m => rows.filter(r => r.date.slice(0, 4) + r.date.slice(5, 7) === m);
-  const band = (rs, lo, hi) => rs.filter(r => r.amount >= lo && r.amount < hi).length;
-  const cols = last.map(m => ({ m, rs: of(m) }));
-  const cell = (f) => cols.map(c => `<td class="r">${f(c.rs)}</td>`).join("");
+  const cols = last.map(monthAgg);
+  const cell = f => cols.map(c => `<td class="r">${f(c)}</td>`).join("");
   return `<div class="table-scroll"><table class="gustats month-sum">
     <thead><tr><th scope="col">구분</th>${cols.map(c => `<th class="r" scope="col"><a href="${monthPath(c.m)}">${monthKo(c.m)}<small> 잠정</small></a></th>`).join("")}</tr></thead>
     <tbody>
-      <tr><th scope="row">거래 건수</th>${cell(rs => `<b>${fmt(rs.length, 0)}건</b>`)}</tr>
-      <tr><th scope="row">거래금액 합계</th>${cell(rs => `${fmt(rs.reduce((a, r) => a + r.amount, 0) / 10000, 0)}억`)}</tr>
-      <tr><th scope="row">중위 거래금액</th>${cell(rs => `${eok(median(rs.map(r => r.amount)))}억`)}</tr>
-      <tr><th scope="row">50억 미만 거래</th>${cell(rs => `${band(rs, 0, 500000)}건`)}</tr>
-      <tr><th scope="row">100억 이상 거래</th>${cell(rs => `${band(rs, 1000000, Infinity)}건`)}</tr>
-      <tr><th scope="row">법인 매수</th>${cell(rs => `${rs.filter(r => r.buyer === "법인").length}건`)}</tr>
+      <tr><th scope="row">거래 건수</th>${cell(x => `<b>${fmt(x.n, 0)}건</b>`)}</tr>
+      <tr><th scope="row">거래금액 합계</th>${cell(x => `${fmt(x.sum / 10000, 0)}억`)}</tr>
+      <tr><th scope="row">중위 거래금액</th>${cell(x => `${eok(x.amt)}억`)}</tr>
+      <tr><th scope="row">50억 미만 거래</th>${cell(x => `${x.kk}건`)}</tr>
+      <tr><th scope="row">100억 이상 거래</th>${cell(x => `${x.big}건`)}</tr>
+      <tr><th scope="row">법인 매수</th>${cell(x => `${x.corp}건`)}</tr>
     </tbody></table></div>
     <p class="foot-note">국토교통부 실거래 신고 자료 · 계약 후 30일 안에 신고되므로 최근 두 달은 잠정치이며 계속 늘어납니다. <a href="${monthPath(last[0])}" style="color:var(--accent)">${monthKo(last[0])} 리포트 자세히 →</a></p>`;
 }
 function weeklySheetCompact() {
-  const rows = histRows();
-  if (!rows.length) return noHist();
+  const rows = histRows(), P = pub();
+  if (!hasDeals()) return noHist();
   const to = kstToday(), from = new Date(Date.now() + 9 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10);
   // 계약일·위치·금액·면적이 모두 같은 줄(한 거래가 여러 줄로 신고된 경우 등)은 하나로 묶고 개수를 표시
   const grp = new Map();
   let picked = rows.filter(r => r.seen && r.seen >= from && r.seen <= to), byContract = false;
-  if (!picked.length) {   // 공개일 기록이 쌓이기 전: 최근 14일 계약 거래로 대신 보여 준다
+  if (!P && !picked.length) {   // 공개일 기록이 쌓이기 전: 최근 14일 계약 거래로 대신 보여 준다
     const c = new Date(Date.now() + 9 * 3600e3 - 13 * 864e5).toISOString().slice(0, 10).replace(/-/g, ".");
     picked = rows.filter(r => r.date >= c); byContract = true;
   }
@@ -2431,14 +2444,14 @@ function weeklySheetCompact() {
     const k = [r.gu, r.dong, r.date, r.amount, r.landArea, r.buildingArea, r.use].join("|");
     const g = grp.get(k); if (g) g.n++; else grp.set(k, { ...r, n: 1 });
   });
-  const rs = [...grp.values()].sort((a, b) => b.amount - a.amount);
+  const rs = P ? P.week : [...grp.values()].sort((a, b) => b.amount - a.amount);
   if (!rs.length) return `<p class="empty">최근 거래가 아직 없습니다. 국토교통부 자료에 새 거래가 올라오면 여기에 바로 나옵니다 (2026년 11월 23일부터 기록).</p>
     <p class="foot-note"><a href="/deal/" style="color:var(--accent)">지금까지의 서울 빌딩 실거래 검색 →</a></p>`;
   return `<ol class="dlist">${rs.slice(0, 6).map(r => `<li>
       <span class="d-amt">${eok(r.amount)}<em>억</em></span>
       <span class="d-main"><b>${esc(r.gu)} ${esc(r.dong)}${r.n > 1 ? `<span class="d-x">×${r.n}</span>` : ""}</b><small>${esc(useLabel(r.use))} · 연면적 ${r.buildingArea ? fmt(r.buildingArea / PYEONG, 0) : "-"}평 · 계약 ${esc(r.date.slice(5))}</small></span>
       <span class="d-pp">${landPy(r) ? fmt(landPy(r), 0) + "만" : "-"}<small>토지 3.3㎡당</small></span></li>`).join("")}</ol>
-    <p class="foot-note">${byContract ? "최근 14일 안에 계약된 거래" : "최근 7일 새로 공개된 거래"} ${rs.reduce((a, r) => a + r.n, 0)}건 중 금액 상위 · ×표시는 조건이 같은 신고 건수 · 국토교통부 실거래</p>`;
+    <p class="foot-note">${byContract ? "최근 14일 안에 계약된 거래" : "최근 7일 새로 공개된 거래"} ${P ? P.weekN : rs.reduce((a, r) => a + r.n, 0)}건 중 금액 상위 · ×표시는 조건이 같은 신고 건수 · 국토교통부 실거래</p>`;
 }
 function lookupTeaser() {
   return `<div class="lookup-teaser">
@@ -2465,15 +2478,12 @@ function dealsNotice() {
 const HOME = { gu: "" };
 try { HOME.gu = localStorage.getItem("cadence-gu") || ""; } catch (e) {}
 function guPanel(gu) {
-  const rows = histRows();
-  if (!rows.length) return noHist();
-  const g = gu ? rows.filter(r => r.gu === gu) : rows;
-  const st = statsOf(g), chg = gu ? halfChange(g) : null, kk = g.filter(r => r.amount < 500000).length;
-  const recent = g.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  if (!hasDeals()) return noHist();
+  const st = aggAll(gu) || aggOf([]), { chg, kk } = st, recent = recentOf(gu, 3);
   return `<div class="gu-panel">${dealsNotice()}
     <div class="gp-head"><b>${gu ? esc(gu) : "서울 전체"}</b><span>${gu ? "최근 12개월 실거래" : ROLE === "pro" ? "지도에서 구를 눌러 보세요" : "지도에서 우리 구를 눌러 보세요"}</span></div>
     <div class="gp-main"><small>토지 3.3㎡당 중위값</small><strong>${fmt(st.land, 0)}<em>만 원</em></strong>${gu ? chgChip(chg) : ""}</div>
-    <p class="gp-range">가운데 50% 거래는 3.3㎡당 ${rangeLine(g, landPy)}</p>
+    <p class="gp-range">가운데 50% 거래는 3.3㎡당 ${rangeText(st.q)}</p>
     <ul class="gp-facts">
       <li><span>거래</span><b>${fmt(st.n, 0)}건</b><small>그중 50억 미만 ${fmt(kk, 0)}건</small></li>
       <li><span>중위 거래금액</span><b>${eok(st.amt)}억 원</b></li>
@@ -2597,6 +2607,7 @@ function briefBlock() {
   // 실거래: 사이트가 처음 확인한 날(seen) 기준
   const nd = rows.filter(r => r.seen && r.seen >= VISIT.sinceDay);
   const big = nd.slice().sort((a, b) => b.amount - a.amount)[0];
+  const ndN = pub() ? Object.entries(pub().seen).reduce((a, [d, n]) => a + (d >= VISIT.sinceDay ? n : 0), 0) : nd.length;
   // 금리: 기준일이 바뀐 지표만
   const R = (LIVE && LIVE.rates) || {};
   const rc = ["base", "loan_sme", "ktb3", "cd91", "corp"].map(k => R[k] && { k, ...R[k] }).filter(x => x && String(x.date || "").replace(/-/g, "") >= VISIT.sinceYmd.slice(0, String(x.date || "").length) && x.prev != null && x.value !== x.prev);
@@ -2606,13 +2617,13 @@ function briefBlock() {
   const my = myBldgs().map(x => {
     const n = rows.filter(r => r.gu === x.gu && r.dong === x.dong && r.seen && r.seen >= VISIT.sinceDay).length;
     const q = new URLSearchParams({ gu: x.gu, dong: x.dong, jibun: x.jibun });
-    return `<li><a href="/lookup/?${q}"><b>${esc(x.gu)} ${esc(x.dong)} ${esc(x.jibun)}</b><small>${n ? `같은 동 새 실거래 ${n}건` : "같은 동 새 실거래 없음"} · 다시 보기 →</small></a><button type="button" class="my-del" data-my-del="${esc(`${x.gu} ${x.dong} ${x.jibun}`)}" aria-label="${esc(x.dong + " " + x.jibun)} 지우기">×</button></li>`;
+    return `<li><a href="/lookup/?${q}"><b>${esc(x.gu)} ${esc(x.dong)} ${esc(x.jibun)}</b><small>${pub() ? "" : n ? `같은 동 새 실거래 ${n}건 · ` : "같은 동 새 실거래 없음 · "}다시 보기 →</small></a><button type="button" class="my-del" data-my-del="${esc(`${x.gu} ${x.dong} ${x.jibun}`)}" aria-label="${esc(x.dong + " " + x.jibun)} 지우기">×</button></li>`;
   }).join("");
   return `<section id="brief" class="brief" aria-label="새로 올라온 소식">
     <div class="sec-head"><div class="sh-t"><h2>새로 올라온 소식</h2><p class="sh-d">${esc(label)} · 실거래·금리·뉴스·칼럼</p></div><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
     ${my ? `<ul class="my-list" aria-label="내 건물">${my}</ul>` : ""}
     <div class="brief-grid">
-      ${card("/deal-sheet/", "새로 공개된 실거래", `${fmt(nd.length, 0)}<em>건</em>`, big ? `가장 큰 거래 ${esc(big.gu)} ${esc(big.dong)} ${eok(big.amount)}억 원` : "국토교통부 신고 자료 기준")}
+      ${card("/deal-sheet/", "새로 공개된 실거래", `${fmt(ndN, 0)}<em>건</em>`, big ? `가장 큰 거래 ${esc(big.gu)} ${esc(big.dong)} ${eok(big.amount)}억 원` : "국토교통부 신고 자료 기준")}
       ${card("/report/", "금리 변동", rc.length ? `${rc.length}<em>개 지표</em>` : "변동 없음", rc.length ? rc.slice(0, 2).map(x => `${esc(x.name)} ${x.value.toFixed(2)}% (${x.value > x.prev ? "+" : ""}${((x.value - x.prev) * 100).toFixed(0)}bp)`).join(" · ") : (R.loan_sme ? `은행 중소기업대출 ${R.loan_sme.value.toFixed(2)}%` : ""))}
       ${card("/news/", "새 뉴스", `${fmt(nn.length, 0)}<em>건</em>`, nn[0] ? esc(nn[0].title) : "새 기사가 없습니다")}
       ${card(nc[0] ? colPath(nc[0]) : "/column/", "새 칼럼", nc.length ? `${nc.length}<em>편</em>` : "없음", nc[0] ? esc(nc[0].title) : (columnItems()[0] ? `최근: ${esc(columnItems()[0].title)}` : ""))}
@@ -2684,9 +2695,7 @@ function pageHead(c) {
 /* ================= 내 건물 시세 비교 (/lookup/) ================= */
 const LOOK = { gu: "", dong: "", jibun: "" };
 const quant = (arr, p) => { const a = arr.filter(v => v > 0).sort((x, y) => x - y); if (!a.length) return 0; const i = (a.length - 1) * p, lo = Math.floor(i); return a[lo] + (a[Math.min(lo + 1, a.length - 1)] - a[lo]) * (i - lo); };
-function rangeLine(rs, f) {
-  return rs.length >= 4 ? `${fmt(quant(rs.map(f), 0.25), 0)} ~ ${fmt(quant(rs.map(f), 0.75), 0)}만 원` : "거래가 적어 범위 생략";
-}
+const rangeText = q => q ? `${fmt(q[0], 0)} ~ ${fmt(q[1], 0)}만 원` : "거래가 적어 범위 생략";
 function renderLookup() {
   try {
     const q = new URLSearchParams(location.search);
@@ -2706,7 +2715,7 @@ function drawLookup() {
   const form = document.getElementById("lk-form"), out = document.getElementById("lk-out");
   if (!form) return;
   const rows = histRows();
-  if (!rows.length) { form.innerHTML = ""; out.innerHTML = noHist(); return; }
+  if (!hasDeals()) { form.innerHTML = ""; out.innerHTML = noHist(); return; }
   const cnt = {};
   rows.filter(r => r.gu === LOOK.gu).forEach(r => cnt[r.dong] = (cnt[r.dong] || 0) + 1);
   const legal = (BDONG && BDONG[LOOK.gu]) ? Object.keys(BDONG[LOOK.gu].dong) : [];
@@ -2727,14 +2736,14 @@ function drawLookup() {
   if (LOOK.auto) { LOOK.auto = false; setTimeout(fetchParcel, 0); }
   if (!LOOK.gu) { out.innerHTML = `<p class="empty">구를 고르면 비교 자료가 나옵니다. 동과 지번까지 넣으면 그 필지의 건축물대장·공시지가도 함께 보여 드립니다.</p>`; return; }
   const g = rows.filter(r => r.gu === LOOK.gu), d = LOOK.dong ? g.filter(r => r.dong === LOOK.dong) : [];
-  const card = (title, rs) => { const st = statsOf(rs); return `<div class="zone"><div class="zone-top"><b>${esc(title)}</b><span>${st.n}건</span></div>
+  const card = (title, st) => { return `<div class="zone"><div class="zone-top"><b>${esc(title)}</b><span>${st.n}건</span></div>
       <div class="zone-val"><small>토지 3.3㎡당 중위</small><strong>${st.land ? fmt(st.land, 0) : "-"}<em>만 원</em></strong></div>
-      <div class="zone-sub"><span>중간 50% 범위 ${rangeLine(rs, landPy)}</span></div>
+      <div class="zone-sub"><span>중간 50% 범위 ${rangeText(st.q)}</span></div>
       <div class="zone-sub"><span>연면적 3.3㎡당 중위 ${st.gfa ? fmt(st.gfa, 0) + "만 원" : "-"}</span><span>중위 거래금액 ${eok(st.amt)}억 원</span></div></div>`; };
-  const list = (d.length ? d : g).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  const list = pub() ? recentOf(LOOK.gu, 3) : (d.length ? d : g).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
   out.innerHTML = `
     <div id="lk-parcel">${parcelHtml()}</div>
-    <div class="zones fit">${d.length ? card(`${LOOK.gu} ${LOOK.dong}`, d) : ""}${card(`${LOOK.gu} 전체`, g)}</div>
+    <div class="zones fit">${d.length ? card(`${LOOK.gu} ${LOOK.dong}`, aggOf(d)) : ""}${card(`${LOOK.gu} 전체`, aggAll(LOOK.gu) || aggOf([]))}</div>
     <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 서울 건물 단위 거래 · ${periodLabel()} · "중간 50% 범위"는 거래를 평당가 순으로 세웠을 때 가운데 절반이 놓인 구간입니다. 위치·연식·용도가 섞여 있어 개별 건물의 가격과는 다릅니다.</p>
     <div class="sec-head"><h2>${esc(d.length ? LOOK.gu + " " + LOOK.dong : LOOK.gu)} 최근 실거래</h2>${link(guPath(LOOK.gu), LOOK.gu + " 시세 전체")}</div>
     <div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
@@ -2805,7 +2814,7 @@ function parcelHtml() {
     const cur = lp[0], perPy = cur.price * PYEONG / 10000;   // 만 원 / 3.3㎡
     const old = lp.find(x => x.year === cur.year - 5) || lp.find(x => x.year === cur.year - 1);
     const rows = histRows().filter(r => r.gu === q.gu), dd = rows.filter(r => r.dong === q.dong), base = dd.length >= 3 ? dd : rows;
-    const med = base.length ? statsOf(base).land : 0;
+    const med = pub() ? (aggAll(q.gu) || {}).land : base.length ? statsOf(base).land : 0;
     const plat = (main[0] && main[0].plat) || (L.area || 0);
     land = `<div class="zone"><div class="zone-top"><b>개별공시지가 ${cur.year}년${tip("공시지가")}</b><span>${esc(L.source || "서울시")}</span></div>
       <div class="zone-val"><small>3.3㎡당</small><strong>${fmt(perPy, 0)}<em>만 원</em></strong> <small>㎡당 ${fmt(cur.price, 0)}원</small></div>
@@ -2820,7 +2829,7 @@ function parcelHtml() {
         <div class="zone-sub"><span>${pts[0].year}년 ${fmt(pts[0].price, 0)}원 → ${cur.year}년 ${fmt(cur.price, 0)}원</span>${L.partial ? "" : `<span>이 기간 가장 높은 해 ${pts.filter(x => x.price === mx).map(x => x.year + "년").join("·")} ${fmt(mx, 0)}원</span>`}</div></div>`;
     }
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
-  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button><button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><button type="button" class="btn ghost small" data-csv="one">엑셀(CSV) 내려받기</button><span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>${printLine()}
+  return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button>${pub() ? "" : `<button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><button type="button" class="btn ghost small" data-csv="one">엑셀(CSV) 내려받기</button>`}<span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>${printLine()}
     <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}<div id="dong-sales" data-gu="${esc(q.gu)}" data-dong="${esc(q.dong)}">${dongSalesHtml(q.gu, q.dong)}</div>${similarHtml(q, main[0])}${alertWrap(q.gu, q.dong)}
     <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
@@ -2868,6 +2877,7 @@ function nearAreaHtml(q) {
 }
 /* 지번 조회한 건물과 비슷한 건물(준공 ±10년, 연면적 0.5~2배)의 실거래 */
 function similarHtml(q, t) {
+  if (pub()) return lockBox("similar", "비슷한 건물 실거래, 건물 비교, 엑셀, 인쇄");
   const rows = histRows();
   if (!rows.length || !t) return "";
   const year = +String(t.approved || "").slice(0, 4), tot = t.tot || 0;
@@ -2965,6 +2975,7 @@ function cmpInit() {
   try { fromUrl = new URLSearchParams(location.search).getAll("b").map(t => { const [gu, dong, jibun] = t.split(","); return { gu, dong, jibun }; })
     .filter(x => GU_SLUG[x.gu] && x.dong && parseJibun(x.jibun)).slice(0, 3); } catch (e) {}
   const key = l => l.map(x => `${x.gu},${x.dong},${x.jibun}`).join("|");
+  if (pub()) { const el = document.getElementById("lk-cmp"); if (el) el.innerHTML = fromUrl.length >= 2 ? lockBox("cmp", `건물 ${fromUrl.length}곳 나란히 비교`) : ""; return; }
   if (fromUrl.length >= 2 && !(CMP.data && key(CMP.list) === key(fromUrl))) { CMP.list = fromUrl; CMP.data = null; runCmp(); } else drawCmp();
 }
 function runCmp() {
@@ -2980,7 +2991,7 @@ function runCmp() {
     .then(() => { CMP.loading = false; drawCmp(); });
 }
 function drawCmp() {
-  const el = document.getElementById("lk-cmp"); if (!el) return;
+  const el = document.getElementById("lk-cmp"); if (!el || pub()) return;
   const mine = myBldgs(), name = x => `${x.dong} ${x.jibun}`;
   if (CMP.loading) { el.innerHTML = `<div class="side-box parcel"><p>건물 ${CMP.list.length}곳의 건축물대장과 공시지가를 불러오는 중입니다…</p></div>`; return; }
   if (CMP.data) {
@@ -3164,16 +3175,16 @@ document.addEventListener("click", e => {
   const el = document.getElementById("rent-out"); if (el) el.innerHTML = rentBlock();
 });
 function renderPrice() {
-  const toc = [["p-map", "시세 지도"], ["p-zone", "권역별"], ["rent", "상권 공실률·임대료"], ["p-gu", "구별"], ["p-dong", "동별"], ["p-seg", "연식·용도"], ["p-month", "월별 거래"], ["p-band", "금액대"]];
+  const P = pub(), toc = [["p-map", "시세 지도"], ["p-zone", "권역별"], ["rent", "상권 공실률·임대료"], ["p-gu", "구별"], ["p-dong", "동별"], ["p-seg", "연식·용도"], ["p-month", "월별 거래"], ["p-band", "금액대"]].filter(([id]) => !P || !["p-zone", "p-dong", "p-seg"].includes(id));
   view.innerHTML = `${pageHead(CATS.price)}
   <section>${addrBox("addr-price", false)}
     <nav class="toc" aria-label="이 페이지 목차">${toc.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav></section>
   <section id="p-map">${secHead("", "서울 구별 빌딩 시세 지도", liveBadge())}${seoulMap()}</section>
-  <section id="p-zone">${secHead("", "권역별 빌딩 평당가", liveBadge())}${zoneCards()}</section>
+  ${P ? "" : `<section id="p-zone">${secHead("", "권역별 빌딩 평당가", liveBadge())}${zoneCards()}</section>`}
   <section id="rent">${secHead("", "서울 상권별 공실률·임대료", rentData() ? `<span class="badge">${esc(rentData().label)} · 한국부동산원</span>` : "")}<div id="rent-out">${rentBlock()}</div></section>
   <section id="p-gu">${secHead("", "구별 빌딩 평당가")}${guStats()}<h3 class="sub-h">구별 상세 페이지</h3>${guChips()}</section>
-  <section id="p-dong">${secHead("", "동별 빌딩 평당가")}${dongBlock()}</section>
-  <section id="p-seg">${secHead("", "연식·용도별 평당가")}${segBlocks()}</section>
+  ${P ? `<section>${lockBox("price", "권역별·동별 평당가와 연식·용도별 평당가")}</section>` : `<section id="p-dong">${secHead("", "동별 빌딩 평당가")}${dongBlock()}</section>
+  <section id="p-seg">${secHead("", "연식·용도별 평당가")}${segBlocks()}</section>`}
   <section id="p-month">${secHead("", "월별 거래 건수")}${monthTrend()}</section>
   <section id="p-band">${secHead("", "금액대별 거래 분포")}${priceBuckets()}</section>
   ${ctaBlock()}`;
@@ -3182,7 +3193,7 @@ function renderPrice() {
 function renderDeals() {
   view.innerHTML = `${pageHead(CATS.deal)}
   ${dealsNotice() ? `<section>${dealsNotice()}</section>` : ""}
-  <section>${secHead("", "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
+  <section>${secHead("", pub() ? "서울 빌딩 최근 실거래" : "서울 빌딩 실거래 검색", liveBadge())}${dealExplorer()}</section>
   <section>${secHead("", "최근 두 달 큰 거래", link("/deal-sheet/", "이번 주 딜 시트"))}<div id="live-deals">${dealsBlock()}</div></section>
   <section>${secHead("", "구별·용도별 거래")}${dealCharts()}</section>
   <section>${secHead("", "매매·투자 뉴스", link("/news/", "뉴스 전체"))}${newsRows(newsOf("deal").slice(0, 15))}</section>
@@ -3230,9 +3241,7 @@ function renderNews() {
 }
 
 function renderGu(gu) {
-  const rows = histRows().filter(r => r.gu === gu);
-  const st = statsOf(rows), chg = halfChange(rows);
-  const recent = rows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  const st = aggAll(gu), chg = st && st.chg, recent = recentOf(gu, 20);
   const dealTbl = rs => `<div class="table-scroll"><table class="deals"><thead><tr><th>계약일</th><th>동</th><th>용도</th><th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 <span class="nb">(억 원)</span></th><th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>
       <tbody>${rs.map(r => `<tr><td class="num">${esc(r.date)}</td><td><b>${esc(r.dong)}</b><small>${esc(r.zone || "")}</small></td><td>${esc(useLabel(r.use))}</td><td class="r">${r.landArea ? fmt(r.landArea / PYEONG, 1) : "-"}</td><td class="r">${r.buildingArea ? fmt(r.buildingArea / PYEONG, 1) : "-"}</td><td class="r">${esc(r.built || "-")}</td><td class="r"><b>${eok(r.amount)}</b></td><td class="r hl">${landPy(r) ? fmt(landPy(r), 0) : "-"}</td></tr>`).join("")}</tbody></table></div>`;
   view.innerHTML = `
@@ -3240,22 +3249,22 @@ function renderGu(gu) {
     <p class="crumb"><a href="/price/">서울 빌딩 시세</a> › ${esc(gu)}</p>
     <h1>${esc(gu)} 빌딩 시세·실거래가</h1>
     <p>국토교통부 상업업무용 부동산 매매 신고 자료로 계산한 ${esc(gu)}의 빌딩 토지·연면적 평당가와 최근 실거래입니다. ${periodLabel() ? "기간 " + esc(periodLabel()) + "." : ""}</p></div></section>
-  ${rows.length ? `<section><div class="kpis">
+  ${st ? `<section><div class="kpis">
       ${kpi("토지 3.3㎡당", `${fmt(st.land, 0)}<em>만 원</em>`, `중위값${tip("중위값")}`, "국토교통부 실거래")}
       ${kpi("연면적 3.3㎡당", `${fmt(st.gfa, 0)}<em>만 원</em>`, "중위값", "국토교통부 실거래")}
       ${kpi("중위 거래금액", `${eok(st.amt)}<em>억 원</em>`, "건물 단위 매매", "국토교통부 실거래")}
       ${kpi("거래 건수", `${fmt(st.n, 0)}<em>건</em>`, periodLabel(), "국토교통부 실거래")}
       ${kpi("6개월 변화", chg == null ? "-" : chgChip(chg), "중위 토지 평당가, 최근 6개월 vs 이전 6개월", "국토교통부 실거래")}
-      ${kpi("50억 미만 거래", `${fmt(rows.filter(r => r.amount < 500000).length / rows.length * 100, 0)}<em>%</em>`, `꼬마빌딩 ${fmt(rows.filter(r => r.amount < 500000).length, 0)}건`, "국토교통부 실거래")}
+      ${kpi("50억 미만 거래", `${fmt(st.kk / st.n * 100, 0)}<em>%</em>`, `꼬마빌딩 ${fmt(st.kk, 0)}건`, "국토교통부 실거래")}
     </div></section>
     <section>${addrBox("addr-gu", false)}</section>
     ${guAreas(gu)}
     <section>${secHead("", `${esc(gu)} 점포·개업·폐업`)}<div id="gu-store" data-gu="${esc(gu)}">${guStoreHtml(gu)}</div></section>
     <section>${alertWrap(gu, "")}</section>
-    <section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>
+    ${pub() ? "" : `<section>${secHead("", `${esc(gu)} 동별 평당가`)}<div id="dong-out"></div></section>`}
     <section>${secHead("", `${esc(gu)} 행정동별 상가 추정 매출`)}<div id="gu-sales" data-gu="${esc(gu)}">${guSalesHtml(gu)}</div></section>
     <section>${secHead("", `${esc(gu)} 최근 실거래 ${recent.length}건`, link("/deal/", "서울 전체 실거래 검색"))}
-      ${dealTbl(recent.slice(0, 8))}${recent.length > 8 ? `<details class="more-rows more-deals"><summary>나머지 ${recent.length - 8}건 더 보기</summary>${dealTbl(recent.slice(8))}</details>` : ""}
+      ${dealTbl(recent.slice(0, 8))}${recent.length > 8 ? `<details class="more-rows more-deals"><summary>나머지 ${recent.length - 8}건 더 보기</summary>${dealTbl(recent.slice(8))}</details>` : ""}${pub() ? lockBox("gu", `${gu} 동별 평당가와 실거래 전체 목록`) : ""}
       <p class="foot-note">출처: 국토교통부 상업업무용 부동산 매매 신고 자료 · 건물명과 지번은 공개되지 않습니다.</p></section>` : `<section>${noHist()}</section>`}
   <section>${secHead("", "다른 구 시세")}${guChips()}</section>
   ${ctaBlock()}`;
@@ -3450,19 +3459,20 @@ function bkFind(D, q) {
 }
 function bkResult(D, x) {
   const n = v => Number(v).toLocaleString("ko-KR"), avg = D.newTotal / D.total * 100, laws = x.l.slice(0, 3).join("·");
-  const lv = x.lv ? `${BK_LV[x.lv]}<small>영업 중 중개소 ${n(x.off)}곳 · 1곳당 ${n(Math.round(x.hh / x.off))}세대. 비교한 ${D.ranked}개 동 중 ${x.rank}번째로 치열해요.</small>`
-    : `비교 제외<small>영업 중 중개소 ${n(x.off)}곳. 세대수가 ${n(x.hh)}세대로 적게 잡혀 순위를 매기지 않았어요. 도심이거나 재건축·새 입주가 자료에 덜 반영된 동네예요.</small>`;
+  const lv = x.lv ? `${BK_LV[x.lv]}<small>영업 중 중개소 ${n(x.off)}곳${x.hh == null ? "" : ` · 1곳당 ${n(Math.round(x.hh / x.off))}세대`}. 비교한 ${D.ranked}개 동 중 ${x.rank}번째로 치열해요.</small>`
+    : `비교 제외<small>영업 중 중개소 ${n(x.off)}곳. 세대수가 ${x.hh == null ? "" : n(x.hh) + "세대로 "}적게 잡혀 순위를 매기지 않았어요. 도심이거나 재건축·새 입주가 자료에 덜 반영된 동네예요.</small>`;
   return `<h2>${esc(x.gu)} ${esc(x.n)}</h2><p class="foot-note" style="margin:0">법정동 ${esc(laws)}${x.l.length > 3 ? " 외" : ""}</p><dl>
-    <div><dt>경쟁강도</dt><dd>${lv}</dd></div>
+    <div><dt>경쟁강도</dt><dd>${lv}</dd></div>${x.hh == null ? `</dl>${lockBox("brokers", "예상 월매출, 새로 등록한 중개소, 배후 세대수")}` : `
     <div><dt>중개소 1곳당 예상 월매출 (주택 중개보수)</dt><dd>약 ${n(x.fee)}만 원<small>1곳당 한 달 매매 ${x.s.toFixed(1)}건, 새 전월세 ${x.r.toFixed(1)}건. 상한요율을 양쪽에서 다 받았다고 본 추정이라 할인하면 줄어요. 상가·사무실·토지 중개는 빠져 있어 사무실이 많은 동네는 실제와 차이가 커요. 실제 수입을 보장하는 숫자가 아니에요.</small></dd></div>
     <div><dt>${D.year}년 새로 등록한 중개소</dt><dd>${n(x.new)}곳<small>지금 영업 중인 곳의 ${(x.new / x.off * 100).toFixed(1)}% (서울 평균 ${avg.toFixed(1)}%). 1월 1일부터 ${D.asOf.replaceAll("-", ".")}까지예요.</small></dd></div>
-    <div><dt>배후 세대수</dt><dd>${n(x.hh)}세대<small>${esc(x.n)} 전체 가구, ${D.quarter.slice(0, 4)}년 ${D.quarter.slice(4)}분기.${x.lv ? "" : " 재건축·새 입주가 덜 반영됐을 수 있어요."}</small></dd></div></dl>`;
+    <div><dt>배후 세대수</dt><dd>${n(x.hh)}세대<small>${esc(x.n)} 전체 가구, ${D.quarter.slice(0, 4)}년 ${D.quarter.slice(4)}분기.${x.lv ? "" : " 재건축·새 입주가 덜 반영됐을 수 있어요."}</small></dd></div></dl>`}`;
 }
 function bindBrokers() {
   const root = document.getElementById("bk"); if (!root || root.dataset.on) return;
   root.dataset.on = "1";
   const $ = s => root.querySelector(s), msg = $(".addr-msg"), opts = $(".bk-opts"), inp = $("input");
-  fetch("/data/brokers.json").then(r => r.ok ? r.json() : Promise.reject()).then(D => {
+  Promise.all([fetch("/data/brokers.json").then(r => r.ok ? r.json() : Promise.reject()), MEMBER_P]).then(([D, M]) => {
+    if (M) D.d.forEach(x => Object.assign(x, M.brokers[x.c]));
     const full = `0 0 1000 ${D.h}`, by = Object.fromEntries(D.d.map(x => [x.c, x])), svg = $("svg"), all = $(".bk-all");
     svg.innerHTML = D.d.map(x => `<path class="d v${x.lv || 0}" data-c="${x.c}" d="${x.p}"><title>${esc(x.gu)} ${esc(x.n)}</title></path>`).join("")
       + Object.values(D.gu).map(g => `<path class="g" d="${g[0]}"/>`).join("") + '<path class="on"/><g class="t"></g>';
@@ -3545,7 +3555,7 @@ function route(keep) {
   else if (h === "deal-sheet") { active = "deal"; }
   else if (h === "area") { active = "price"; }   // 상권 페이지: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "insight") { active = h; }
-  else if (h === "about") { active = null; }   // 소개: 빌드 때 만든 본문을 그대로 둔다   // 빌딩러너 인덱스: 빌드 때 계산한 본문을 그대로 둔다   // 주간 딜 시트: 빌드 때 만든 본문을 그대로 둔다
+  else if (h === "about" || h === "privacy") { active = null; }   // 소개: 빌드 때 만든 본문을 그대로 둔다   // 빌딩러너 인덱스: 빌드 때 계산한 본문을 그대로 둔다   // 주간 딜 시트: 빌드 때 만든 본문을 그대로 둔다
   else if (h === "brokers") { bindBrokers(); active = "price"; }   // 본문은 빌드 때 만들고 지도·검색만 붙인다
   else if (h === "lookup") { renderLookup(); active = "price"; }
   else if (h === "report") { renderReport(); active = h; }
@@ -3844,10 +3854,54 @@ function drawAll() {
 
 
 /* ================= 실시간 데이터 ================= */
+/* ================= 회원 (카카오 로그인) =================
+   전체 자료는 조회 서버가 로그인한 브라우저에만 준다. 화면에서 가리기만 하는 것이 아니다. */
+const MEMBER_API = "https://api.bldgrunner.com";
+let MEMBER_FAIL = false;
+const MEMBER_P = window.MEMBER_ON && /(^|; )cd_in=1/.test(document.cookie)
+  ? fetch(`${MEMBER_API}/member/data`, { credentials: "include" }).then(r => {
+      if (r.status === 401) { document.cookie = "cd_in=; Domain=bldgrunner.com; Path=/; Max-Age=0"; return null; }   // 로그인 기간이 끝남
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).catch(() => { MEMBER_FAIL = true; return null; }) : Promise.resolve(null);
+const lockBox = (kind, what) => `<div class="lock" data-lock="${esc(kind)}" data-what="${esc(what)}">${MEMBER_FAIL
+  ? `<p><b>${esc(what)}</b> 로그인돼 있지만 자료를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.</p>`
+  : `<p><b>${esc(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p><a class="btn kakao" data-login href="${MEMBER_API}/auth/kakao">카카오로 로그인</a>`}</div>`;
+/* 빌드 때 만든 본문(상권·딜 시트·중개소)의 잠긴 자리를 회원 자료로 채운다 */
+function fillLocks(M) {
+  document.querySelectorAll("#view .lock").forEach(el => {
+    const k = el.dataset.lock, d = el.dataset, rows = histRows().slice().sort((a, b) => b.date.localeCompare(a.date));
+    if (!M) { if (MEMBER_FAIL) el.outerHTML = lockBox(k, d.what); return; }
+    if (k === "brokers") el.outerHTML = M.brokersTop;
+    if (k === "sheet") { const rs = rows.filter(r => r.seen && r.seen >= d.since && r.seen <= d.until).sort((a, b) => b.amount - a.amount); el.outerHTML = `<h3>이 기간 거래 전체 ${rs.length}줄</h3>${dealTable(rs)}`; }
+    if (k === "area") {
+      const G = (window.AREA_GEO || {})[d.area] || [];
+      let rs = rows.filter(r => G.some(([g, ds]) => r.gu === g && ds.some(x => r.dong.startsWith(x))));
+      if (rs.length < 3) rs = rows.filter(r => G.some(([g]) => r.gu === g));   // build_site.py area_rows 와 같은 기준
+      el.outerHTML = `<h3>전체 ${rs.length}건</h3>${dealTable(rs)}`;
+    }
+  });
+}
+const LOGIN_MSG = { cancel: "로그인을 취소했어요.", retry: "로그인 시간이 지났어요. 다시 눌러 주세요.", fail: "카카오 로그인에 실패했어요. 잠시 뒤 다시 눌러 주세요.", off: "로그인을 준비하고 있어요." };
+if (window.MEMBER_ON) {
+  const q = new URLSearchParams(location.search), res = q.get("login"), btn = document.getElementById("login");
+  if (res) {
+    q.delete("login"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    if (LOGIN_MSG[res]) document.querySelector(".util").insertAdjacentHTML("afterend", `<p class="login-msg" role="status">${LOGIN_MSG[res]}</p>`);
+    track("login", { result: res });
+  }
+  btn.hidden = false;
+  document.querySelector("footer .fine").insertAdjacentHTML("beforeend", '<span><a href="/privacy/">개인정보 처리방침</a></span>');
+  MEMBER_P.then(M => { if (M || MEMBER_FAIL) { btn.textContent = "로그아웃"; btn.dataset.login = "out"; } });
+  document.addEventListener("click", e => {   // 로그인한 뒤 보던 화면으로 돌아온다
+    const a = e.target.closest("[data-login]");
+    if (a) a.href = `${MEMBER_API}/auth/${a.dataset.login === "out" ? "logout" : "kakao"}?next=${encodeURIComponent(location.pathname + location.search)}`;
+  });
+}
 function loadLive() {
-  fetch("/data/live.json", { cache: "no-store" })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { LIVE = d; LIVE_STATE = "ok"; renderLive(); searchFromUrl(); })
+  MEMBER_P.then(M => M ? M.live : fetch("/data/live.json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
+    .then(d => { LIVE = d; LIVE_STATE = "ok"; renderLive(); searchFromUrl(); return MEMBER_P.then(fillLocks); })
     .catch(() => { LIVE_STATE = "failed"; renderLive(); });
 }
 // 주소에 ?q=검색어 가 있으면 검색 결과를 보여 준다 (예: /?q=상가)
