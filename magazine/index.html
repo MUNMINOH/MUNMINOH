@@ -1097,7 +1097,7 @@ a.gu-tile[style] { text-decoration: none; border-radius: 8px; }
 <script>try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
 <div class="util">
   <div class="wrap">
-    <span class="role" role="group" aria-label="보는 사람에 맞게 메뉴 바꾸기"><button type="button" data-role="owner" aria-pressed="true">건물주</button><button type="button" data-role="pro" aria-pressed="false" title="공인중개사·중개보조원">업계 종사자</button></span>
+    <span class="role" role="group" aria-label="보는 사람에 맞게 메뉴 바꾸기"><button type="button" data-role="owner" aria-pressed="true">건물주</button><button type="button" data-role="pro" aria-pressed="false">업계 종사자</button></span>
     <span id="today" class="num">2026.11.17 (화)</span>
     <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><span class="util-sns" id="util-sns"></span><span id="visitors">3시간마다 갱신</span></span>
   </div>
@@ -1178,7 +1178,7 @@ const CATS = {
   column: { f: "6F", name: "칼럼",        art: "section", h1: "빌딩러너 칼럼", desc: "빌딩러너가 네이버 블로그에 쓴 글을 모았습니다." },
   insight: { f: "7F", name: "인덱스",     art: "chart",   h1: "빌딩러너 인덱스", desc: "국토교통부 실거래로 CADENCE가 직접 계산하는 꼬마빌딩 평당가, 매수·매도 주체, 용도지역별 시세, 동별 순위, 금리와 거래량." }
 };
-// 보는 사람에 따라 메뉴와 첫 화면이 달라진다: 건물주(기본) / 업계 종사자(공인중개사·중개보조원). 고른 값은 이 기기에만 저장한다
+// 보는 사람에 따라 메뉴와 첫 화면이 달라진다: 건물주(기본) / 업계 종사자(중개·컨설팅·시행·자산관리 등). 고른 값은 이 기기에만 저장한다
 let ROLE = "owner";
 try { if (localStorage.getItem("cadence-role") === "pro") ROLE = "pro"; } catch (e) {}
 const PRO_MENU = [["brokers", "중", "중개소 분석", "/brokers/"], ["lookup", "지", "지번 조회·비교", "/lookup/"], ["deal-sheet", "딜", "딜 시트", "/deal-sheet/"], ["area", "상", "상권 공실률", "/area/"], "price", "deal", "report", "news", "insight"];
@@ -2672,7 +2672,7 @@ function renderHome() {
   </section>
 
   ${pro ? "" : ctaBlock()}`;
-  if (pro) view.querySelector("h1").innerHTML = "주소 하나로 보는 서울 빌딩 시세<span class=\"h1-sub\">공인중개사·중개보조원용 화면</span>";   // 제목 원문은 빌드가 읽으므로 그대로 둔다
+  if (pro) view.querySelector("h1").textContent = "주소 하나로 보는 서울 빌딩 시세";   // 제목 원문은 빌드가 읽으므로 그대로 둔다
   bindGuPick();
 }
 
