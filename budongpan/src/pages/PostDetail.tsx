@@ -6,7 +6,7 @@ import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
-import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
+import { AuthorTag, Empty, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { PushNudge } from "../components/PushNudge";
 import { LiveFeed } from "../components/Community";
 
@@ -267,7 +267,7 @@ function PostView({ id }: { id?: string }) {
         {!hidden && (
           <section className="related">
             <div className="row between"><h3>{labelOf(LOUNGES, p.lounge)}의 다른 이야기</h3><Link className="tiny link" to={`/lounge/${p.lounge}`}>게시판 가기 ›</Link></div>
-            <LiveFeed params={{ lounge: p.lounge }} showBoard={false} live={false} limit={5} exclude={p.id} empty={<p className="small muted">아직 다른 글이 없어요.</p>} />
+            <LiveFeed params={{ lounge: p.lounge }} showBoard={false} live={false} limit={5} exclude={p.id} empty={<Empty>아직 다른 글이 없어요.</Empty>} />
           </section>
         )}
       </div>

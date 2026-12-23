@@ -1,6 +1,9 @@
 User-agent: *
 Disallow: /admin
 Disallow: /me
+# 누구나 읽는 글과 동네 숫자는 화면이 이 주소로 불러와요. 막으면 검색 로봇에는 빈 화면으로 보여요
+Allow: /api/lounge/posts
+Allow: /api/lounge/area-stats
 Disallow: /api/
 
 Sitemap: https://budongpan.com/sitemap.xml

@@ -65,16 +65,25 @@ function checkNames(text: string, ack: unknown) {
 const AREA_DATA = "https://cadence.bldgrunner.com/data/areas.json";
 export function pickArea(d: AreaData, area: string): AreaStats | null {
   const key = [area, `${area}동`, areaFromAddress(area) ?? ""].find((k) => Object.hasOwn(d.areas, k)); // "성수"·"성수동2가"로 찾아도 성수동
-  return key ? { asOf: d.asOf, months: d.months, shareOut: d.shareOut, rentLabel: d.rentLabel, items: d.areas[key] } : null;
+  // "대구 중구 남산동"처럼 다른 도시를 적으면 이름이 같은 서울 동네 숫자를 붙이지 않아요
+  const [first, ...more] = area.split(" ");
+  if (key && more.length && !first.startsWith("서울") && !first.startsWith(key) && !d.areas[key].some((x) => x.gu === first)) return null;
+  return key ? { area: key, asOf: d.asOf, months: d.months, shareOut: d.shareOut, rentLabel: d.rentLabel, items: d.areas[key] } : null;
+}
+export const numberAreas = (d: AreaData) =>
+  Object.entries(d.areas).filter(([, v]) => v.some((x) => x.n >= 3 && x.rent.length > 0)).map(([k]) => k);
+export async function areaData(ms = 5000): Promise<AreaData> {
+  const res = await fetch(AREA_DATA, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": 0 } }, signal: AbortSignal.timeout(ms) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json<AreaData>();
 }
 r.get("/area-stats", async (c) => {
   const area = areaOf(c.req.query("area"));
   if (!area) return c.json({ stats: null });
   try {
-    const res = await fetch(AREA_DATA, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": 0 } }, signal: AbortSignal.timeout(5000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const stats = pickArea(await areaData(), area);
     c.header("Cache-Control", "public, max-age=3600");
-    return c.json({ stats: pickArea(await res.json<AreaData>(), area) });
+    return c.json({ stats });
   } catch (e) {
     // 숫자는 곁들이는 자료라, 못 받으면 칸만 숨기고 동네 글은 그대로 보여 줘요
     console.log("동네 숫자", String((e as Error).message || e));
@@ -177,7 +186,8 @@ r.get("/posts/:id", async (c) => {
   const admin = u?.role === "admin";
   if (p!.status === "removed" && !admin) fail(404, "not_found", "운영정책에 따라 삭제된 글이에요");
   const hidden = p!.status === "temp_hidden";
-  c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE posts SET views = views + 1 WHERE id = ?").bind(id).run());
+  // 검색 로봇이 연 것은 조회수로 세지 않아요
+  if (!/bot|crawl|spider|yeti/i.test(c.req.header("user-agent") || "")) c.executionCtx.waitUntil(c.env.DB.prepare("UPDATE posts SET views = views + 1 WHERE id = ?").bind(id).run());
   const { results: comments } = await c.env.DB.prepare(
     `SELECT id, user_id, author_industry, author_years, body, status, created_at FROM comments
      WHERE post_id = ? AND status != 'deleted' ORDER BY id ASC`,

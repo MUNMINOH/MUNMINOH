@@ -18,7 +18,7 @@ export function AreaNumbers({ area }: { area: string }) {
       <h2>이 동네 숫자</h2>
       {s.items.map((x) => (
         <div key={x.gu} className="stack">
-          <h3>서울 {x.gu} {area}</h3>
+          <h3>서울 {x.gu} {s.area}</h3>
           <dl className="an-kpi">
             <div><dt>상업·업무용 건물 매매</dt><dd>{x.n}건</dd></div>
             <div><dt>대지 3.3㎡당 매매가 중간값</dt><dd>{x.land ? formatManwon(x.land) : "거래 적음"}</dd></div>

@@ -2,7 +2,9 @@
 // 페이지에 맞게 바꿔서 내보냅니다. 화면 자체는 그대로 SPA 라서, 여기서는 <head> 만 고칩니다.
 import { CHAT_ROOMS, DEAL_TYPES, LOUNGES, PROPERTY_TYPES, formatManwon, labelOf, loungeGroup, pyeong } from "../shared/constants";
 import { DEFAULT_DESC, MARKET_CLOSED_META, MARKET_PATH, type Meta, SITE_NAME, clip, staticMeta } from "../shared/seo";
+import type { AreaStats } from "../shared/areaStats";
 import type { Env } from "./lib/util";
+import { areaData, pickArea } from "./routes/lounge";
 
 type PageMeta = Meta & { noindex?: boolean };
 
@@ -41,6 +43,21 @@ async function postMeta(env: Env, id: number): Promise<PageMeta> {
   return { title: `${p.title} · ${labelOf(LOUNGES, p.lounge)} ${g === "open" ? "모임" : g === "topic" ? "토픽" : "라운지"} | ${SITE_NAME}`, desc: clip(p.body) };
 }
 
+// 동네 화면: 매매 3건 이상인 동네는 검색 결과에서도 실거래·공실률이 보이게 (구를 안 적으면 첫 번째 구 기준)
+export function areaMeta(area: string, s: AreaStats | null): PageMeta {
+  const x = s?.items.find((i) => area.includes(i.gu)) ?? s?.items[0]; // "은평구 신사동"이면 은평구
+  if (!s || !x || x.n < 3) return { title: `${area} 이야기 · 상권·공실·임대료 동네 커뮤니티 | ${SITE_NAME}`, desc: `${area} 건물주·임차인·이웃이 나누는 상권·공실·임대료 이야기를 모았어요.` };
+  const ym = (m: string) => `${m.slice(0, 4)}년 ${Number(m.slice(4))}월`;
+  // 상권이 여럿이면 하나를 대표로 고르지 않고 범위로 보여 줘요
+  const mids = x.rent.filter((a) => a.mid);
+  const vac = mids.map((a) => a.mid!.vac).sort((a, b) => a - b).map((v) => v.toFixed(1));
+  const range = [...new Set([vac[0], vac[vac.length - 1]])].join("~");
+  return {
+    title: `${s.area} 이야기 · 건물 실거래${x.rent.length ? "·상권 공실률" : ""} | ${SITE_NAME}`,
+    desc: `서울 ${x.gu} ${s.area} 건물주·임차인·이웃 이야기와 숫자를 모았어요. 상업·업무용 건물 매매 ${x.n}건(국토교통부 신고, ${ym(s.months[0])}~${ym(s.months[s.months.length - 1])} 계약분)${x.land ? `, 대지 3.3㎡당 매매가 중간값 ${formatManwon(x.land)}` : ""}.${mids.length ? ` ${mids.length > 1 ? "주변" : mids[0].name} 상권 중대형 상가 공실률 ${range}%(한국부동산원 ${s.rentLabel}).` : ""}`,
+  };
+}
+
 async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
   const market = env.MARKET_OPEN === "1";
   if (!market && MARKET_PATH.test(path)) return { ...MARKET_CLOSED_META, noindex: true };
@@ -57,7 +74,9 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
       return null;
     }
     if (!/^[가-힣A-Za-z0-9 ·]+$/.test(area)) return null;
-    return { title: `${area} 이야기 · 상권·공실·임대료 동네 커뮤니티 | ${SITE_NAME}`, desc: `${area} 건물주·임차인·이웃이 나누는 상권·공실·임대료 이야기를 모았어요.` };
+    // 숫자를 못 받아도 화면은 바로 열려야 해서 2초만 기다려요
+    const stats = await areaData(2000).then((d) => pickArea(d, area)).catch(() => null);
+    return areaMeta(area, stats);
   }
   if (/^\/lounge\/chat\/?$/.test(path)) {
     return { title: `실시간 채팅방 · 부동산 수다방, 건물주·임차인방, 업계인 라운지 | ${SITE_NAME}`, desc: "방에 들어가면 바로 대화해요. 이름 없이 업종·연차나 고른 역할만 보여요. 회원이 직접 만든 모임도 있어요." };

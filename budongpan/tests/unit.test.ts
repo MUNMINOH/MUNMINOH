@@ -1,6 +1,7 @@
 // 서버 로직 단위 점검: npm run test:unit
 import { jibunMatches, parseDealsXml } from "../worker/routes/deals";
-import { pickArea } from "../worker/routes/lounge";
+import { numberAreas, pickArea } from "../worker/routes/lounge";
+import { areaMeta } from "../worker/seo";
 import { validBizNo } from "../worker/routes/verify";
 import { findNameMentions } from "../shared/names";
 import { normalizeSource, sourceLabel } from "../shared/source";
@@ -33,6 +34,16 @@ eq("빈 주소", areaFromAddress(""), null);
   const d = { asOf: "2026-12-22", months: ["202601"], shareOut: true, rentLabel: "", areas: { 성수동: [{ gu: "성동구", n: 3, land: 1, recent: [], rent: [] }] } };
   eq("성수·성수동2가로 찾아도 성수동 숫자", ["성수", "성수동2가"].map((a) => pickArea(d, a)?.items[0].gu), ["성동구", "성동구"]);
   eq("없는 동네·상속 속성은 숫자 없음", [pickArea(d, "없는동"), pickArea(d, "constructor")], [null, null]);
+  const rent = [{ name: "뚝섬", mid: { vac: 4.4, rent: 72 } }];
+  const full = { ...d, rentLabel: "2026년 3분기", months: ["202601", "202612"], areas: { ...d.areas, 신사동: [{ gu: "강남구", n: 47, land: 18382, recent: [], rent }], 필동: [{ gu: "중구", n: 2, land: null, recent: [], rent }] } };
+  eq("검색에 올릴 동네: 매매 3건 이상 + 공실률", numberAreas(full), ["신사동"]);
+  eq("다른 도시의 같은 동 이름에는 서울 숫자를 붙이지 않음", ["부산 신사동", "강남구 신사동", "서울 신사동", "신사동 가로수길"].map((a) => pickArea(full, a)?.area ?? null), [null, "신사동", "신사동", "신사동"]);
+  const m = areaMeta("신사동", pickArea(full, "신사동"));
+  eq("동네 검색 제목·설명에 숫자", [m.title.split(" | ")[0], m.desc], ["신사동 이야기 · 건물 실거래·상권 공실률", "서울 강남구 신사동 건물주·임차인·이웃 이야기와 숫자를 모았어요. 상업·업무용 건물 매매 47건(국토교통부 신고, 2026년 1월~2026년 12월 계약분), 대지 3.3㎡당 매매가 중간값 1억 8,382만. 뚝섬 상권 중대형 상가 공실률 4.4%(한국부동산원 2026년 3분기)."]);
+  full.areas.신사동[0].rent = [...rent, { name: "압구정", mid: { vac: 17.6, rent: 80 } }];
+  eq("상권이 여럿이면 공실률은 범위로", areaMeta("신사동", pickArea(full, "신사동")).desc.includes("주변 상권 중대형 상가 공실률 4.4~17.6%("), true);
+  eq("매매 3건 미만은 숫자 없는 제목", areaMeta("필동", pickArea(full, "필동")).title.includes("실거래"), false);
+  eq("숫자 없는 동네 제목", areaMeta("해운대동", null).title.startsWith("해운대동 이야기"), true);
 }
 // 게시판 말머리
 eq("게시판 id 중복 없음", new Set(LOUNGES.map((l) => l.id)).size, LOUNGES.length);

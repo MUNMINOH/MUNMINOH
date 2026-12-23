@@ -5,5 +5,5 @@ export type AreaItem = {
   recent: { date: string; dong: string; use: string; land: number | null; floor: number | null; amount: number }[];
   rent: { name: string; mid?: Rent; small?: Rent; office?: Rent }[];
 };
-export type AreaStats = { asOf: string; months: string[]; shareOut: boolean; rentLabel: string; items: AreaItem[] };
-export type AreaData = Omit<AreaStats, "items"> & { areas: Record<string, AreaItem[]> };
+export type AreaStats = { area: string; asOf: string; months: string[]; shareOut: boolean; rentLabel: string; items: AreaItem[] };
+export type AreaData = Omit<AreaStats, "items" | "area"> & { areas: Record<string, AreaItem[]> };

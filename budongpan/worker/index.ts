@@ -9,7 +9,7 @@ import auth from "./routes/auth";
 import { google, kakao } from "./routes/oauth";
 import jobs from "./routes/jobs";
 import listings from "./routes/listings";
-import lounge from "./routes/lounge";
+import lounge, { areaData, numberAreas } from "./routes/lounge";
 import deals from "./routes/deals";
 import parcel, { geocode } from "./routes/parcel";
 import reports from "./routes/reports";
@@ -27,6 +27,7 @@ app.use("*", async (c, next) => {
   await next();
   c.header("Cache-Control", c.res.headers.get("Cache-Control") || "no-store");
   c.header("X-Content-Type-Options", "nosniff");
+  c.header("X-Robots-Tag", "noindex"); // 자료 주소(JSON) 자체는 검색에 올리지 않아요
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
 });
 app.use("*", csrf);
@@ -246,6 +247,9 @@ async function sitemap(env: Env) {
     )
       .all<{ area: string; t: string }>();
     for (const r of ar.results) urls.push({ loc: `${base}/lounge/area/${encodeURIComponent(r.area)}`, lastmod: r.t?.slice(0, 10) });
+    // 매매 3건 이상에 상권 공실률까지 있는 동네는 글이 없어도 볼 내용이 있어요. 자료를 못 받으면 이번에는 빼요
+    const nums = await areaData().then(numberAreas).catch(() => []);
+    for (const a of nums) if (!ar.results.some((r) => r.area === a)) urls.push({ loc: `${base}/lounge/area/${encodeURIComponent(a)}` });
   }
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((u) => `<url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`)
