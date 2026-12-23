@@ -45,11 +45,11 @@ export default function LoungeArea() {
         <section className="card">
           <ErrorBox error={error} />
           {loading ? <Loading /> : <PostList items={data?.items ?? []} showLounge empty={`아직 ${area} 이야기가 없어요. 이 동네 첫 글을 남겨 주세요.`} />}
-          <div className="pager">
+          {(page > 1 || data?.hasMore) && <div className="pager">
             <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>이전</button>
             <span className="small muted">{page}쪽</span>
             <button className="btn sm" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>다음</button>
-          </div>
+          </div>}
         </section>
       </div>
     </main>

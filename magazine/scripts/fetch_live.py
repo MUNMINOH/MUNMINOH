@@ -449,7 +449,7 @@ def fetch_news(now: dt.datetime, prev: list) -> list:
         if x.get("source") in EXCLUDE_SOURCES or EXCLUDE_TITLE.search(x["title"]) \
                 or not (is_cre(x["title"]) or "상업용 부동산" in (x.get("source") or "")):
             continue  # 지난 데이터에 남아 있던 것도 지금 기준으로 다시 거른다
-        g = (_bigrams(x["title"]), _figures(x["title"]), _keys(x["title"]))
+        g = (_bigrams(x["title"]), _figures(x["title"]), _keys(x["title"]), _won(x["title"]))
         dup = next((i for i, h in enumerate(grams) if _similar(g, h)), None)
         if dup is not None:
             # 같은 사건을 여러 언론사가 쓴 기사는 하나만 남긴다.
@@ -476,6 +476,12 @@ def _figures(title: str) -> set:
     return set(re.findall(r"(\d+(?:\.\d+)?)\s*%", title))
 
 
+def _won(title: str) -> set:
+    """제목 속 억 단위 금액 중 우연히 겹치기 어려운 값 (100억 이상, 100억 단위로 떨어지지 않음)"""
+    v = {int(jo or 0) * 10000 + int(x.replace(",", "")) for jo, x in re.findall(r"(?:(\d+)\s*조\s*)?(\d[\d,]*)\s*억", title)}
+    return {x for x in v if x >= 100 and x % 100}
+
+
 GENERIC = {"서울", "오피스", "빌딩", "상가", "공실률", "매각", "매입", "추진", "인수", "리츠", "부동산", "상업용", "시장",
            "투자", "거래", "임대료", "사옥", "편입", "자산", "확대", "역대", "최고", "만에", "이전", "신사옥", "단독", "종합",
            "공실", "임대", "매물", "개발", "건물", "빌딩을", "오피스빌딩", "국내", "올해", "내년", "분기", "기록",
@@ -485,18 +491,20 @@ GENERIC = {"서울", "오피스", "빌딩", "상가", "공실률", "매각", "�
 
 def _keys(title: str) -> set:
     """고유한 단어(회사·장소 이름 등). 조사가 붙어도 같게 보도록 앞 3글자로 비교."""
-    words = re.findall(r"[가-힣A-Za-z][가-힣A-Za-z0-9]+", re.sub(r"\[[^\]]*\]", " ", title))
+    words = re.findall(r"[가-힣A-Za-z][가-힣A-Za-z0-9]+", re.sub(r"\[[^\]]*\]|\d[\d,]*\s*[억조만][가-힣]*", " ", title))
     return {w[:3] for w in words if len(w) >= 2 and w not in GENERIC and w[:3] not in {g[:3] for g in GENERIC}}
 
 
 def _similar(x: tuple, y: tuple) -> bool:
-    (a, fa, ka), (b, fb, kb) = x, y
+    (a, fa, ka, wa), (b, fb, kb, wb) = x, y
     if not a or not b:
         return False
     if fa and fb and not (fa & fb):
         return False  # 둘 다 %가 있는데 숫자가 다르면 다른 기사
     if len(ka & kb) >= 2 and len(a & b) / min(len(a), len(b)) >= 0.3:
         return True   # 같은 회사·장소 이름이 2개 이상 겹치고 글자도 꽤 비슷하면 같은 사건
+    if wa & wb and (ka & kb) - {"강남"}:
+        return True   # 145억처럼 딱 떨어지지 않는 금액과 이름이 함께 같으면 같은 거래 기사
     inter = len(a & b)
     # 제목 글자쌍이 짧은 쪽 기준 60% 이상 겹치면 같은 기사로 본다
     return inter / min(len(a), len(b)) >= 0.6

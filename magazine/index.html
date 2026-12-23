@@ -3849,6 +3849,8 @@ function labelDealTables() {
   });
 }
 new MutationObserver(labelDealTables).observe(document.getElementById("view"), { childList: true, subtree: true });
+labelDealTables(); // 딜 시트·월간 리포트는 미리 만든 표 그대로라 화면이 다시 그려지지 않는다
+addEventListener("beforeprint", () => document.querySelectorAll(".more-deals").forEach(d => { d.open = true; })); // 접힌 거래도 인쇄되게
 init();
 })();
 </script>

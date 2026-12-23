@@ -472,15 +472,19 @@ def deal_sheet(title, period, rs, weeks, current=None, brief=""):
                 + kpi_html("거래금액 합계", f"{total / 10000:,.0f}", "억 원", "건물 단위 매매")
                 + kpi_html("최대 거래", eok(rs[0]["amount"]), "억 원", f'{e(rs[0]["gu"])} {e(rs[0]["dong"])}')
                 + kpi_html("가장 많은 구", e(max(by, key=by.get)), "", f"{max(by.values())}건"))
-        body = "".join(
+        trs = [
             f'<tr><td class="num">{e(r["seen"][5:].replace("-", ".") or "-")}</td><td class="num">{e(r["date"])}</td><td><b>{e(r["gu"])} {e(r["dong"])}</b>{f' <small>×{r["n"]}</small>' if r["n"] > 1 else ""}</td>'
             f'<td>{e(r.get("use") or "")}</td><td class="r">{r["landArea"] / PYEONG:,.1f}</td><td class="r">{r["buildingArea"] / PYEONG:,.1f}</td>'
             f'<td class="r">{e(r.get("built") or "-")}</td><td class="r"><b>{eok(r["amount"])}</b></td><td class="r hl">{land_py(r):,.0f}</td>'
-            f'<td>{e(r.get("seller") or "-")}→{e(r.get("buyer") or "-")}</td></tr>' for r in rs)
+            f'<td>{e(r.get("seller") or "-")}→{e(r.get("buyer") or "-")}</td></tr>' for r in rs]
+        tbl = lambda x: ('<div class="table-scroll"><table class="deals"><thead><tr><th>공개일</th><th>계약일</th><th>위치</th><th>용도</th>'
+                         '<th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th>'
+                         '<th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead>'
+                         f'<tbody>{"".join(x)}</tbody></table></div>')
+        # 공개가 몰린 주는 150건이 넘어 휴대폰에서 끝이 없다: 큰 거래 30줄만 펼쳐 둔다
+        more = f'<details class="parcel-floors more-deals"><summary>나머지 거래 {len(trs) - 30}줄</summary>{tbl(trs[30:])}</details>' if len(trs) > 30 else ""
         main = (f'<section><div class="kpis four">{kpis}</div></section>'
-                f'<section>{sec("거래 목록 (금액 순)")}<div class="table-scroll"><table class="deals"><thead><tr><th>공개일</th><th>계약일</th><th>위치</th><th>용도</th>'
-                f'<th class="r">대지 (평)</th><th class="r">연면적 (평)</th><th class="r">준공</th><th class="r">거래금액 (억 원)</th>'
-                f'<th class="r">토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th><th>매도→매수</th></tr></thead><tbody>{body}</tbody></table></div>{note}</section>')
+                f'<section>{sec("거래 목록 (금액 순)")}{tbl(trs[:30])}{more}{note}</section>')
     else:
         main = (f'<section><p class="empty">이 기간에 새로 확인된 거래가 없습니다. CADENCE는 2026년 11월 말부터 국토교통부 자료에 거래가 처음 나타난 날(공개일)을 기록하고 있습니다.</p>{note}</section>')
     nav = " · ".join(f'<a href="/deal-sheet/{w}/">{week_label(w)}</a>' if w != current else f"<b>{week_label(w)}</b>" for w in weeks)
