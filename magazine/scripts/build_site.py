@@ -162,10 +162,10 @@ def gu_table(rows, limit=None):
 def deals_table(rows, limit=20):
     rows = sorted(rows, key=lambda r: r["date"], reverse=True)[:limit]
     body = "".join(
-        f'<tr><td>{e(r["date"])}</td><td>서울 {e(r["gu"])} {e(r["dong"])}</td><td>{e(r.get("use"))}</td>'
-        f'<td>{eok(r["amount"])}억 원</td><td>{land_py(r):,.0f}만 원</td></tr>' for r in rows)
+        f'<tr><td>{e(r["date"])}</td><td><b>서울 {e(r["gu"])} {e(r["dong"])}</b></td><td>{e(r.get("use"))}</td>'
+        f'<td><b>{eok(r["amount"])}</b></td><td>{land_py(r):,.0f}</td></tr>' for r in rows)
     return ('<div class="table-scroll"><table class="deals"><caption>최근 서울 빌딩 매매 실거래</caption>'
-            '<thead><tr><th>계약일</th><th>위치</th><th>용도</th><th>거래금액</th><th>토지 <span class="nb">3.3㎡당</span></th></tr></thead>'
+            '<thead><tr><th>계약일</th><th>위치</th><th>용도</th><th>거래금액 <span class="nb">(억 원)</span></th><th>토지 <span class="nb">3.3㎡당</span> <span class="nb">(만 원)</span></th></tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
 
 
