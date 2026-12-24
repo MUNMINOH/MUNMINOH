@@ -290,6 +290,24 @@ function Body() {
   );
 }
 
+// 로그인 전에 업계 인증으로 들어온 사람에게: 무엇을 하러 왔고 어떤 순서인지부터 알려 줘요
+function LoungeGuest() {
+  const { config } = useAuth();
+  return (
+    <>
+      <span className="badge" style={{ alignSelf: "center" }}><Icon name="shield" size={12} /> 업계 라운지</span>
+      <h2>업계 인증은 가입하고 바로 해요</h2>
+      <ol className="steps vg-steps">
+        <li>가입하기</li>
+        <li>{config?.mailEnabled === false ? "명함이나 재직증명서 올리기" : "회사 메일이나 명함·재직증명서로 재직 확인"}</li>
+        <li>확인되면 업계 라운지 입장</li>
+      </ol>
+      <p className="small muted">서류는 확인 후 바로 지우고, 글에는 업종·연차만 보여요.</p>
+    </>
+  );
+}
+
 export default function Verify() {
-  return <main className="page narrow"><Gate need="login"><Body /></Gate></main>;
+  const [sp] = useSearchParams();
+  return <main className="page narrow"><Gate need="login" guest={sp.get("type") === "lounge" ? <LoungeGuest /> : undefined}><Body /></Gate></main>;
 }

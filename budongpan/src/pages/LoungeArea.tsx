@@ -34,7 +34,6 @@ export default function LoungeArea() {
         </div>
       </div>
       <div className="stack">
-        <LoungeIntro group="open" />
         <AreaNumbers key={area} area={area} />
         <div className="chips wrap">
           <Link className="chip" to={`/lounge/town?area=${enc}`}>동네 상권</Link>
@@ -44,13 +43,14 @@ export default function LoungeArea() {
         </div>
         <section className="card">
           <ErrorBox error={error} />
-          {loading ? <Loading /> : <PostList items={data?.items ?? []} showLounge empty={`아직 ${area} 이야기가 없어요. 이 동네 첫 글을 남겨 주세요.`} />}
+          {loading ? <Loading /> : <PostList items={data?.items ?? []} showLounge empty={`아직 ${area} 이야기가 없어요. ${area} 임대료나 공실, 궁금한 것 하나만 남겨 주세요.`} />}
           {(page > 1 || data?.hasMore) && <div className="pager">
             <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>이전</button>
             <span className="small muted">{page}쪽</span>
             <button className="btn sm" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>다음</button>
           </div>}
         </section>
+        <LoungeIntro group="open" quiet />
       </div>
     </main>
   );

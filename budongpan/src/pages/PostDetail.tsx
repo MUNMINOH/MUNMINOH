@@ -4,11 +4,11 @@ import { LOUNGES, isAskTag, labelOf, loungeGroup } from "../../shared/constants"
 import { areaUrl } from "./Lounge";
 import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
-import { ApiError, api } from "../api";
+import { ApiError, api, qs, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { AuthorTag, Empty, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
+import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { PushNudge } from "../components/PushNudge";
-import { LiveFeed } from "../components/Community";
+import { FeedCard, Waiting, useWaiting } from "../components/Community";
 
 // 공유: 휴대폰은 공유 창, PC는 링크 복사. 링크에 from=share 를 붙여 가입 경로를 셉니다
 // 업계 라운지 글은 인증한 사람만 읽으니, 공유할 때 제목도 내보내지 않아요
@@ -98,6 +98,21 @@ function LockedPost({ loggedIn }: { loggedIn: boolean }) {
   );
 }
 
+// 같은 게시판의 다른 글. 없으면 빈 칸 대신 다른 게시판의 답을 기다리는 질문을 보여 줘요
+function Related({ id, lounge }: { id: number; lounge: string }) {
+  const same = useAsync(() => api.get<{ items: PostSummary[] }>(`/lounge/posts${qs({ lounge })}`), [lounge]);
+  const waiting = useWaiting();
+  if (same.loading) return null;
+  const items = (same.data?.items ?? []).filter((x) => x.id !== id).slice(0, 5);
+  if (!items.length) return <Waiting items={waiting.items.filter((x) => x.id !== id)} />;
+  return (
+    <section className="related">
+      <div className="row between"><h3>{labelOf(LOUNGES, lounge)}의 다른 이야기</h3><Link className="tiny link" to={`/lounge/${lounge}`}>게시판 가기 ›</Link></div>
+      <div className="feed">{items.map((x) => <FeedCard key={x.id} p={x} showBoard={false} />)}</div>
+    </section>
+  );
+}
+
 // 다른 글로 옮겨 가면 입력 중이던 댓글·상태를 새로 시작해요 (엉뚱한 글에 달리지 않게)
 export default function PostDetail() {
   const { id } = useParams();
@@ -171,7 +186,7 @@ function PostView({ id }: { id?: string }) {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)}{g === "topic" ? " 토픽" : g === "industry" ? " 라운지" : ""}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
+        <div className="row badge-row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)}{g === "topic" ? " 토픽" : g === "industry" ? " 라운지" : ""}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
         {hidden && (
           <div className="notice row between wrap">
             <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보이고, 이의를 제기할 수 있어요." : ""}</span>
@@ -189,7 +204,7 @@ function PostView({ id }: { id?: string }) {
           {p.body ? <div className="post-body">{p.body}</div> : <p className="muted">신고 확인 중이라 내용을 가렸어요.</p>}
           <div className="row between wrap" style={{ marginTop: 8 }}>
             <button className={`btn sm ${p.liked ? "primary" : ""}`} onClick={like} disabled={hidden}>
-              <Icon name="heart" size={15} /> 공감 {p.like_count}
+              <Icon name="heart" size={15} /> 공감{p.like_count > 0 ? ` ${p.like_count}` : ""}
             </button>
             <div className="row">
               {p.mine && !hidden && <Link className="btn ghost sm" to={`/lounge/post/${p.id}/edit`}>수정</Link>}
@@ -209,7 +224,7 @@ function PostView({ id }: { id?: string }) {
         {me && (p.mine || commented) && !hidden && <PushNudge text={p.mine ? "이 글에 댓글이 달리면 바로 알려 드릴까요?" : "이 글에 새 댓글이 달리면 알려 드릴까요?"} />}
 
         <section className="card">
-          <h3>댓글 {data.comments.filter((c) => c.status === "visible").length}</h3>
+          <h3>댓글 {data.comments.filter((c) => c.status === "visible").length || ""}</h3>
           {!hidden && !data.comments.length && (
             <p className="small muted first-answer">{isAskTag(p.tag) ? (p.mine ? "아직 답이 없어요. 답이 달리면 알림함으로 알려 드려요." : "아직 답이 없어요. 비슷한 일을 겪어 봤다면 경험 한 줄이면 충분해요.") : open ? "첫 댓글을 남겨 보세요. 이름 없이 역할만 보여요." : "첫 댓글을 남겨 보세요. 이름 없이 업종·연차만 보여요."}</p>
           )}
@@ -252,8 +267,8 @@ function PostView({ id }: { id?: string }) {
               <RolePicker value={role} onChange={setRole} compact />
               <textarea ref={guestBox} className="textarea" style={{ minHeight: 80 }} placeholder="이름 없이 고른 역할만 보여요. 먼저 써 두고, 보낼 때 가입하면 돼요" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
               <div className="row between wrap">
-                <span className="tiny muted"><span id="guest-hint">댓글을 먼저 쓰고 눌러 주세요. </span>이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
-                <Link className={`btn primary${comment.trim() ? "" : " disabled"}`} aria-describedby="guest-hint" to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) { e.preventDefault(); guestBox.current?.focus(); } }}>가입하고 댓글 달기</Link>
+                <span className="tiny muted">이미 회원이면 <Link className="link" to={`/login?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`}>로그인</Link></span>
+                <Link className="btn primary" to={`/signup?next=${encodeURIComponent(`/lounge/post/${p.id}`)}`} onClick={(e) => { if (!comment.trim()) { e.preventDefault(); toast("댓글을 먼저 써 주세요"); guestBox.current?.focus(); } }}>가입하고 댓글 달기</Link>
               </div>
             </div>
           ) : (
@@ -264,12 +279,7 @@ function PostView({ id }: { id?: string }) {
           ))}
         </section>
 
-        {!hidden && (
-          <section className="related">
-            <div className="row between"><h3>{labelOf(LOUNGES, p.lounge)}의 다른 이야기</h3><Link className="tiny link" to={`/lounge/${p.lounge}`}>게시판 가기 ›</Link></div>
-            <LiveFeed params={{ lounge: p.lounge }} showBoard={false} live={false} limit={5} exclude={p.id} empty={<Empty>아직 다른 글이 없어요.</Empty>} />
-          </section>
-        )}
+        {!hidden && <Related id={p.id} lounge={p.lounge} />}
       </div>
       {warn && <NameWarning hits={warn} onCancel={() => setWarn(null)} onConfirm={() => sendComment(true)} />}
     </main>

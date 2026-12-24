@@ -83,7 +83,7 @@ export const LOUNGE_GROUPS = {
 } as const;
 export const LOUNGE_SECTIONS: readonly { id: LoungeSection; group: LoungeGroup; label: string; desc: string }[] = [
   { id: "topic", group: "topic", label: "토픽", desc: "업계 사람·건물주·임차인 누구나" },
-  { id: "biz", group: "industry", label: "업종 라운지", desc: "같은 업종끼리 더 깊은 이야기" },
+  { id: "biz", group: "industry", label: "업종별 방", desc: "같은 업종끼리 더 깊은 이야기" },
   { id: "work", group: "industry", label: "중개 실무", desc: "공동중개 상대 찾기, 실무 질문과 답 채택" },
   { id: "talk", group: "open", label: "묻고 답해요", desc: "공실·임대료·첫 건물·세금, 겪어 본 사람에게 물어요" },
   { id: "place", group: "open", label: "동네·모임", desc: "동네별 이야기와 오프라인 모임" },
@@ -292,7 +292,7 @@ export function promoDaysLeft(today = kstToday()): number {
 // access: open = 가입한 누구나 말하고 비회원은 구경만 / industry = 업계 인증한 사람만 보고 말함
 export const CHAT_ROOMS = [
   { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 요즘 본 건물, 사는 이야기. 누구나 편하게" },
-  { id: "industry", label: "업계인 라운지", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
+  { id: "industry", label: "업계 라운지 채팅방", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
   { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
   { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
 ] as const;

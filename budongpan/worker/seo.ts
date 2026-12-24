@@ -79,7 +79,7 @@ async function metaFor(env: Env, path: string): Promise<PageMeta | null> {
     return areaMeta(area, stats);
   }
   if (/^\/lounge\/chat\/?$/.test(path)) {
-    return { title: `실시간 채팅방 · 부동산 수다방, 건물주·임차인방, 업계인 라운지 | ${SITE_NAME}`, desc: "방에 들어가면 바로 대화해요. 이름 없이 업종·연차나 고른 역할만 보여요. 회원이 직접 만든 모임도 있어요." };
+    return { title: `실시간 채팅방 · 부동산 수다방, 건물주·임차인방, 업계 라운지 채팅방 | ${SITE_NAME}`, desc: "방에 들어가면 바로 대화해요. 이름 없이 업종·연차나 고른 역할만 보여요. 회원이 직접 만든 모임도 있어요." };
   }
   if ((m = path.match(/^\/lounge\/chat\/([a-z]+)\/?$/))) {
     const r = CHAT_ROOMS.find((x) => x.id === m![1]);
