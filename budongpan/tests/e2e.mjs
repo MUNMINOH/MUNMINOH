@@ -102,14 +102,17 @@ await step("첫 화면: 커뮤니티만(인기글·채팅·새 글·글 검색),
   await guest.getByText("익명으로 솔직하게").waitFor();
   await guest.locator(".top-hot").getByText("지금 뜨는 이야기").waitFor();
   await guest.locator(".top-hot .hot-lead").waitFor(); // 1위 글은 크게
-  await guest.getByText("지금 올라온 이야기").waitFor();
+  await guest.getByText("최근 이야기").waitFor();
   await guest.locator(".home-cm .feed-card").first().waitFor();
+  const seen = await guest.locator(".hl-t, .hr-t, .wh-t, .home-cm .fc-title").allInnerTexts();
+  const twice = seen.filter((t, i) => seen.indexOf(t) !== i);
+  if (twice.length) throw new Error("첫 화면에 같은 글이 두 번 나와요: " + twice.join(", "));
   await guest.locator(".home-cm .chat-panel .ch-online.on").waitFor(); // 넓은 화면은 오른쪽 채팅창에서 바로 대화
   if (await guest.locator(".home-cm .cs-room").count()) throw new Error("넓은 화면에 채팅방 목록이 같이 보여요");
   await guest.getByRole("search").getByRole("textbox").waitFor();
   await guest.locator(".ind-invite").getByText("감정평가").waitFor(); // 업계 라운지 입구는 한 줄 (방 이름만, 글 제목 없음)
   await guest.locator(".hero-roles").getByRole("link", { name: "건물주예요" }).waitFor();
-  await guest.locator(".hero-areas").getByRole("link", { name: "성수동" }).click(); // 동네 버튼은 그 동네 화면으로
+  await guest.locator(".home-areas").getByRole("link", { name: "성수동" }).click(); // 동네 버튼은 그 동네 화면으로
   await guest.waitForURL((u) => decodeURIComponent(u.pathname) === "/lounge/area/성수동");
   await guest.goBack();
   // 커뮤니티를 먼저 키우는 동안 첫 화면에는 매물 칸·광고 띠가 없다 (지도는 메뉴로). 데이터가 다 그려진 뒤 센다
@@ -184,7 +187,7 @@ await step("매물 상세: 법정 표시 사항과 문의가 된다 (비회원)"
   await guest.goto(`${BASE}/map`);
   await guest.locator(".listing-card").filter({ hasNotText: "소유자 직접" }).first().click();
   await guest.getByRole("link", { name: "자세히 보기 · 문의" }).click();
-  await guest.getByText("등록번호").waitFor();
+  await guest.locator("main").getByText("등록번호").first().waitFor(); // 바닥글의 사업자등록번호와 겹치지 않게 본문에서만
   listingId = guest.url().split("/").pop();
   await guest.getByLabel("이름", { exact: true }).fill("홍길동");
   await guest.getByLabel("연락처", { exact: true }).fill("010-1234-5678");
@@ -217,7 +220,20 @@ await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 �
   await guest.waitForURL(/\/signup\?next=/);
   await guest.goto(postUrl);
   if ((await guest.getByPlaceholder(/먼저 써 두고/).inputValue()) !== "저도 비슷한 고민 중이에요") throw new Error("비회원이 쓴 댓글이 남아 있지 않아요");
-  await guest.getByText(/의 다른 이야기/).waitFor();
+  await guest.locator(".related, .waiting-home").first().waitFor(); // 같은 게시판에 다른 글이 없으면 빈 칸 대신 답을 기다리는 질문
+  if (await guest.getByText("아직 다른 글이 없어요").count()) throw new Error("글 아래에 빈 칸이 보여요");
+});
+await step("비회원이 업계 인증에 가면 순서와 가입이 먼저 보인다, 빈 댓글로 가입 버튼을 누르면 입력칸으로 보낸다", async () => {
+  await guest.goto(`${BASE}/verify?type=lounge`);
+  await guest.getByText("업계 인증은 가입하고 바로 해요").waitFor();
+  await guest.getByRole("link", { name: /가입하기/ }).last().waitFor();
+  await guest.goto(`${BASE}/lounge/free`);
+  await guest.locator(".feed-card").first().click();
+  await guest.waitForURL(/\/lounge\/post\/\d+/);
+  await guest.getByPlaceholder(/먼저 써 두고/).fill("");
+  await guest.getByRole("link", { name: "가입하고 댓글 달기" }).click();
+  await guest.getByText("댓글을 먼저 써 주세요").waitFor();
+  if (!/\/lounge\/post\//.test(guest.url())) throw new Error("빈 댓글인데 가입 화면으로 넘어갔어요");
 });
 await step("비회원이 매물 등록에 가면 로그인 안내가 나온다", async () => {
   await guest.goto(`${BASE}/listings/new`);
@@ -369,7 +385,7 @@ await step("건물주·임차인 모임: 가입만 하면 역할·말머리·동
   // 비회원도 읽을 수 있고, 말머리·동네로 모아 볼 수 있어요
   await guest.goto(`${BASE}/lounge/tenants?area=${encodeURIComponent("성수동")}&tag=${encodeURIComponent("질문")}`);
   await guest.locator(".feed-card", { hasText: "모임 글 " + stamp }).waitFor();
-  await guest.goto(`${BASE}/lounge`);
+  await guest.goto(`${BASE}/lounge?ch=local`);
   await guest.locator(".area-finder .chip", { hasText: "논현동" }).waitFor(); // 글이 없는 동네도 기본 버튼으로
   await guest.locator(".area-finder .chip", { hasText: "성수동" }).click();
   await guest.getByRole("heading", { name: /성수동\s*이야기/ }).waitFor();
@@ -520,6 +536,7 @@ await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새
   await guest.locator(".feed-card", { hasText: "운용사 AM 연차별 연봉" }).waitFor();
   // 비회원 피드에는 업계 라운지 글이 섞이지 않아요
   if (await guest.locator(".feed-card", { hasText: "근생 꼬마빌딩 매도 의뢰" }).count()) throw new Error("비회원에게 업계 라운지 글이 보임");
+  await guest.locator(".cm-rail .bd-head", { hasText: "업종별 방" }).click(); // 게시판 목록은 묶음별로 접혀 있다
   await guest.locator(".cm-rail .bd-row", { hasText: "빌딩중개" }).waitFor();
   // 보고 있는 동안 다른 회원이 글을 쓰면 15초 안에 '새 글 N개 보기'가 뜬다
   const mk = await member.request.post(`${BASE}/api/lounge/posts`, { headers: { "X-Requested-With": "budongpan" }, data: { lounge: "free", title: "실시간 글 " + stamp, body: "방금 올라온 글이에요" } });
@@ -529,9 +546,11 @@ await step("커뮤니티: 첫 화면은 글 피드, 새 글이 올라오면 '새
   await shot(guest, "06c-lounge-live");
   await pill.click();
   await guest.locator(".feed-card.fresh", { hasText: "실시간 글 " + stamp }).waitFor();
-  // 채널 바: 인기 → 게시판
-  await guest.locator(".channel-bar").getByRole("tab", { name: "인기" }).click();
+  // 채널 바: 뜨는 이야기 → 토픽 → 그 묶음의 게시판
+  await guest.locator(".channel-bar").getByRole("tab", { name: "뜨는 이야기" }).click();
   await guest.waitForURL(/ch=hot/);
+  await guest.locator(".channel-bar").getByRole("tab", { name: "토픽", exact: true }).click();
+  await guest.waitForURL(/ch=topic/);
   await guest.locator(".channel-bar").getByRole("tab", { name: "자유", exact: true }).click();
   await guest.waitForURL(/\/lounge\/free/);
   await guest.locator(".board-hero h1", { hasText: "자유" }).waitFor();
@@ -995,7 +1014,7 @@ await step("모바일: 첫 화면·지도·라운지", async () => {
   await mobile.waitForTimeout(1200);
   await shot(mobile, "11-mobile-map");
   await mobile.goto(`${BASE}/lounge`);
-  await mobile.getByText("실시간 인기글").first().waitFor();
+  await mobile.getByText("지금 뜨는 이야기").first().waitFor();
   await mobile.locator(".write-fab").waitFor();
   await mobile.locator(".feed-card").first().waitFor();
   await shot(mobile, "12-mobile-lounge");

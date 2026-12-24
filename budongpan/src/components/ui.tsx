@@ -137,7 +137,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastCtx);
 
 // ── 로그인·인증이 필요할 때 보여 주는 안내 ──
-export function Gate({ need, children }: { need: "login" | "lounge" | "broker" | "seller" | "recruiter" | "admin"; children: ReactNode }) {
+// guest: 로그인 전 화면의 제목·설명을 바꿔요 (예: 업계 인증 안내). 처음 온 사람이 많아서 가입이 먼저, 로그인은 글자 링크예요
+export function Gate({ need, guest, children }: { need: "login" | "lounge" | "broker" | "seller" | "recruiter" | "admin"; guest?: ReactNode; children: ReactNode }) {
   const { me, ready, config } = useAuth();
   const loc = useLocation();
   if (!ready) return <Loading />;
@@ -145,14 +146,18 @@ export function Gate({ need, children }: { need: "login" | "lounge" | "broker" |
   if (!me) {
     return (
       <div className="card stack" style={{ maxWidth: 440, margin: "40px auto", textAlign: "center", padding: 32 }}>
-        <h2>로그인이 필요해요</h2>
-        <p className="muted">카카오·구글이나 이메일로 1분이면 가입할 수 있어요.</p>
+        {guest ?? (
+          <>
+            <h2>로그인이 필요해요</h2>
+            <p className="muted">처음이면 가입하고, 이미 회원이면 로그인해 주세요.</p>
+          </>
+        )}
         <div className="stack" style={{ gap: 8, marginTop: 8 }}>
           {config?.kakaoLogin && <KakaoButton next={loc.pathname + loc.search} block label="카카오로 시작하기" />}
           {config?.googleLogin && <GoogleButton next={loc.pathname + loc.search} block label="구글로 시작하기" />}
-          <Link className="btn primary lg block" to={`/login?next=${next}`}>로그인</Link>
-          <Link className="btn lg block" to={`/signup?next=${next}`}>처음이에요, 가입할게요</Link>
+          <Link className="btn primary lg block" to={`/signup?next=${next}`}>{config?.kakaoLogin || config?.googleLogin ? "이메일로 가입하기" : "가입하기"}</Link>
         </div>
+        <p className="small muted">이미 회원인가요? <Link className="link gate-login" to={`/login?next=${next}`}>로그인</Link></p>
       </div>
     );
   }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LOUNGES, LOUNGE_GROUPS, LOUNGE_SECTIONS, boardTags } from "../../shared/constants";
 import { api } from "../api";
-import { type BoardInfo, ChannelBar, Composer, LiveFeed, Rail, WriteFab, useIndustryReadable } from "../components/Community";
+import { type BoardInfo, COUNT_MIN, ChannelBar, Composer, LiveFeed, Rail, WriteFab, useHot, useIndustryReadable } from "../components/Community";
 import { Empty, Icon, useAsync } from "../components/ui";
 import { useAuth } from "../auth";
 import { IndustryLocked, LoungeIntro, areaUrl } from "./Lounge";
@@ -15,6 +15,7 @@ export default function LoungeBoard() {
   const readable = useIndustryReadable();
   const { me: user } = useAuth();
   const info = useAsync(() => api.get<{ items: BoardInfo[] }>("/lounge"), []);
+  const hot = useHot();
   const [q, setQ] = useState("");
   const area = sp.get("area") || "";
   const tag = sp.get("tag") || "";
@@ -40,18 +41,17 @@ export default function LoungeBoard() {
         <div className="cm-main">
           <header className={`board-hero ${lounge.group}`}>
             <div className="bh-crumb">
-              <Link to={`/lounge?ch=${lounge.group}`}>{group.label}</Link>{section ? <> › {section.label}</> : null}
+              <Link to={`/lounge?ch=${lounge.group}`}>{group.label}</Link>{section && section.label !== group.label ? <> › {section.label}</> : null}
             </div>
             <h1>{lounge.label}{area && <span className="area-title"> · {area}</span>}</h1>
             <p>{lounge.desc}</p>
-            {me && me.posts > 0 && <span className="bh-n">글 {me.posts}개</span>}
+            {me && me.posts >= COUNT_MIN && <span className="bh-n">글 {me.posts}개</span>}
           </header>
-          <LoungeIntro group={lounge.group} />
           {locked ? (
             <IndustryLocked />
           ) : (
             <>
-              {/* 비회원은 위 안내(가입하기)로 충분해서 글쓰기 입구는 회원에게만 */}
+              {/* 비회원은 글 아래 안내(가입하기)로 충분해서 글쓰기 입구는 회원에게만 */}
               {(user || lounge.group === "industry") && <Composer lounge={lounge.id} />}
               <div className="board-filters">
                 <div className="chips tag-chips">
@@ -84,12 +84,13 @@ export default function LoungeBoard() {
                 live={!query}
                 empty={<Empty>{query || area || tag ? "조건에 맞는 글이 없어요." : "아직 글이 없어요. 첫 글을 남겨 주세요."}</Empty>}
               />
+              <LoungeIntro group={lounge.group} />
             </>
           )}
         </div>
-        <Rail boards={info.data?.items ?? []} active={lounge.id} />
+        <Rail boards={info.data?.items ?? []} active={lounge.id} hot={hot.items} />
       </div>
-      <WriteFab lounge={lounge.id} />
+      {!locked && <WriteFab lounge={lounge.id} />}
     </main>
   );
 }

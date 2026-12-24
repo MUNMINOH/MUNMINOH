@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { CHAT_MAX_LEN, CHAT_ROOMS, GROUP_MAX_OWNED, GROUP_TOPICS, INDUSTRIES, MEMBER_ROLES, TEAM_LABEL, TEAM_TAG, YEARS_BANDS, labelOf, memberRoleLabel } from "../../shared/constants";
 import { ApiError, api } from "../api";
 import { useAuth } from "../auth";
-import { ChannelBar } from "../components/Community";
+import { ONLINE_MIN } from "../components/Community";
 import { Empty, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useToast } from "../components/ui";
 import { IndustryLocked } from "./Lounge";
 
@@ -24,6 +24,8 @@ type GroupDetail = {
 };
 
 const AS_KEY = "bp_chat_as";
+// 일주일 넘게 조용한 방은 예전 대화를 먼저 내세우지 않아요
+const isOld = (at: string) => Date.now() - Date.parse(at.replace(" ", "T") + (at.includes("Z") ? "" : "Z")) > 7 * 864e5;
 const topicOf = (id: string) => GROUP_TOPICS.find((t) => t.id === id) ?? GROUP_TOPICS[GROUP_TOPICS.length - 1];
 
 function whoText(ind: string, yrs: string) {
@@ -58,10 +60,9 @@ export default function ChatRooms() {
   return (
     <main className="page community">
       <div className="cm-head">
-        <h1>실시간 채팅 <span className="live-dot">{total > 0 ? `${total}명 대화 중` : "실시간"}</span></h1>
-        <p className="muted">방에 들어가면 바로 대화해요. 관심사가 같은 사람끼리 채팅 모임도 만들 수 있어요. 이름 없이 업종·연차나 역할만 보이고, 대화는 30일 뒤 지워져요.</p>
+        <h1>실시간 채팅 {total >= ONLINE_MIN && <span className="live-dot">{total}명 접속 중</span>}</h1>
+        <p className="muted">방에 들어가면 이름 없이 바로 대화해요. 대화는 30일 뒤 지워져요.</p>
       </div>
-      <ChannelBar active="chat" />
 
       <section className="chat-sec">
         <div className="sec-head"><h2>채팅방</h2><span className="muted small">부동판이 열어 둔 방이에요</span></div>
@@ -75,14 +76,14 @@ export default function ChatRooms() {
                   <span className="rc-emoji" aria-hidden>{r.emoji}</span>
                   <div className="rc-title">
                     <h3>{r.label}</h3>
-                    <span className={`rc-online${r.online ? " on" : ""}`}><i />{r.online ? `${r.online}명 접속 중` : "지금은 조용해요"}</span>
+                    {r.online >= ONLINE_MIN && <span className="rc-online on"><i />{r.online}명 접속 중</span>}
                   </div>
                   {r.access === "industry" && <span className="badge blue"><Icon name="shield" size={12} /> 업계 인증</span>}
                 </div>
                 <p className="rc-desc">{r.desc}</p>
                 <div className="rc-last">
                   {r.readable ? (
-                    r.lastBody ? <><span className="rc-quote">“{r.lastBody}”</span><span className="tiny muted">{timeAgo(r.lastAt!)}</span></> : <span className="muted small">첫 마디를 남겨 보세요</span>
+                    r.lastBody && !isOld(r.lastAt!) ? <><span className="rc-quote">“{r.lastBody}”</span><span className="tiny muted">{timeAgo(r.lastAt!)}</span></> : <span className="muted small">들어가서 이야기를 시작해 보세요</span>
                   ) : (
                     <span className="muted small"><Icon name="shield" size={13} /> 업계 인증하면 대화를 볼 수 있어요</span>
                   )}
@@ -350,6 +351,12 @@ function ChatView(props: {
   const firstLoad = useRef(true);
   const box = useRef<HTMLTextAreaElement>(null);
   const lastSent = useRef("");
+  const [showOld, setShowOld] = useState(false);
+  const last = chat.items[chat.items.length - 1];
+  const folded = !!props.panel && !showOld && !!last && isOld(last.at); // 첫 화면 채팅창: 오래된 대화는 접어 둬요
+  useEffect(() => {
+    if (showOld) list.current?.scrollTo({ top: list.current.scrollHeight });
+  }, [showOld]);
   const [sel, setSel] = useState(0); // 휴대폰: 메시지를 누르면 신고·삭제 버튼이 보여요
 
   chat.incoming.current = (m) => {
@@ -416,7 +423,7 @@ function ChatView(props: {
           {props.panel ? props.head : <h1>{props.title}</h1>}
           <span className={`ch-online${chat.status === "open" ? " on" : ""}`}>
             <i />
-            {chat.fatal ? "연결 끊김" : chat.status === "open" ? `${chat.online}명 접속 중` : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
+            {chat.fatal ? "연결 끊김" : chat.status === "open" ? (chat.online >= ONLINE_MIN ? `${chat.online}명 접속 중` : "연결됨") : chat.status === "connecting" ? "연결하는 중…" : "연결이 끊겼어요 · 다시 연결하는 중"}
           </span>
         </div>
         {!props.panel && props.head}
@@ -424,11 +431,12 @@ function ChatView(props: {
 
       <div className="chat-list" ref={list} onScroll={onScroll} aria-live={props.panel ? "off" : "polite"}>
         <div className="chat-inner">
-          {chat.more && <div className="chat-more tiny muted">위로 올리면 예전 대화를 불러와요</div>}
-          {!chat.more && chat.me && <div className="chat-intro">{props.intro}</div>}
+          {chat.more && !folded && <div className="chat-more tiny muted">위로 올리면 예전 대화를 불러와요</div>}
+          {(!chat.more || folded) && chat.me && <div className="chat-intro">{props.intro}</div>}
           {!chat.me && !chat.fatal && props.url && <Loading />}
           {chat.fatal && <div className="empty">{chat.fatal} <Link className="link" to="/lounge/chat">채팅 목록</Link></div>}
-          {chat.items.map((m, i) => {
+          {folded && <button className="btn sm chat-old" onClick={() => setShowOld(true)}>지난 대화 보기</button>}
+          {!folded && chat.items.map((m, i) => {
             if (m.notice) return <div key={m.id} className="chat-day notice"><span>{m.notice}</span></div>;
             const prev = chat.items[i - 1];
             const newDay = !prev || kstDate(prev.at) !== kstDate(m.at);
@@ -531,7 +539,7 @@ function ChatView(props: {
   );
 }
 
-function LoginGate({ text }: { text: string }) {
+function LoginGate({ text, quiet }: { text: string; quiet?: boolean }) {
   const loc = useLocation();
   const next = encodeURIComponent(loc.pathname);
   return (
@@ -539,7 +547,7 @@ function LoginGate({ text }: { text: string }) {
       <span>{text}</span>
       <span className="row">
         <Link className="btn sm" to={`/login?next=${next}`}>로그인</Link>
-        <Link className="btn sm primary" to={`/signup?next=${next}`}>가입하기</Link>
+        <Link className={`btn sm${quiet ? "" : " primary"}`} to={`/signup?next=${next}`}>가입하기</Link>
       </span>
     </div>
   );
@@ -616,7 +624,7 @@ function RoomChat({ id, panel }: { id: string; panel?: ReactNode }) {
         </>
       }
       gate={(me) => {
-        if (!user) return <LoginGate text={panel ? "가입하면 바로 대화할 수 있어요." : "가입하면 바로 대화할 수 있어요. 지금은 구경 중이에요."} />;
+        if (!user) return <LoginGate quiet={!!panel} text={panel ? "가입하면 바로 대화할 수 있어요." : "가입하면 바로 대화할 수 있어요. 지금은 구경 중이에요."} />;
         if (me?.why === "role") {
           return (
             <div className="cc-role">

@@ -151,8 +151,9 @@ function Header() {
             <NavLink className="btn ghost sm hide-sm" to="/me"><Icon name="user" size={17} /> 내 정보</NavLink>
           ) : (
             <>
-              <Link className="btn ghost sm" to="/login">로그인</Link>
-              <Link className="btn primary sm hide-sm" to="/signup">가입하기</Link>
+              {/* 휴대폰은 아래 탭에 로그인이 있어서 위에는 가입하기만 */}
+              <Link className="btn ghost sm hide-sm" to="/login">로그인</Link>
+              <Link className="btn primary sm" to="/signup">가입하기</Link>
             </>
           )}
         </div>

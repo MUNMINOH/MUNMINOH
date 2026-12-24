@@ -5,8 +5,8 @@ import { DEAL_TYPES, EMPLOYMENT_TYPES, LOUNGES, LOUNGE_GROUPS, PROPERTY_TYPES, f
 import { ExclusiveTag } from "../components/Exclusive";
 import { api, type JobSummary, type ListingSummary, type PostSummary } from "../api";
 import { useAuth } from "../auth";
-import { AuthorTag, Empty, Icon, timeAgo, useAsync } from "../components/ui";
-import { ChatStrip, Composer, HotRank, LiveFeed, START_AREAS, Waiting, areaUrl, useIndustryReadable } from "../components/Community";
+import { AuthorTag, Empty, Icon, Loading, timeAgo, useAsync } from "../components/ui";
+import { ChatStrip, Composer, HotCard, LiveFeed, START_AREAS, WAITING_SHOWN, Waiting, areaUrl, useHot, useWaiting } from "../components/Community";
 import { AppBanner } from "../components/AppBanner";
 // 채팅 코드는 넓은 화면에서만 따로 불러와요 (첫 화면 번들을 가볍게)
 const HomeChat = lazy(() => import("./Chat").then((m) => ({ default: m.HomeChat })));
@@ -32,8 +32,7 @@ export function Kicker({ l }: { l: Pick<ListingSummary, "property_type" | "deal_
   );
 }
 
-function PostRows({ items, empty }: { items: PostSummary[]; empty: string }) {
-  if (!items.length) return <div className="empty">{empty}</div>;
+function PostRows({ items }: { items: PostSummary[] }) {
   return (
     <>
       {items.map((p) => (
@@ -82,8 +81,17 @@ export default function Home() {
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const { data, loading } = useAsync(() => api.get<HomeData>("/home"), []);
-  const readable = useIndustryReadable();
+  const hot = useHot();
+  const waiting = useWaiting();
   const wide = useWide();
+  // 넓은 화면은 오른쪽 위에 뜨는 이야기, 없으면 답을 기다리는 질문. 같은 글이 아래에 또 나오지 않게 한 곳에만 둬요
+  const hotItems = hot.items.slice(0, 5);
+  const topLoading = hot.loading || waiting.loading;
+  const waitingOnTop = wide && !hotItems.length;
+  const hotIds = hotItems.map((p) => p.id);
+  const waitingItems = waiting.items.filter((p) => !hotIds.includes(p.id));
+  const shownIds = [...hotIds, ...waitingItems.slice(0, WAITING_SHOWN).map((p) => p.id)];
+  const mineHot = (data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry" && !shownIds.includes(p.id)).slice(0, 3);
 
   return (
     <main className="home">
@@ -104,30 +112,23 @@ export default function Home() {
           >
             <Icon name="search" size={20} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="궁금한 이야기 검색 (예: 수수료, 공실)" aria-label="커뮤니티 글 검색" maxLength={40} />
-            <button className="btn primary">찾기</button>
+            <button className="btn">찾기</button>
           </form>
           <nav className="hero-roles" aria-label="나에게 맞는 게시판">
             <span>나는</span>
-            <Link className="hr-main" to={me?.lounge || me?.isAdmin ? "/lounge?ch=industry" : "/verify?type=lounge"}><Icon name="shield" size={14} /> 업계 사람이에요</Link>
+            <Link to={me?.lounge || me?.isAdmin ? "/lounge?ch=industry" : "/verify?type=lounge"}><Icon name="shield" size={14} /> 업계 사람이에요</Link>
             <Link to="/lounge/owners">건물주예요</Link>
             <Link to="/lounge/tenants">임차인·사장님이에요</Link>
             <Link to="/lounge/invest">건물 살 준비 중이에요</Link>
           </nav>
-          <nav className="hero-roles hero-areas" aria-labelledby="hero-areas-t">
-            <span id="hero-areas-t">동네 이야기와 서울 건물 실거래·공실률</span>
-            {START_AREAS.map((a) => <Link key={a} to={areaUrl(a)}>{a}</Link>)}
-          </nav>
-          <div className="hero-links">
-            <Link to="/lounge?ch=hot" className="hide-sm"><Icon name="flame" size={16} /> 인기글</Link>
-            <Link to="/lounge/chat"><span className="ch-live" aria-hidden /> 실시간 채팅</Link>
-            <Link to="/lounge?ch=ask"><Icon name="chat" size={16} /> 답을 기다리는 질문</Link>
           </div>
-          </div>
-          <section className="top-hot">
-            <div className="rail-head"><h3><Icon name="flame" size={16} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-            <HotRank limit={5} compact lead empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
-            <Link className="btn block top-hot-cta" to="/lounge">커뮤니티 둘러보기</Link>
-          </section>
+          {wide && (topLoading ? (
+            <section className="top-hot"><Loading /></section>
+          ) : hotItems.length ? (
+            <HotCard className="top-hot" items={hotItems} lead />
+          ) : (
+            <Waiting className="top-hot" items={waitingItems} />
+          ))}
         </div>
       </section>
 
@@ -135,14 +136,16 @@ export default function Home() {
 
         <section className="home-sec home-cm">
           <div className="cm-main">
+            {/* 휴대폰은 글부터 보여 주고, 라운지 안내·글쓰기·채팅·동네는 그 아래에 둬요 */}
+            {!wide && topLoading && <section className="waiting-home top-wait"><Loading /></section>}
+            {!wide && !topLoading && <HotCard className="hot-strip" items={hotItems} lead />}
+            {!topLoading && !waitingOnTop && <Waiting items={waitingItems} />}
             {ready && !me?.lounge && !me?.isAdmin && <IndustryInvite loggedIn={!!me} />}
             {(me?.lounge || me?.isAdmin) && (
               <section className="side-group industry ind-mine">
                 <span className="cd-eyebrow"><Icon name="shield" size={13} /> {LOUNGE_GROUPS.industry.tagline}</span>
-                <h3>{LOUNGE_GROUPS.industry.label} 인기글</h3>
-                {!loading && me?.lounge ? (
-                  <div className="cd-list"><PostRows items={(data?.hot ?? []).filter((p) => LOUNGES.find((l) => l.id === p.lounge)?.group === "industry").slice(0, 3)} empty="이번 주 라운지 인기글이 아직 없어요." /></div>
-                ) : null}
+                <h3>{LOUNGE_GROUPS.industry.label}{mineHot.length > 0 ? "에서 뜨는 이야기" : ""}</h3>
+                {!loading && me?.lounge && mineHot.length > 0 && <div className="cd-list"><PostRows items={mineHot} /></div>}
                 <div className="row wrap">
                   {me?.lounge ? <Link className="btn ghost-light sm" to="/lounge?ch=industry">라운지 가기</Link> : <Link className="btn brand sm" to="/verify?type=lounge">업계 인증하고 입장</Link>}
                   {jobsOpen && <Link className="btn ghost-light sm" to="/jobs">업계 채용</Link>}
@@ -150,20 +153,16 @@ export default function Home() {
               </section>
             )}
             <Composer />
-            {!wide && <ChatStrip />}
-            <section className="hot-strip">
-              <div className="rail-head"><h3><Icon name="flame" size={15} /> 지금 뜨는 이야기</h3><Link className="tiny link" to="/lounge?ch=hot">더 보기</Link></div>
-              <HotRank limit={5} compact lead empty="이번 주 인기글이 아직 없어요. 공감과 댓글이 많은 글이 여기 올라와요." />
-            </section>
-            <Waiting home />
             <div className="sec-head feed-head">
-              <div><h2>지금 올라온 이야기</h2></div>
+              <div><h2>최근 이야기</h2></div>
               <Link to="/lounge">커뮤니티 전체 ›</Link>
             </div>
-            {!readable && (
-              <Link className="feed-note" to="/lounge?ch=industry"><Icon name="shield" size={14} /> 업계 라운지 글은 업계 인증 후 함께 보여요</Link>
-            )}
-            <LiveFeed params={{}} limit={8} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
+            <LiveFeed params={{}} limit={8} exclude={shownIds} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
+            {!wide && <ChatStrip />}
+            <nav className="home-areas" aria-labelledby="home-areas-t">
+              <h3 id="home-areas-t"><Icon name="pin" size={16} /> 동네 이야기와 서울 건물 실거래·공실률</h3>
+              <div className="chips wrap">{START_AREAS.map((a) => <Link key={a} className="chip" to={areaUrl(a)}>{a}</Link>)}</div>
+            </nav>
           </div>
           {wide && (
             <aside className="hc-side">
