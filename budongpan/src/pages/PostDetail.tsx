@@ -6,6 +6,7 @@ import { RolePicker, savedRole } from "../components/RolePicker";
 import { findNameMentions, type NameHit } from "../../shared/names";
 import { ApiError, api, qs, type PostSummary } from "../api";
 import { useAuth } from "../auth";
+import { readDraft, writeDraft } from "../draft";
 import { AuthorTag, ErrorBox, Icon, Loading, Modal, NameWarning, ReportButton, timeAgo, useAsync, useToast } from "../components/ui";
 import { PushNudge } from "../components/PushNudge";
 import { FeedCard, Waiting, useWaiting } from "../components/Community";
@@ -28,18 +29,6 @@ async function sharePost(id: number, title: string, toast: (m: string) => void) 
   } catch (e) {
     if ((e as Error)?.name !== "AbortError") await copy();
   }
-}
-
-// 댓글 초안: 탭 안에서만 남기고(sessionStorage) 서버로 보내지 않아요. 탭을 닫거나 댓글을 달면 지워져요
-const draftKey = (id?: string) => `bp_draft_c_${id}`;
-function readDraft(id?: string) {
-  try { return sessionStorage.getItem(draftKey(id)) || ""; } catch { return ""; }
-}
-function writeDraft(id: string | undefined, v: string) {
-  try {
-    if (v) sessionStorage.setItem(draftKey(id), v);
-    else sessionStorage.removeItem(draftKey(id));
-  } catch { /* 저장소를 못 쓰면 그냥 넘어가요 */ }
 }
 
 type Post = {
@@ -107,7 +96,7 @@ function Related({ id, lounge }: { id: number; lounge: string }) {
   if (!items.length) return <Waiting items={waiting.items.filter((x) => x.id !== id)} />;
   return (
     <section className="related">
-      <div className="row between"><h3>{labelOf(LOUNGES, lounge)}의 다른 이야기</h3><Link className="tiny link" to={`/lounge/${lounge}`}>게시판 가기 ›</Link></div>
+      <div className="row between"><h3>같은 게시판 글</h3><Link className="tiny link" to={`/lounge/${lounge}`}>게시판 가기 ›</Link></div>
       <div className="feed">{items.map((x) => <FeedCard key={x.id} p={x} showBoard={false} />)}</div>
     </section>
   );
@@ -186,7 +175,7 @@ function PostView({ id }: { id?: string }) {
   return (
     <main className="page narrow">
       <div className="stack lg">
-        <div className="row badge-row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)}{g === "topic" ? " 토픽" : g === "industry" ? " 라운지" : ""}</Link>{p.tag && <Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
+        <div className="row badge-row"><Link className="badge" to={`/lounge/${p.lounge}`}>{labelOf(LOUNGES, p.lounge)}{g === "topic" ? " 토픽" : g === "industry" ? " 라운지" : ""}</Link>{p.tag && <><span className="sep" aria-hidden>›</span><Link className="badge tagb" to={`/lounge/${p.lounge}?tag=${encodeURIComponent(p.tag)}`}>{p.tag}</Link></>}{p.area && <Link className="badge area" to={areaUrl(p.area)}>{p.area}</Link>}{p.solved_comment_id ? <span className="badge green"><Icon name="check" size={12} /> 해결</span> : null}</div>
         {hidden && (
           <div className="notice row between wrap">
             <span>권리침해 신고로 <b>임시 비공개</b>된 글이에요. {p.mine ? "작성자인 나에게만 보이고, 이의를 제기할 수 있어요." : ""}</span>

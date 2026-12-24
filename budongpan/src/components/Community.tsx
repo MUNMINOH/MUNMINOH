@@ -449,14 +449,14 @@ export function ChatStrip() {
   return (
     <section className="chat-strip">
       <div className="cs-head">
-        <h3><span className="ch-live" aria-hidden /> 실시간 채팅</h3>
+        <h3>{total >= ONLINE_MIN && <span className="ch-live" aria-hidden />} 실시간 채팅</h3>
         <span className="tiny muted">{total >= ONLINE_MIN ? `${total}명 접속 중` : "들어가면 바로 대화해요"}</span>
         <Link className="tiny link" to="/lounge/chat">더 보기</Link>
       </div>
       <div className="cs-rooms">
         {list.map((r) => (
           <Link key={r.id} className="cs-room" to={`/lounge/chat/${r.id}`}>
-            <span className="cs-emoji" aria-hidden>{r.emoji}</span>
+            <span className="cs-ico" aria-hidden><Icon name={CHAT_ROOMS.find((x) => x.id === r.id)?.icon ?? "chat"} size={20} /></span>
             <span className="cs-name">{r.label}</span>
             <span className={`cs-n${r.online >= ONLINE_MIN ? " on" : ""}`}>{r.online >= ONLINE_MIN ? `${r.online}명` : r.access === "industry" ? "인증" : "입장"}</span>
           </Link>

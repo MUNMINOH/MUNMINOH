@@ -36,6 +36,7 @@ export default function LoungeArea() {
       <div className="stack">
         <AreaNumbers key={area} area={area} />
         <div className="chips wrap">
+          <Link className="chip on" aria-current="page" to={`/lounge/area/${enc}`}>전체</Link>
           <Link className="chip" to={`/lounge/town?area=${enc}`}>동네 상권</Link>
           <Link className="chip" to={`/lounge/owners?area=${enc}`}>건물주·임대인</Link>
           <Link className="chip" to={`/lounge/tenants?area=${enc}`}>임차인·사장님</Link>

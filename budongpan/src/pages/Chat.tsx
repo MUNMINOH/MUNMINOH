@@ -26,6 +26,8 @@ type GroupDetail = {
 const AS_KEY = "bp_chat_as";
 // 일주일 넘게 조용한 방은 예전 대화를 먼저 내세우지 않아요
 const isOld = (at: string) => Date.now() - Date.parse(at.replace(" ", "T") + (at.includes("Z") ? "" : "Z")) > 7 * 864e5;
+// 방 아이콘은 화면 쪽 목록에서 (서버 응답이 예전 것이어도 빠지지 않게)
+const roomIcon = (id: string) => CHAT_ROOMS.find((r) => r.id === id)?.icon ?? "chat";
 const topicOf = (id: string) => GROUP_TOPICS.find((t) => t.id === id) ?? GROUP_TOPICS[GROUP_TOPICS.length - 1];
 
 function whoText(ind: string, yrs: string) {
@@ -73,7 +75,7 @@ export default function ChatRooms() {
             {rooms.map((r) => (
               <Link key={r.id} to={`/lounge/chat/${r.id}`} className={`room-card${r.access === "industry" ? " industry" : ""}`}>
                 <div className="rc-top">
-                  <span className="rc-emoji" aria-hidden>{r.emoji}</span>
+                  <span className="rc-ico" aria-hidden><Icon name={roomIcon(r.id)} size={24} /></span>
                   <div className="rc-title">
                     <h3>{r.label}</h3>
                     {r.online >= ONLINE_MIN && <span className="rc-online on"><i />{r.online}명 접속 중</span>}
@@ -114,7 +116,7 @@ function GroupCard({ g }: { g: GroupSummary }) {
   const t = topicOf(g.topic);
   return (
     <Link to={`/lounge/chat/g/${g.code}`} className="group-card">
-      <span className="gc-emoji" aria-hidden>{t.emoji}</span>
+      <span className="gc-ico" aria-hidden><Icon name={t.icon} size={22} /></span>
       <div className="gc-body">
         <div className="gc-top">
           <h3>{g.name}</h3>
@@ -167,7 +169,7 @@ function GroupBrowser() {
       <div className="chips tag-chips">
         <button className={`chip ${!topic ? "on" : ""}`} onClick={() => set("topic", "")}>전체</button>
         {GROUP_TOPICS.map((t) => (
-          <button key={t.id} className={`chip ${topic === t.id ? "on" : ""}`} onClick={() => set("topic", topic === t.id ? "" : t.id)}>{t.emoji} {t.label}</button>
+          <button key={t.id} className={`chip ${topic === t.id ? "on" : ""}`} onClick={() => set("topic", topic === t.id ? "" : t.id)}><Icon name={t.icon} size={15} /> {t.label}</button>
         ))}
       </div>
       <div className="bf-row" style={{ marginTop: 10 }}>
@@ -331,7 +333,7 @@ function RolePicker({ onPick, value, industry = true }: { onPick: (r: string) =>
 // ── 대화 화면 (채팅방·모임 같이 씀) ──
 function ChatView(props: {
   url: string | null;
-  emoji: string;
+  icon: string;
   title: string;
   head?: ReactNode; // 오른쪽 위 (메뉴 등)
   intro: ReactNode;
@@ -418,7 +420,7 @@ function ChatView(props: {
     <Root className={`chat-page${props.panel ? " chat-panel" : ""}`} aria-label={props.panel ? `실시간 채팅 · ${props.title}` : undefined}>
       <header className="chat-head">
         {!props.panel && <Link to="/lounge/chat" className="ch-back" aria-label="채팅 목록"><Icon name="chevron" size={20} /></Link>}
-        {!props.panel && <span className="ch-emoji" aria-hidden>{props.emoji}</span>}
+        {!props.panel && <span className="ch-ico" aria-hidden><Icon name={props.icon} size={22} /></span>}
         <div className="ch-title">
           {props.panel ? props.head : <h1>{props.title}</h1>}
           <span className={`ch-online${chat.status === "open" ? " on" : ""}`}>
@@ -580,7 +582,7 @@ export function HomeChat() {
       panel={
         <div className="cp-tools">
           <select className="cp-room" value={room.id} onChange={(e) => pick(e.target.value)} aria-label="채팅방 바꾸기">
-            {rooms.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.label}</option>)}
+            {rooms.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
           <Link className="cp-open" to={`/lounge/chat/${room.id}`} aria-label="채팅방 크게 보기" title="크게 보기"><Icon name="chevron" size={16} /></Link>
         </div>
@@ -611,13 +613,13 @@ function RoomChat({ id, panel }: { id: string; panel?: ReactNode }) {
   return (
     <ChatView
       url={ready ? `/chat/rooms/${room.id}/ws${qs}` : null}
-      emoji={room.emoji}
+      icon={room.icon}
       title={room.label}
       panel={!!panel}
       head={panel ?? <Link className="tiny link ch-rule" to="/legal/policy#p5">대화 규칙</Link>}
       intro={
         <>
-          <span className="ci-emoji">{room.emoji}</span>
+          <span className="ci-ico" aria-hidden><Icon name={room.icon} size={30} /></span>
           <b>{room.label}</b>
           <p>{room.desc}</p>
           <p className="tiny muted">이름 없이 {room.access === "industry" ? "업종·연차" : "역할"}과 꼬리표(#)만 보여요. 꼬리표는 방·날짜마다 바뀌어요. 대화는 30일 뒤 지워져요.</p>
@@ -691,7 +693,7 @@ export function GroupPage() {
 
   const infoBody = (
     <>
-      <span className="ci-emoji">{t.emoji}</span>
+      <span className="ci-ico" aria-hidden><Icon name={t.icon} size={30} /></span>
       <b>{g.name}</b>
       {g.intro && <p className="gi-intro">{g.intro}</p>}
       <div className="gc-meta center">
@@ -724,7 +726,7 @@ export function GroupPage() {
       <ChatView
         key={v}
         url={`/chat/groups/${code}/ws?v=${v}`}
-        emoji={t.emoji}
+        icon={t.icon}
         title={g.name}
         head={
           <div className="ch-menu">
@@ -906,7 +908,7 @@ export function GroupForm() {
         <div className="field">
           <span>주제</span>
           <div className="chips">
-            {GROUP_TOPICS.map((t) => <button type="button" key={t.id} className={`chip${f.topic === t.id ? " on" : ""}`} onClick={() => set("topic", t.id)}>{t.emoji} {t.label}</button>)}
+            {GROUP_TOPICS.map((t) => <button type="button" key={t.id} className={`chip${f.topic === t.id ? " on" : ""}`} onClick={() => set("topic", t.id)}><Icon name={t.icon} size={15} /> {t.label}</button>)}
           </div>
         </div>
         <label className="field">

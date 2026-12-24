@@ -35,6 +35,8 @@ const paths: Record<string, string> = {
   flame: "M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5.5 1-8.5z",
   spark: "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6",
   share: "M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12m-4-8 4-4 4 4",
+  key: "M12 15.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM10.8 12.7 20 3.5m-4.5 4.5 3 3",
+  hammer: "m13 8.5-8.6 8.6a1.8 1.8 0 0 0 2.5 2.5l8.6-8.6M10.5 6 14 3.5l6.5 6.5-3 3z",
   pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof paths | string; size?: number; color?: string }) {

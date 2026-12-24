@@ -160,7 +160,7 @@ export default function Home() {
             <LiveFeed params={{}} limit={8} exclude={shownIds} moreTo="/lounge" empty={<Empty>아직 글이 없어요. 첫 이야기를 남겨 주세요.</Empty>} />
             {!wide && <ChatStrip />}
             <nav className="home-areas" aria-labelledby="home-areas-t">
-              <h3 id="home-areas-t"><Icon name="pin" size={16} /> 동네 이야기와 서울 건물 실거래·공실률</h3>
+              <h3 id="home-areas-t"><Icon name="pin" size={16} /> 동네 이야기</h3>
               <div className="chips wrap">{START_AREAS.map((a) => <Link key={a} className="chip" to={areaUrl(a)}>{a}</Link>)}</div>
             </nav>
           </div>

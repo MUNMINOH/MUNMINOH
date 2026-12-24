@@ -84,7 +84,7 @@ export default function LoungeBoard() {
                 live={!query}
                 empty={<Empty>{query || area || tag ? "조건에 맞는 글이 없어요." : "아직 글이 없어요. 첫 글을 남겨 주세요."}</Empty>}
               />
-              <LoungeIntro group={lounge.group} />
+              <LoungeIntro group={lounge.group} quiet />
             </>
           )}
         </div>

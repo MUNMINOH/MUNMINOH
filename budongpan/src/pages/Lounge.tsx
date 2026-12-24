@@ -66,7 +66,7 @@ export function AreaFinder({ areas }: { areas: { area: string; n: number }[] }) 
   const [v, setV] = useState("");
   return (
     <section className="area-finder" aria-labelledby="area-finder-t">
-      <h3 id="area-finder-t">동네 이야기와 서울 건물 실거래·공실률</h3>
+      <h3 id="area-finder-t">동네 이야기</h3>
       <form className="row" onSubmit={(e) => { e.preventDefault(); const a = v.trim(); if (a) nav(areaUrl(a)); }}>
         <Icon name="pin" size={16} />
         <input className="input pill-input" aria-label="동네 이름" placeholder="우리 동네 찾기 (예: 성수동)" maxLength={12} value={v} onChange={(e) => setV(e.target.value)} />
