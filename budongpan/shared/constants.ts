@@ -291,10 +291,10 @@ export function promoDaysLeft(today = kstToday()): number {
 // ── 실시간 채팅방 ──
 // access: open = 가입한 누구나 말하고 비회원은 구경만 / industry = 업계 인증한 사람만 보고 말함
 export const CHAT_ROOMS = [
-  { id: "talk", label: "부동산 수다방", emoji: "💬", access: "open", desc: "시장 분위기, 요즘 본 건물, 사는 이야기. 누구나 편하게" },
-  { id: "industry", label: "업계 라운지 채팅방", emoji: "🏢", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
-  { id: "owner", label: "건물주·임차인방", emoji: "🔑", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
-  { id: "stay", label: "숙박·호스텔 투자방", emoji: "🛏️", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
+  { id: "talk", label: "부동산 수다방", icon: "chat", access: "open", desc: "시장 분위기, 요즘 본 건물, 사는 이야기. 누구나 편하게" },
+  { id: "industry", label: "업계 라운지 채팅방", icon: "building", access: "industry", desc: "업계 인증한 사람만. 실무·공동중개·현장 이야기" },
+  { id: "owner", label: "건물주·임차인방", icon: "key", access: "open", desc: "임대 관리, 세입자·임대인 고민, 수리·세금" },
+  { id: "stay", label: "숙박·호스텔 투자방", icon: "bed", access: "open", desc: "호스텔·게스트하우스 투자와 운영 노하우" },
 ] as const;
 export type ChatRoomId = (typeof CHAT_ROOMS)[number]["id"];
 export const CHAT_MAX_LEN = 500;
@@ -303,13 +303,13 @@ export const CHAT_KEEP_DAYS = 30;
 
 // ── 회원이 만드는 채팅 모임 (게시판 '건물주·임차인 모임'과는 별개) ──
 export const GROUP_TOPICS = [
-  { id: "area", label: "동네·지역", emoji: "📍" },
-  { id: "invest", label: "투자·스터디", emoji: "📈" },
-  { id: "lease", label: "임대 관리", emoji: "🔑" },
-  { id: "stay", label: "숙박·호스텔", emoji: "🛏️" },
-  { id: "broker", label: "중개 실무", emoji: "🤝" },
-  { id: "build", label: "건축·리모델링", emoji: "🏗️" },
-  { id: "etc", label: "그 밖의 모임", emoji: "💬" },
+  { id: "area", label: "동네·지역", icon: "pin" },
+  { id: "invest", label: "투자·스터디", icon: "chart" },
+  { id: "lease", label: "임대 관리", icon: "key" },
+  { id: "stay", label: "숙박·호스텔", icon: "bed" },
+  { id: "broker", label: "중개 실무", icon: "work" },
+  { id: "build", label: "건축·리모델링", icon: "hammer" },
+  { id: "etc", label: "그 밖의 모임", icon: "chat" },
 ] as const;
 export type GroupTopic = (typeof GROUP_TOPICS)[number]["id"];
 export const GROUP_MAX_OWNED = 3; // 한 사람이 만들 수 있는 모임 수

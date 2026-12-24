@@ -134,7 +134,7 @@ function Header() {
         </Link>
         <nav className="nav">
           <NavLink to="/lounge" className={() => (pathname.startsWith("/lounge") && !pathname.startsWith("/lounge/chat") ? "active" : "")}>커뮤니티</NavLink>
-          <NavLink to="/lounge/chat" className={({ isActive }) => `nav-chat${isActive ? " active" : ""}`}>채팅<span className="nav-live" aria-hidden /></NavLink>
+          <NavLink to="/lounge/chat" className={({ isActive }) => `nav-chat${isActive ? " active" : ""}`}>채팅</NavLink>
           {config?.marketOpen && <NavLink to="/map">지도</NavLink>}
           {config?.jobsOpen && <NavLink to="/jobs">채용</NavLink>}
           {config?.marketOpen && <NavLink to="/sell">매물 내놓기</NavLink>}

@@ -12,6 +12,7 @@ export function AreaNumbers({ area }: { area: string }) {
   const { data } = useAsync(() => api.get<{ stats: AreaStats | null }>(`/lounge/area-stats${qs({ area })}`), [area]);
   const s = data?.stats;
   if (!s) return null;
+  const period = `${ym(s.months[0])}~${ym(s.months[s.months.length - 1])}`; // 접어 둬도 언제 거래인지는 보이게
   const hasRent = s.items.some((x) => x.rent.length > 0);
   return (
     <section className="card stack area-num">
@@ -53,10 +54,13 @@ export function AreaNumbers({ area }: { area: string }) {
           </details>
         </div>
       ))}
-      <p className="tiny muted">
-        매매: 국토교통부 상업업무용 실거래 신고, {ym(s.months[0])}~{ym(s.months[s.months.length - 1])} 계약분{s.asOf && ` (${s.asOf.replaceAll("-", ".")} 수집)`}. 주택과 상가 호실 거래는 뺐어요. {s.shareOut ? "일부 지분만 판 거래도 뺐어요." : "일부 달에는 지분만 판 거래가 섞여 있을 수 있어요."} 3.3㎡당 값은 건물값까지 포함한 거래금액을 대지면적으로 나눈 값이에요. 최근 달은 신고가 더 들어와 늘어날 수 있어요.{" "}
+      <details className="an-src">
+        <summary>{period} · 출처: 국토교통부 실거래{hasRent && ", 한국부동산원"} · 기준 보기</summary>
+        <p className="tiny muted">
+        매매: 국토교통부 상업업무용 실거래 신고, {period} 계약분{s.asOf && ` (${s.asOf.replaceAll("-", ".")} 수집)`}. 주택과 상가 호실 거래는 뺐어요. {s.shareOut ? "일부 지분만 판 거래도 뺐어요." : "일부 달에는 지분만 판 거래가 섞여 있을 수 있어요."} 3.3㎡당 값은 건물값까지 포함한 거래금액을 대지면적으로 나눈 값이에요. 최근 달은 신고가 더 들어와 늘어날 수 있어요.{" "}
         {hasRent && <>공실률·임대료: 한국부동산원 상업용부동산 임대동향조사 {s.rentLabel}, 표본 건물 조사값. 임대료는 상가 1층, 오피스 3층 이상 기준이라 서로 바로 비교하기 어려워요. 상권 경계는 동 경계와 달라요.</>}
-      </p>
+        </p>
+      </details>
     </section>
   );
 }

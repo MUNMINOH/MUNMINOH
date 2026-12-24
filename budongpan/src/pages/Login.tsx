@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { LOUNGES } from "../../shared/constants";
 import { api, type Me } from "../api";
 import { useAuth } from "../auth";
 import { GoogleButton } from "../components/GoogleButton";
 import { InAppNotice } from "../components/InAppNotice";
 import { KakaoButton } from "../components/KakaoButton";
 import { ErrorBox } from "../components/ui";
+import { readDraft } from "../draft";
 import { clearSource, signupSource } from "../source";
 
 // 카카오·구글 로그인에서 돌아왔을 때 주소에 붙는 오류
@@ -33,6 +35,17 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const signup = mode === "signup";
+  // 글·업계 인증에서 넘어왔으면 끝나고 어디로 가는지 알려 줘요
+  const postId = safeNext.match(/^\/lounge\/post\/(\d+)/)?.[1];
+  // 업계 전용 화면은 인증이 더 필요해서 바로 이어진다고 쓰지 않아요
+  const toIndustry = safeNext.startsWith("/lounge/chat/industry") || LOUNGES.some((l) => l.group === "industry" && safeNext.startsWith("/lounge/write") && new URLSearchParams(safeNext.split("?")[1]).get("lounge") === l.id);
+  const verb = signup ? "가입하면" : "로그인하면";
+  const back = postId ? (readDraft(postId).trim() ? `${verb} 쓰던 댓글로 돌아가요.` : `${verb} 보던 글로 돌아가요.`)
+    : signup && safeNext.startsWith("/verify?type=lounge") ? `${verb} 바로 업계 인증으로 이어져요.`
+    : toIndustry ? ""
+    : safeNext.startsWith("/lounge/chat/new") ? `${verb} 모임 만들기로 이어져요.`
+    : safeNext.startsWith("/lounge/write") ? `${verb} 글쓰기로 이어져요.`
+    : /^\/lounge\/chat\/./.test(safeNext) ? `${verb} 채팅으로 이어져요.` : "";
 
   return (
     <main className="page narrow" style={{ maxWidth: 440 }}>
@@ -63,11 +76,12 @@ export default function Login({ mode }: { mode: "login" | "signup" }) {
               : `가입하면 이름 없이 글과 댓글을 쓸 수 있어요. 업계 라운지는 ${config?.mailEnabled === false ? "명함·재직증명서" : "회사 메일·명함·재직증명서"}로 재직을 확인받으면 들어가요.`
             : "다시 오셨네요."}
         </p>
+        {back && <div className="notice small plain">{back}</div>}
         {socialErr && <div className="notice small">{socialErr}</div>}
         <InAppNotice />
         {(config?.kakaoLogin || config?.googleLogin) && (
           <>
-            {config?.kakaoLogin && <KakaoButton next={safeNext} block label={signup ? "카카오로 3초 만에 가입" : "카카오로 로그인"} />}
+            {config?.kakaoLogin && <KakaoButton next={safeNext} block label={signup ? "카카오로 가입" : "카카오로 로그인"} />}
             {config?.googleLogin && <GoogleButton next={safeNext} block label={signup ? "구글로 가입" : "구글로 로그인"} />}
             <div className="or"><span>또는 이메일로</span></div>
           </>

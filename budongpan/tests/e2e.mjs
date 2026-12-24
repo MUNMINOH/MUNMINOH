@@ -179,7 +179,7 @@ await step("비회원: 실거래는 3건만, 필지는 하루 3곳까지 보고 
   }
   await guest.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.65);
   await guest.getByText("오늘 무료로 볼 수 있는 필지를 다 봤어요").waitFor();
-  await guest.getByText("카카오로 3초 만에 시작").first().waitFor();
+  await guest.getByText("카카오로 시작").first().waitFor();
   await shot(guest, "03b-map-guest-limit");
 });
 let listingId;
@@ -218,6 +218,7 @@ await step("비회원: 업계 라운지는 잠겨 있고, 토픽 글은 읽되 �
   await guest.getByPlaceholder(/먼저 써 두고/).fill("저도 비슷한 고민 중이에요");
   await guest.getByRole("link", { name: "가입하고 댓글 달기" }).click();
   await guest.waitForURL(/\/signup\?next=/);
+  await guest.getByText("가입하면 쓰던 댓글로 돌아가요").waitFor();
   await guest.goto(postUrl);
   if ((await guest.getByPlaceholder(/먼저 써 두고/).inputValue()) !== "저도 비슷한 고민 중이에요") throw new Error("비회원이 쓴 댓글이 남아 있지 않아요");
   await guest.locator(".related, .waiting-home").first().waitFor(); // 같은 게시판에 다른 글이 없으면 빈 칸 대신 답을 기다리는 질문

@@ -44,7 +44,7 @@ export function staticMeta(path: string, opts: { market?: boolean } = {}): Meta 
     case "/login":
       return { title: "로그인 | 부동판", desc: DEFAULT_DESC };
     case "/signup":
-      return { title: "가입하기 | 부동판", desc: "카카오·구글이나 이메일로 1분이면 가입해요. 가입하면 이름 없이 글과 댓글을 쓰고, 재직을 확인받으면 업계 라운지에 들어가요." };
+      return { title: "가입하기 | 부동판", desc: "카카오·구글이나 이메일로 가입해요. 가입하면 이름 없이 글과 댓글을 쓰고, 재직을 확인받으면 업계 라운지에 들어가요." };
     case "/legal/terms":
       return { title: "이용약관 | 부동판", desc: "부동판 이용약관" };
     case "/legal/privacy":

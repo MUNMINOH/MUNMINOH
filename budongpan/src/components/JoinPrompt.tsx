@@ -12,7 +12,7 @@ export function JoinPrompt({ title, desc, next, compact }: { title: string; desc
       <b>{title}</b>
       <span>{desc}</span>
       <div className="row wrap" style={{ gap: 8 }}>
-        {config?.kakaoLogin && <KakaoButton next={next} label="카카오로 3초 만에 시작" />}
+        {config?.kakaoLogin && <KakaoButton next={next} label="카카오로 시작" />}
         {config?.googleLogin && <GoogleButton next={next} label="구글로 시작" />}
         <Link className="btn primary" to={`/signup?next=${n}`}>이메일로 가입</Link>
         <Link className="btn ghost" to={`/login?next=${n}`}>로그인</Link>
