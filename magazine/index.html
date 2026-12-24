@@ -1292,7 +1292,7 @@ try { if (localStorage.getItem("cadence-role") === "pro") ROLE = "pro"; } catch 
 /* 메뉴: 무엇을 하러 왔는지로 다섯 갈래. 위 메뉴·같은 갈래 줄·첫 화면 목차·휴대폰 메뉴·맨 아래가 모두 이 목록을 쓴다.
    v 는 목차에 보일 실제 숫자(자료가 없으면 설명 d 가 나온다). only 가 있으면 그 사람의 메뉴에만 넣고, 맨 아래 목록에는 모두 넣는다. */
 const MENU = [
-  { id: "lookup", name: "건물 조회·의뢰", href: "/lookup/", items: [
+  { id: "lookup", name: "건물 조회·의뢰", pro: "건물 조회", href: "/lookup/", items: [
     { n: "지번 조회·비교", h: "/lookup/", d: "공시지가 10년 추이와 건축물대장" },
     { n: "매도 의뢰", h: "/sell/", d: "지번과 희망가만 남기면 됩니다", only: "owner" },
     { n: "매수 의뢰", h: "/buy/", d: "찾는 지역과 예산을 남겨 주세요", only: "owner" }] },
@@ -2788,7 +2788,7 @@ function briefBlock() {
 const weekCount = () => { const to = kstToday(), from = new Date(Date.now() + 9 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10); return pub() ? pub().weekN : histRows().filter(x => x.seen && x.seen >= from && x.seen <= to).length; };
 function menuOf(all) {
   const ok = x => all || !x.only || x.only === ROLE, first = i => { const k = PRO_FIRST.indexOf(i.h); return ROLE === "pro" && !all && k >= 0 ? k : 9; };
-  return MENU.filter(ok).map(g => ({ ...g, items: g.items.filter(ok).sort((a, b) => first(a) - first(b)) }));
+  return MENU.filter(ok).map(g => ({ ...g, name: ROLE === "pro" && !all && g.pro || g.name, items: g.items.filter(ok).sort((a, b) => first(a) - first(b)) }));
 }
 function menuIndex(all) {
   const line = i => { try { const [t, v] = i.v(); if (/[1-9]/.test(v) && !/NaN|undefined/.test(v)) return `${esc(t)} <em>${esc(v)}</em>`; } catch (e) {} return esc(i.d); };   // 자료가 아직 없으면 설명
@@ -2919,7 +2919,7 @@ function drawLookup() {
     <div class="side-box" style="margin-top:20px">
       <h3>공식 서류는 여기서 무료로 떼 보세요</h3>
       <p>공시지가: <a href="https://www.realtyprice.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">부동산 공시가격 알리미 ↗</a> · 건축물대장: <a href="https://www.gov.kr" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">정부24 ↗</a></p>
-      <p style="margin-top:12px"><a class="btn" id="lk-sell" href="${sellHref()}">이 건물 매도 상담 받기</a></p>
+      <p style="margin-top:12px"><a class="btn" id="lk-sell" data-ask href="${sellHref()}">이 건물 매도 상담 받기</a></p>
     </div>`;
 }
 /* ===== 지번 조회: 건축물대장(국토교통부 건축HUB) + 개별공시지가(서울시) — Worker /parcel ===== */
@@ -2999,7 +2999,7 @@ function parcelHtml() {
   } else if (L === null && (d.errors || []).some(e => /^land/.test(e))) land = "";
   return `<div class="parcel-box"><div class="sec-head"><h2>${esc(addr)}</h2><span class="parcel-act"><button type="button" class="btn ghost small" id="lk-share">이 결과 링크 복사</button>${pub() ? "" : `<button type="button" class="btn ghost small" data-print>인쇄·PDF 저장</button><button type="button" class="btn ghost small" data-csv="one">엑셀(CSV) 내려받기</button>`}<span class="foot-note" style="margin:0">PNU ${esc(q.pnu)}</span></span></div>${printLine()}
     <div class="zones fit">${land}${bldg}</div>${zoneHtml(d)}${floorTbl}${nearAreaHtml(q)}<div id="dong-sales" data-gu="${esc(q.gu)}" data-dong="${esc(q.dong)}">${dongSalesHtml(q.gu, q.dong)}</div>${similarHtml(q, main[0])}${alertWrap(q.gu, q.dong)}
-    <p class="parcel-cta"><a class="btn" href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
+    <p class="parcel-cta"><a class="btn" data-ask href="${esc(sellHref())}">이 건물 매도 상담 받기</a> <a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카카오톡으로 이 결과 문의 ↗</a></p>
     <p class="foot-note">출처: 국토교통부 건축HUB 건축물대장정보${lp.length ? ", 서울특별시 개별공시지가 정보(공시가격산정지원시스템)" : ""}. 대장에 적힌 그대로이며 실제 현황·위반건축물 여부는 정부24 건축물대장 열람으로 확인하세요. "공시지가의 N배"는 동네 거래 중위값을 이 필지 공시지가로 나눈 참고치로, 이 건물의 시세가 아닙니다.</p></div>`;
 }
 /* 서울특별시 도시계획 조례 제44조(건폐율)·제48조(용적률) 기본 상한 [용적률, 건폐율, 서울도심 용적률]
