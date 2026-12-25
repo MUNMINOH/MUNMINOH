@@ -588,7 +588,7 @@ table.month-sum th, table.month-sum td { padding: 11px 10px; }
 .disclaimer { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: var(--t-xs); line-height: 1.65; }
 .filters.one { grid-template-columns: minmax(0, 320px); margin-bottom: 14px; }
 table.seg-t { min-width: 0; }
-.area-spark { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: var(--t-xs); }
+.area-spark { display: flex; align-items: center; gap: 12px; margin-block: 12px 28px; color: var(--muted); font-size: var(--t-xs); }
 .area-spark .spark { width: 240px; height: 48px; }
 .foot-note a, a[style*="var(--accent)"] { text-decoration: underline; text-underline-offset: 2px; }
 .month-sum tbody th { font-weight: 400; text-align: left; }
@@ -925,7 +925,7 @@ table.policy td { white-space: normal; vertical-align: top; }
   html.big .lease-form #lease-n, html.big .lease-form #lease-d { flex-basis: 100%; }
 }
 .nb { white-space: nowrap; }
-.more-rows summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--accent); }
+.more-rows summary { cursor: pointer; padding: 14px 0; font-weight: 600; color: var(--accent); }
 #lk-out { margin-top: 24px; } #lk-out > .sec-head { margin-top: 44px; } #dong-sales { margin-top: 28px; }
 /* 휴대폰: 맨 위에서는 조회·상담 버튼을 가리므로 조금 내린 뒤에 보여 준다 */
 @media (max-width: 760px) { .at-top .kakao-float { visibility: hidden; } }
@@ -2874,7 +2874,7 @@ function renderLookup() {
   } catch (e) {}
   view.innerHTML = `<section class="cat-head"><div><h1>내 건물 시세 비교</h1>
     <p>구·동·지번을 넣으면 그 필지의 <b>개별공시지가 10년 추이와 건축물대장</b>(연면적·층수·준공·용적률·층별 용도)을 불러오고, 같은 구 빌딩의 평당가 범위를 함께 보여 줍니다. 로그인하면(무료) 같은 동 실거래와 비슷한 건물 거래도 나옵니다. 모두 공공 자료 그대로이며, 감정가나 매매 가능 가격이 아닙니다.</p></div></section>
-  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억하고, 결과는 링크로 보낼 수 있습니다. 나란히 비교, PDF·엑셀 저장은 로그인하면 됩니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>
+  <section>${addrBox("addr-lookup", false)}<p class="foot-note">또는 아래에서 구·동을 고르고 지번을 넣으세요. 조회한 건물은 최근 3곳까지 이 기기에 기억하고, 결과는 링크로 보낼 수 있습니다. 로그인하면(무료) 나란히 비교하고 PDF·엑셀로 저장할 수 있습니다.</p><div class="filters" id="lk-form"></div><div id="lk-cmp"></div><div id="lk-out"></div></section>
   ${ctaBlock()}`;
   drawLookup();
   cmpInit();
@@ -3202,7 +3202,7 @@ function addrBox(id, big) {
     <label for="${id}">${ROLE === "pro" ? "건물 지번 주소" : "내 건물 지번 주소"} <small>(도로명 말고 지번으로)</small></label>
     <div class="addr-row"><input id="${id}" type="search" inputmode="search" autocomplete="off" placeholder="예: 강남구 역삼동 737">
     <button class="btn" type="submit">조회</button></div>
-    <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률을 한 번에 봅니다. 비슷한 건물 실거래는 로그인하면(무료) 나옵니다.</p>
+    <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률을 한 번에 봅니다. 로그인하면(무료) 비슷한 건물 실거래도 나옵니다.</p>
   </form>`;
 }
 function parseAddr(text, B) {
@@ -3727,6 +3727,7 @@ function route(keep) {
   let id = "";
   try { id = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : ""; } catch (e) {}
   tidyTitles();
+  dropLoginHint();
   if (keep !== true) route.anchor = id;
   const anchor = route.anchor && route.anchor === id && document.getElementById(id);
   if (anchor) anchor.scrollIntoView();
@@ -4017,18 +4018,27 @@ const MEMBER_P = window.MEMBER_ON && /(^|; )cd_in=1/.test(document.cookie)
 const lockBox = (kind, what) => `<div class="lock" data-lock="${esc(kind)}" data-what="${esc(what)}">${MEMBER_FAIL
   ? `<p><b>${esc(what)}</b> 로그인돼 있지만 자료를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.</p>`
   : `<p><b>${esc(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p><a class="btn kakao" data-login href="${MEMBER_API}/auth/kakao">카카오로 로그인</a>`}</div>`;
+/* 로그인한 사람에게는 "로그인하면(무료)" 안내를 뺀다 */
+let SIGNED = false;
+function dropLoginHint() {
+  if (!SIGNED) return;
+  const w = document.createTreeWalker(document.getElementById("view"), NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) if (w.currentNode.data.includes("로그인하면(무료) ")) w.currentNode.data = w.currentNode.data.replaceAll("로그인하면(무료) ", "");
+}
 /* 빌드 때 만든 본문(상권·딜 시트·중개소)의 잠긴 자리를 회원 자료로 채운다 */
+const foldDeals = (title, rs) => `<details class="more-rows more-deals"><summary>${title}</summary>${dealTable(rs)}</details>`;   // 많은 주는 150줄이 넘어 휴대폰에서 끝이 없다
 function fillLocks(M) {
+  SIGNED = !!M; dropLoginHint();
   document.querySelectorAll("#view .lock").forEach(el => {
     const k = el.dataset.lock, d = el.dataset, rows = histRows().slice().sort((a, b) => b.date.localeCompare(a.date));
     if (!M) { if (MEMBER_FAIL) el.outerHTML = lockBox(k, d.what); return; }
     if (k === "brokers") el.outerHTML = M.brokersTop;
-    if (k === "sheet") { const rs = rows.filter(r => r.seen && r.seen >= d.since && r.seen <= d.until).sort((a, b) => b.amount - a.amount); el.outerHTML = `<h3>이 기간 거래 전체 ${rs.length}줄</h3>${dealTable(rs)}`; }
+    if (k === "sheet") { const rs = rows.filter(r => r.seen && r.seen >= d.since && r.seen <= d.until).sort((a, b) => b.amount - a.amount); el.outerHTML = foldDeals(`이 기간 거래 전체 ${rs.length}줄 보기`, rs); }
     if (k === "area") {
       const G = (window.AREA_GEO || {})[d.area] || [];
       let rs = rows.filter(r => G.some(([g, ds]) => r.gu === g && ds.some(x => r.dong.startsWith(x))));
       if (rs.length < 3) rs = rows.filter(r => G.some(([g]) => r.gu === g));   // build_site.py area_rows 와 같은 기준
-      el.outerHTML = `<h3>전체 ${rs.length}건</h3>${dealTable(rs)}`;
+      el.outerHTML = foldDeals(`전체 ${rs.length}건 보기`, rs);
     }
   });
 }
