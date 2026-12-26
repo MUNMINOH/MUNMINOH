@@ -28,10 +28,11 @@ permissions:
   id-token: write
   issues: write
 
-# 회원제(카카오 로그인): "1" 이면 로그인 전에는 일부만 공개한다.
+# 회원제(카카오·네이버 로그인): "1" 이면 로그인 전에는 일부만 공개한다.
 # 켜기 전에 조회 서버(workers/cadence-inquiry)를 먼저 올리고 build_site.py 의 PRIVACY 를 채운다.
 env:
   MEMBER_ON: "1"
+  NAVER_FROM: ""   # 네이버 검수를 통과하면 여는 날짜를 적는다(예: "2027년 1월 5일"). 비어 있으면 네이버 단추를 숨긴다
 
 concurrency:
   group: magazine-pages

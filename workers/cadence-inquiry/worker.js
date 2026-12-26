@@ -99,11 +99,15 @@ const BOT_UA = /bot|crawl|spider|slurp|yeti|daumoa|headless|lighthouse|phantom|p
 
 const ALLOWED_ORIGINS = ["https://cadence.bldgrunner.com", "https://munminoh.github.io"];
 
-// ===== 회원 (카카오 로그인) =====
-//   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. GET /auth/logout
-//   카카오가 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
+// ===== 회원 (카카오·네이버 로그인) =====
+//   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. 네이버는 /auth/naver. GET /auth/logout
+//   카카오·네이버가 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
 //   GET /member/data: 로그인 쿠키가 있거나 '매거진 배포' 워크플로(GitHub OIDC)일 때만. PUT 은 워크플로만.
-//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿)
+//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿), NAVER_CLIENT_ID(일반 변수), NAVER_CLIENT_SECRET(시크릿)
+const IDP = {
+  kakao: { at: "https://kauth.kakao.com/oauth", id: "KAKAO_REST_KEY", secret: "KAKAO_CLIENT_SECRET" },
+  naver: { at: "https://nid.naver.com/oauth2.0", id: "NAVER_CLIENT_ID", secret: "NAVER_CLIENT_SECRET" },
+};
 const MEMBER_DAYS = 30;
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -175,33 +179,33 @@ async function member(request, env, url, origin) {
   }
   if (request.method !== "GET") return new Response(null, { status: 405 });
   if (path === "/auth/logout") return go(back(url.searchParams.get("next")), [ck("", 0), flag(0)]);
-  if (!env.KAKAO_REST_KEY) return go(back(url.searchParams.get("next"), "off"));
-  const cb = `${API}/auth/kakao/callback`;
-  if (path === "/auth/kakao") {
+  const [, name, step] = /^\/auth\/(kakao|naver)(\/callback)?$/.exec(path) || [];
+  if (!name) return new Response(null, { status: 404 });
+  const { at, id, secret } = IDP[name], cb = `${API}/auth/${name}/callback`;
+  if (!env[id]) return go(back(url.searchParams.get("next"), "off"));
+  if (!step) {
     const state = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    const q = new URLSearchParams({ client_id: env.KAKAO_REST_KEY, redirect_uri: cb, response_type: "code", state });
-    return go(`https://kauth.kakao.com/oauth/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}`, 600)]);
+    const q = new URLSearchParams({ client_id: env[id], redirect_uri: cb, response_type: "code", state });
+    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}`, 600)]);
   }
-  if (path === "/auth/kakao/callback") {
-    const [state, n] = cookieOf(request, "__Host-cd_s").split("|");
-    let next = "/";
-    try { next = decodeURIComponent(n || "/"); } catch {}
-    const code = url.searchParams.get("code");
-    if (!state || state !== url.searchParams.get("state")) return go(back(next, "retry"), [st("", 0)]);
-    if (!code) return go(back(next, "cancel"), [st("", 0)]);   // 동의 화면에서 취소
-    const form = new URLSearchParams({ grant_type: "authorization_code", client_id: env.KAKAO_REST_KEY, redirect_uri: cb, code });
-    if (env.KAKAO_CLIENT_SECRET) form.set("client_secret", env.KAKAO_CLIENT_SECRET);
-    const r = await fetch("https://kauth.kakao.com/oauth/token", { method: "POST", body: form });
-    const t = await r.json().catch(() => ({}));
-    if (!r.ok || !t.access_token) {
-      const x = go(back(next, "fail"), [st("", 0)]);
-      x.headers.set("X-Kakao-Error", `${r.status} ${String(t.error_code || "").replace(/\W/g, "")}`);   // 설정 점검용: KOE010 = 시크릿 불일치, KOE320 = 코드 만료
-      return x;
-    }
-    const age = MEMBER_DAYS * 86400;
-    return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
+  const [state, n] = cookieOf(request, "__Host-cd_s").split("|");
+  let next = "/";
+  try { next = decodeURIComponent(n || "/"); } catch {}
+  const code = url.searchParams.get("code");
+  if (!state || state !== url.searchParams.get("state")) return go(back(next, "retry"), [st("", 0)]);
+  if (!code) return go(back(next, "cancel"), [st("", 0)]);   // 동의 화면에서 취소
+  const form = new URLSearchParams({ grant_type: "authorization_code", client_id: env[id], redirect_uri: cb, code });
+  if (name === "naver") form.set("state", state);   // 네이버는 토큰 요청에도 state 가 필요하다
+  if (env[secret]) form.set("client_secret", env[secret]);
+  const r = await fetch(`${at}/token`, { method: "POST", body: form });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || !t.access_token) {
+    const x = go(back(next, "fail"), [st("", 0)]);
+    x.headers.set("X-Login-Error", `${r.status} ${String(t.error_code || t.error || "").replace(/\W/g, "")}`);   // 설정 점검용: 카카오 KOE010 = 시크릿 불일치, KOE320 = 코드 만료. 네이버는 실패해도 200 으로 온다
+    return x;
   }
-  return new Response(null, { status: 404 });
+  const age = MEMBER_DAYS * 86400;
+  return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
 }
 
 async function dispatchRefresh(env) {
