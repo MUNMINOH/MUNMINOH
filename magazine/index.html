@@ -993,6 +993,10 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 .pick [data-role] { display: grid; gap: 4px; width: 100%; margin-bottom: 10px; padding: 18px; border: 1px solid var(--line-strong); text-align: left; }
 .pick [data-role] b { font-size: var(--t-md); font-weight: 600; } .pick [data-role] b::after { content: " →"; font-weight: 400; } .pick [data-role] span { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.55; }
 .pick [data-role]:hover { background: var(--tint); }
+.pick #who-by { padding-top: 10px; } .pick #who-by .btn { width: 100%; min-height: 52px; margin-bottom: 10px; padding: 8px; white-space: nowrap; font-size: 1.1875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pick [hidden] { display: none !important; }
+.pick .btn.naver, .pick .btn.naver:hover { background: #03A94D; border-color: #03A94D; color: #fff; } .btn.naver svg { fill: #fff; }   /* 네이버 로그인 버튼 지정색 */
+.pick .btn.kakao, .pick .btn.kakao:hover { background: #fee500; color: #191600; }
 .pick-x { display: block; min-height: 44px; margin: 0 auto; padding: 0 20px; border: 0; font-weight: 600; }
 .sheet { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 16px 40px; border: 0; background: var(--bg); color: var(--ink); overflow-y: auto; }
 .sheet-top { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 60px; background: var(--bg); }
@@ -1256,9 +1260,13 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
 
 <dialog class="pick" id="who" aria-labelledby="who-h">
   <h2 id="who-h">어떤 화면으로 볼까요?</h2>
-  <p><span id="who-login">고르시면 카카오 로그인으로 넘어갑니다. </span>볼 수 있는 자료는 같고 첫 화면과 메뉴가 달라집니다. 맨 위에서 언제든 바꿀 수 있어요.</p>
+  <p id="who-p"><span id="who-login">고르시면 카카오 로그인으로 넘어갑니다. </span>볼 수 있는 자료는 같고 첫 화면과 메뉴가 달라집니다. 맨 위에서 언제든 바꿀 수 있어요.</p>
   <button type="button" data-role="owner"><b>건물주용</b><span>건물이 있거나 사려는 분. 내 건물 시세, 세금·대출 계산, 매도·매수 의뢰</span></button>
   <button type="button" data-role="pro"><b>업계 종사자용</b><span>중개·컨설팅·시행·자산관리 등 부동산 일을 하는 분. 새로 공개된 거래, 상권·중개소 분석, 건물 비교</span></button>
+  <div id="who-by" hidden>
+    <button type="button" class="btn kakao" data-by="kakao">카카오로 로그인</button>
+    <button type="button" class="btn naver" data-by="naver"><svg viewBox="0 0 80 80" width="16" height="16" aria-hidden="true"><path d="M0 0h24.4L55 44.7V0h25v80H55.6L25 35.3V80H0z"/></svg>네이버로 로그인</button>
+  </div>
   <button type="button" class="pick-x" data-close>닫기</button>
 </dialog>
 
@@ -3310,7 +3318,9 @@ function setBig(on) {
 }
 document.addEventListener("click", e => {
   const role = e.target.closest("[data-role]");
-  if (role) { try { localStorage.setItem("cadence-role", role.dataset.role); } catch (x) {} setRole(role.dataset.role); who.close(); if (who.dataset.go) location.href = `${MEMBER_API}/auth/kakao?next=${encodeURIComponent(location.pathname + location.search)}`; }
+  if (role) { try { localStorage.setItem("cadence-role", role.dataset.role); } catch (x) {} setRole(role.dataset.role); if (who.dataset.go && NAVER) whoStep(true); else { who.close(); if (who.dataset.go) goLogin("kakao"); } }
+  const by = e.target.closest("[data-by]");
+  if (by) { who.close(); goLogin(by.dataset.by); }
   if (e.target.closest("#who-btn")) openWho();
   if (e.target.closest("#who [data-close]")) who.close();
   if (e.target.closest("#big-btn")) setBig(!document.documentElement.classList.contains("big"));
@@ -4044,9 +4054,10 @@ function drawAll() {
 
 
 /* ================= 실시간 데이터 ================= */
-/* ================= 회원 (카카오 로그인) =================
+/* ================= 회원 (카카오·네이버 로그인) =================
    전체 자료는 조회 서버가 로그인한 브라우저에만 준다. 화면에서 가리기만 하는 것이 아니다. */
 const MEMBER_API = "https://api.bldgrunner.com";
+const NAVER = window.NAVER_ON || /[?&]naver=1(&|$)/.test(location.search);   // 네이버 검수 전에는 주소에 ?naver=1 을 붙인 화면에서만 단추가 보인다
 let MEMBER_FAIL = false;
 const MEMBER_P = window.MEMBER_ON && /(^|; )cd_in=1/.test(document.cookie)
   ? fetch(`${MEMBER_API}/member/data`, { credentials: "include" }).then(r => {
@@ -4056,7 +4067,7 @@ const MEMBER_P = window.MEMBER_ON && /(^|; )cd_in=1/.test(document.cookie)
     }).catch(() => { MEMBER_FAIL = true; return null; }) : Promise.resolve(null);
 const lockBox = (kind, what) => `<div class="lock" data-lock="${esc(kind)}" data-what="${esc(what)}">${MEMBER_FAIL
   ? `<p><b>${esc(what)}</b> 로그인돼 있지만 자료를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.</p>`
-  : `<p><b>${esc(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p><a class="btn kakao" data-login href="${MEMBER_API}/auth/kakao">카카오로 로그인</a>`}</div>`;
+  : `<p><b>${esc(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p><a class="btn" data-login href="${MEMBER_API}/auth/kakao">로그인하고 보기</a>`}</div>`;
 /* 로그인한 사람에게는 "로그인하면(무료)" 안내를 뺀다 */
 let SIGNED = false;
 function dropLoginHint() {
@@ -4081,7 +4092,7 @@ function fillLocks(M) {
     }
   });
 }
-const LOGIN_MSG = { cancel: "로그인을 취소했어요.", retry: "로그인 시간이 지났어요. 다시 눌러 주세요.", fail: "카카오 로그인에 실패했어요. 잠시 뒤 다시 눌러 주세요.", off: "로그인을 준비하고 있어요." };
+const LOGIN_MSG = { cancel: "로그인을 취소했어요.", retry: "로그인 시간이 지났어요. 다시 눌러 주세요.", fail: "로그인에 실패했어요. 잠시 뒤 다시 눌러 주세요.", off: "로그인을 준비하고 있어요." };
 if (window.MEMBER_ON) {
   const q = new URLSearchParams(location.search), res = q.get("login"), btn = document.getElementById("login");
   if (res) {
@@ -4186,13 +4197,24 @@ function drawMenu() {
   who.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === ROLE)));
   document.documentElement.classList.toggle("pro", ROLE === "pro");
 }
-/* 건물주용·업계 종사자용 고르기. 로그인할 때는 고른 다음 카카오로 넘어간다 */
+/* 건물주용·업계 종사자용 고르기. 로그인할 때는 고른 다음 카카오로(네이버를 열었으면 로그인 방법 고르기로) 넘어간다 */
 const who = document.getElementById("who");
 function openWho(login) {
   who.dataset.go = login ? "1" : "";
-  document.getElementById("who-login").hidden = !login;
+  const line = document.getElementById("who-login");
+  line.hidden = !login;
+  if (NAVER) line.textContent = "고르시면 로그인 방법이 나옵니다. ";
+  whoStep(false);
   who.showModal();
 }
+function whoStep(by) {   // by: 로그인 방법 고르기
+  document.getElementById("who-h").textContent = by ? "어떤 계정으로 로그인할까요?" : "어떤 화면으로 볼까요?";
+  document.getElementById("who-p").hidden = by;
+  who.querySelectorAll("[data-role]").forEach(b => { b.hidden = by; });
+  document.getElementById("who-by").hidden = !by;
+  if (by) who.querySelector("[data-by]").focus();
+}
+const goLogin = by => { location.href = `${MEMBER_API}/auth/${by}?next=${encodeURIComponent(location.pathname + location.search)}`; };
 who.addEventListener("close", () => { try { localStorage.setItem("cadence-role", ROLE); } catch (e) {} });   // 닫기만 해도 지금 화면을 고른 것으로 보고 다시 묻지 않는다
 function setRole(role) {
   if (role === ROLE) return;

@@ -59,7 +59,7 @@ GitHub API로 '매거진 배포' 워크플로를 실행시킵니다 (`workflow_d
 - 점검용: 키 없이 `t=sample`을 붙이면 서울시 sample 키(최대 5건)로 공시지가만 확인할 수 있습니다.
 - 다시 올릴 때 `keep_bindings: ["secret_text", "plain_text"]`를 넣어 시크릿이 지워지지 않게 합니다.
 
-## 회원 (카카오 로그인)
+## 회원 (카카오·네이버 로그인)
 
 - 켜고 끄는 곳: `.github/workflows/magazine-pages.yml`의 `MEMBER_ON`. `"0"`이면 사이트가 전부 공개됩니다.
 - 켜는 순서
@@ -67,6 +67,11 @@ GitHub API로 '매거진 배포' 워크플로를 실행시킵니다 (`workflow_d
   2. 카카오 로그인 리다이렉트 URI에 `https://api.bldgrunner.com/auth/kakao/callback`을 등록합니다.
   3. 이 Worker를 먼저 올립니다 (`node workers/cadence-inquiry/test_member.mjs` 통과 후).
   4. `magazine/scripts/build_site.py`의 `PRIVACY`에 책임자·메일·시행일을 채우고 `MEMBER_ON`을 `"1"`로 바꿉니다.
-- 저장하는 개인정보는 없습니다. 카카오 회원번호·토큰은 버리고, 만료 시각(30일)만 서명한 쿠키를 줍니다. 서명 키는 Durable Object `member`가 처음 한 번 만듭니다.
+- 네이버를 여는 순서
+  1. 네이버 개발자센터 앱의 Client ID를 일반 변수 `NAVER_CLIENT_ID`로, Client Secret을 Secret `NAVER_CLIENT_SECRET`으로 저장합니다. 이름·이메일 같은 추가 정보는 고르지 않습니다.
+  2. Callback URL에 `https://api.bldgrunner.com/auth/naver/callback`을 등록합니다.
+  3. `https://cadence.bldgrunner.com/?naver=1`에서만 네이버 단추가 보입니다. 앱을 만든 네이버 아이디로 로그인하며 화면을 캡처해 사전 검수를 신청합니다.
+  4. 통과하면 `magazine-pages.yml`의 `NAVER_FROM`에 여는 날짜를 적습니다. 단추, 개인정보 처리방침, 자주 묻는 질문이 함께 바뀝니다.
+- 저장하는 개인정보는 없습니다. 카카오·네이버 회원번호·토큰은 버리고, 만료 시각(30일)만 서명한 쿠키를 줍니다. 서명 키는 Durable Object `member`가 처음 한 번 만듭니다.
 - `/member/data`: 쌓아 온 전체 거래와 중개소 상세가 들어 있습니다. 회원은 읽기만, '매거진 배포' 워크플로는 GitHub OIDC 토큰으로 읽고 씁니다. **회원제를 켠 뒤에는 이 자료가 전체 거래의 원본**이라 Durable Object를 지우면 안 됩니다.
 - 다시 끌 때는 `MEMBER_ON`만 `"0"`으로 바꿉니다. 다음 배포가 전체 자료를 여기서 받아 다시 공개합니다.

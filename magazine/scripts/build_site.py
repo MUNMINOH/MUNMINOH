@@ -150,6 +150,8 @@ def cat_head(slug):
 # ---------------------------------------------------------------- 회원제: 로그인 전에는 일부만 공개
 # 켜는 곳은 .github/workflows/magazine-pages.yml 의 MEMBER_ON 하나. 꺼져 있으면 전부 공개한다.
 MEMBER_ON = os.environ.get("MEMBER_ON") == "1"
+NAVER_FROM = os.environ.get("NAVER_FROM", "")   # 네이버 로그인을 연 날짜. 비어 있으면 단추와 안내를 내보내지 않는다
+LOGIN_BY = "카카오나 네이버" if NAVER_FROM else "카카오"
 PRIVACY = {"officer": "문민오", "email": "mtreeoh@gmail.com", "from": "2026년 12월 23일"}   # 개인정보 보호책임자, 연락 메일, 시행일. 비어 있으면 회원제를 켤 수 없다
 MEMBER_OUT = ROOT.parent / "_member.json"            # 회원용 전체 자료. _site 밖에 두고 워크플로가 조회 서버로 보낸다
 PUB_DEALS = 10   # 로그인 전에 보이는 최근 거래 (구별로는 3건)
@@ -159,7 +161,7 @@ def lock(kind, what, **attrs):
     """로그인하면 index.html 의 fillLocks 가 같은 자리에 자료를 채운다."""
     a = "".join(f' data-{k}="{e(v)}"' for k, v in attrs.items())
     return (f'<div class="lock" data-lock="{kind}" data-what="{e(what)}"{a}><p><b>{e(what)}</b> 로그인하면 볼 수 있어요. 무료이고, 이름과 연락처는 받지 않아요.</p>'
-            '<a class="btn kakao" data-login href="https://api.bldgrunner.com/auth/kakao">카카오로 로그인</a></div>')
+            '<a class="btn" data-login href="https://api.bldgrunner.com/auth/kakao">로그인하고 보기</a></div>')
 
 
 def public_live(data, col_html):
@@ -229,11 +231,12 @@ def privacy_page():
         '<p>CADENCE(빌딩러너)가 어떤 정보를 왜 받고, 언제 지우는지 적었습니다.</p></div></section>'
         '<section><h2>1. 받는 정보와 보유 기간</h2>' + tbl(("언제", "받는 정보", "쓰는 곳", "보유 기간"), (
             ("매도·매수 의뢰", "이름, 연락처, 의뢰 내용", "의뢰 상담과 회신", "상담 종료 후 1년. 요청하시면 바로 삭제"),
-            ("카카오 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일"),
+            ("카카오·네이버 로그인" if NAVER_FROM else "카카오 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일"),
             ("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계", "무작위 번호는 서버 기록 약 30일, 브라우저에는 지울 때까지(쿠키는 최대 1년). Google Analytics 쿠키는 마지막 방문부터 최대 2년")))
-        + '</section><section><h2>2. 카카오 로그인</h2><p>카카오에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 카카오가 확인 과정에서 보내는 값도 저장하지 않습니다. '
-        '연결을 끊으려면 카카오계정의 연결된 서비스 관리 화면을 이용해 주세요.</p></section>'
-        '<section><h2>3. 정보를 처리해 주는 회사와 국외 이전</h2><p>아래 회사의 서비스를 거쳐 정보를 보관하거나 전달합니다. 서비스를 이용하시는 시점에 네트워크로 전송됩니다.</p>'
+        + (f'</section><section><h2>2. {"카카오·네이버" if NAVER_FROM else "카카오"} 로그인</h2><p>{LOGIN_BY}에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 확인 과정에서 받는 값도 저장하지 않습니다. '
+           '연결을 끊으려면 카카오계정' + ('이나 네이버 내정보' if NAVER_FROM else '') + '의 연결된 서비스 관리 화면을 이용해 주세요.'
+           + (' 네이버는 로그인한 분들의 성별·연령대를 묶은 통계를 운영자에게 보여 줍니다.' if NAVER_FROM else '') + '</p></section>')
+        + '<section><h2>3. 정보를 처리해 주는 회사와 국외 이전</h2><p>아래 회사의 서비스를 거쳐 정보를 보관하거나 전달합니다. 서비스를 이용하시는 시점에 네트워크로 전송됩니다.</p>'
         + tbl(("회사 (나라)", "넘어가는 정보", "하는 일", "보유 기간", "연락처"), (
             ("Cloudflare, Inc. (미국)", "의뢰 내용, 조회한 지번, 방문 무작위 번호, 접속 정보(IP 주소)", "의뢰 전달, 지번 조회, 로그인 처리, 방문자 수 집계", "의뢰는 전달만 하고 보관하지 않음. 지번 조회 결과는 최대 하루. 방문 번호는 1번 표와 같음", "dpo@cloudflare.com"),
             ("Notion Labs, Inc. (미국)", "이름, 연락처, 의뢰 내용", "의뢰 보관", "1번 표와 같음", "team@makenotion.com"),
@@ -249,7 +252,7 @@ def privacy_page():
         f'<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 {mail} 로 요청하실 수 있습니다.</p></section>'
         f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · {mail}</p>'
         '<p>다른 곳에 상담하시려면 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)를 이용하실 수 있습니다.</p></section>'
-        f'<section><p class="foot-note">시행일: {e(P["from"])}. 2026년 12월 26일 변경: 3번 표의 Google 항목에 이용 기록의 내용을 자세히 적었습니다. 내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
+        f'<section><p class="foot-note">시행일: {e(P["from"])}. 2026년 12월 26일 변경: 3번 표의 Google 항목에 이용 기록의 내용을 자세히 적었습니다. {f'{NAVER_FROM} 변경: 네이버 로그인을 추가했습니다. ' if NAVER_FROM else ''}내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
 
 
 def gu_table(rows, limit=None):
@@ -764,7 +767,7 @@ def insight_page(ins):
 
 # ---------------------------------------------------------------- 소개 (/about/)
 ABOUT_FAQ = [
-    ("CADENCE 정보는 무료인가요?", "네, 모두 무료입니다. 구별 시세, 최근 거래, 뉴스·리포트·계산기는 로그인 없이 볼 수 있고, 실거래 전체 목록과 동별 평당가, 비슷한 건물 비교 등은 카카오로 로그인하면 볼 수 있습니다."),
+    ("CADENCE 정보는 무료인가요?", "네, 모두 무료입니다. 구별 시세, 최근 거래, 뉴스·리포트·계산기는 로그인 없이 볼 수 있고, 실거래 전체 목록과 동별 평당가, 비슷한 건물 비교 등은 " + LOGIN_BY + "로 로그인하면 볼 수 있습니다."),
     ("숫자는 어디서 오나요?", "국토교통부 상업업무용 부동산 매매 신고 자료, 한국은행 경제통계시스템(ECOS), 한국부동산원 상업용부동산 임대동향조사(보도 기사 기준), 각 언론사 기사입니다. 실거래와 금리는 3시간마다, 기관 통계는 분기마다 반영합니다."),
     ("여기 나온 평당가로 내 건물 값을 알 수 있나요?", "아닙니다. 국토교통부 공개 자료에는 지번과 건물명이 없고, 평당가는 위치·연식·용도가 섞인 중위값입니다. 시세 비교 자료일 뿐 감정평가나 매매 가능 가격이 아닙니다."),
     ("의뢰하면 내 건물 정보가 공개되나요?", "아닙니다. 의뢰서는 사이트에 게시되지 않고 빌딩러너의 업무용 노션(Notion)에만 저장됩니다. 상담 종료 후 1년 동안 보관하며, 요청하면 바로 삭제합니다."),
@@ -1674,7 +1677,7 @@ def build() -> None:
         ins_js["kspark"] = [x["kland"] for x in ins["monthly"]]
         ins_js["corpSpark"] = [x["corp"] for x in ins["monthly"]]
         ins_js["sentences"] = insight_sentences(ins)
-    guide_js = (("<script>window.MEMBER_ON = 1;</script>" if MEMBER_ON else "") + "<script>window.INSIGHT = " + json.dumps(ins_js, ensure_ascii=False).replace("</", "<\\/") + ";\n"
+    guide_js = (("<script>window.MEMBER_ON = 1;" + ("window.NAVER_ON = 1;" if NAVER_FROM else "") + "</script>" if MEMBER_ON else "") + "<script>window.INSIGHT = " + json.dumps(ins_js, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.GUIDE_DATA = " + json.dumps(guide, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.MARKET_DATA = " + json.dumps(market, ensure_ascii=False).replace("</", "<\\/") + ";\n"
                 "window.AREA_GEO = " + json.dumps({k: [[v[i], v[i + 1]] for i in range(0, len(v), 2)] for k, v in AREA_GEO.items()}, ensure_ascii=False) + ";</script>")
