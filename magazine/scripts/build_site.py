@@ -237,7 +237,7 @@ def privacy_page():
         + tbl(("회사 (나라)", "넘어가는 정보", "하는 일", "보유 기간", "연락처"), (
             ("Cloudflare, Inc. (미국)", "의뢰 내용, 조회한 지번, 방문 무작위 번호, 접속 정보(IP 주소)", "의뢰 전달, 지번 조회, 로그인 처리, 방문자 수 집계", "의뢰는 전달만 하고 보관하지 않음. 지번 조회 결과는 최대 하루. 방문 번호는 1번 표와 같음", "dpo@cloudflare.com"),
             ("Notion Labs, Inc. (미국)", "이름, 연락처, 의뢰 내용", "의뢰 보관", "1번 표와 같음", "team@makenotion.com"),
-            ("Google LLC (미국)", "이용 통계 쿠키, 방문한 페이지, 접속 정보(IP 주소)", "Google Analytics, 글꼴 제공", "이용자별 통계 기록은 최대 14개월", '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">개인정보 안내</a>'),
+            ("Google LLC (미국)", "이용 통계 쿠키, 방문한 페이지, 누른 기능과 고른 구·동·화면(건물주용·업계 종사자용), 접속 정보(IP 주소)", "Google Analytics, 글꼴 제공", "이용자별 통계 기록은 최대 14개월", '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">개인정보 안내</a>'),
             ("GitHub, Inc. (미국)", "접속 정보(IP 주소)", "사이트 화면 제공", "그 회사의 방침에 따름", '<a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">개인정보 안내</a>')))
         + '<p>의뢰 내용이 해외로 넘어가는 것을 원하지 않으시면 의뢰서를 보내지 않으시면 됩니다. 이 경우 의뢰 접수만 이용할 수 없습니다. '
         '방문 통계는 브라우저에서 쿠키나 Google Analytics 스크립트를 차단하면 보내지 않습니다. 접속 정보는 사이트를 여는 데 필요해 따로 거부할 수 없습니다. '
@@ -249,7 +249,7 @@ def privacy_page():
         f'<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 {mail} 로 요청하실 수 있습니다.</p></section>'
         f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · {mail}</p>'
         '<p>다른 곳에 상담하시려면 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)를 이용하실 수 있습니다.</p></section>'
-        f'<section><p class="foot-note">시행일: {e(P["from"])}. 내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
+        f'<section><p class="foot-note">시행일: {e(P["from"])}. 2026년 12월 26일 변경: 3번 표의 Google 항목에 이용 기록의 내용을 자세히 적었습니다. 내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
 
 
 def gu_table(rows, limit=None):

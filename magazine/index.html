@@ -613,7 +613,7 @@ a.zone.near:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 section[id], form[id] { scroll-margin-top: 72px; }
 .brief { border: 2px solid var(--ink); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
 .brief .sec-head { margin-top: 0; }
-.brief-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .brief-card { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; min-width: 0; }
 .brief-card:hover { border-color: var(--accent); }
 .brief-card span { font-size: var(--t-xs); color: var(--muted); font-weight: 600; }
@@ -841,10 +841,6 @@ table.gustats td a:hover b { color: var(--accent); text-decoration: underline; t
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .area-pick-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2396A1A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); } }
 :root[data-theme="dark"] .area-pick-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2396A1A6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.role { display: inline-flex; flex: none; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; }
-.role button { padding: 5px 12px; min-height: 32px; border: 0; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.role button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.role button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 .login { font-weight: 600; white-space: nowrap; }
 table.policy td { white-space: normal; vertical-align: top; }
 .lock { margin: 14px 0; padding: 18px; border: 1px solid var(--line-strong); background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
@@ -854,9 +850,8 @@ table.policy td { white-space: normal; vertical-align: top; }
 .login-msg { margin: 0; padding: 10px 16px; text-align: center; background: var(--surface); border-bottom: 1px solid var(--line-strong); }
 .util .wrap { align-items: center; }
 
-@media (max-width: 760px) { .role button { min-height: 36px; } }
 
-@media (max-width: 380px) { .role button { padding-inline: 8px; } .util .wrap { flex-wrap: wrap; row-gap: 4px; } }
+@media (max-width: 380px) { .util .wrap { flex-wrap: wrap; row-gap: 4px; } }
 .bk-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; scroll-margin-top: 76px; }
 .bk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; }
 .bk-map { position: relative; }
@@ -960,9 +955,8 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 .ticker-items::-webkit-scrollbar { display: none; }
 .util .tick, .util .tick span, .util .tick small { color: rgba(255, 255, 255, .72); } .util .tick b { color: #fff; }
 .util .tick .up { color: #FF9A9D; } .util .tick .down { color: #9CC0FF; }
-.role { flex: none; display: flex; gap: 14px; border: 0; background: none; padding: 0; border-radius: 0; }
-.role button { background: none; border: 0; border-radius: 0; padding: 0; min-height: 44px; color: rgba(255, 255, 255, .66); font-weight: 500; box-shadow: none; }
-.role button[aria-pressed="true"] { background: none; color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 #fff; }
+.role { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; padding: 0; border-radius: 0; color: rgba(255, 255, 255, .78); font: inherit; white-space: nowrap; cursor: pointer; }
+.role b { color: #fff; font-weight: 600; } .role u { text-underline-offset: 3px; }
 .util-right { flex: none; display: flex; gap: 16px; align-items: center; margin: 0; }
 .big-btn, .big-btn[aria-pressed="true"], .login { border: 0; background: none; padding: 0; margin: 0; min-height: 44px; display: inline-flex; align-items: center; color: rgba(255, 255, 255, .86); font-size: var(--t-xs); font-weight: 500; }
 .big-btn[aria-pressed="true"] { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
@@ -992,6 +986,14 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 .subnav a { flex: none; padding: 13px 0; font-size: var(--t-sm); color: var(--muted); white-space: nowrap; }
 .subnav a:hover { color: var(--ink); } .subnav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 /* 휴대폰 전체 메뉴 */
+.pick { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 32px 28px 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); overflow-y: auto; }
+.pick::backdrop { background: rgba(10, 14, 17, .6); }
+.pick h2 { margin: 0 0 10px; font-family: var(--f-head); font-weight: 500; font-size: 1.625rem; } .pick p { margin: 0 0 22px; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.6; }
+.pick button { font: inherit; color: var(--ink); background: none; cursor: pointer; }
+.pick [data-role] { display: grid; gap: 4px; width: 100%; margin-bottom: 10px; padding: 18px; border: 1px solid var(--line-strong); text-align: left; }
+.pick [data-role] b { font-size: var(--t-md); font-weight: 600; } .pick [data-role] b::after { content: " →"; font-weight: 400; } .pick [data-role] span { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.55; }
+.pick [data-role]:hover { background: var(--tint); }
+.pick-x { display: block; min-height: 44px; margin: 0 auto; padding: 0 20px; border: 0; font-weight: 600; }
 .sheet { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 16px 40px; border: 0; background: var(--bg); color: var(--ink); overflow-y: auto; }
 .sheet-top { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 60px; background: var(--bg); }
 .sheet-top b { font-family: var(--f-head); font-weight: 500; font-size: 1.375rem; }
@@ -1030,6 +1032,9 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 /* 색 띠: 테두리 그림을 양옆으로 넓혀 화면 끝까지 채운다 (가로 스크롤은 생기지 않는다) */
 .hero, .cat-head, .cta { background: var(--b); border-image: conic-gradient(var(--b) 0 0) fill 0 // 0 100vmax; border-radius: 0; }
 .hero, .cat-head { --b: var(--tint); } .cta { --b: var(--night); }
+.desk { --b: var(--night); --ink: #fff; --ink-2: rgba(255, 255, 255, .84); --muted: rgba(255, 255, 255, .7); --line: rgba(255, 255, 255, .18); --line-strong: rgba(255, 255, 255, .5); --accent: #9CC0FF; --up: #FF9A9D; color: #fff; }   /* 업계 종사자용 첫 화면 */
+.desk :focus-visible { outline-color: #fff; }
+.desk .addr-row { --bg: #fff; --surface: #fff; --ink: #111518; --muted: #5B666C; --accent: #9CC0FF; border-color: #fff; color: var(--ink); } .desk .addr-row .btn { border-left: 1px solid #C9D0D4; }
 
 /* 첫 화면: 왼쪽 조회, 오른쪽 실제 서울 지도 */
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 72px; margin-top: -48px; padding-block: 72px 56px; align-items: start; }
@@ -1047,7 +1052,7 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 .hero-head .addr-msg { color: var(--ink-2); font-size: var(--t-xs); line-height: 1.6; } .hero-head .addr-msg.err { color: var(--up); font-weight: 600; }
 .quick4 { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 4px 0 0; }
 .quick4 a { display: grid; align-content: start; gap: 2px; padding: 14px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 0; background: none; }
-.quick4 b { font-size: var(--t-sm); font-weight: 600; } .quick4 b::after { content: " →"; font-weight: 400; } .quick4 span { font-size: var(--t-xs); color: var(--muted); line-height: 1.45; }
+.quick4 b { font-size: var(--t-sm); font-weight: 600; } .quick4 b::after { content: " →"; font-weight: 400; } .quick4 span { font-size: var(--t-xs); color: var(--muted); line-height: 1.45; } .quick4 em { font-style: normal; font-weight: 600; color: var(--accent); }
 .quick4 a:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
 /* 지도 */
@@ -1079,11 +1084,11 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 /* 고른 구의 숫자: 상자 없이 한 줄로 */
 #view > #gu-panel { margin-top: -56px; }
 .gu-panel { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 6fr); gap: 20px 48px; align-items: start; padding: 0; background: none; border: 0; }
-.gu-panel .gp-head { grid-column: 1; display: grid; gap: 4px; } .gp-head b { font-family: var(--f-head); font-weight: 500; font-size: 1.75rem; letter-spacing: -.02em; }
+.gu-panel .gp-head { grid-column: 1; grid-row: 1; display: grid; gap: 4px; } .gp-head b { font-family: var(--f-head); font-weight: 500; font-size: 1.75rem; letter-spacing: -.02em; }
 .gu-panel .gp-main { grid-column: 2; grid-row: 1; } .gp-main strong { font-weight: 600; font-size: 2.25rem; letter-spacing: -.03em; }
 .gu-panel .gp-facts { grid-column: 3; grid-row: 1; } .gp-facts { gap: 0; } .gp-facts li { padding: 0 0 0 20px; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; align-content: start; gap: 4px; } .gp-facts b { font-size: var(--t-lg); font-weight: 600; letter-spacing: -.02em; }
 .gu-panel .gp-range { grid-column: 2; grid-row: 2; } .gu-panel .gp-actions { grid-column: 1; grid-row: 2; } .gu-panel .foot-note { grid-column: 3; grid-row: 2; margin: 0; }
-.gu-panel .gp-recent { grid-column: 1 / -1; } .gu-panel .deals-notice, .gu-panel > .notice { grid-column: 1 / -1; }
+.gu-panel .gp-recent { grid-column: 1 / -1; } .desk-map .gu-panel { grid-template-columns: minmax(0, 1fr); } .desk-map .gu-panel > * { grid-column: 1; grid-row: auto; } .gu-panel .deal-notice, .gu-panel > .notice { grid-column: 1 / -1; }
 .gp-facts.rent li { padding: 10px 0; border-left: 0; border-bottom: 1px solid var(--line); } .gp-facts.rent { gap: 0 20px; }
 
 /* 숫자 칸 */
@@ -1209,7 +1214,7 @@ footer .idx { gap: 32px 28px; } footer .idx h3 { font-size: var(--t-sm); } foote
   .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .tabs a[aria-current] { color: var(--ink); font-weight: 700; }
 }
-@media (max-width: 340px) { .brand-by { display: none; } .gu-names text { font-size: 35px; } .util .wrap { gap: 10px; } .util-right { gap: 10px; } .role { gap: 10px; } }
+@media (max-width: 340px) { .role u span { display: none; } .brand-by { display: none; } .gu-names text { font-size: 35px; } .util .wrap { gap: 10px; } .util-right { gap: 10px; } .role { gap: 10px; } }
 html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; } html.big .tabs a { font-size: 13px; }
 @media (max-width: 760px) { html.big .gu-names text { font-size: 34px; } html.big .util .wrap { flex-wrap: wrap; gap: 0 14px; } html.big .idx ul { grid-template-columns: minmax(0, 1fr); } html.big .wordmark { font-size: 1.125rem; } }
 @media print { /* 어두운 화면으로 보던 사람도 밝은 색으로 인쇄한다 */
@@ -1225,7 +1230,7 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
   <div class="wrap">
     <div class="ticker" id="ticker-bar" aria-label="금리 지표"><span id="ticker-when">금리 지표</span>
       <div class="ticker-items" id="ticker"><span class="tick"><span>지표를 불러오는 중입니다</span></span></div></div>
-    <span class="role" role="group" aria-label="보는 사람에 맞게 메뉴 바꾸기"><button type="button" data-role="owner" aria-pressed="true">건물주</button><button type="button" data-role="pro" aria-pressed="false">업계 종사자</button></span>
+    <button type="button" class="role" id="who-btn" aria-haspopup="dialog"><b>건물주용</b> <u><span>화면 </span>바꾸기</u></button>
     <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><a class="login" id="login" data-login href="https://api.bldgrunner.com/auth/kakao" hidden>로그인</a></span>
   </div>
 </div>
@@ -1247,6 +1252,14 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
   <form class="search" role="search"><input type="search" placeholder="기사 검색" aria-label="기사 검색" autocomplete="off"><button class="btn small" type="submit">검색</button></form>
   <div id="sheet-idx"></div>
   <div class="sheet-act"><a class="btn" data-ask href="/inquiry/">매도·매수 의뢰</a><a class="btn ghost" href="https://pf.kakao.com/_cdKeX/chat" target="_blank" rel="noopener noreferrer">카톡 문의</a></div>
+</dialog>
+
+<dialog class="pick" id="who" aria-labelledby="who-h">
+  <h2 id="who-h">어떤 화면으로 볼까요?</h2>
+  <p><span id="who-login">고르시면 카카오 로그인으로 넘어갑니다. </span>볼 수 있는 자료는 같고 첫 화면과 메뉴가 달라집니다. 맨 위에서 언제든 바꿀 수 있어요.</p>
+  <button type="button" data-role="owner"><b>건물주용</b><span>건물이 있거나 사려는 분. 내 건물 시세, 세금·대출 계산, 매도·매수 의뢰</span></button>
+  <button type="button" data-role="pro"><b>업계 종사자용</b><span>중개·컨설팅·시행·자산관리 등 부동산 일을 하는 분. 새로 공개된 거래, 상권·중개소 분석, 건물 비교</span></button>
+  <button type="button" class="pick-x" data-close>닫기</button>
 </dialog>
 
 <main id="view" class="wrap" tabindex="-1"><!--PRERENDER--></main>
@@ -2755,7 +2768,7 @@ document.addEventListener("click", e => {
   const el = document.getElementById("brief"); if (el) el.outerHTML = briefBlock();
 });
 function briefBlock() {
-  const rows = histRows(), since = VISIT.since;
+  const rows = histRows(), since = VISIT.since, pro = ROLE === "pro";   // 업계 종사자용에는 칼럼이 없다
   const label = VISIT.prev ? `지난 방문(${since.getMonth() + 1}.${since.getDate()} ${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")}) 이후` : "최근 24시간";
   // 실거래: 사이트가 처음 확인한 날(seen) 기준
   const nd = rows.filter(r => r.seen && r.seen >= VISIT.sinceDay);
@@ -2773,15 +2786,15 @@ function briefBlock() {
     return `<li><a href="/lookup/?${q}"><b>${esc(x.gu)} ${esc(x.dong)} ${esc(x.jibun)}</b><small>${pub() ? "" : n ? `같은 동 새 실거래 ${n}건 · ` : "같은 동 새 실거래 없음 · "}다시 보기 →</small></a><button type="button" class="my-del" data-my-del="${esc(`${x.gu} ${x.dong} ${x.jibun}`)}" aria-label="${esc(x.dong + " " + x.jibun)} 지우기">×</button></li>`;
   }).join("");
   return `<section id="brief" class="brief" aria-label="새로 올라온 소식">
-    <div class="sec-head"><div class="sh-t"><h2>새로 올라온 소식</h2><p class="sh-d">${esc(label)} · 실거래·금리·뉴스·칼럼</p></div><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
-    ${my ? `<ul class="my-list" aria-label="내 건물">${my}</ul>` : ""}
+    <div class="sec-head"><div class="sh-t"><h2>새로 올라온 소식</h2><p class="sh-d">${esc(label)} · 실거래·금리·뉴스${pro ? "" : "·칼럼"}</p></div><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
+    ${my ? `<ul class="my-list" aria-label="${pro ? "조회한 건물" : "내 건물"}">${my}</ul>` : ""}
     <div class="brief-grid">
       ${card("/deal-sheet/", "새로 공개된 실거래", `${fmt(ndN, 0)}<em>건</em>`, big ? `가장 큰 거래 ${esc(big.gu)} ${esc(big.dong)} ${eok(big.amount)}억 원` : "국토교통부 신고 자료 기준")}
       ${card("/report/", "금리 변동", rc.length ? `${rc.length}<em>개 지표</em>` : "변동 없음", rc.length ? rc.slice(0, 2).map(x => `${esc(x.name)} ${x.value.toFixed(2)}% (${x.value > x.prev ? "+" : ""}${((x.value - x.prev) * 100).toFixed(0)}bp)`).join(" · ") : (R.loan_sme ? `은행 중소기업대출 ${R.loan_sme.value.toFixed(2)}%` : ""))}
       ${card("/news/", "새 뉴스", `${fmt(nn.length, 0)}<em>건</em>`, nn[0] ? esc(nn[0].title) : "새 기사가 없습니다")}
-      ${card(nc[0] ? colPath(nc[0]) : "/column/", "새 칼럼", nc.length ? `${nc.length}<em>편</em>` : "없음", nc[0] ? esc(nc[0].title) : (columnItems()[0] ? `최근: ${esc(columnItems()[0].title)}` : ""))}
+      ${pro ? "" : card(nc[0] ? colPath(nc[0]) : "/column/", "새 칼럼", nc.length ? `${nc.length}<em>편</em>` : "없음", nc[0] ? esc(nc[0].title) : (columnItems()[0] ? `최근: ${esc(columnItems()[0].title)}` : ""))}
     </div>
-    ${my ? "" : `<p class="foot-note">주소창에 내 건물 지번을 한 번 조회해 두면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
+    ${my ? "" : `<p class="foot-note">주소창에 ${pro ? "" : "내 "}건물 지번을 한 번 조회해 두면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
   </section>`;
 }
 /* 기능 목차. all 이면 보는 사람과 상관없이 전부 (맨 아래) */
@@ -2790,17 +2803,15 @@ function menuOf(all) {
   const ok = x => all || !x.only || x.only === ROLE, first = i => { const k = PRO_FIRST.indexOf(i.h); return ROLE === "pro" && !all && k >= 0 ? k : 9; };
   return MENU.filter(ok).map(g => ({ ...g, name: ROLE === "pro" && !all && g.pro || g.name, items: g.items.filter(ok).sort((a, b) => first(a) - first(b)) }));
 }
+const menuLine = i => { try { const [t, v] = i.v(); if (/[1-9]/.test(v) && !/NaN|undefined/.test(v)) return `${esc(t)} <em>${esc(v)}</em>`; } catch (e) {} return esc(i.d); };   // 자료가 아직 없으면 설명
 function menuIndex(all) {
-  const line = i => { try { const [t, v] = i.v(); if (/[1-9]/.test(v) && !/NaN|undefined/.test(v)) return `${esc(t)} <em>${esc(v)}</em>`; } catch (e) {} return esc(i.d); };   // 자료가 아직 없으면 설명
-  return `<div class="idx">${menuOf(all).map(g => `<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[g.id]}"/></svg>${esc(g.name)}</h3><ul>${g.items.map(i => `<li><a href="${i.h}"><b>${esc(i.n)}</b><small>${line(i)}</small></a></li>`).join("")}</ul></div>`).join("")}</div>`;
+  return `<div class="idx">${menuOf(all).map(g => `<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[g.id]}"/></svg>${esc(g.name)}</h3><ul>${g.items.map(i => `<li><a href="${i.h}"><b>${esc(i.n)}</b><small>${menuLine(i)}</small></a></li>`).join("")}</ul></div>`).join("")}</div>`;
 }
 function quick4() {
-  if (ROLE === "pro") return `<nav class="quick4" aria-label="자주 쓰는 기능">
-        <a href="/brokers/"><b>중개소 분석</b><span>경쟁강도·예상 월매출·세대수</span></a>
-        <a href="/lookup/"><b>지번 조회·비교</b><span>건물 2~3곳 비교, 인쇄·엑셀</span></a>
-        <a href="/deal-sheet/"><b>이번 주 딜 시트</b><span>새로 공개된 매매 거래</span></a>
-        <a href="/area/"><b>상권 공실률</b><span>상권별 공실률·임대료</span></a>
-      </nav>`;
+  if (ROLE === "pro") {
+    const all = menuOf(true).flatMap(g => g.items);
+    return `<nav class="quick4" aria-label="자주 쓰는 기능">${["/brokers/", "/lookup/", "/deal/", "/area/"].map(h => all.find(i => i.h === h)).map(i => `<a href="${i.h}"><b>${esc(i.n)}</b><span>${menuLine(i)}</span></a>`).join("")}</nav>`;
+  }
   return `<nav class="quick4" aria-label="자주 쓰는 기능">
         <a href="/lookup/"><b>내 건물 조회</b><span>공시지가·건축물대장·주변 시세</span></a>
         <a href="/guide/#calc-buy"><b>세금·대출 계산</b><span>수익률·대출 한도·임대료 인상</span></a>
@@ -2808,9 +2819,38 @@ function quick4() {
         <a href="/sell/"><b>매도 상담</b><span>지번과 희망가만 남기면 됩니다</span></a>
       </nav>`;
 }
+/* 업계 종사자용 첫 화면: 새로 공개된 거래 → 상권 → 구별 시세 → 지수·월간 → 뉴스 */
+function homePro() {
+  const n = weekCount();
+  return `
+  <section class="hero desk" aria-label="새로 공개된 거래와 건물 조회">
+    <div class="hero-head">
+      <h1>${n ? `최근 7일 새로 공개된 서울 빌딩 거래 <span class="nb">${fmt(n, 0)}건</span>` : "새로 공개된 서울 빌딩 거래"}</h1>
+      ${addrBox("addr-home", true)}
+      ${quick4()}
+    </div>
+    <div class="desk-deals"><div class="hm-head"><h2>금액이 큰 거래</h2>${link("/deal-sheet/", "딜 시트 전체")}</div>${weeklySheetCompact()}</div>
+  </section>
+
+  ${VISIT.prev || myBldgs().length ? briefBlock() : ""}
+
+  ${areaPick()}
+
+  <section class="two desk-map" aria-label="구별 시세"><div>${secHead("구별 시세 지도", link("/price/", "시세 전체"))}${seoulMap(true)}</div><div id="gu-panel">${guPanel(HOME.gu)}</div></section>
+
+  <section aria-label="빌딩러너 인덱스">${insightHome()}</section>
+
+  <section aria-label="월간 거래 리포트">${secHead("월간 거래 리포트", link("/report/", "리포트 전체"), "서울 빌딩 매매 · 국토교통부 신고 자료")}${monthlySummary()}</section>
+
+  <section class="split home-news" aria-label="뉴스">
+    ${secHead("상업용 부동산 뉴스", link("/news/", "뉴스 전체"), "언론사 원문 링크 · 3시간마다 갱신")}<div>${newsRows(news().slice(0, 7))}</div>
+  </section>
+
+  <section class="idx-sec" aria-label="기능 목차">${secHead("전체 기능")}${menuIndex()}</section>`;
+}
 function renderHome() {
+  if (ROLE === "pro") { view.innerHTML = homePro(); bindGuPick(); return; }
   const all = news();
-  const pro = ROLE === "pro";
   const back = !!(VISIT.prev || myBldgs().length);   // 다시 온 독자: 새로 올라온 것부터
   view.innerHTML = `
   <section class="hero" aria-label="내 건물 조회와 구별 시세 지도">
@@ -2826,6 +2866,11 @@ function renderHome() {
 
   <section class="idx-sec" aria-label="기능 목차">${secHead("무엇을 찾으세요?")}${menuIndex()}</section>
 
+  <section aria-label="건물주 체크">
+    ${secHead("건물주 체크", link("/guide/", "건물주 가이드"), "이달 세금 일정 · 대출 이자 · 공실률")}
+    <div class="check3">${ownerCalendar(true)}<div id="home-interest">${interestBox()}</div>${rentBox()}</div>
+  </section>
+
   ${back ? briefBlock() : ""}
 
   <section aria-label="빌딩러너 칼럼">${secHead("빌딩러너 칼럼", link("/column/", "칼럼 전체"))}${homeColumns()}</section>
@@ -2833,13 +2878,6 @@ function renderHome() {
   ${back ? "" : briefBlock()}
 
   ${areaPick()}
-
-  <section aria-label="빌딩러너 인덱스">${insightHome()}</section>
-
-  ${pro ? "" : `<section aria-label="건물주 체크">
-    ${secHead("건물주 체크", link("/guide/", "건물주 가이드"), "이달 세금 일정 · 대출 이자 · 공실률")}
-    <div class="check3">${ownerCalendar(true)}<div id="home-interest">${interestBox()}</div>${rentBox()}</div>
-  </section>`}
 
   <section class="two" aria-label="월간 리포트와 주간 딜 시트">
     <div>${secHead("월간 거래 리포트", link("/report/", "리포트 전체"), "서울 빌딩 매매 · 국토교통부 신고 자료")}${monthlySummary()}</div>
@@ -2850,8 +2888,7 @@ function renderHome() {
     ${secHead("상업용 부동산 뉴스", link("/news/", "뉴스 전체"), "언론사 원문 링크 · 3시간마다 갱신")}<div>${newsRows(all.slice(0, 7))}</div>
   </section>
 
-  ${pro ? "" : ctaBlock()}`;
-  if (pro) view.querySelector("h1").textContent = "주소 하나로 보는 서울 빌딩 시세";   // 제목 원문은 빌드가 읽으므로 그대로 둔다
+  ${ctaBlock()}`;
   bindGuPick();
 }
 
@@ -3273,7 +3310,9 @@ function setBig(on) {
 }
 document.addEventListener("click", e => {
   const role = e.target.closest("[data-role]");
-  if (role) setRole(role.dataset.role);
+  if (role) { try { localStorage.setItem("cadence-role", role.dataset.role); } catch (x) {} setRole(role.dataset.role); who.close(); if (who.dataset.go) location.href = `${MEMBER_API}/auth/kakao?next=${encodeURIComponent(location.pathname + location.search)}`; }
+  if (e.target.closest("#who-btn")) openWho();
+  if (e.target.closest("#who [data-close]")) who.close();
   if (e.target.closest("#big-btn")) setBig(!document.documentElement.classList.contains("big"));
   const pb = e.target.closest("[data-print]");
   if (pb) {
@@ -4048,14 +4087,17 @@ if (window.MEMBER_ON) {
   if (res) {
     q.delete("login"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
     if (LOGIN_MSG[res]) document.querySelector(".util").insertAdjacentHTML("afterend", `<p class="login-msg" role="status">${LOGIN_MSG[res]}</p>`);
-    track("login", { result: res });
+    track("login", { result: res, role: ROLE });
   }
   btn.hidden = false;
   document.querySelector("footer .fine").insertAdjacentHTML("beforeend", '<span><a href="/privacy/">개인정보 처리방침</a></span>');
-  MEMBER_P.then(M => { if (M || MEMBER_FAIL) { btn.textContent = "로그아웃"; btn.dataset.login = "out"; } });
-  document.addEventListener("click", e => {   // 로그인한 뒤 보던 화면으로 돌아온다
+  MEMBER_P.then(M => { if (M || MEMBER_FAIL) { btn.textContent = "로그아웃"; btn.dataset.login = "out"; }
+    try { if (M && !localStorage.getItem("cadence-role")) openWho(); } catch (e) {} });   // 아직 고른 적 없는 로그인 사용자에게 한 번만 묻는다
+  document.addEventListener("click", e => {   // 로그인하고 나면 보던 화면으로 돌아온다
     const a = e.target.closest("[data-login]");
-    if (a) a.href = `${MEMBER_API}/auth/${a.dataset.login === "out" ? "logout" : "kakao"}?next=${encodeURIComponent(location.pathname + location.search)}`;
+    if (!a) return;
+    if (a.dataset.login === "out") a.href = `${MEMBER_API}/auth/logout?next=${encodeURIComponent(location.pathname + location.search)}`;
+    else { e.preventDefault(); openWho(true); }
   });
 }
 function loadLive() {
@@ -4140,9 +4182,18 @@ function drawMenu() {
   document.getElementById("tabs").innerHTML = TABS[ROLE].map(([k, n, h]) => `<a href="${h}"${on(h.split("#")[0] === here)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[k]}"/></svg>${n}</a>`).join("");
   document.getElementById("sheet-idx").innerHTML = menuIndex();
   document.getElementById("footer-idx").innerHTML = menuIndex(true);
-  document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === ROLE)));
+  document.querySelector("#who-btn b").textContent = ROLE === "pro" ? "업계 종사자용" : "건물주용";
+  who.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === ROLE)));
   document.documentElement.classList.toggle("pro", ROLE === "pro");
 }
+/* 건물주용·업계 종사자용 고르기. 로그인할 때는 고른 다음 카카오로 넘어간다 */
+const who = document.getElementById("who");
+function openWho(login) {
+  who.dataset.go = login ? "1" : "";
+  document.getElementById("who-login").hidden = !login;
+  who.showModal();
+}
+who.addEventListener("close", () => { try { localStorage.setItem("cadence-role", ROLE); } catch (e) {} });   // 닫기만 해도 지금 화면을 고른 것으로 보고 다시 묻지 않는다
 function setRole(role) {
   if (role === ROLE) return;
   ROLE = role;
