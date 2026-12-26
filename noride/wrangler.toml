@@ -1,0 +1,28 @@
+# 차 없이(가칭): Worker 하나가 화면(public/)과 API(/api/*)를 같이 냅니다.
+name = "noride"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# 첫 화면과 도시 화면은 검색용 제목·설명을 넣으려고 Worker 가 먼저 받습니다
+run_worker_first = ["/api/*", "/", "/index.html", "/c/*", "/about", "/about.html", "/sitemap.xml", "/robots.txt"]
+
+# database_id 는 배포 때 scripts/cf-deploy.mjs 가 채웁니다 (저장소에는 0 으로 둠).
+[[d1_databases]]
+binding = "DB"
+database_name = "noride"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# 매일 04:11 (한국 시간): 하루 지난 요청 제한 기록과 소금값 지우기
+[triggers]
+crons = ["11 19 * * *"]
+
+[vars]
+# 운영자 이름과 문의·삭제 요청을 받을 메일. 둘 다 대표가 정해 넣기 전에는 후기를 받지 않습니다.
+OPERATOR = ""
+CONTACT_EMAIL = ""
+# 대표 주소를 정하면 넣습니다(예: https://example.com). 비어 있으면 접속한 주소를 씁니다.
+SITE_URL = ""

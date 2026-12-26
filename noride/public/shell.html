@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<!--head-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#0f74b5,#0a2f4a);--land:light-dark(#ffffff,#2c5876);--side:light-dark(#b9d3e2,#163c56);--off:light-dark(#8fb2c6,#6d93aa);--hot:light-dark(#ff5533,#ff6a49);--bg:light-dark(#fff,#0e161c);--ink:light-dark(#10202b,#edf3f6);--sub:light-dark(#50626e,#a5b6c0);--rule:light-dark(#d3dde3,#2b3b46);--stay:light-dark(#cfe6f3,#1d4560)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3,p{margin:0}h2{font-size:27px;line-height:1.2}[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.sub{color:var(--sub);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{background:var(--sea);color:#fff}
+#top .w{display:grid;grid-template-columns:minmax(0,1fr);padding-block:14px 0}
+#top header{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:18px}#top header a{color:#fff;font-size:15px;font-weight:600;padding:10px 0}
+h1{font-size:clamp(32px,9vw,52px);line-height:1.08;margin-top:8px;letter-spacing:-.02em}
+#say{margin-top:8px;font-size:16px;min-height:3.1em}
+#won{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:4px 0 0}
+#won::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:rgba(255,255,255,.35)}#won::-moz-range-track{height:8px;border-radius:4px;background:rgba(255,255,255,.35)}
+#won::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--hot);border:4px solid #fff}#won::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--hot);border:4px solid #fff}
+.sel{display:flex;gap:8px;margin-top:4px}.sel label{flex:1;font-size:14px}.sel select{display:block;width:100%;min-height:44px;margin-top:3px;border:0;border-radius:8px;background:#fff;color:#10202b;padding:6px 10px;font-size:16px;color-scheme:light}
+#map{position:relative;height:clamp(380px,112vw,560px);margin-inline:-16px;overflow:hidden}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map button{position:absolute;left:0;top:0;min-height:0;border:0;border-radius:6px;background:#fff;color:#10202b;font-size:13px;font-weight:700;line-height:1;padding:6px 7px;white-space:nowrap;will-change:transform}
+#map button.seoul{background:#10202b;color:#fff;pointer-events:none}
+@media(min-width:860px){#top .w{grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:40px;padding-bottom:0}#top header{grid-column:1/-1}#ctl{align-self:center;padding-bottom:40px}#map{height:620px;margin:0}}
+</style>
+<div id="top"><div class="w"><header><span>차 없이</span><a href="#list" id="golist">코스 보기</a></header>
+<div id="ctl"><h1><span id="amt">3만 원</span>으로<br>어디까지 갈까</h1><p id="say">서울에서 버스와 기차로 떠나 오늘 밤 안에 돌아오는 곳을 찾습니다.</p>
+<input id="won" type="range" min="10000" max="130000" step="5000" value="30000" aria-label="왕복 교통비 예산">
+<div class="sel"><label for="day">언제<select id="day"><option value="2">주말</option><option value="1">평일</option></select></label><label for="from">몇 시부터<select id="from"><option value="360">6시 이후</option><option value="420" selected>7시 이후</option><option value="480">8시 이후</option><option value="540">9시 이후</option><option value="600">10시 이후</option></select></label><label for="min">최소 머물기<select id="min"><option value="180">3시간</option><option value="240" selected>4시간</option><option value="360">6시간</option><option value="480">8시간</option></select></label></div></div>
+<div id="map"><canvas id="cv" aria-hidden="true"></canvas><div id="lb"></div></div></div></div>
+
+<style>
+#list{padding-block:34px 10px;scroll-margin-top:0}
+#tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#tags button{border:1.5px solid var(--rule);border-radius:22px;background:transparent;padding:6px 15px;font-weight:600}#tags button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.bar select{min-height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);padding:4px 10px;font-size:16px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 32px;margin-top:8px}
+#cards>button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1.5px solid var(--rule);padding:18px 0 16px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.hd b{font-size:25px;line-height:1.2}.hd strong{font-size:21px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl{position:relative;height:26px;border-radius:5px;margin-top:12px;background:color-mix(in srgb,var(--rule) 45%,transparent)}.tl i{position:absolute;top:0;bottom:0;background:var(--hot)}.tl i:first-child{border-radius:5px 0 0 5px}.tl i:last-child{border-radius:0 5px 5px 0}.tl .s{background:var(--stay);color:var(--ink);font-style:normal;font-size:13px;font-weight:600;display:grid;place-items:center;white-space:nowrap;overflow:hidden}
+.tm{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}.tm span:last-child{text-align:right}
+.none{padding:26px 0;font-size:17px}
+#ssr:not(:empty){border-bottom:1.5px solid var(--rule);padding-bottom:22px;margin-bottom:26px}#ssr p{margin-top:8px;max-width:68ch}
+footer nav{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:8px}footer nav a{color:inherit;padding:8px 0}
+</style>
+<section id="list"><div class="w"><div id="ssr"><!--city--></div><h2 id="cnt">코스를 불러오는 중입니다</h2><div id="tags"></div><div class="bar"><span class="sub" id="note"></span><select id="sort" aria-label="정렬"><option value="stay">오래 머무는 순</option><option value="won">싼 순</option><option value="rv">후기 많은 순</option></select></div><div id="cards"></div></div></section>
+
+<style>
+#new{background:var(--stay);margin-top:36px;padding-block:34px}#new ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}#new li{background:var(--bg);border-radius:10px;padding:14px 16px}
+.rv b{font-size:15px}.rv p{margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}.kind{display:inline-block;font-size:13px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--hot);color:#1b0a05;margin-right:7px}
+footer{padding-block:30px 44px}footer p+p{margin-top:8px}
+</style>
+<section id="new"><div class="w"><h2>다녀온 사람들의 이야기</h2><p class="sub" id="nsub" style="margin-top:6px">시간표는 저희가 계산하고, 진짜 이야기는 다녀온 분이 채웁니다.</p><ul id="recent"></ul><div id="mine" style="margin-top:26px"></div></div></section>
+<footer class="w"><h2 style="font-size:20px">갈 수 있는 도시</h2><!--all--><h2 style="font-size:20px;margin-top:30px">시간표에 대해</h2>
+<p class="sub" style="margin-top:8px"><span id="asof"><!--asof--></span> 기준 국토교통부 TAGO 자료로 계산했습니다. <span id="old" hidden><b>자료가 오래되었습니다. 예매 화면을 먼저 확인하세요.</b></span> 고속버스는 평일 하루치 시간표라 주말에는 다를 수 있고, 매진과 임시 열차도 알 수 없습니다. 수도권 전철과 서울남부터미널 버스는 들어 있지 않아 더 싼 길이 있을 수 있습니다. 떠나기 전에 예매 화면에서 꼭 다시 확인하세요.</p>
+<p class="sub">요금은 어른 한 명의 왕복 차표값입니다. 도착한 뒤의 시내버스와 식비는 빠져 있습니다. 제주는 배와 비행기 자료를 넣은 뒤 열립니다.</p>
+<p class="sub">자료: 국토교통부 TAGO(공공누리 제1유형), © OpenStreetMap contributors, Natural Earth</p><p style="margin-top:14px"><a href="/about" id="ab" style="color:inherit">운영과 개인정보</a></p></footer>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,620px);max-width:none;max-height:94dvh;border-radius:16px;overflow-y:auto}dialog::backdrop{background:rgba(5,20,30,.62)}
+@media(max-width:640px){dialog{margin:auto 0 0;width:100%;border-radius:18px 18px 0 0}}
+#dh{background:var(--sea);color:#fff;padding:16px 18px 18px;position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px}#dh h2{font-size:32px}#x{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:22px;width:44px;flex:none;font-size:20px;height:44px}
+#db{padding:18px 18px 34px}#db h3{font-size:19px;margin:26px 0 8px}
+.leg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1.5px solid var(--rule);align-items:baseline}.leg b{font-size:21px;font-variant-numeric:tabular-nums}
+details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.all{columns:2;column-gap:20px;font-size:14px;font-variant-numeric:tabular-nums}.all div{break-inside:avoid;padding:3px 0}.all .hi{font-weight:700}
+form{display:grid;gap:10px;margin-top:10px}form input,form select,form textarea{width:100%;min-height:48px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}form textarea{min-height:96px;resize:vertical}form label{font-size:14px;font-weight:600}form label>*{display:block;margin-top:4px;font-weight:400}
+.key{border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;min-height:52px}.key:disabled{opacity:.45;cursor:default}
+#rv{display:grid;gap:14px}.lk{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px}.lk a{color:inherit;font-weight:600;padding:8px 0}
+.hp{position:absolute;left:-9999px}
+.del{border:0;background:none;text-decoration:underline;color:var(--sub);font-size:14px;padding:0 4px}
+</style>
+<dialog id="dg" aria-labelledby="dn"><div id="dh"><div><h2 id="dn"></h2><p id="dv"></p></div><button id="x" aria-label="닫기">✕</button></div><div id="db"><div id="plan"></div>
+<div class="lk"><a href="https://www.korail.com" target="_blank" rel="noopener">기차 예매 확인</a><a href="https://www.kobus.co.kr" target="_blank" rel="noopener">고속버스 예매 확인</a></div>
+<h3>역에서 가는 법</h3><div id="how"></div>
+<h3>다녀온 이야기</h3><div id="rv"></div>
+<form id="fm"><label>무엇을 남기시나요?<select id="kind"><option>다녀왔어요</option><option>시간이 달라요</option><option>역에서 가는 법</option></select></label><label>내용<textarea id="txt" maxlength="600" required placeholder="실제로 쓴 돈, 갈아탄 버스 번호, 막차 분위기처럼 다음 사람에게 필요한 것"></textarea></label><label>별명<input id="who" maxlength="16" placeholder="뚜벅이"></label><label class="hp" aria-hidden="true">비워 두세요<input id="website" tabindex="-1" autocomplete="off"></label><button class="key" id="send">남기기</button><p class="sub" id="fmsg" role="status"></p></form></div></dialog>
+
+<script src="three.min.js" defer></script>
+<script src="map.js" defer></script>
+<script type="module" src="app.js"></script>
+</body></html>

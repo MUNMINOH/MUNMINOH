@@ -1,0 +1,14 @@
+{
+  "name": "noride",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "dev": "wrangler d1 migrations apply noride --local && wrangler dev --port 8790",
+    "test": "node tests/unit.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}
