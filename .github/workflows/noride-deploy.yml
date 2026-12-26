@@ -1,0 +1,83 @@
+# 차 없이(noride/)를 Cloudflare 에 배포합니다.
+#  - 기본 브랜치에 noride/ 변경이 들어가면 자동으로, 매주 월요일 새벽에 새 시간표로, 또는 Actions 탭에서 "Run workflow" 로 직접.
+#  - 시간표는 배포할 때마다 새로 받아 검사합니다. 이상하면 운영 중인 시간표(없으면 저장소에 든 것)를 그대로 씁니다.
+#  - 부동판과 같은 저장소 시크릿 CLOUDFLARE_API_TOKEN·CLOUDFLARE_ACCOUNT_ID 를 씁니다. 없으면 건너뜀.
+#  - 운영자 화면 열쇠는 저장소 시크릿 NORIDE_ADMIN_KEY (대표가 직접 넣음).
+name: 차 없이 배포
+
+on:
+  push:
+    branches: [claude/pensive-ptolemy-ycux69]
+    paths:
+      - "noride/**"
+      - ".github/workflows/noride-deploy.yml"
+  schedule:
+    - cron: "23 19 * * 0" # 월요일 04:23 (한국 시간)
+  workflow_dispatch:
+    inputs:
+      accept:
+        description: "시간표 편수가 크게 바뀐 것을 확인했고 그대로 씀"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noride-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: noride
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Cloudflare 키 확인
+        id: keys
+        working-directory: .
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice title=차 없이 배포 건너뜀::저장소 시크릿 CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID 가 없어요."
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == '1'
+      - uses: actions/setup-node@v4
+        if: steps.keys.outputs.ready == '1'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: noride/package-lock.json
+      - if: steps.keys.outputs.ready == '1'
+        run: npm ci
+      - name: 새 시간표 받기
+        id: data
+        if: steps.keys.outputs.ready == '1'
+        env:
+          ACCEPT: ${{ inputs.accept && '1' || '' }}
+        run: |
+          if node scripts/build-data.mjs; then
+            echo "fresh=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=시간표를 새로 받지 못함::쓰던 시간표를 그대로 씁니다. 로그를 확인하세요."
+            echo "fresh=0" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.keys.outputs.ready == '1'
+        run: npm test
+      # 매주 자동 실행에서 새 시간표가 없으면 배포할 이유가 없다. 실패로 끝내 메일로 알린다.
+      - name: 매주 갱신 확인
+        if: steps.keys.outputs.ready == '1' && github.event_name == 'schedule' && steps.data.outputs.fresh == '0'
+        run: exit 1
+      - name: 배포
+        if: steps.keys.outputs.ready == '1'
+        run: node scripts/cf-deploy.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.NORIDE_ADMIN_KEY }}
