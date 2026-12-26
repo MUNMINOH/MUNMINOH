@@ -19,10 +19,21 @@ export class Counter {
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS visits (d TEXT, vid TEXT, PRIMARY KEY (d, vid))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily (d TEXT PRIMARY KEY, n INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS ev (d TEXT, k TEXT, n INTEGER, PRIMARY KEY (d, k))");   // 로그인·동네 조회의 하루 횟수
   }
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/subs/")) return this.subs(path, await request.json().catch(() => ({})));
+    if (path === "/ev") {
+      const { k } = await request.json(), d = kst(Date.now()).slice(0, 10);
+      for (const x of k) this.sql.exec("INSERT INTO ev (d, k, n) VALUES (?, ?, 1) ON CONFLICT(d, k) DO UPDATE SET n = n + 1", d, x);
+      return new Response("ok");
+    }
+    if (path === "/stats") {   // 관리자 화면
+      const now = Date.now(), from = n => kst(now - n * 86400e3).slice(0, 10), q = (sql, ...a) => this.sql.exec(sql, ...a).toArray();
+      return Response.json({ daily: q("SELECT d, n FROM daily WHERE d >= ?", from(30)), ev: q("SELECT k, SUM(n) AS n FROM ev WHERE d >= ? GROUP BY k ORDER BY n DESC, k", from(29)),
+        since: (q("SELECT MIN(d) AS d FROM ev")[0] || {}).d || null, online: [...this.seen.values()].filter(t => now - t <= 180e3).length, rows: (await this.ctx.storage.get("rows")) || 0 });
+    }
     if (path === "/key") {   // 로그인 쿠키 서명 키: 처음 한 번 만들어 여기에만 둔다
       let k = await this.ctx.storage.get("key");
       if (!k) await this.ctx.storage.put("key", k = b64u(crypto.getRandomValues(new Uint8Array(32))));
@@ -90,7 +101,7 @@ export class Counter {
     }
     if (path === "/subs/list") return Response.json(q("SELECT email, gu, dong, utoken, last_week FROM subs WHERE confirmed = 1"));
     if (path === "/subs/sent") { for (const e of b.emails || []) q("UPDATE subs SET last_week = ? WHERE email = ?", b.week, e); return Response.json({ ok: true }); }
-    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); q("DELETE FROM visits WHERE d < ?", new Date(now + 9 * 3600e3 - 30 * 86400e3).toISOString().slice(0, 10)); return Response.json({ ok: true }); }
+    if (path === "/subs/clean") { q("DELETE FROM subs WHERE confirmed = 0 AND p_at < ?", now - 7 * 86400e3); q("DELETE FROM mailcount WHERE d < ?", d); q("DELETE FROM ev WHERE d < ?", kst(now - 400 * 86400e3).slice(0, 10)); q("DELETE FROM visits WHERE d < ?", new Date(now + 9 * 3600e3 - 30 * 86400e3).toISOString().slice(0, 10)); return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
 }
@@ -103,7 +114,7 @@ const ALLOWED_ORIGINS = ["https://cadence.bldgrunner.com", "https://munminoh.git
 //   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. 네이버는 /auth/naver. GET /auth/logout
 //   카카오·네이버가 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
 //   GET /member/data: 로그인 쿠키가 있거나 '매거진 배포' 워크플로(GitHub OIDC)일 때만. PUT 은 워크플로만.
-//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿), NAVER_CLIENT_ID(일반 변수), NAVER_CLIENT_SECRET(시크릿)
+//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿), NAVER_CLIENT_ID(일반 변수), NAVER_CLIENT_SECRET(시크릿), ADMIN_KAKAO_ID(일반 변수, 관리자)
 const IDP = {
   kakao: { at: "https://kauth.kakao.com/oauth", id: "KAKAO_REST_KEY", secret: "KAKAO_CLIENT_SECRET" },
   naver: { at: "https://nid.naver.com/oauth2.0", id: "NAVER_CLIENT_ID", secret: "NAVER_CLIENT_SECRET" },
@@ -157,6 +168,7 @@ async function member(request, env, url, origin) {
   };
   const ck = (v, age) => `__Host-cd_m=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
   const st = (v, age) => `__Host-cd_s=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
+  const ak = (v, age) => `__Host-cd_a=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
   const flag = age => `cd_in=1; Domain=bldgrunner.com; Path=/; Max-Age=${age}; Secure; SameSite=Lax`;   // 화면이 로그인 여부를 아는 표시(자료를 여는 힘은 없다)
   const safe = v => /^\/(?![\/\\])[^\s]{0,300}$/.test(v || "") ? v : "/";
   const back = (next, q) => { const u = new URL(safe(next), SITE); if (q) u.searchParams.set("login", q); return u.toString(); };
@@ -178,17 +190,18 @@ async function member(request, env, url, origin) {
     return new Response(r.ok ? r.body : "{}", { status: r.status, headers: h });
   }
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  if (path === "/auth/logout") return go(back(url.searchParams.get("next")), [ck("", 0), flag(0)]);
-  const [, name, step] = /^\/auth\/(kakao|naver)(\/callback)?$/.exec(path) || [];
+  if (path === "/auth/logout") return go(back(url.searchParams.get("next")), [ck("", 0), ak("", 0), flag(0)]);
+  const asAdmin = path === "/auth/admin";   // 관리자도 카카오로 들어온다(리다이렉트 주소를 함께 쓴다)
+  const [, name, step] = asAdmin ? [, "kakao"] : /^\/auth\/(kakao|naver)(\/callback)?$/.exec(path) || [];
   if (!name) return new Response(null, { status: 404 });
   const { at, id, secret } = IDP[name], cb = `${API}/auth/${name}/callback`;
   if (!env[id]) return go(back(url.searchParams.get("next"), "off"));
   if (!step) {
     const state = b64u(crypto.getRandomValues(new Uint8Array(18)));
     const q = new URLSearchParams({ client_id: env[id], redirect_uri: cb, response_type: "code", state });
-    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}`, 600)]);
+    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}|${asAdmin ? "a" : { owner: "o", pro: "p" }[url.searchParams.get("role")] || ""}`, 600)]);
   }
-  const [state, n] = cookieOf(request, "__Host-cd_s").split("|");
+  const [state, n, who] = cookieOf(request, "__Host-cd_s").split("|");
   let next = "/";
   try { next = decodeURIComponent(n || "/"); } catch {}
   const code = url.searchParams.get("code");
@@ -204,8 +217,101 @@ async function member(request, env, url, origin) {
     x.headers.set("X-Login-Error", `${r.status} ${String(t.error_code || t.error || "").replace(/\W/g, "")}`);   // 설정 점검용: 카카오 KOE010 = 시크릿 불일치, KOE320 = 코드 만료. 네이버는 실패해도 200 으로 온다
     return x;
   }
+  if (who === "a" && name === "kakao") {
+    const me = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: `Bearer ${t.access_token}` } }).then(x => x.json()).catch(() => ({}));
+    const uid = String(me.id || "");
+    if (!uid) return go(back(next, "fail"), [st("", 0)]);
+    if (!(env.ADMIN_KAKAO_ID || "").split(/[,\s]+/).includes(uid)) return adminGate(uid, [st("", 0)]);
+    await tally(env, "admin");
+    return go(`${API}/admin`, [st("", 0), ak(await seal(env, `a${Date.now() + ADMIN_HOURS * 3600e3}`), ADMIN_HOURS * 3600)]);
+  }
+  await tally(env, `login:${name}`, ...(/^[op]$/.test(who) ? [`role:${who}`] : []));   // 쿠키를 고쳐 다른 글을 남기지 못하게
   const age = MEMBER_DAYS * 86400;
   return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
+}
+
+// ===== 관리자 (https://api.bldgrunner.com/admin) =====
+//   카카오로 로그인한 회원번호가 ADMIN_KAKAO_ID(일반 변수, 쉼표로 여러 명)에 있을 때만 12시간 열린다. 회원번호는 비교만 하고 저장하지 않는다.
+const ADMIN_HOURS = 12;
+const cadence = env => env.COUNTER.get(env.COUNTER.idFromName("cadence"));
+const tally = (env, ...k) => cadence(env).fetch("https://counter/ev", { method: "POST", body: JSON.stringify({ k }) }).catch(() => {});   // 누구인지 없이 하루 횟수만 센다
+async function isAdmin(env, request) {
+  const m = /^a(\d+)$/.exec(await unseal(env, cookieOf(request, "__Host-cd_a")));
+  return !!m && +m[1] > Date.now();
+}
+const h = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const won = n => Number(n || 0).toLocaleString("ko-KR");
+const kst = t => new Date(t + 9 * 3600e3).toISOString();
+const when = t => { const k = kst(t); return `${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 ${k.slice(11, 16)}`; };
+const maskName = v => { const a = [...String(v || "")]; return a.length < 2 ? "*" : a[0] + "*".repeat(Math.max(1, a.length - 2)) + (a.length > 2 ? a.at(-1) : ""); };
+const maskTel = v => { const n = String(v || "").replace(/\D/g, ""); return n.length < 8 ? "****" : `${n.slice(0, 3)}-****-${n.slice(-4)}`; };
+const ADMIN_CSS = `:root{--bg:#f4f5f6;--card:#fff;--ink:#111518;--sub:#566068;--line:#dde2e5;--bar:#2a3f9d;--bad:#b3261e;--ok:#1c6e42}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1214;--card:#171c1f;--ink:#eef1f2;--sub:#a5b0b6;--line:#2c3439;--bar:#8d9bf0;--bad:#ff9b92;--ok:#7fd3a2}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 60px}header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+h1{margin:0;font-size:1.375rem}h2{margin:0 0 12px;font-size:1.125rem}p{margin:0 0 10px}a{color:inherit;text-underline-offset:3px}.sub{color:var(--sub);font-size:.875rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:14px}.two{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}.tiles div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px}.tiles b{display:block;font-size:1.75rem;line-height:1.3;font-variant-numeric:tabular-nums}
+ul{margin:0;padding-left:20px}.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:2px;height:140px;border-bottom:1px solid var(--line)}.bars span{flex:1;height:100%;display:flex;align-items:flex-end}.bars i{width:100%;min-height:1px;background:var(--bar);border-radius:3px 3px 0 0}.bars span:hover i{opacity:.6}.ends{display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td:last-child,th:last-child{text-align:right}th{font-size:.875rem;color:var(--sub);font-weight:500}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:12px 0;min-height:44px}.row{display:inline-flex;flex-wrap:wrap;gap:2px 12px;max-width:calc(100% - 24px);vertical-align:top}.tag{border:1px solid currentColor;border-radius:3px;padding:0 6px;font-size:.875rem}
+dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 10px;margin:0;padding:4px 0 16px}dt{color:var(--sub)}dd{margin:0;white-space:pre-wrap}.btn{display:inline-block;padding:12px 20px;border-radius:4px;background:#fee500;color:#191600;font-weight:700;text-decoration:none}`;
+const adminPage = (body, status = 200, cookies = []) => {
+  const H = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+  cookies.forEach(c => H.append("Set-Cookie", c));
+  return new Response(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CADENCE 관리자</title><style>${ADMIN_CSS}</style></head><body><main>${body}</main></body></html>`, { status, headers: H });
+};
+const adminGate = (id, cookies) => adminPage(`<header><h1>CADENCE 관리자</h1></header><section>${id
+  ? `<p><b>이 카카오 계정은 관리자로 등록돼 있지 않습니다.</b></p><p>등록할 번호: <b>${h(id)}</b></p><p class="sub">Cloudflare의 cadence-inquiry 설정에 ADMIN_KAKAO_ID 라는 이름으로 이 번호를 넣은 뒤 다시 로그인해 주세요.</p>`
+  : "<p>관리자로 등록한 카카오 계정으로 로그인해 주세요.</p>"}<a class="btn" href="/auth/admin">카카오로 로그인</a></section>`, id ? 403 : 401, cookies);
+
+async function inquiries(env) {
+  if (!env.NOTION_TOKEN || !env.NOTION_DB) return { error: "설정 없음" };
+  const r = await fetch(`https://api.notion.com/v1/databases/${env.NOTION_DB}/query`, { method: "POST",
+    headers: { "Authorization": `Bearer ${env.NOTION_TOKEN}`, "Notion-Version": "2022-06-28", "Content-Type": "application/json" },
+    body: JSON.stringify({ page_size: 100, sorts: [{ timestamp: "created_time", direction: "descending" }] }) });
+  if (!r.ok) return { error: r.status };
+  const txt = p => (p?.title || p?.rich_text || []).map(x => x.plain_text).join("");
+  return { rows: (await r.json()).results.map(({ properties: p, created_time, url }) => ({ at: Date.parse(created_time), url, name: txt(p["이름"]), tel: p["연락처"]?.phone_number || "",
+    kind: p["의뢰 종류"]?.select?.name || "", state: p["상태"]?.status?.name || "", place: txt(p["위치·지역"]), amount: txt(p["금액"]), ask: txt(p["문의 내용"]), memo: txt(p["메모"]) })) };
+}
+async function admin(env, request) {
+  if (request.method !== "GET") return new Response(null, { status: 405 });
+  if (!(await isAdmin(env, request))) return adminGate();
+  const soft = p => p.catch(e => { console.log("admin", String(e)); return null; });   // 한 곳이 막혀도 나머지는 보여 준다
+  const [st, mem, inq, live] = await Promise.all([
+    soft(cadence(env).fetch("https://counter/stats").then(r => r.json())), soft(store(env).fetch("https://counter/stats").then(r => r.json())),
+    soft(inquiries(env)), soft(fetch(`${SITE}/data/live.json`, { cf: { cacheTtl: 60 } }).then(r => r.ok ? r.json() : null)) ]);
+  const now = Date.now(), day = i => kst(now - i * 86400e3).slice(0, 10), daily = new Map((st?.daily || []).map(x => [x.d, x.n])), ev = st?.ev || [];
+  const sum = (a, b) => Array.from({ length: b - a }, (_, i) => daily.get(day(a + i)) || 0).reduce((x, y) => x + y, 0), wk = sum(1, 8), prev = sum(8, 15);
+  const cnt = k => ev.find(x => x.k === k)?.n || 0, logins = cnt("login:kakao") + cnt("login:naver");
+  const dongs = ev.filter(x => x.k.startsWith("dong:")).slice(0, 10), rows = inq?.rows || [], fresh = rows.filter(x => x.state === "신규").length;
+  const age = v => (now - Date.parse(v)) / 3600e3;
+  const checks = [["사이트 갱신", live?.updatedAt, 7, "3시간마다"], ["실거래 수집", live?.deals?.lastOk, 30, "하루 한 번 이상"], ["뉴스", live?.news?.[0]?.date, 24, "3시간마다"]]
+    .map(([n, v, max, how]) => ({ n, how, bad: !(age(v) <= max), v: Date.parse(v) ? when(Date.parse(v)) : "읽지 못함" }));
+  const todo = [fresh && `새 의뢰 <b>${won(fresh)}건</b>을 확인해 주세요.`, (!inq || inq.error) && `의뢰를 노션에서 읽지 못했습니다(${h(inq?.error || "연결 실패")}). 노션 연결에 '콘텐츠 읽기' 권한이 있는지 확인해 주세요.`,
+    !st && "방문 기록을 읽지 못했습니다.", ...checks.filter(c => c.bad).map(c => `자료가 늦어지고 있습니다: <b>${c.n}</b> (마지막 ${h(c.v)})`)].filter(Boolean);
+  const days = Array.from({ length: 30 }, (_, i) => day(29 - i)), top = Math.max(1, ...days.map(d => daily.get(d) || 0)), md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
+  const since = st?.since ? `${md(st.since)}부터 센 숫자입니다.` : "아직 센 것이 없습니다.";
+  const notion = env.NOTION_DB ? `https://www.notion.so/${h(String(env.NOTION_DB).replace(/-/g, ""))}` : "";
+  return adminPage(`<header><h1>CADENCE 관리자</h1><span class="sub">${when(now)} 기준 · <a href="/admin">새로 고침</a> · <a href="${SITE}/">사이트</a> · <a href="/auth/logout">로그아웃</a></span></header>
+<section><h2>확인할 것</h2>${todo.length ? `<ul>${todo.map(t => `<li>${t}</li>`).join("")}</ul>` : '<p class="ok">✓ 지금 확인할 것이 없습니다.</p>'}</section>
+<div class="tiles"><div>오늘 방문<b>${won(daily.get(day(0)))}</b><span class="sub">지금 접속 ${won(st?.online)}</span></div>
+<div>지난 7일 방문<b>${won(wk)}</b><span class="sub">그 전 7일 ${won(prev)}${prev ? ` (${wk >= prev ? "+" : "−"}${Math.round(Math.abs(wk / prev - 1) * 100)}%)` : ""}</span></div>
+<div>30일 로그인<b>${won(logins)}</b><span class="sub">건물주용 ${won(cnt("role:o"))} · 업계용 ${won(cnt("role:p"))}</span></div>
+<div>새 의뢰<b>${inq?.rows ? won(fresh) : "-"}</b><span class="sub">${inq?.rows ? `최근 ${won(rows.length)}건 중` : "읽지 못함"}</span></div></div>
+<section><h2>매도·매수 의뢰</h2><p class="sub">이름과 연락처는 가려져 있습니다. 누르면 보입니다. 상태와 메모는 ${notion ? `<a href="${notion}" target="_blank" rel="noopener noreferrer">노션</a>` : "노션"}에서 고칩니다.</p>
+${rows.slice(0, 30).map(x => `<details><summary><span class="row"><span class="tag${x.state === "신규" ? " bad" : ""}">${h(x.state || "상태 없음")}</span><b>${h(x.kind)}</b><span>${h(x.place || "위치 없음")}</span><span>${h(maskName(x.name))} ${h(maskTel(x.tel))}</span><span class="sub">${when(x.at)}</span></span></summary>
+<dl><dt>이름</dt><dd>${h(x.name)}</dd><dt>연락처</dt><dd><a href="tel:${h(x.tel.replace(/[^\d+]/g, ""))}">${h(x.tel)}</a></dd><dt>금액</dt><dd>${h(x.amount || "-")}</dd><dt>문의 내용</dt><dd>${h(x.ask || "-")}</dd><dt>메모</dt><dd>${h(x.memo || "-")}</dd><dt></dt><dd><a href="${h(x.url)}" target="_blank" rel="noopener noreferrer">노션에서 열기</a></dd></dl></details>`).join("") || `<p>${inq?.rows ? "들어온 의뢰가 없습니다." : "의뢰를 읽지 못했습니다."}</p>`}</section>
+<section><h2>날짜별 방문자 (30일)</h2><div class="bars" role="img" aria-label="최근 30일 날짜별 방문자. 가장 많은 날 ${won(top)}명. 숫자는 아래 표에 있습니다.">${days.map(d => `<span title="${md(d)} ${won(daily.get(d))}명"><i style="height:${((daily.get(d) || 0) / top * 100).toFixed(1)}%"></i></span>`).join("")}</div>
+<div class="ends sub"><span>${md(days[0])}</span><span>가장 많은 날 ${won(top)}명</span><span>오늘</span></div>
+<details><summary>표로 보기</summary><table><tr><th>날짜</th><th>방문자</th></tr>${days.slice().reverse().map(d => `<tr><td>${md(d)}</td><td>${won(daily.get(d))}</td></tr>`).join("")}</table></details></section>
+<div class="two"><section><h2>많이 찾는 동네 (30일)</h2><p class="sub">지번 조회 횟수. ${since}</p>${dongs.length ? `<table><tr><th>동네</th><th>조회</th></tr>${dongs.map(x => `<tr><td>${h(x.k.slice(5))}</td><td>${won(x.n)}</td></tr>`).join("")}</table>` : ""}</section>
+<section><h2>로그인 (30일)</h2><p class="sub">로그인한 횟수이며 사람 수가 아닙니다. ${since}</p><table><tr><th>구분</th><th>횟수</th></tr><tr><td>카카오</td><td>${won(cnt("login:kakao"))}</td></tr><tr><td>네이버</td><td>${won(cnt("login:naver"))}</td></tr><tr><td>건물주용 화면</td><td>${won(cnt("role:o"))}</td></tr><tr><td>업계 종사자용 화면</td><td>${won(cnt("role:p"))}</td></tr><tr><td>관리자 화면</td><td>${won(cnt("admin"))}</td></tr></table></section></div>
+<section><h2>사이트 상태</h2><table><tr><th>항목</th><th>마지막</th><th>상태</th></tr>${checks.map(c => `<tr><td>${c.n}<br><span class="sub">${c.how}</span></td><td>${h(c.v)}</td><td class="${c.bad ? "bad" : "ok"}">${c.bad ? "! 늦음" : "✓ 정상"}</td></tr>`).join("")}
+<tr><td>회원용 실거래 자료</td><td>${won(mem?.rows)}건</td><td class="${mem?.rows ? "ok" : "bad"}">${mem?.rows ? "✓ 정상" : "! 없음"}</td></tr></table></section>`);
 }
 
 async function dispatchRefresh(env) {
@@ -502,6 +608,7 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/seoulraw") return request.method === "GET" ? seoulRaw(env, url, ctx) : new Response(null, { status: 405 });
+    if (url.pathname === "/admin") return env.COUNTER ? admin(env, request) : new Response(null, { status: 503 });
     if (url.pathname.startsWith("/auth/") || url.pathname === "/member/data") {
       if (!env.COUNTER) return reply({ ok: false, error: "not_configured" }, 503);
       return member(request, env, url, origin);
@@ -532,10 +639,13 @@ export default {
       if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, error: "origin" }, 403);
       const cache = caches.default;
       const ckey = new Request("https://cache.cadence/parcel/v2" + url.search);
+      const seen = () => { if (env.COUNTER && ALLOWED_ORIGINS.includes(origin) && !BOT_UA.test(request.headers.get("User-Agent") || "bot")) ctx.waitUntil(tally(env, `dong:${url.searchParams.get("gu").trim()} ${url.searchParams.get("dong").trim()}`)); };   // 지번은 남기지 않는다
       const hit = await cache.match(ckey);
+      if (hit) seen();
       if (hit) return new Response(hit.body, { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "X-Cache": "hit" } });
       const { status, body } = await parcel(env, url);
       const resp = reply(body, status);
+      if (status === 200 && (body.titles.length || body.zones.length)) seen();
       // 공시지가 일부 연도만 빠진 결과는 10분만 캐시한다(늘 실패하는 연도가 있어도 서울 API 를 매번 부르지 않게)
       const onlyPartial = body.errors && body.errors.length === 1 && body.errors[0] === "land: partial";
       if (status === 200 && (!body.errors.length || onlyPartial) && (body.titles.length || body.zones.length)) ctx.waitUntil(cache.put(ckey, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${onlyPartial ? 600 : 86400}` } })));
