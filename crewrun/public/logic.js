@@ -98,6 +98,9 @@
   }
 
   // 기록 조작 방지(F-RK-07): 1회 0.1~50km, 페이스 2'00"~15'00" 밖은 확인 필요.
+  // 달린 날로부터 7일 안에 남긴 기록만 랭킹·대항전·크루 합계에 센다(결과를 보고 몰아 넣는 것 방지). 운영진이 인정하면 센다. at 없는 옛 기록은 센다.
+  const LATE_DAYS = 7;
+  const onTime = r => !r.at || r.at - at(r.d, '23:59') <= LATE_DAYS * 864e5;
   function recordOk(r) {
     if (!(r.km >= 0.1 && r.km <= 50)) return false;
     if (r.sec) { const p = r.sec / r.km; if (p < 120 || p > 900) return false; }
@@ -109,7 +112,7 @@
   // 한 사람의 달 통계. runs 는 정기+번개 전체, att 는 런별 운영진 표시.
   function stats(uid, m, runs, attMap, members, now, rules, mon, okRecs = []) {
     let km = 0, reg = 0, flash = 0, noshow = 0, late = 0, total = 0, lateCancel = 0;
-    for (const r of m.recs || []) if (r.d.slice(0, 7) === mon && (recordOk(r) || okRecs.includes(r.id))) km += r.km;
+    for (const r of m.recs || []) if (r.d.slice(0, 7) === mon && (okRecs.includes(r.id) || (onTime(r) && recordOk(r)))) km += r.km;
     for (const run of runs) {
       const ph = phase(run, now, rules);
       const ros = roster(run, members, now, rules).by[uid];
@@ -187,14 +190,20 @@
   // 이번 주 월요일(YYYY-MM-DD)
   const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d.getTime()); };
   // 인정된 기록의 거리 합(from ≤ d ≤ to, 날짜 문자열 비교)
-  const kmIn = (recs, from, to, okIds = []) => Math.round((recs || []).filter(r => r.d >= from && r.d <= to && (recordOk(r) || okIds.includes(r.id))).reduce((a, r) => a + r.km, 0) * 10) / 10;
-  // 팀: 직접 고른 값이 먼저, 없으면 사는 곳 글자로 짐작. shortcut: 동네 이름 목록은 GSC 용, 다른 크루면 바꿀 것
-  const teamOf = m => m && (m.team === 'gwanak' || m.team === 'songpa') ? m.team : /관악|신림|봉천|서울대|낙성대|사당/.test((m && m.region) || '') ? 'gwanak' : /송파|잠실|석촌|문정|가락|방이|오금|위례|장지/.test((m && m.region) || '') ? 'songpa' : null;
+  const kmIn = (recs, from, to, okIds = []) => Math.round((recs || []).filter(r => r.d >= from && r.d <= to && (okIds.includes(r.id) || (onTime(r) && recordOk(r)))).reduce((a, r) => a + r.km, 0) * 10) / 10;
+  // 팀은 달마다 정해진다: teamHist = { 'YYYY-MM': 'gwanak'|'songpa' }, 그달 이하 가장 최근 값. 서버가 지난달·이번 달 값을 못 바꾸게 막는다.
+  const TEAMS = ['gwanak', 'songpa'];
+  const teamAt = (m, mon) => { const h = (m && m.teamHist) || {}, k = Object.keys(h).filter(x => x <= mon && TEAMS.includes(h[x])).sort().pop(); return k ? h[k] : null; };
+  const nextMonth = mon => { const [y, mo] = mon.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${pad(mo + 1)}`; };
+  // 팀을 고를 때 적용 달: 처음 고르고 1~7일이면 이번 달, 그 밖엔 다음 달
+  const teamStart = (m, today) => !teamAt(m, today.slice(0, 7)) && Number(today.slice(8, 10)) <= 7 ? today.slice(0, 7) : nextMonth(today.slice(0, 7));
+  // 사는 곳 글자로 팀 추천(화면 안내용, 자동 배정은 하지 않음). shortcut: 동네 목록은 GSC 용
+  const teamHint = region => /관악|신림|봉천|서울대|낙성대|사당/.test(region || '') ? 'gwanak' : /송파|잠실|석촌|문정|가락|방이|오금|위례|장지/.test(region || '') ? 'songpa' : null;
   // 대항전: 팀별 합계와 1인 평균(인원 차이를 맞추려고 평균으로 승부, 그 달 기록이 있는 사람만 셈)
   function teamBattle(members, from, to, okMap = {}) {
     const t = { gwanak: { km: 0, n: 0 }, songpa: { km: 0, n: 0 } };
     for (const [u, m] of Object.entries(members)) {
-      const k = teamOf(m); if (!k || m.left) continue;
+      const k = teamAt(m, from.slice(0, 7)); if (!k || m.left) continue;
       const km = kmIn(m.recs, from, to, okMap[u] || []);
       if (km > 0) { t[k].n++; t[k].km += km; } // 그 달 기록이 있는 사람만: 안 뛴 사람이 상대 팀 평균을 깎지 못하게
     }
@@ -281,6 +290,6 @@
     return { d: r.start ? ymd(r.start) : '', km: Math.round(r.m / 10) / 100, sec: r.sec, start: r.start };
   }
 
-  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv, dayDiff, regState, raceAlerts, parseActivity, weekStart, kmIn, teamOf, teamBattle };
+  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv, dayDiff, regState, raceAlerts, parseActivity, weekStart, kmIn, teamAt, teamStart, nextMonth, teamHint, teamBattle, onTime, TEAMS };
   if (typeof module !== 'undefined') module.exports = CR; else G.CR = CR;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

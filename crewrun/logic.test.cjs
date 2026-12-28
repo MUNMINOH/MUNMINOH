@@ -82,10 +82,17 @@ assert.strictEqual(C.weekStart(new Date(2027, 2, 1, 0, 5).getTime()), '2027-03-0
 const rr = [{ id: 'a', d: '2027-03-02', km: 10, sec: 3000 }, { id: 'b', d: '2027-03-05', km: 60 }, { id: 'c', d: '2027-02-28', km: 5 }];
 assert.strictEqual(C.kmIn(rr, '2027-03-01', '2027-03-07'), 10);          // 60km 이상 기록 제외
 assert.strictEqual(C.kmIn(rr, '2027-03-01', '2027-03-07', ['b']), 70);   // 운영진 인정하면 포함
-assert.strictEqual(C.teamOf({ region: '봉천동' }), 'gwanak');
-assert.strictEqual(C.teamOf({ region: '잠실', team: 'gwanak' }), 'gwanak');  // 직접 고른 팀이 먼저
-assert.strictEqual(C.teamOf({ region: '마포' }), null);
-const tb = C.teamBattle({ x: { region: '신림', recs: rr }, y: { team: 'songpa', recs: [{ id: 'z', d: '2027-03-03', km: 4 }] }, z: { team: 'songpa', recs: [{ id: 'q', d: '2027-03-03', km: 8 }] }, w: { team: 'songpa', left: 1, recs: [{ id: 'q', d: '2027-03-03', km: 99 }] } }, '2027-03-01', '2027-03-31');
+assert.strictEqual(C.teamHint('봉천동'), 'gwanak'); assert.strictEqual(C.teamHint('마포'), null);
+const th = { teamHist: { '2027-01': 'gwanak', '2027-04': 'songpa' } };
+assert.deepStrictEqual([C.teamAt(th, '2026-12'), C.teamAt(th, '2027-03'), C.teamAt(th, '2027-04')], [null, 'gwanak', 'songpa']); // 바꾼 팀은 그 달부터
+assert.strictEqual(C.teamStart({}, '2027-03-05'), '2027-03');   // 처음 고르고 1~7일이면 이번 달
+assert.strictEqual(C.teamStart({}, '2027-03-20'), '2027-04');   // 8일 뒤면 다음 달
+assert.strictEqual(C.teamStart(th, '2027-03-02'), '2027-04');   // 이미 팀이 있으면 늘 다음 달
+assert.strictEqual(C.nextMonth('2027-12'), '2028-01');
+// 7일 넘게 지나서 남긴 기록은 세지 않음
+assert.strictEqual(C.kmIn([{ id: 'l', d: '2027-03-02', km: 10, at: new Date(2027, 2, 20).getTime() }, { id: 'o', d: '2027-03-02', km: 3, at: new Date(2027, 2, 8).getTime() }], '2027-03-01', '2027-03-31'), 3);
+const T = t => ({ teamHist: { '2027-01': t } });
+const tb = C.teamBattle({ x: { ...T('gwanak'), recs: rr }, y: { ...T('songpa'), recs: [{ id: 'z', d: '2027-03-03', km: 4 }] }, z: { ...T('songpa'), recs: [{ id: 'q', d: '2027-03-03', km: 8 }] }, w: { ...T('songpa'), left: 1, recs: [{ id: 'q', d: '2027-03-03', km: 99 }] }, v: { region: '신림', recs: rr } }, '2027-03-01', '2027-03-31');
 assert.deepStrictEqual(tb, { gwanak: { km: 10, n: 1, avg: 10 }, songpa: { km: 12, n: 2, avg: 6 } });
 assert.deepStrictEqual(C.badges(1000, 0, 5, 0, { early: 5, hosted: 3, perfect: true, cheers: 30 }), ['100km', '500km', '1000km', '얼리버드', '번개 호스트', '개근', '응원 부자']);
 

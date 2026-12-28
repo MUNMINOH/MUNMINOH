@@ -152,7 +152,13 @@ function unsafeText(v: unknown, depth = 0): string | null {
   if (isObj(v)) { for (const [k, x] of Object.entries(v)) { if (!SAFE_KEY.test(k)) return "잘못된 항목 이름이에요."; const e = unsafeText(x, depth + 1); if (e) return e; } }
   return null;
 }
-export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash: boolean, flashApproval: boolean, uid = ""): string | null {
+// 새 기록의 저장 시각은 휴대폰 값을 믿지 않고 서버 시각으로 덮는다
+export function stampRecs(next: Doc, old: Doc | null, now: number) {
+  if (!Array.isArray(next.recs)) return;
+  const had = new Set(((old?.recs as Doc[]) || []).filter(isObj).map((r) => r.id));
+  for (const r of next.recs as Doc[]) if (isObj(r) && !had.has(r.id)) r.at = now;
+}
+export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash: boolean, flashApproval: boolean, uid = "", now = Date.now()): string | null {
   const bad = unsafeText(next);
   if (bad) return bad;
   if (col === "members") {
@@ -161,6 +167,26 @@ export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash
     for (const k of ["votes", "fav", "chk", "notif", "cheer"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
     if (isObj(next.cheer) && Object.keys(next.cheer).length > 2000) return "응원이 너무 많아요.";
     if (next.team !== undefined && !["", "gwanak", "songpa"].includes(next.team as string)) return "팀이 올바르지 않아요.";
+    // 기록: 이미 남긴 기록의 날짜·거리·시간·저장 시각은 못 바꾼다. 새 기록의 저장 시각은 서버가 찍는다(stampRecs, 랭킹의 '7일 안에 남긴 기록' 규칙이 이 값을 쓴다).
+    if (Array.isArray(recs)) {
+      const before = new Map((((old?.recs as Doc[]) || []).filter(isObj)).map((r) => [r.id, r]));
+      const ids = new Set<unknown>(), day: Record<string, number> = {}, tomorrow = new Date(now + KST + 864e5).toISOString().slice(0, 10);
+      for (const r of recs as Doc[]) {
+        if (typeof r.id !== "string" || ids.has(r.id)) return "기록 형식이 올바르지 않아요.";
+        ids.add(r.id); day[r.d as string] = (day[r.d as string] || 0) + Number(r.km);
+        const o = before.get(r.id);
+        if (o && ["d", "km", "sec", "at"].some((k) => o[k] !== r[k])) return "기록은 남긴 뒤 고칠 수 없어요. 지우고 다시 남겨 주세요.";
+        if (!o && (r.d as string) > tomorrow) return "앞으로의 날짜로는 기록을 남길 수 없어요.";
+        if (!o && day[r.d as string] > 100) return "하루 100km 를 넘길 수 없어요.";
+      }
+    }
+    // 대항전 팀: 지난달·이번 달 값은 못 바꾼다. 처음 고르고 1~7일일 때만 이번 달을 새로 넣을 수 있다.
+    if (next.teamHist !== undefined || old?.teamHist !== undefined) { // 통째로 지우는 것(null·set)도 검사
+      const h = next.teamHist ?? {}, oh = ((old?.teamHist || {}) as Doc), kst = new Date(now + KST).toISOString(), cur = kst.slice(0, 7);
+      if (!isObj(h) || Object.keys(h).length > 60 || Object.entries(h).some(([k, v]) => !/^\d{4}-\d{2}$/.test(k) || !["gwanak", "songpa"].includes(v as string))) return "팀이 올바르지 않아요.";
+      const firstNow = !Object.keys(oh).some((k) => k <= cur) && Number(kst.slice(8, 10)) <= 7;
+      for (const k of new Set([...Object.keys(h), ...Object.keys(oh)])) if (k <= cur && h[k] !== oh[k] && !(k === cur && firstNow && !oh[k])) return "팀은 다음 달부터 바꿀 수 있어요.";
+    }
   }
   if (col === "flash") {
     if (!canFlash) return "번개런은 정회원부터 열 수 있어요.";
@@ -203,9 +229,10 @@ async function writeDoc(req: Request, u: User, env: Env, ctx: { waitUntil(p: Pro
     const docs = await allDocs(env);
     const tier = ((docs.get("roster/main") || {})[u.uid] as Doc | undefined)?.tier;
     const rules = (docs.get("crew/main")?.rules || {}) as Doc;
-    const e = checkMemberDoc(m[1], next, old, approved(u, docs) && (tier === "reg" || tier === "staff"), !!rules.flashApproval, u.uid);
+    const e = checkMemberDoc(m[1], next, old, approved(u, docs) && (tier === "reg" || tier === "staff"), !!rules.flashApproval, u.uid, Date.now());
     if (e) return err(400, e);
   }
+  if (m[1] === "members") stampRecs(next, old, Date.now());
   const text = JSON.stringify(next);
   if (text.length > MAX_BODY) return err(413, "내용이 너무 길어요.");
   await env.DB.prepare("INSERT INTO docs (path, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(path) DO UPDATE SET data = ?2, updated_at = ?3").bind(b.path, text, Date.now()).run();

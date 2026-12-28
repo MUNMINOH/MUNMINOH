@@ -1,6 +1,6 @@
 // 서버 계산 확인: update 합치기와 매일 아침 푸시 문구. 실행: node worker.test.mjs
 import assert from 'node:assert';
-import { merge, dailyMessages, canRead, canWrite, checkMemberDoc, approvedUid, eventPushes, reminders } from './worker/index.ts';
+import { merge, dailyMessages, canRead, canWrite, checkMemberDoc, approvedUid, eventPushes, reminders, stampRecs } from './worker/index.ts';
 
 assert.deepStrictEqual(merge({ a: { b: 1, c: 2 }, x: [1] }, { a: { b: null, d: 3 }, x: [2], ['__proto__']: { p: 1 } }), { a: { c: 2, d: 3 }, x: [2] });
 assert.strictEqual({}.p, undefined);
@@ -51,7 +51,7 @@ assert.strictEqual(checkMemberDoc('flash', { runs: [run] }, { runs: [run] }, tru
 assert.ok(checkMemberDoc('members', { name: '<b>x</b>' }, null, false, false));
 assert.ok(checkMemberDoc('members', { votes: { '"><x': 1 } }, null, false, false));
 assert.ok(checkMemberDoc('members', { recs: [{ d: '2027-01-01', km: '10' }] }, null, false, false));
-assert.strictEqual(checkMemberDoc('members', { name: '김러너', recs: [{ id: 'a', d: '2027-01-01', km: 10, sec: 3000 }], votes: { r1: { s: 'going' } } }, null, false, false), null);
+assert.strictEqual(checkMemberDoc('members', { name: '김러너', recs: [{ id: 'a', d: '2020-01-01', km: 10, sec: 3000, at: Date.now() }], votes: { r1: { s: 'going' } } }, null, false, false), null);
 
 
 // ---------- 매시간 알림 ----------
@@ -108,6 +108,29 @@ assert.ok(ev.length === 1 && ev[0].uids[0] === 'o' && ev[0].key === 'cheer:p:o:'
 assert.strictEqual(eventPushes('members/p', { cheer: { 'o:r9': 1 } }, { cheer: { 'o:r9': 1 } }, cd, admins, 'p', N).length, 0);
 assert.strictEqual(eventPushes('members/p', {}, { cheer: { 'o:r9': 1 } }, cd, admins, 'p', K(2027, 3, 9, 2)).length, 0);
 assert.ok(checkMemberDoc('members', { team: 'busan' }, null, false, false) && !checkMemberDoc('members', { team: 'songpa', cheer: { 'o:r9': 1 } }, null, false, false));
+// 꼼수 막기: 팀은 이번 달 값을 못 바꿈(처음 고르고 1~7일만 예외), 기록은 남긴 뒤 못 고치고 저장 시각은 서버 ±1일
+const D = (d, h = 3) => Date.UTC(2027, 2, d, h);  // 한국 시각 3월 d일 12시
+const tm = (h, o, now) => checkMemberDoc('members', { teamHist: h }, o === null ? null : { teamHist: o }, false, false, 'k1', now);
+assert.strictEqual(tm({ '2027-03': 'gwanak' }, {}, D(5)), null);                                        // 처음, 5일 → 이번 달 OK
+assert.ok(tm({ '2027-03': 'gwanak' }, {}, D(20)));                                                    // 처음, 20일 → 이번 달 안 됨
+assert.strictEqual(tm({ '2027-04': 'gwanak' }, {}, D(20)), null);                                       // 다음 달은 OK
+assert.ok(tm({ '2027-03': 'songpa' }, { '2027-03': 'gwanak' }, D(3)));                                // 이번 달 팀 바꾸기 안 됨
+assert.ok(tm({ '2027-03': 'songpa', '2027-01': 'gwanak' }, { '2027-01': 'gwanak' }, D(3)));            // 이미 팀이 있으면 1~7일이어도 안 됨
+assert.ok(tm({}, { '2027-02': 'gwanak' }, D(3)));                                                     // 지난달 지우기 안 됨
+assert.strictEqual(tm({ '2027-02': 'gwanak', '2027-04': 'songpa' }, { '2027-02': 'gwanak' }, D(25)), null); // 다음 달 변경 예약 OK
+assert.ok(tm({ '2027-03': 'busan' }, {}, D(3)));
+const rec0 = { id: 'a1', d: '2027-03-01', km: 5, sec: 1500, at: D(1) };
+const rc = (n, o, now) => checkMemberDoc('members', { recs: n }, o && { recs: o }, false, false, 'k1', now);
+assert.strictEqual(rc([rec0], null, D(1, 5)), null);
+const st = { recs: [rec0, { id: 'n', d: '2027-03-01', km: 3, at: 1 }] }; stampRecs(st, { recs: [rec0] }, 777);
+assert.deepStrictEqual(st.recs.map(r => r.at), [D(1), 777]);            // 새 기록 저장 시각은 서버가 찍음(휴대폰 값 무시)
+assert.ok(rc([rec0, rec0], [rec0], D(2)));                               // 같은 기록 복사
+assert.ok(rc([{ ...rec0, d: '2027-03-09' }], null, D(1)));               // 앞으로의 날짜
+assert.ok(rc([{ ...rec0, km: 60 }, { ...rec0, id: 'a3', km: 45 }], null, D(1))); // 하루 100km 넘음
+assert.ok(tm(undefined, { '2027-02': 'gwanak' }, D(20)));                // 팀 이력 통째로 지우기
+assert.ok(rc([{ ...rec0, km: 9 }], [rec0], D(2)));                        // 남긴 기록 거리 고치기
+assert.strictEqual(rc([rec0, { ...rec0, id: 'a2', at: D(2) }], [rec0], D(2)), null); // 옛 기록 그대로 + 새 기록
+assert.strictEqual(rc([], [rec0], D(2)), null);                          // 지우기는 OK
 // 한 번 저장에 번개 여러 개를 열어도 알림은 1건, 일정마다 키가 붙어 다시 열어도 안 감(push_log)
 ev = eventPushes('flash/a', null, { runs: [fl, { ...fl, id: 'f2' }, { ...fl, id: 'f3' }] }, docs, admins, 'a', N);
 assert.deepStrictEqual(ev.map(e => e.key), ['open:f1']);

@@ -187,9 +187,23 @@ function battleCard(compact) {
   if (!g.n && !so.n) return compact ? '' : '<p class="small mute card">내 정보에서 팀(관악·송파)을 고르면 대항전에 들어가요.</p>';
   const side = (k, x, win) => `<div class="${win ? 'win' : ''}"><span class="small mute">${TEAM[k]} · ${x.n}명</span><b>${x.avg}</b><span class="small mute">1인 평균 km · 합계 ${x.km}</span></div>`;
   return `<div class="card"><h3>${Number(mon.slice(5))}월 관악 vs 송파</h3><div class="vs">${side('gwanak', g, g.avg > so.avg)}<span class="mute">VS</span>${side('songpa', so, so.avg > g.avg)}</div>
-  ${compact ? '' : `<p class="small mute">그 달 기록을 남긴 사람의 1인 평균 거리로 겨뤄요. 팀은 내 정보에서 고를 수 있어요${teamOf(S.uid) ? ` · 나는 <b>${TEAM[teamOf(S.uid)]}</b>` : ''}.</p>`}</div>`;
+  ${compact ? '' : `<p class="small mute">그 달 기록을 남긴 사람의 1인 평균 거리로 겨뤄요. 팀은 내 정보에서 고르고, 바꾸면 다음 달부터 적용돼요${teamOf(S.uid) ? ` · 나는 <b>${TEAM[teamOf(S.uid)]}</b>` : ''}.</p>`}</div>`;
 }
-const teamOf = u => C.teamOf(S.members[u]);
+const teamOf = u => C.teamAt(S.members[u], C.month(now()));
+// 대항전 팀: 바꾸면 다음 달부터(처음 고를 때 1~7일이면 이번 달부터). 서버도 지난달·이번 달 값을 못 바꾸게 막는다.
+function teamField(m) {
+  const cur = C.month(now()), eff = C.teamAt(m, cur), nx = C.nextMonth(cur), pend = m.teamHist?.[nx], hint = C.teamHint(m.region), start = C.teamStart(m, C.ymd(now()));
+  const sel = pend || eff || '';
+  const note = pend && pend !== eff ? `${Number(nx.slice(5))}월부터 ${TEAM[pend]} 팀이에요.` : eff ? `지금 ${TEAM[eff]} 팀이에요. 바꾸면 ${Number(nx.slice(5))}월 1일부터 적용돼요.` : `고르면 ${start === cur ? '이번 달' : Number(start.slice(5)) + '월'}부터 대항전에 들어가요(매달 1~7일에 처음 고르면 그달부터).`;
+  return `<label for="m9">대항전 팀</label><select id="m9" name="team">${eff || pend ? '' : `<option value="">고르지 않음${hint ? ` (사는 곳으로 보면 ${TEAM[hint]})` : ''}</option>`}${Object.entries(TEAM).map(([k, l]) => `<option value="${k}"${sel === k ? ' selected' : ''}>${l}</option>`).join('')}</select><p class="small mute">${note}</p>`;
+}
+function setTeam(t) {
+  const m = me(), cur = C.month(now()), eff = C.teamAt(m, cur), nx = C.nextMonth(cur);
+  if (!C.TEAMS.includes(t)) return;
+  if (t === eff) { if (m.teamHist?.[nx]) updMe({ teamHist: { [nx]: null } }); return; } // 예약한 변경 취소
+  if ((m.teamHist?.[nx] || eff) === t) return;
+  updMe({ teamHist: { [C.teamStart(m, C.ymd(now()))]: t } });
+}
 function feed() {
   const from = C.ymd(now() - 14 * 864e5);
   const xs = active().flatMap(u => (S.members[u].recs || []).filter(r => r.d >= from && (C.recordOk(r) || okOf(u).includes(r.id))).map(r => ({ u, r })))
@@ -548,16 +562,16 @@ function recView() {
   return `<form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3>
   <label class="btn" for="rf" style="display:inline-block">러닝 앱 기록 파일로 채우기</label><input id="rf" type="file" data-a="recFile" accept=".fit,.gpx,.tcx,.zip" style="position:absolute;width:1px;height:1px;opacity:0">
   <details class="small mute" style="margin:6px 0 10px"><summary>파일 받는 법</summary>가민: connect.garmin.com 에서 활동 → 톱니바퀴 → '원본 내보내기'(zip 그대로 올리면 돼요)<br>스트라바: 웹에서 활동 → ⋯ → 'GPX 내보내기'<br>코로스·순토 등: 앱의 공유·내보내기에서 GPX 또는 FIT<br>파일은 휴대폰 안에서만 읽고 서버에 올리지 않아요. 날짜·거리·시간만 저장돼요.</details>
-  <div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${esc(S.recDraft?.d || C.ymd(now()))}" required></div>
+  <div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${esc(S.recDraft?.d || C.ymd(now()))}" max="${C.ymd(now())}" required></div>
   <div><label for="r2">거리 (km)</label><input id="r2" name="km" type="number" step="0.01" min="0.1" max="50" required inputmode="decimal" value="${esc(S.recDraft?.km ?? '')}"></div></div>
   <div class="grid2"><div><label for="r3">시간 (분:초, 선택)</label><input id="r3" name="t" placeholder="48:30" pattern="\\d{1,3}:\\d{2}" value="${esc(S.recDraft?.t || '')}"></div><div><label for="r4">메모 (선택, 크루 피드에 보여요)</label><input id="r4" name="note" maxlength="40" value="${esc(S.recDraft?.note || '')}"></div></div>
   <p><button class="btn pri">저장</button></p></form>
   <h2>랭킹</h2><div class="seg">${[['month', `${Number(mon.slice(5))}월`], ['week', '이번 주']].map(([k, l]) => `<button class="btn sm${(S.period || 'month') === k ? ' on' : ''}" data-a="period" data-v="${k}" aria-pressed="${(S.period || 'month') === k}">${l}</button>`).join('')}</div><div class="seg" role="tablist">${[['reg', '출석'], ['km', '거리'], ['streak', '연속']].map(([k, l]) => `<button class="btn sm${S.axis === k ? ' on' : ''}" data-a="axis" data-v="${k}" role="tab" aria-selected="${S.axis === k}">${l}</button>`).join('')}</div>
   ${podium}<ul class="list card">${people.slice(0, 10).map(line).join('') || '<li class="mute">아직 기록이 없어요.</li>'}${mine >= 10 ? '<li class="mute">…</li>' + line(people[mine], mine) : ''}</ul>
-  <p class="small mute">확인이 필요한 기록(1회 50km 초과, 페이스 2'00"~15'00" 밖)은 운영진 확인 전까지 랭킹에서 빠져요.</p>
+  <p class="small mute">확인이 필요한 기록(1회 50km 초과, 페이스 2'00"~15'00" 밖)은 운영진 확인 전까지, 달린 날로부터 7일 넘게 지나서 남긴 기록은 운영진 인정 전까지 랭킹·대항전·크루 합계에서 빠져요.</p>
   ${battleCard(false)}
   <h2>내 배지</h2><p>${bd.length ? bd.map(b => `<span class="chip c-go" style="margin:0 4px 4px 0">${b}</span>`).join('') : '<span class="mute small">첫 배지는 첫 10K예요.</span>'}</p><details class="small mute"><summary>배지 종류</summary>첫 10K · 하프 · 풀 · 100/500/1000km · 정기 10/30회 · 얼리버드(아침 7시 전 출석 5회) · 번개 호스트(번개 3회 열기) · 개근(지난달 정기런 4회 이상 모두 출석) · 응원 부자(받은 응원 30개)</details>
-  <h2>내 기록</h2>${recs.length ? `<ul class="list card">${recs.slice(0, 30).map(r => `<li><span class="num nw">${r.d.slice(5)}</span><span class="sp"><span class="num">${+r.km || 0}km</span>${r.sec ? ` · ${Math.floor(r.sec / 60)}:${C.pad(r.sec % 60)} · ${C.paceTxt(r.sec / r.km)}` : ''} ${C.recordOk(r) || okRecs.includes(r.id) ? '' : '<span class="chip c-wait">확인 필요</span>'}<br><span class="small mute">${esc(r.note || '')}</span></span><button class="btn sm" data-a="delRec" data-v="${esc(r.id)}" aria-label="기록 지우기">지우기</button></li>`).join('')}</ul>` : '<p class="mute">이번 달 기록이 아직 없어요. 러닝 후 거리를 남겨 보세요.</p>'}`;
+  <h2>내 기록</h2>${recs.length ? `<ul class="list card">${recs.slice(0, 30).map(r => `<li><span class="num nw">${r.d.slice(5)}</span><span class="sp"><span class="num">${+r.km || 0}km</span>${r.sec ? ` · ${Math.floor(r.sec / 60)}:${C.pad(r.sec % 60)} · ${C.paceTxt(r.sec / r.km)}` : ''} ${okRecs.includes(r.id) ? '' : !C.recordOk(r) ? '<span class="chip c-wait">확인 필요</span>' : !C.onTime(r) ? '<span class="chip c-wait">늦게 남김</span>' : ''}<br><span class="small mute">${esc(r.note || '')}</span></span><button class="btn sm" data-a="delRec" data-v="${esc(r.id)}" aria-label="기록 지우기">지우기</button></li>`).join('')}</ul>` : '<p class="mute">이번 달 기록이 아직 없어요. 러닝 후 거리를 남겨 보세요.</p>'}`;
 }
 
 const duesSt = (uid, p) => { const d = S.dues[p]?.[uid]; if (d) return d; if (ros(uid).st === 'rest') return 'exempt'; return S.members[uid]?.duesClaim?.[p] ? 'claimed' : 'unpaid'; };
@@ -604,7 +618,7 @@ function meView() {
   <p class="small mute">참석한 일정이 바뀌거나 취소되면, 대기에서 참석으로 올라가면 설정과 상관없이 알려 드려요. 밤 11시~아침 7시에는 미리 알림을 보내지 않아요.</p></div>
   ${S.http ? '<p class="row"><button class="btn sm" data-a="logout">로그아웃</button><a class="btn sm ghost" href="/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>' : ''}
   <form data-f="me" class="card"><label for="m1">이름·닉네임</label><input id="m1" name="name" required maxlength="20" value="${esc(m.name)}">
-  <label for="m9">대항전 팀</label><select id="m9" name="team"><option value="">고르지 않음${C.teamOf({ region: m.region }) ? ` (사는 곳으로 ${TEAM[C.teamOf({ region: m.region })]})` : ''}</option>${Object.entries(TEAM).map(([k, l]) => `<option value="${k}"${m.team === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+  ${teamField(m)}
   <div class="grid2"><div><label for="m2">대표 페이스</label><select id="m2" name="pace">${PACES.map(([v, l]) => `<option value="${v}"${String(m.pace ?? '') === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="m3">사는 곳</label><input id="m3" name="region" maxlength="20" value="${esc(m.region)}"></div></div>
   <div class="grid2"><div><label for="m4">휴대폰 뒷 4자리</label><input id="m4" name="tail4" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="${esc(pv.tail4)}"></div><div><label for="m5">응급 연락처 (선택)</label><input id="m5" name="emergency" maxlength="40" value="${esc(pv.emergency)}"></div></div>
   <p class="small mute">뒷 4자리와 응급 연락처는 운영진만 볼 수 있어요.</p>
@@ -714,7 +728,7 @@ function opsMembers() {
     ${rr.tier === 'assoc' && score >= rl.promoteScore ? `<button class="btn sm" data-a="promote" data-v="${esc(u)}">정회원 승급 (${score}점)</button>` : ''}
     ${rr.st === 'rest' ? `<button class="btn sm" data-a="unrest" data-v="${esc(u)}">휴회 끝</button>` : ''}
     <button class="btn sm bad" data-a="ban" data-v="${esc(u)}">활동 정지</button>${S.http && S.owner && u !== S.uid ? `<button class="btn sm" data-a="role" data-v="${esc(u)}">${S.roles[u] === 'admin' ? '운영진 해제' : '운영진 지정'}</button>` : ''}</div>
-    ${(S.members[u].recs || []).filter(r => !C.recordOk(r) && !(rr.okRecs || []).includes(r.id)).map(r => `<p class="row small"><span class="sp">확인 필요 기록 ${esc(r.d)} ${+r.km || 0}km</span><button class="btn sm" data-a="okRec" data-v="${esc(u)}|${esc(r.id)}">인정</button></p>`).join('')}</div>`;
+    ${(S.members[u].recs || []).filter(r => (!C.recordOk(r) || !C.onTime(r)) && !(rr.okRecs || []).includes(r.id)).map(r => `<p class="row small"><span class="sp">${C.onTime(r) ? '확인 필요' : '늦게 남긴'} 기록 ${esc(r.d)} ${+r.km || 0}km</span><button class="btn sm" data-a="okRec" data-v="${esc(u)}|${esc(r.id)}">인정</button></p>`).join('')}</div>`;
   };
   return `${pend.length ? `<h2>가입 대기 ${pend.length}</h2>${pend.map(u => `<div class="card row"><span class="sp"><b>${esc(nm(u))}</b> <span class="mono small">${esc(S.priv[u]?.tail4 || '')}</span>${all.some(x => x !== u && nm(x) === nm(u)) ? ' <span class="chip c-wait">같은 이름</span>' : ''}<br><span class="small mute">${esc(S.members[u].purpose || '')}</span></span><button class="btn sm" data-a="approve" data-v="${esc(u)}">승인</button></div>`).join('')}<p><button class="btn" data-a="approveAll">모두 승인</button></p>` : ''}
   ${rest.length ? `<h2>휴회 신청</h2>${rest.map(u => `<div class="card row"><span class="sp">${esc(nm(u))} · ${esc(S.members[u].restReq.from)}~${esc(S.members[u].restReq.to)} · ${esc(S.members[u].restReq.why)}</span><button class="btn sm" data-a="restOk" data-v="${esc(u)}">승인</button></div>`).join('')}` : ''}
@@ -1023,11 +1037,12 @@ const F = {
     if (day + km > 100) return toast('하루 100km 를 넘길 수 없어요');
     const rec = { id: rid(), d: d.d, km, sec, note: d.note || '', at: now() }; S.recDraft = null;
     updMe({ recs: [...recs, rec].slice(-300) });
-    toast(C.recordOk(rec) ? '저장했어요' : '저장했어요. 운영진 확인 뒤 랭킹에 반영돼요');
+    toast(!C.onTime(rec) ? '저장했어요. 7일 지난 기록이라 운영진 인정 전까지 랭킹·크루 합계에 안 들어가요' : C.recordOk(rec) ? '저장했어요' : '저장했어요. 운영진 확인 뒤 랭킹에 반영돼요');
   },
   me(d, form) {
     if (d.tail4 && !/^\d{4}$/.test(d.tail4)) return toast('뒷 4자리는 숫자 4개예요');
-    updMe({ name: d.name.trim(), team: d.team || '', pace: d.pace === '' ? '' : Number(d.pace), region: d.region.trim(), consent: { photo: !!form.photo.checked } });
+    setTeam(d.team);
+    updMe({ name: d.name.trim(), pace: d.pace === '' ? '' : Number(d.pace), region: d.region.trim(), consent: { photo: !!form.photo.checked } });
     write('priv/' + S.uid, ref => ref.set({ tail4: d.tail4, emergency: d.emergency.trim() })); toast('저장했어요');
   },
   rest(d) { if (d.to < d.from) return toast('복귀일이 시작일보다 빨라요'); updMe({ restReq: { from: d.from, to: d.to, why: d.why, at: now(), done: 0 } }); toast('휴회를 신청했어요'); },
