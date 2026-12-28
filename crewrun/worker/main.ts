@@ -1,7 +1,7 @@
-// Worker 입구: 화면 파일(public/, 빌드 때 static.gen.ts 로 들어옴)은 그대로 내주고, /api/* 와 매일 크론은 Durable Object(Store) 하나로 보낸다.
+// Worker 입구: 화면 파일(public/, 빌드 때 static.gen.ts 로 들어옴)은 그대로 내주고, /api/* 와 매시간 크론은 Durable Object(Store) 하나로 보낸다.
 // 데이터는 Store 안의 SQLite 에 있다(D1 대신. 같은 SQL, 요청을 하나씩 처리해 쓰기가 서로 덮이지 않음).
 import { DurableObject } from "cloudflare:workers";
-import { handle, daily, type Env } from "./index.ts";
+import { handle, hourly, type Env } from "./index.ts";
 import { FILES } from "./static.gen.ts";
 
 const bytes = new Map<string, Uint8Array>();
@@ -23,6 +23,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS push_subs_uid ON push_subs (uid)",
   "CREATE TABLE IF NOT EXISTS app_keys (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS push_log (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
 ];
 
 // D1 과 같은 모양(prepare/bind/first/all/run)으로 Durable Object 의 SQLite 를 감싼다
@@ -50,7 +51,7 @@ export class Store extends DurableObject<Outer> {
   }
   private env2(): Env { return { ...this.env, DB: sqlDb(this.ctx.storage.sql) } as Env; }
   async fetch(req: Request) { return handle(req, this.env2(), this.ctx); }
-  async daily(races: Record<string, unknown>[]) { await daily(this.env2(), races); }
+  async hourly(races: Record<string, unknown>[]) { await hourly(this.env2(), races); }
 }
 
 const store = (env: Outer) => env.STORE.get(env.STORE.idFromName("main"));
@@ -62,6 +63,6 @@ export default {
     return store(env).fetch(req);
   },
   async scheduled(_c: ScheduledController, env: Outer, ctx: ExecutionContext) {
-    ctx.waitUntil(store(env).daily(racesJson().races || []));
+    ctx.waitUntil(store(env).hourly(racesJson().races || []));
   },
 };

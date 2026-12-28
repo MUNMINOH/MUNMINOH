@@ -149,6 +149,29 @@
    }
   },
   {
+   "path": "runs/m20261223gsc",
+   "data": {
+    "type": "meet",
+    "title": "12월 송년회",
+    "date": "2026-12-23",
+    "meet": "",
+    "start": "19:00",
+    "durMin": 120,
+    "place": "신림역 근처(장소는 단톡방 공지)",
+    "placeDetail": "",
+    "note": "1인 3만원 내외, 끝나고 정산",
+    "km": 0,
+    "cap": 30,
+    "voteDL": "",
+    "groups": [],
+    "status": "open",
+    "secret": "x1",
+    "moves": {},
+    "createdBy": "downer",
+    "createdAt": 0
+   }
+  },
+  {
    "path": "audit/2026-12",
    "data": {
     "items": [
@@ -412,6 +435,10 @@
       "s": "going",
       "g": "g3",
       "at": 1795688937054
+     },
+     "m20261223gsc": {
+      "s": "going",
+      "at": 1
      }
     },
     "chk": {},
@@ -481,6 +508,10 @@
       "s": "going",
       "g": "g3",
       "at": 1795688937055
+     },
+     "m20261223gsc": {
+      "s": "going",
+      "at": 1
      }
     },
     "chk": {},
@@ -612,6 +643,10 @@
       "s": "going",
       "g": "g3",
       "at": 1795688937057
+     },
+     "m20261223gsc": {
+      "s": "going",
+      "at": 1
      }
     },
     "chk": {},

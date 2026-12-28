@@ -15,6 +15,7 @@
     let vote;
     if (run.voteDL) vote = at(run.voteDL.slice(0, 10), run.voteDL.slice(11, 16));
     else if (run.type === 'flash') vote = start - HOUR;
+    else if (run.type === 'meet') vote = start - 3 * HOUR;
     else { const d = new Date(start); d.setDate(d.getDate() - 1); vote = at(ymd(d.getTime()), '21:00'); }
     // 기본 마감(전날 21:00)이 지난 뒤 만든 런은 당일 마감(3시간 전, 그것도 지났으면 30분 전)으로 바꾼다.
     if (!run.voteDL && run.createdAt > vote) vote = run.createdAt > start - 3 * HOUR ? start - 30 * MIN : start - 3 * HOUR;
@@ -113,7 +114,7 @@
       const ph = phase(run, now, rules);
       const ros = roster(run, members, now, rules).by[uid];
       if (ros && ros.st === 'late' && run.date.slice(0, 7) === mon && ph !== 'canceled') lateCancel++;
-      if (!ros || ros.st !== 'going') continue;
+      if (!ros || ros.st !== 'going' || run.type === 'meet') continue; // 모임(뒤풀이·송년회 등)은 출석·노쇼에 넣지 않는다
       const s = attend(run, uid, m, (attMap[run.id] || {})[uid], ph, rules);
       if (present(s)) total++;
       if (run.date.slice(0, 7) !== mon) continue;
@@ -126,7 +127,7 @@
 
   // 연속 출석: 마감된 정기런을 최근부터 거슬러 출석(지각 포함)이 이어진 횟수.
   function streak(uid, m, runs, attMap, members, now, rules) {
-    const done = runs.filter(r => r.type !== 'flash' && phase(r, now, rules) === 'done').sort((a, b) => at(b.date, b.start) - at(a.date, a.start));
+    const done = runs.filter(r => r.type !== 'flash' && r.type !== 'meet' && phase(r, now, rules) === 'done').sort((a, b) => at(b.date, b.start) - at(a.date, a.start));
     let n = 0;
     for (const run of done) {
       const ros = roster(run, members, now, rules).by[uid];

@@ -152,13 +152,13 @@ function unsafeText(v: unknown, depth = 0): string | null {
   if (isObj(v)) { for (const [k, x] of Object.entries(v)) { if (!SAFE_KEY.test(k)) return "잘못된 항목 이름이에요."; const e = unsafeText(x, depth + 1); if (e) return e; } }
   return null;
 }
-export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash: boolean, flashApproval: boolean): string | null {
+export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash: boolean, flashApproval: boolean, uid = ""): string | null {
   const bad = unsafeText(next);
   if (bad) return bad;
   if (col === "members") {
     const recs = next.recs;
     if (recs !== undefined && (!Array.isArray(recs) || recs.length > 300 || recs.some((r) => !isObj(r) || typeof r.d !== "string" || !DATE.test(r.d) || !num(r.km) || !num(r.sec)))) return "기록 형식이 올바르지 않아요.";
-    for (const k of ["votes", "fav", "chk"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
+    for (const k of ["votes", "fav", "chk", "notif"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
   }
   if (col === "flash") {
     if (!canFlash) return "번개런은 정회원부터 열 수 있어요.";
@@ -169,6 +169,9 @@ export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash
       if (!isObj(r) || typeof r.date !== "string" || !DATE.test(r.date) || typeof r.start !== "string" || !HM.test(r.start)) return "날짜·시각 형식이 올바르지 않아요.";
       if (!["km", "cap", "durMin", "pace", "createdAt"].every((k) => num(r[k]))) return "숫자 칸 형식이 올바르지 않아요.";
       if (!["pending", "open", "canceled"].includes(String(r.status))) return "상태가 올바르지 않아요.";
+      // 알림 제목·보낸 사람이 여기서 나오므로 종류·주인·id 를 서버가 확인한다(정기런·모임·남의 이름 흉내 방지)
+      if (r.type !== "flash" || r.host !== uid || typeof r.id !== "string" || !/^f[a-z0-9]{1,16}$/.test(r.id) || r.confirmedAt) return "번개런 형식이 올바르지 않아요.";
+      if (["title", "place", "placeDetail", "course", "meet", "cancelReason"].some((k) => r[k] !== undefined && (typeof r[k] !== "string" || (r[k] as string).length > 80))) return "글자가 너무 길어요.";
       if (flashApproval && r.status === "open" && before.get(r.id) !== "open") return "운영진 승인 뒤 공개돼요.";
     }
   }
@@ -198,13 +201,22 @@ async function writeDoc(req: Request, u: User, env: Env, ctx: { waitUntil(p: Pro
     const docs = await allDocs(env);
     const tier = ((docs.get("roster/main") || {})[u.uid] as Doc | undefined)?.tier;
     const rules = (docs.get("crew/main")?.rules || {}) as Doc;
-    const e = checkMemberDoc(m[1], next, old, approved(u, docs) && (tier === "reg" || tier === "staff"), !!rules.flashApproval);
+    const e = checkMemberDoc(m[1], next, old, approved(u, docs) && (tier === "reg" || tier === "staff"), !!rules.flashApproval, u.uid);
     if (e) return err(400, e);
   }
   const text = JSON.stringify(next);
   if (text.length > MAX_BODY) return err(413, "내용이 너무 길어요.");
   await env.DB.prepare("INSERT INTO docs (path, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(path) DO UPDATE SET data = ?2, updated_at = ?3").bind(b.path, text, Date.now()).run();
-  if (m[1] === "runs" && next.status === "open" && old?.status !== "open") ctx.waitUntil(pushNewRun(env, next, u.uid));
+  if (["runs", "flash", "members", "roster"].includes(m[1])) {
+    const docs = await allDocs(env), admins = await adminSet(env);
+    const list: Push[] = [];
+    for (const x of eventPushes(b.path, old, next, docs, admins, u.uid, Date.now() + KST)) {
+      // 같은 알림(열림·취소·변경)은 일정마다 한 번만: 열고 닫기를 반복해도 다시 안 간다
+      if (x.key && !(await env.DB.prepare("INSERT OR IGNORE INTO push_log (key, at) VALUES (?, ?)").bind(x.key, Date.now()).run()).meta.changes) continue;
+      list.push(x);
+    }
+    if (list.length) ctx.waitUntil(Promise.all(list.map((x) => pushTo(env, x.uids, (uid) => x.msg(uid), ORIGIN))));
+  }
   return json({ ok: true });
 }
 
@@ -246,12 +258,14 @@ async function pushTo(env: Env, uids: string[] | null, msg: (uid: string) => Pus
     results
       .filter((s) => !uids || uids.includes(s.uid))
       .map(async (s) => {
-        const m = msg(s.uid);
-        if (!m) return;
+        const m0 = msg(s.uid);
+        if (!m0) return;
+        const m = { ...m0, title: m0.title.slice(0, 60), body: m0.body.slice(0, 200) }; // 웹 푸시는 약 4KB 까지
+
         try {
           const r = await sendPush(s, m, keys, origin);
           if (r.gone) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run();
-          else if (r.status >= 400) await env.DB.prepare("UPDATE push_subs SET fails = fails + 1 WHERE endpoint = ?").bind(s.endpoint).run();
+          else if (r.status >= 400 && r.status !== 413) await env.DB.prepare("UPDATE push_subs SET fails = fails + 1 WHERE endpoint = ?").bind(s.endpoint).run();
         } catch (e) {
           console.error("push", e);
           await env.DB.prepare("UPDATE push_subs SET fails = fails + 1 WHERE endpoint = ?").bind(s.endpoint).run();
@@ -265,14 +279,122 @@ const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${
 let ORIGIN = "https://gsc.alsdh1127.workers.dev"; // 요청이 들어오면 실제 주소로 바뀐다(크론은 이 값)
 
 const adminSet = async (env: Env) => new Set((await env.DB.prepare("SELECT uid FROM users WHERE role != 'member'").all<{ uid: string }>()).results.map((r) => r.uid));
-async function pushNewRun(env: Env, run: Doc, actor: string) {
-  const docs = await allDocs(env), admins = await adminSet(env);
-  const members = [...docs.keys()].filter((p) => p.startsWith("members/")).map((p) => p.slice(8)).filter((u) => u !== actor && !(docs.get("members/" + u) as Doc).left && approvedUid(u, docs, admins));
-  const msg = { title: `${md(String(run.date))} ${run.start} 런 투표가 열렸어요`, body: String(run.place || "") + " · 앱에서 참석을 눌러 주세요", url: "/", tag: "run-" + String(run.date) };
-  await pushTo(env, members, () => msg, ORIGIN);
+
+// ---------- 알림 계산(순수 함수: 테스트하기 쉽게 DB 를 모른다) ----------
+type Push = { uids: string[]; msg: (uid: string) => PushMessage | null; key?: string };
+type Kind = "reg" | "flash" | "meet";
+const kindOf = (r: Doc): Kind => (r.type === "flash" ? "flash" : r.type === "meet" ? "meet" : "reg");
+const KIND_NAME: Record<Kind, string> = { reg: "정기런", flash: "번개", meet: "모임" };
+// 알림 설정: members/<uid>.notif = { reg, flash, meet, remind, race }. 없으면 받는다.
+const wants = (m: Doc | undefined, k: string) => ((m?.notif || {}) as Doc)[k] !== false;
+const memberIds = (docs: Map<string, Doc>, admins: Set<string>) =>
+  [...docs.keys()].filter((p) => p.startsWith("members/")).map((p) => p.slice(8)).filter((u) => !(docs.get("members/" + u) as Doc).left && approvedUid(u, docs, admins));
+const membersOf = (docs: Map<string, Doc>) => Object.fromEntries([...docs].filter(([p]) => p.startsWith("members/")).map(([p, d]) => [p.slice(8), d]));
+const nameOf = (docs: Map<string, Doc>, uid: unknown) => String((docs.get("members/" + uid) as Doc | undefined)?.name || "크루원");
+const hm = (t: number) => `${CR.pad(new Date(t).getUTCHours())}:${CR.pad(new Date(t).getUTCMinutes())}`;
+const when = (r: Doc) => `${md(String(r.date))} ${r.start}`;
+const runUrl = (r: Doc) => "/?run=" + encodeURIComponent(String(r.id));
+// 그 일정에 응답한 사람(참석·대기·미정). 취소·불참은 뺀다.
+const voters = (r: Doc, members: Record<string, Doc>) =>
+  Object.entries(members).filter(([, m]) => !m.left).filter(([, m]) => { const v = ((m.votes || {}) as Doc)[String(r.id)] as Doc | undefined; return v && (v.s === "going" || v.s === "maybe"); }).map(([u]) => u);
+const runsIn = (path: string, d: Doc | null): Doc[] => {
+  if (!d) return [];
+  // createdAt·closedAt 은 실제 시각이라 서버의 한국 벽시계(UTC+9 값)에 맞춘다
+  const kst = (r: Doc): Doc => ({ ...r, createdAt: Number(r.createdAt) ? Number(r.createdAt) + KST : r.createdAt, closedAt: Number(r.closedAt) ? Number(r.closedAt) + KST : r.closedAt });
+  if (path.startsWith("runs/")) return [kst({ ...d, id: path.slice(5) })];
+  return ((d.runs as Doc[]) || []).filter(isObj).map(kst);
+};
+export const allEvents = (docs: Map<string, Doc>): Doc[] =>
+  [...docs].flatMap(([p, d]) => (p.startsWith("runs/") || p.startsWith("flash/") ? runsIn(p, d) : []));
+
+// 문서 하나가 바뀔 때 보낼 알림: 열림·변경·취소·조 확정·번개 승인 요청·대기 승격·가입 승인 요청/완료
+export function eventPushes(path: string, old: Doc | null, next: Doc, docs: Map<string, Doc>, admins: Set<string>, actor: string, nowKst: number): Push[] {
+  const out: Push[] = [];
+  const crew = (docs.get("crew/main") || {}) as Doc, rules = (crew.rules || {}) as Doc;
+  const members = membersOf(docs);
+  const col = path.split("/")[0];
+  if (col === "runs" || col === "flash") {
+    const before = new Map(runsIn(path, old).map((r) => [r.id, r]));
+    let opened = 0;
+    for (const r of runsIn(path, next)) {
+      const o = before.get(r.id), k = kindOf(r), nm = KIND_NAME[k];
+      const tag = "ev-" + String(r.id), url = runUrl(r);
+      if (r.status === "open" && o?.status !== "open") {
+        if (k === "flash" && opened++) continue; // 한 번 저장에 번개 알림은 1건만
+        const host = k === "flash" ? ` · ${nameOf(docs, r.host)}` : "";
+        const body = [r.title, r.place, Number(r.km) ? `${Number(r.km)}km` : "", Number(r.pace) && k === "flash" ? CR.paceTxt(Number(r.pace)) : ""].filter(Boolean).join(" · ") + host;
+        const title = k === "reg" ? `${when(r)} 정기런 투표가 열렸어요` : k === "flash" ? `⚡ 번개 ${when(r)}` : `모임 ${when(r)}`;
+        // shortcut: 밤에 연 일정도 바로 알린다(조용 시간 없음), 불만이 나오면 아침 크론으로 미룰 것
+        out.push({ key: "open:" + r.id, uids: memberIds(docs, admins).filter((u) => u !== actor && u !== r.host), msg: (u) => (wants(members[u], k) ? { title, body: body || "앱에서 참석을 눌러 주세요", url, tag } : null) });
+      } else if (r.status === "pending" && o?.status !== "pending") {
+        out.push({ key: "pend:" + r.id, uids: [...admins].filter((u) => u !== actor), msg: () => ({ title: "번개 승인 요청", body: `${nameOf(docs, r.host)} · ${when(r)} ${r.place || ""}`, url: "/?ops=runs", tag }) });
+      } else if (o && r.status === "canceled" && o.status !== "canceled") {
+        out.push({ key: "cancel:" + r.id, uids: voters(r, members).filter((u) => u !== actor), msg: () => ({ title: `${nm} 취소: ${when(r)}`, body: String(r.cancelReason || "운영진이 취소했어요"), url, tag }) });
+      } else if (o && r.status === "open" && ["date", "start", "meet", "place"].some((f) => (o[f] || "") !== (r[f] || ""))) {
+        out.push({ key: `chg:${r.id}:${r.date}${r.start}${r.meet || ""}${r.place || ""}`, uids: voters(r, members).filter((u) => u !== actor), msg: () => ({ title: `${nm} 변경: ${when(r)}`, body: [r.meet ? `${r.meet} 집결` : "", r.place].filter(Boolean).join(" · ") + " · 앱에서 확인해 주세요", url, tag }) });
+      }
+      if (r.confirmedAt && !o?.confirmedAt) {
+        const ros = CR.roster(r, members, nowKst, rules).by as Record<string, { st: string; g: string | null }>;
+        const label = (g: unknown) => String(((r.groups as Doc[]) || []).find((x) => x.id === g)?.label || "");
+        out.push({ key: "conf:" + r.id, uids: Object.keys(ros).filter((u) => ros[u].st === "going" && !members[u]?.left), msg: (u) => ({ title: `${when(r)} 조 확정`, body: label(ros[u]?.g) ? `${label(ros[u].g)} 조예요` : "조를 아직 고르지 않았어요. 앱에서 골라 주세요", url, tag }) });
+      }
+    }
+  }
+  if (col === "members" && !old && !approvedUid(path.slice(8), docs, admins)) {
+    const uid = path.slice(8);
+    out.push({ uids: [...admins], msg: () => ({ title: "가입 승인 요청", body: `${nameOf(docs, uid)}님이 가입을 기다려요`, url: "/?ops=members", tag: "join-" + uid }) });
+  }
+  if (col === "members" || col === "runs" || col === "flash") {
+    // 대기 승격: 누가 빠지거나 운영진이 정원을 늘려서 대기자가 참석으로 올라갔는지(이 문서만 이전 값으로 돌려 비교)
+    const beforeDocs = new Map(docs);
+    if (old) beforeDocs.set(path, old); else beforeDocs.delete(path);
+    const beforeMembers = membersOf(beforeDocs), beforeEv = new Map(allEvents(beforeDocs).map((r) => [r.id, r]));
+    for (const r of allEvents(docs)) {
+      const rb = beforeEv.get(r.id);
+      if (!rb || !Number(r.cap) || r.status !== "open" || !["open", "closed", "live"].includes(CR.phase(r, nowKst, rules))) continue;
+      const a = CR.roster(rb, beforeMembers, nowKst, rules).by as Record<string, { st: string }>;
+      const b = CR.roster(r, members, nowKst, rules).by as Record<string, { st: string }>;
+      const up = Object.keys(b).filter((u) => u !== actor && !members[u]?.left && a[u]?.st === "wait" && b[u].st === "going");
+      if (up.length) out.push({ uids: up, msg: () => ({ title: "자리가 났어요!", body: `${when(r)} ${KIND_NAME[kindOf(r)]} 대기에서 참석으로 확정됐어요`, url: runUrl(r), tag: "ev-" + String(r.id) }) });
+    }
+  }
+  if (col === "roster") {
+    const was = (old || {}) as Record<string, Doc>, now = next as Record<string, Doc>;
+    const ok = Object.keys(now).filter((u) => isObj(now[u]) && now[u].st === "active" && (!was[u]?.st || was[u].st === "pending") && members[u] && !members[u].left);
+    if (ok.length) out.push({ uids: ok, msg: () => ({ title: `${crew.name || "크루"} 가입이 승인됐어요`, body: "이번 주 런에 참석을 눌러 보세요", url: "/", tag: "join" }) });
+  }
+  return out;
 }
 
-// 매일 아침: 관심·접수·단체 대회 알림 + 오늘 마감인 런 투표 안 한 사람
+// 매시간: 투표 마감 3시간 전(안 한 사람), 일정 2시간 전(참석자, 밤이면 전날 21:00). 23~7시는 보내지 않는다.
+export function reminders(docs: Map<string, Doc>, nowKst: number, sent: Set<string>, admins = new Set<string>()): (Push & { key: string })[] {
+  const h = new Date(nowKst).getUTCHours();
+  if (h >= 23 || h < 7) return [];
+  const crew = (docs.get("crew/main") || {}) as Doc, rules = (crew.rules || {}) as Doc;
+  const members = membersOf(docs), ids = memberIds(docs, admins), out: (Push & { key: string })[] = [];
+  const today = CR.ymd(nowKst);
+  for (const r of allEvents(docs)) {
+    if (r.status !== "open") continue;
+    const k = kindOf(r), nm = KIND_NAME[k], t = CR.times(r, rules), url = runUrl(r), tag = "ev-" + String(r.id);
+    const ros = CR.roster(r, members, nowKst, rules).by as Record<string, { st: string; g: string | null }>;
+    const vk = `vote:${r.id}:${r.date}${r.start}${r.voteDL || ""}`, rk = `rem:${r.id}:${r.date}${r.start}`; // 일정이 바뀌면 다시 알린다
+    if (!sent.has(vk) && CR.phase(r, nowKst, rules) === "open" && t.vote - nowKst <= 3 * 3600e3) {
+      const un = ids.filter((u) => !((members[u]?.votes || {}) as Doc)[String(r.id)] && u !== r.host);
+      out.push({ key: vk, uids: un, msg: (u) => (wants(members[u], k) ? { title: `${when(r)} ${nm} 투표 ${hm(t.vote)} 마감`, body: `${r.place || ""} · 참석·불참을 눌러 주세요`, url, tag } : null) });
+    }
+    let at = t.start - 2 * 3600e3;
+    const ah = new Date(at).getUTCHours();
+    if (ah >= 23 || ah < 7) { const d = new Date(t.start); d.setUTCDate(d.getUTCDate() - 1); d.setUTCHours(21, 0, 0, 0); at = d.getTime(); }
+    if (!sent.has(rk) && nowKst >= at && nowKst - at < 3 * 3600e3 && nowKst < t.start - 30 * 60e3) {
+      const label = (g: unknown) => String(((r.groups as Doc[]) || []).find((x) => x.id === g)?.label || "");
+      const day = CR.ymd(t.start) === today ? "오늘" : "내일";
+      out.push({ key: rk, uids: Object.keys(ros).filter((u) => ros[u].st === "going" && ids.includes(u)), msg: (u) => (wants(members[u], "remind") ? { title: `${day} ${r.start} ${nm}`, body: [r.meet ? `${r.meet} 집결` : "", r.place, label(ros[u]?.g) ? `${label(ros[u].g)} 조` : ""].filter(Boolean).join(" · "), url, tag } : null) });
+    }
+  }
+  return out;
+}
+
+// 매일 아침: 관심·접수·단체 대회 알림(런 투표·일정 알림은 매시간 reminders)
 export async function dailyMessages(docs: Map<string, Doc>, races: Doc[], nowKst: number, admins = new Set<string>()) {
   const today = CR.ymd(nowKst);
   const crew = (docs.get("crew/main") || {}) as Doc;
@@ -281,11 +403,10 @@ export async function dailyMessages(docs: Map<string, Doc>, races: Doc[], nowKst
   const byId = new Map(races.map((r) => [r.id, r]));
   xr.forEach((r) => (r.hidden ? byId.delete(r.id) : byId.set(r.id, r)));
   const all = [...byId.values()].filter((r) => typeof r.date === "string" && typeof r.name === "string");
-  const runs = [...docs].filter(([p]) => p.startsWith("runs/")).map(([p, d]) => ({ id: p.slice(5), ...d }));
   const out = new Map<string, PushMessage>();
   for (const [p, m] of docs) {
     const uid = p.slice(8);
-    if (!p.startsWith("members/") || m.left || !approvedUid(uid, docs, admins)) continue;
+    if (!p.startsWith("members/") || m.left || !approvedUid(uid, docs, admins) || !wants(m, "race")) continue;
     const fav = (m.fav || {}) as Doc;
     const lines: string[] = [];
     for (const r of all) {
@@ -293,23 +414,31 @@ export async function dailyMessages(docs: Map<string, Doc>, races: Doc[], nowKst
         lines.push(a.k === "open" ? `${r.name} 접수 ${a.d ? `시작 D-${a.d}` : "오늘 시작"}` : a.k === "close" ? `${r.name} 접수 마감 ${a.d ? "D-" + a.d : "오늘"}` : `${r.name} ${a.d ? "D-" + a.d : "오늘 대회"}`);
       }
     }
-    const votes = (m.votes || {}) as Doc;
-    for (const r of runs) {
-      if (r.status !== "open" || votes[r.id]) continue;
-      const t = CR.times(r, crew.rules || {});
-      // 다음 아침 알림 전에 마감되는 투표(기본 마감은 전날 21:00)
-      if (t.vote > nowKst && t.vote - nowKst <= 24 * 3600e3) lines.unshift(`${md(String(r.date))} 런 투표 ${CR.ymd(t.vote) === today ? "오늘" : "내일"} ${CR.pad(new Date(t.vote).getUTCHours())}:${CR.pad(new Date(t.vote).getUTCMinutes())} 마감`);
-    }
     if (lines.length) out.set(uid, { title: lines.length === 1 ? lines[0] : `오늘 알림 ${lines.length}개`, body: lines.length === 1 ? "앱에서 확인해 주세요" : lines.slice(0, 3).join(" · "), url: "/", tag: "daily-" + today });
   }
   return out;
 }
 
-export async function daily(env: Env, races: Doc[]) {
-  const docs = await allDocs(env);
-  const msgs = await dailyMessages(docs, races, Date.now() + KST, await adminSet(env));
+// 매시간 크론: 일정 알림(한 번만 보내도록 push_log 에 남김), 아침 8시에는 대회 알림과 정리
+export async function hourly(env: Env, races: Doc[]) {
+  const docs = await allDocs(env), admins = await adminSet(env), nowKst = Date.now() + KST;
+  const sent = new Set((await env.DB.prepare("SELECT key FROM push_log").all<{ key: string }>()).results.map((r) => r.key));
+  for (const x of reminders(docs, nowKst, sent, admins)) {
+    await env.DB.prepare("INSERT OR IGNORE INTO push_log (key, at) VALUES (?, ?)").bind(x.key, Date.now()).run();
+    await pushTo(env, x.uids, x.msg, ORIGIN);
+  }
+  if (new Date(nowKst).getUTCHours() !== 8) return;
+  const msgs = await dailyMessages(docs, races, nowKst, admins);
   if (msgs.size) await pushTo(env, [...msgs.keys()], (u) => msgs.get(u) || null, ORIGIN);
   await env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(Date.now()).run();
+  await env.DB.prepare("DELETE FROM push_log WHERE at < ?").bind(Date.now() - 60 * 864e5).run();
+  await env.DB.prepare("DELETE FROM push_subs WHERE fails >= 5").run();
+  // 운영진이 익명화한 탈퇴자(이름 '탈퇴 회원' + 명단 out)는 로그인 정보·알림 주소·세션도 지운다(처리방침 4번)
+  const roster = (docs.get("roster/main") || {}) as Record<string, Doc>;
+  for (const [uid, x] of Object.entries(roster)) {
+    if (!isObj(x) || x.st !== "out" || (docs.get("members/" + uid) as Doc | undefined)?.name !== "탈퇴 회원") continue;
+    for (const t of ["push_subs", "sessions", "users"]) await env.DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid).run();
+  }
 }
 
 // /api/* 요청 하나를 처리한다(Durable Object 안에서 한 번에 하나씩 돈다)
@@ -330,6 +459,8 @@ export async function handle(req: Request, env: Env, ctx: { waitUntil(p: Promise
       if (p === "/api/logout" && req.method === "POST") {
         const t = cookie(req, "gsc_s");
         if (t) await env.DB.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha256(t)).run();
+        const ep = String(((await req.json().catch(() => ({}))) as Doc).endpoint || "");
+        if (u && ep) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ? AND uid = ?").bind(ep, u.uid).run(); // 이 기기 알림 주소도 지운다
         return json({ ok: true }, 200, { "set-cookie": setCookie("gsc_s", "", 0) });
       }
       if (p === "/api/me") {
@@ -342,7 +473,7 @@ export async function handle(req: Request, env: Env, ctx: { waitUntil(p: Promise
       if (p === "/api/role" && req.method === "POST") return setRole(req, u, env);
       if (p === "/api/push" && req.method === "POST") return subscribe(req, u, env);
       if (p === "/api/push/test" && req.method === "POST") {
-        ctx.waitUntil(pushTo(env, [u.uid], () => ({ title: "GSC 알림이 켜졌어요", body: "대회 접수·런 투표 마감을 이렇게 알려 드려요.", url: "/" }), url.origin));
+        ctx.waitUntil(pushTo(env, [u.uid], () => ({ title: "GSC 알림이 켜졌어요", body: "정기런·번개·모임 소식과 대회 접수를 이렇게 알려 드려요.", url: "/" }), url.origin));
         return json({ ok: true });
       }
       return err(404, "없는 주소예요.");

@@ -13,6 +13,8 @@ self.addEventListener('notificationclick', e => {
   const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(x => x.url.startsWith(self.location.origin));
-    return w ? w.focus() : self.clients.openWindow(url);
+    // 열려 있는 앱이 있으면 앞으로 가져와 알림이 가리키는 화면(?run=…)으로 옮긴다
+    if (!w) return self.clients.openWindow(url);
+    return w.focus().then(c => (c && c.navigate ? c.navigate(url).catch(() => c) : c)); // focus 는 알림을 누른 직후에만 허용돼 먼저 부른다
   }));
 });

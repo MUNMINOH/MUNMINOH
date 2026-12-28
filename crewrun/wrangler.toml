@@ -17,9 +17,9 @@ class_name = "Store"
 tag = "v1"
 new_sqlite_classes = ["Store"]
 
-# 매일 08:07 (한국 시간): 대회 접수·대회 직전·투표 마감 푸시
+# 푸시 크론(시각은 UTC, 앱은 한국 시각으로 계산)
 [triggers]
-crons = ["7 23 * * *"]
+crons = ["7 * * * *"] # 매시간 7분: 투표 마감·일정 알림, 한국 시각 8시에는 대회 알림
 
 # 시크릿(대표가 Cloudflare 대시보드에서 넣음): KAKAO_REST_KEY, KAKAO_CLIENT_SECRET(카카오에서 켰을 때만)
 # 로컬 개발만: .dev.vars 에 DEV_MODE="1" (운영에는 절대 넣지 않음)

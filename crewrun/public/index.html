@@ -157,12 +157,14 @@ const statsOf = (uid, mon = C.month(now())) => C.stats(uid, S.members[uid] || {}
 const isNewbie = uid => statsOf(uid).total < 3;
 const myVote = rid => me()?.votes?.[rid];
 const upcoming = () => allRuns().filter(r => ['open', 'closed', 'live'].includes(ph(r)) || (r.status === 'canceled' && C.at(r.date, r.start) > now()));
-const nextRun = () => { const u = upcoming(); return u.find(r => r.type !== 'flash' && r.status !== 'canceled') || u.find(r => r.status !== 'canceled') || u[0]; };
+const nextRun = () => { const u = upcoming(); return u.find(r => isReg(r) && r.status !== 'canceled') || u.find(r => r.status !== 'canceled') || u[0]; };
 const dday = r => { const a = new Date(); a.setHours(0, 0, 0, 0); const n = Math.round((C.at(r.date, '00:00') - a.getTime()) / 864e5); return n <= 0 ? 'D-DAY' : 'D-' + n; };
 const rid = () => { const b = new Uint8Array(6); crypto.getRandomValues(b); return [...b].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 10); };
 const stChip = st => ({ going: '<span class="chip c-go">참석</span>', wait: '<span class="chip c-wait">대기</span>', no: '<span class="chip c-mute">불참</span>', maybe: '<span class="chip c-mute">미정</span>', late: '<span class="chip c-bad">지각 취소</span>', canceled: '<span class="chip c-mute">취소</span>', att: '<span class="chip c-go">출석</span>', noshow: '<span class="chip c-bad">노쇼</span>', excused: '<span class="chip c-mute">면제</span>', pending: '<span class="chip c-mute">미확인</span>' }[st] || '');
 const phChip = r => ({ open: '<span class="chip c-go">투표 중</span>', closed: '<span class="chip c-wait">투표 마감</span>', live: '<span class="chip c-pt">현장</span>', done: '<span class="chip c-mute">끝남</span>', canceled: '<span class="chip c-bad">취소</span>', draft: '<span class="chip c-mute">초안</span>' }[ph(r)]);
-const typeChip = r => r.type === 'flash' ? '<span class="chip c-wait">번개</span>' : '<span class="chip">정기</span>';
+const typeChip = r => r.type === 'flash' ? '<span class="chip c-wait">번개</span>' : r.type === 'meet' ? '<span class="chip c-pt">모임</span>' : '<span class="chip">정기</span>';
+const kindName = r => r.type === 'flash' ? '번개런' : r.type === 'meet' ? '모임' : '정기런';
+const isReg = r => r.type !== 'flash' && r.type !== 'meet'; // 정기런만: 조 편성·출석·연속 출석 대상
 
 let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
 function fail(e) { console.error(e); toast(e?.http ? e.message : e?.code === 'quota_exceeded' ? '저장 공간이 꽉 찼어요. 운영진에게 알려 주세요.' : e?.code === 'invalid_argument' ? '저장 권한이 없어요. 운영진에게 권한을 확인해 주세요.' : '저장하지 못했어요. 다시 시도해 주세요.'); }
@@ -186,18 +188,18 @@ const ask = (msg, fn, needWhy) => { S.sheet = { t: 'confirm', msg, fn, needWhy }
 function noticeText(r) {
   const t = C.times(r, R()), c = S.crew || {};
   const g = (r.groups || []).map(x => x.label).join(' · ');
-  return [`[${c.name || '크루'}] ${fmtDay(r.date)} ${r.type === 'flash' ? '번개런' : '정기런'}${r.title ? ' · ' + r.title : ''}`,
-    `■ 일시: ${r.meet ? r.meet + ' 집결 · ' : ''}${r.start} 출발`,
-    `■ 집결: ${r.place || ''}${r.placeDetail ? ' (' + r.placeDetail + ')' : ''}`,
-    `■ 코스: ${r.course || ''} ${r.km ? r.km + 'km' : ''}`.trim(),
+  return [`[${c.name || '크루'}] ${fmtDay(r.date)} ${kindName(r)}${r.title ? ' · ' + r.title : ''}`,
+    `■ 일시: ${r.meet ? r.meet + ' 집결 · ' : ''}${r.start} ${r.type === 'meet' ? '시작' : '출발'}`,
+    r.type === 'meet' ? `■ 장소: ${r.place || ''}${r.placeDetail ? ' (' + r.placeDetail + ')' : ''}` : `■ 집결: ${r.place || ''}${r.placeDetail ? ' (' + r.placeDetail + ')' : ''}`,
+    r.type !== 'meet' && `■ 코스: ${r.course || ''} ${r.km ? r.km + 'km' : ''}`.trim(), r.note && `■ 안내: ${r.note}`,
     g && `■ 페이스 조: ${g}`, r.pace != null && r.type === 'flash' && `■ 페이스: ${C.paceTxt(r.pace)}`,
     r.cap && `■ 정원: ${+r.cap || 0}명 (넘으면 대기 순번)`, r.prep && `■ 준비물: ${r.prep}`, r.bag && `■ 짐 보관: ${r.bag}`,
     `■ 투표 마감: ${fmtT(t.vote)} / 취소는 ${fmtT(t.cancel)}까지`,
     c.invite ? `참석 투표: ${c.invite}` : '참석 투표는 GSC 앱에서 해 주세요'].filter(Boolean).join('\n');
 }
 function cancelText(r) {
-  const nx = upcoming().find(x => x.id !== r.id && x.status !== 'canceled' && x.type !== 'flash');
-  return `[${S.crew?.name || '크루'}] ${fmtDay(r.date)} 런은 ${r.cancelReason || '사정'}으로 취소됐어요. 노쇼·의무 참석은 모두 면제돼요.${nx ? `\n다음 런은 ${fmtDay(nx.date)} ${nx.start}예요.` : ''}`;
+  const nx = upcoming().find(x => x.id !== r.id && x.status !== 'canceled' && isReg(x));
+  return `[${S.crew?.name || '크루'}] ${fmtDay(r.date)} ${r.type === 'meet' ? (r.title || '모임') + '은' : kindName(r) + '은'} ${r.cancelReason || '사정'}으로 취소됐어요.${r.type === 'meet' ? '' : ' 노쇼·의무 참석은 모두 면제돼요.'}${nx ? `\n다음 런은 ${fmtDay(nx.date)} ${nx.start}예요.` : ''}`;
 }
 const acctText = () => { const f = S.crew?.fee || {}; return f.acct ? `${f.bank || ''} ${f.acct} ${f.holder || ''}`.trim() : ''; };
 
@@ -220,6 +222,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && !i
 function gate() {
   if (S.login) return splash(`<h2>GSC 앱</h2><p>관악송파러닝크루 크루원 전용이에요. 런 투표·출석·기록과 대회 접수 알림을 여기서 받아요.</p>
     ${S.login.kakao ? '<p><a class="kakao" href="/api/auth/kakao">카카오로 시작하기</a></p>' : '<p class="card warn small">카카오 로그인을 준비 중이에요. 잠시 뒤 다시 열어 주세요.</p>'}
+    <p class="small mute">시작하기 전에 <a href="/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>을 확인해 주세요. 카카오에서는 회원번호와 닉네임만 받아요.</p>
     ${S.login.dev ? '<p><a class="btn" href="/api/auth/dev?u=owner">개발용: 크루장</a> <a class="btn" href="/api/auth/dev?u=member1">개발용: 크루원</a></p>' : ''}
     ${new URLSearchParams(location.search).get('login') === 'fail' ? '<p class="card alert small">로그인하지 못했어요. 다시 눌러 주세요.</p>' : ''}`);
   if (S.err) return splash(`<p class="load">${esc(S.err)}</p>`);
@@ -246,7 +249,7 @@ function setupView() {
 }
 
 function onboardView() {
-  const o = S.onb, open = allRuns().filter(r => r.type !== 'flash' && ph(r) === 'open');
+  const o = S.onb, open = allRuns().filter(r => isReg(r) && ph(r) === 'open');
   const steps = `<p class="mute small">${o.step} / 3 단계</p>`;
   if (o.step === 1) return splash('') + `<h2>${esc(S.crew.name)}에 오신 걸 환영해요</h2>${steps}
   <form data-f="onb1" class="card"><label for="o1">이름 또는 크루에서 쓸 닉네임</label><input id="o1" name="name" required maxlength="20" value="${esc(o.name)}">
@@ -262,7 +265,8 @@ function onboardView() {
   return splash('') + `<h2>함께 달리기 전에</h2>${steps}
   <form data-f="onb3" class="card"><h3>안전·에티켓</h3><ol>${ETIQ.map(e => `<li>${e}</li>`).join('')}</ol>
   <label class="check"><input type="checkbox" name="safety" required> 안전 수칙을 지킬게요 (필수)</label>
-  <label class="check"><input type="checkbox" name="privacy" required> 크루 운영을 위해 이름·뒷 4자리·페이스를 크루가 쓰는 데 동의해요 (필수, 탈퇴하면 지워요)</label>
+  <label class="check"><input type="checkbox" name="age" required> 만 14세 이상이에요 (필수)</label>
+  <label class="check"><input type="checkbox" name="privacy" required> 개인정보 수집·이용에 동의해요 (필수): 이름·닉네임, 페이스, 사는 곳, 가입 목적, 휴대폰 뒤 4자리, 투표·출석·기록을 크루 운영(명단·조 편성·출석·회비)에 쓰고, 탈퇴하면 지워요. <a href="/privacy.html" target="_blank" rel="noopener">자세히</a></label>
   <label class="check"><input type="checkbox" name="photo"> 런 사진 촬영과 크루 공개 계정 업로드에 동의해요 (선택, 안 하면 촬영 제외 명단에 올라가요)</label>
   <p class="small mute">사고가 나면 먼저 119에 신고하세요. 앱은 신고를 대신하지 않아요.</p>
   <p class="row"><button type="button" class="btn" data-a="onbBack">이전</button><button class="btn pri">시작하기</button></p></form>`;
@@ -271,6 +275,7 @@ function onboardView() {
 function voteBox(r) {
   const p = ph(r), my = rosterOf(r).by[S.uid], v = myVote(r.id), rs = rosterOf(r);
   if (p === 'canceled') return `<p class="c-bad"><b>취소됐어요</b> · ${esc(r.cancelReason || '')}</p>`;
+  if (p === 'done' && r.type === 'meet') return '<p class="mute">끝난 모임이에요.</p>';
   if (p === 'done') return `<p class="mute">끝난 런이에요. 내 출석: ${stChip(my?.st === 'going' ? attOf(r, S.uid) : my?.st || 'no')}</p>`;
   if (p === 'draft') return '<p class="mute">아직 공개 전 초안이에요.</p>';
   let h = '';
@@ -307,7 +312,7 @@ function groupBox(r, pick) {
 
 function checkinBox(r) {
   const my = rosterOf(r).by[S.uid];
-  if (ph(r) !== 'live' || my?.st !== 'going') return '';
+  if (r.type === 'meet' || ph(r) !== 'live' || my?.st !== 'going') return '';
   const s = attOf(r, S.uid);
   if (s !== 'pending') return `<div class="card okc"><b>출석 확인됐어요</b> ${stChip(s)}</div>`;
   if (now() < C.times(r, R()).meet - 30 * C.MIN) return '<p class="small mute">출석 체크는 집결 30분 전부터 열려요.</p>';
@@ -321,7 +326,7 @@ function homeView() {
   let h = '<div class="top"><div class="sp logo"><b>GSC</b><span>관악송파러닝크루</span></div></div>';
   if (r) {
     const rs = rosterOf(r), my = rs.by[S.uid], g = r.groups?.find(x => x.id === my?.g);
-    h += `<section class="bib" aria-label="이번 주 런"><div class="strip"><span>${r.type === 'flash' ? '번개런' : '이번 주 런'}</span><span>${esc(S.crew.name)}</span></div>
+    h += `<section class="bib" aria-label="이번 주 런"><div class="strip"><span>${isReg(r) ? '이번 주 런' : kindName(r)}</span><span>${esc(S.crew.name)}</span></div>
       <div class="row" style="align-items:flex-end"><div class="dd">${r.status === 'canceled' ? '취소' : dday(r)}</div><div class="sp"></div>${my ? stChip(my.st) : ''}</div>
       <div class="when">${fmtDay(r.date)} ${esc(r.start)} ${esc(r.title || '')}</div>
       <div class="meta">${esc(r.place || '')}${r.placeDetail ? ` · ${esc(r.placeDetail)}` : ''}</div>
@@ -347,7 +352,7 @@ function notices() {
   for (const r of upcoming()) {
     const my = rosterOf(r).by[uid], p = ph(r);
     if (r.status === 'canceled' && myVote(r.id)?.s === 'going') out.push({ t: `${fmtDay(r.date)} 런이 취소됐어요 · ${r.cancelReason || ''}`, c: 'bad', a: 'open', v: r.id });
-    else if (p === 'open' && !myVote(r.id)) out.push({ t: `${fmtDay(r.date)} ${r.type === 'flash' ? '번개런' : '정기런'} 참석 투표 · ${fmtT(C.times(r, rl).vote)} 마감`, c: 'wait', a: 'open', v: r.id });
+    else if (p === 'open' && !myVote(r.id)) out.push({ t: `${fmtDay(r.date)} ${kindName(r)} 참석 투표 · ${fmtT(C.times(r, rl).vote)} 마감`, c: 'wait', a: 'open', v: r.id });
     if (my?.st === 'going' && my.promoted && p !== 'done') out.push({ t: `${fmtDay(r.date)} 런 대기에서 참석으로 승격됐어요`, c: 'go', a: 'open', v: r.id });
     if (my?.st === 'going' && r.confirmedAt && p !== 'done') { const g = r.groups?.find(x => x.id === my.g); out.push({ t: `${fmtDay(r.date)} 조 확정 · ${g ? g.label + ' 조' : '조를 아직 고르지 않았어요'}`, c: g ? 'go' : 'wait', a: 'open', v: r.id }); }
     if (p === 'live' && my?.st === 'going' && attOf(r, uid) === 'pending') out.push({ t: '현장 출석 체크를 해 주세요 (코드 4자리)', c: 'wait', a: 'open', v: r.id });
@@ -373,7 +378,7 @@ function runRow(r) {
 function runsView() {
   const [y, m] = S.cal.split('-').map(Number), rs = allRuns().filter(r => r.date.startsWith(S.cal));
   const canFlash = S.admin || ['reg', 'staff'].includes(ros(S.uid).tier);
-  return `<div class="top"><h1 class="sp">런</h1>${canFlash ? '<button class="btn sm" data-a="flashNew">번개 열기</button>' : ''}</div>
+  return `<div class="top"><h1 class="sp">런·모임</h1>${S.admin ? '<button class="btn sm" data-a="meetNew">모임 만들기</button>' : ''}${canFlash ? '<button class="btn sm" data-a="flashNew">번개 열기</button>' : ''}</div>
   <div class="row"><button class="btn sm" data-a="cal" data-v="-1" aria-label="이전 달">‹</button><h3 class="sp" style="text-align:center">${y}년 ${m}월</h3><button class="btn sm" data-a="cal" data-v="1" aria-label="다음 달">›</button></div>
   ${rs.length ? `<ul class="list card">${rs.map(runRow).join('')}</ul>` : '<p class="mute card">이 달에는 런이 없어요.</p>'}
   ${canFlash ? '' : '<p class="small mute">번개런은 정회원부터 열 수 있어요.</p>'}`;
@@ -429,8 +434,8 @@ function runDetail(r) {
   let h = `<div class="top"><button class="btn sm" data-a="back">‹ 뒤로</button><span class="sp"></span>${typeChip(r)} ${phChip(r)}</div>
   <h1>${fmtDay(r.date)} ${esc(r.start)}</h1><p><b>${esc(r.title || '')}</b>${r.type === 'flash' ? ` <span class="small mute">· 연 사람 ${esc(nm(r.host))}</span>` : ''}</p>
   <div class="card"><div><b>${esc(r.place || '집결지 미정')}</b>${r.placeDetail ? `<br><span class="small">${esc(r.placeDetail)}</span>` : ''}</div>
-  <p class="small">${r.meet ? esc(r.meet) + ' 집결 · ' : ''}${esc(r.start)} 출발 · 약 ${+r.durMin || 60}분${r.course ? ' · ' + esc(r.course) : ''}${r.km ? ` · <span class="num">${+r.km || 0}km</span>` : ''}${r.type === 'flash' && r.pace != null ? ' · ' + C.paceTxt(r.pace) : ''}</p>
-  ${r.prep ? `<p class="small">준비물: ${esc(r.prep)}</p>` : ''}${r.bag ? `<p class="small">짐 보관: ${esc(r.bag)}</p>` : ''}
+  <p class="small">${r.meet ? esc(r.meet) + ' 집결 · ' : ''}${esc(r.start)} ${r.type === 'meet' ? '시작' : '출발'} · 약 ${+r.durMin || 60}분${r.course ? ' · ' + esc(r.course) : ''}${r.km ? ` · <span class="num">${+r.km || 0}km</span>` : ''}${r.type === 'flash' && r.pace != null ? ' · ' + C.paceTxt(r.pace) : ''}</p>
+  ${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}${r.prep ? `<p class="small">준비물: ${esc(r.prep)}</p>` : ''}${r.bag ? `<p class="small">짐 보관: ${esc(r.bag)}</p>` : ''}
   <p class="small mute">투표 마감 ${fmtT(t.vote)} · 무료 취소 ${fmtT(t.cancel)}까지</p>
   <p class="row"><button class="btn sm" data-a="etiq">에티켓·안전</button>${S.crew.emergency ? `<button class="btn sm" data-a="sos">비상 연락</button>` : ''}</p></div>
   <div class="card"><p>참석 <b class="num">${rs.going.length}${r.cap ? '/' + r.cap : ''}</b> · 대기 <b class="num">${rs.wait.length}</b> · 불참 <b class="num">${rs.no.length}</b>${rs.maybe.length ? ` · 미정 <b class="num">${rs.maybe.length}</b>` : ''}</p>${voteBox(r)}</div>
@@ -438,7 +443,7 @@ function runDetail(r) {
   if (r.groups?.length) h += `<h2>페이스 조${pick ? ' 선택' : ''}</h2>${pick && !my.g ? '<p class="small c-wait">조를 골라 주세요. 초보는 6\'30"~걷기 조를 권해요.</p>' : ''}${groupBox(r, pick)}`;
   h += `<h2>참석 명단</h2><div class="card">${whoList(r, false)}</div>`;
   if (host && p !== 'done' && p !== 'canceled') h += `<h2>내가 연 번개런</h2><div class="card">${p === 'live' ? `<p>현장 코드</p><div class="code">${C.code(r.secret, now())}</div>` : ''}<p class="row"><button class="btn sm" data-a="copyNotice" data-v="${esc(r.id)}">공지 문구 복사</button><button class="btn sm bad" data-a="flashCancel" data-v="${esc(r.id)}">번개 취소</button></p></div>`;
-  if (S.admin && r.type !== 'flash') h += `<p><button class="btn" data-a="opsRun" data-v="${esc(r.id)}">운영: 조 편성·출석</button></p>`;
+  if (S.admin && isReg(r)) h += `<p><button class="btn" data-a="opsRun" data-v="${esc(r.id)}">운영: 조 편성·출석</button></p>`;
   return h;
 }
 
@@ -471,7 +476,7 @@ function recView() {
   const recs = (m.recs || []).slice().sort((a, b) => b.d.localeCompare(a.d));
   const allKm = recs.reduce((a, r) => a + ((C.recordOk(r) || okRecs.includes(r.id)) ? r.km : 0), 0);
   const maxKm = Math.max(0, ...recs.filter(r => C.recordOk(r) || okRecs.includes(r.id)).map(r => r.km));
-  const regTotal = allRuns().filter(r => r.type !== 'flash' && C.present(attOf(r, S.uid)) && rosterOf(r).by[S.uid]?.st === 'going').length;
+  const regTotal = allRuns().filter(r => isReg(r) && C.present(attOf(r, S.uid)) && rosterOf(r).by[S.uid]?.st === 'going').length;
   const bd = C.badges(allKm, statsOf(S.uid).total, maxKm, regTotal);
   const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}</span><span style="text-align:right"><span class="num nw">${x.s.km}km</span><br><span class="small mute nw">출석 ${x.s.reg + x.s.flash} · 연속 ${x.k}</span></span></li>`;
   return `<form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3><div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${C.ymd(now())}" required></div>
@@ -519,12 +524,15 @@ function appCard(always) {
   const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!standalone && ios) return `<div class="card warn"><h3>홈 화면에 GSC 앱 추가</h3><p class="small">사파리의 공유 버튼(아이폰은 아래, 아이패드는 위) → <b>홈 화면에 추가</b>를 누르세요. 추가한 GSC 아이콘으로 열고 '알림 켜기'를 누르면 대회 접수·런 투표 알림을 받아요(iOS 16.4 이상).</p></div>`;
   if (!standalone && S.bip) return `<div class="card warn row"><span class="sp"><b>GSC 앱 설치</b><br><span class="small mute">홈 화면에 아이콘이 생겨요. 연 뒤 알림을 켜면 대회 접수·투표 알림을 받아요.</span></span><button class="btn pri sm" data-a="install">설치</button></div>`;
-  if (canPush && !S.pushOn) return `<div class="card warn row"><span class="sp"><b>휴대폰 알림 켜기</b><br><span class="small mute">대회 접수 시작·마감, 런 투표 마감을 알려 드려요.</span></span><button class="btn pri sm" data-a="pushOn">켜기</button></div>`;
+  if (canPush && !S.pushOn) return `<div class="card warn row"><span class="sp"><b>휴대폰 알림 켜기</b><br><span class="small mute">정기런·번개·모임이 열리거나 바뀔 때, 대회 접수 때 알려 드려요.</span></span><button class="btn pri sm" data-a="pushOn">켜기</button></div>`;
   return always ? `<div class="card okc small">${S.pushOn ? '휴대폰 알림이 켜져 있어요.' : '이 브라우저는 알림을 받을 수 없어요. 홈 화면에 추가한 앱으로 열어 주세요.'}</div>` : '';
 }
 function meView() {
   const m = me(), pv = S.priv[S.uid] || {};
-  return `${S.http ? appCard(true) + '<p><button class="btn sm" data-a="logout">로그아웃</button></p>' : ''}
+  const nf = m.notif || {}, NF = [['reg', '정기런이 열릴 때·투표 마감 3시간 전'], ['flash', '번개가 열릴 때·투표 마감 3시간 전'], ['meet', '모임이 열릴 때·투표 마감 3시간 전'], ['remind', '참석한 일정 2시간 전(밤이면 전날 21시)'], ['race', '관심·접수한 대회 접수 시작·마감']];
+  return `${S.http ? appCard(true) : ''}<div class="card"><h3>알림 받기</h3>${NF.map(([k, l]) => `<label class="check"><input type="checkbox" data-a="notif" value="${k}"${nf[k] !== false ? ' checked' : ''}> ${l}</label>`).join('')}
+  <p class="small mute">참석한 일정이 바뀌거나 취소되면, 대기에서 참석으로 올라가면 설정과 상관없이 알려 드려요. 밤 11시~아침 7시에는 미리 알림을 보내지 않아요.</p></div>
+  ${S.http ? '<p class="row"><button class="btn sm" data-a="logout">로그아웃</button><a class="btn sm ghost" href="/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>' : ''}
   <form data-f="me" class="card"><label for="m1">이름·닉네임</label><input id="m1" name="name" required maxlength="20" value="${esc(m.name)}">
   <div class="grid2"><div><label for="m2">대표 페이스</label><select id="m2" name="pace">${PACES.map(([v, l]) => `<option value="${v}"${String(m.pace ?? '') === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="m3">사는 곳</label><input id="m3" name="region" maxlength="20" value="${esc(m.region)}"></div></div>
   <div class="grid2"><div><label for="m4">휴대폰 뒷 4자리</label><input id="m4" name="tail4" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="${esc(pv.tail4)}"></div><div><label for="m5">응급 연락처 (선택)</label><input id="m5" name="emergency" maxlength="40" value="${esc(pv.emergency)}"></div></div>
@@ -566,7 +574,7 @@ function opsDash() {
   let h = '<h2>할 일</h2>' + (todo().slice(0, 3).map(t => `<div class="card warn tap" data-a="op" data-v="${t.op}" role="button" tabindex="0"><b>${esc(t.t)}</b></div>`).join('') || '<p class="mute">급한 일이 없어요.</p>');
   if (r) {
     const rs = rosterOf(r), voted = mems.filter(u => S.members[u].votes?.[r.id]).length;
-    h += `<h2>${fmtDay(r.date)} ${r.type === 'flash' ? '번개런' : '정기런'} ${phChip(r)}</h2><div class="stat"><div>투표율<b>${mems.length ? Math.round(voted / mems.length * 100) : 0}%</b></div><div>참석<b>${rs.going.length}</b><span class="small mute">/ ${r.cap || '∞'}</span></div><div>대기<b>${rs.wait.length}</b></div></div>
+    h += `<h2>${fmtDay(r.date)} ${kindName(r)} ${phChip(r)}</h2><div class="stat"><div>투표율<b>${mems.length ? Math.round(voted / mems.length * 100) : 0}%</b></div><div>참석<b>${rs.going.length}</b><span class="small mute">/ ${r.cap || '∞'}</span></div><div>대기<b>${rs.wait.length}</b></div></div>
     <p class="row"><button class="btn sm" data-a="copyNotice" data-v="${esc(r.id)}">공지 문구</button><button class="btn sm" data-a="remind" data-v="${esc(r.id)}">미투표 리마인드</button><button class="btn sm" data-a="opsRun" data-v="${esc(r.id)}">편성·출석</button></p>`;
   }
   const ns = mems.map(u => ({ u, s: statsOf(u) })).filter(x => x.s.noshow > 0).sort((a, b) => b.s.noshow - a.s.noshow);
@@ -589,14 +597,14 @@ function opsRuns() {
   const regs = S.runs.slice().sort((a, b) => C.at(b.date, b.start) - C.at(a.date, a.start));
   const drafts = regs.filter(r => r.status === 'draft');
   const flashP = Object.values(S.flash).flatMap(d => d.runs || []).filter(x => x.status === 'pending');
-  return `<p class="row"><button class="btn pri" data-a="runNew">이번 주 런 만들기</button><button class="btn" data-a="run4">4주 초안 만들기</button>${drafts.length ? `<button class="btn" data-a="pubDrafts">초안 ${drafts.length}개 공개</button>` : ''}</p>
+  return `<p class="row"><button class="btn pri" data-a="runNew">이번 주 런 만들기</button><button class="btn" data-a="run4">4주 초안 만들기</button><button class="btn" data-a="meetNew">모임 만들기</button>${drafts.length ? `<button class="btn" data-a="pubDrafts">초안 ${drafts.length}개 공개</button>` : ''}</p>
   ${flashP.length ? `<h2>번개런 승인</h2>${flashP.map(f => `<div class="card row"><span class="sp">${fmtDay(f.date)} ${esc(f.start)} ${esc(f.title || f.place || '')} · ${esc(nm(f.host))}</span><button class="btn sm" data-a="flashOk" data-v="${esc(f.id)}">공개</button></div>`).join('')}` : ''}
-  <h2>정기런</h2>${regs.length ? `<ul class="list card">${regs.slice(0, 20).map(r => `<li><span class="sp"><b>${fmtDay(r.date)} ${esc(r.start)}</b> ${phChip(r)}<br><span class="small mute">${esc(r.place || '')} · 참석 ${rosterOf(r).going.length}${r.cap ? '/' + r.cap : ''}</span></span>
+  <h2>정기런·모임</h2>${regs.length ? `<ul class="list card">${regs.slice(0, 20).map(r => `<li><span class="sp"><b>${fmtDay(r.date)} ${esc(r.start)}</b> ${r.type === 'meet' ? typeChip(r) + ' ' : ''}${phChip(r)}<br><span class="small">${r.type === 'meet' ? esc(r.title || '') + ' · ' : ''}</span><span class="small mute">${esc(r.place || '')} · 참석 ${rosterOf(r).going.length}${r.cap ? '/' + r.cap : ''}</span></span>
     <span class="row" style="justify-content:flex-end">${r.status === 'canceled' ? `<button class="btn sm" data-a="runRestore" data-v="${esc(r.id)}">복구</button><button class="btn sm" data-a="copyCancel" data-v="${esc(r.id)}">취소 문구</button>` : `<button class="btn sm" data-a="runEdit" data-v="${esc(r.id)}">수정</button><button class="btn sm" data-a="copyNotice" data-v="${esc(r.id)}">공지</button>${ph(r) !== 'done' ? `<button class="btn sm bad" data-a="runCancel" data-v="${esc(r.id)}">취소</button>` : `<button class="btn sm" data-a="settleNew" data-v="${esc(r.id)}">정산</button>`}`}</span></li>`).join('')}</ul>` : '<p class="mute">아직 만든 런이 없어요. 위 버튼으로 이번 주 런을 여세요.</p>'}`;
 }
 
 function opsCheck() {
-  const runs = allRuns().filter(r => r.type !== 'flash' && r.status !== 'canceled' && r.status !== 'draft');
+  const runs = allRuns().filter(r => isReg(r) && r.status !== 'canceled' && r.status !== 'draft');
   const r = findRun(S.checkRun) || nextRun() || runs[runs.length - 1];
   if (!r) return '<p class="mute">편성할 런이 없어요.</p>';
   S.checkRun = r.id;
@@ -624,7 +632,7 @@ function opsMembers() {
   const left = all.filter(u => S.members[u].left && ros(u).st !== 'out');
   const rl = R();
   const row = u => {
-    const s = statsOf(u), rr = ros(u), score = allRuns().reduce((a, r) => a + (rosterOf(r).by[u]?.st === 'going' && C.present(attOf(r, u)) ? (r.type === 'flash' ? 0.5 : 1) : 0), 0);
+    const s = statsOf(u), rr = ros(u), score = allRuns().reduce((a, r) => a + (rosterOf(r).by[u]?.st === 'going' && C.present(attOf(r, u)) ? (r.type === 'flash' ? 0.5 : r.type === 'meet' ? 0 : 1) : 0), 0);
     return `<div class="card"><div class="row"><b class="sp">${S.roles[u] ? `<span class="chip c-pt">${S.roles[u] === 'owner' ? '크루장' : '운영진'}</span> ` : ''}${esc(nm(u))} <span class="small mute mono">${esc(S.priv[u]?.tail4 || '----')}</span></b>${isNewbie(u) ? '<span class="chip c-pt">뉴비</span>' : ''}${s.noshow >= rl.noshowWarn ? '<span class="chip c-bad">경고</span>' : ''}${rr.st === 'rest' ? '<span class="chip c-mute">휴회</span>' : ''}</div>
     <p class="small mute">이번 달 출석 ${s.reg + s.flash} · 노쇼 ${s.noshow} · 지각 ${s.late} · 지각 취소 ${s.lateCancel} · 누적 출석 ${s.total}${S.priv[u]?.emergency ? ' · 응급 ' + esc(S.priv[u].emergency) : ''}</p>
     <div class="row"><select aria-label="등급" data-a="setTier" data-v="${esc(u)}" style="width:auto">${Object.entries(TIER).map(([k, l]) => `<option value="${k}"${rr.tier === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
@@ -701,7 +709,15 @@ function sheet() {
   if (s.t === 'etiq') return `<h3>에티켓·안전</h3><ol>${ETIQ.map(e => `<li>${e}</li>`).join('')}</ol><p class="small">사고가 나면 먼저 <b>119</b>에 신고하세요.</p><button class="btn" data-a="close">닫기</button>`;
   if (s.t === 'sos') return `<h3>비상 연락</h3><p>${esc(S.crew.emergency)}</p><p>응급 상황은 <b>119</b>가 먼저예요.</p><button class="btn" data-a="close">닫기</button>`;
   if (s.t === 'run' || s.t === 'flash') {
-    const r = s.r, fl = s.t === 'flash';
+    const r = s.r, fl = s.t === 'flash', mt = r.type === 'meet';
+    if (mt) return `<form data-f="run"><h3>${r.id ? '모임 수정' : '모임 만들기'}</h3><p class="small mute">뒤풀이·송년회·식사처럼 달리지 않는 모임이에요. 출석·노쇼에는 들어가지 않아요. 열면 크루원에게 알림이 가요.</p>
+    <label for="e0">모임 이름</label><input id="e0" name="title" required value="${esc(r.title)}" maxlength="30" placeholder="예: 12월 송년회">
+    <div class="grid2"><div><label for="e1">날짜</label><input id="e1" name="date" type="date" required value="${esc(r.date)}"></div><div><label for="e2">시작</label><input id="e2" name="start" type="time" required value="${esc(r.start)}"></div>
+    <div><label for="e4">정원 (0=무제한)</label><input id="e4" name="cap" type="number" min="0" value="${r.cap ?? 0}"></div><div><label for="e6">소요 분</label><input id="e6" name="durMin" type="number" min="10" value="${r.durMin ?? 120}"></div></div>
+    <label for="e7">장소</label><input id="e7" name="place" required value="${esc(r.place)}" maxlength="60"><label for="e8">장소 상세</label><input id="e8" name="placeDetail" value="${esc(r.placeDetail)}" maxlength="80">
+    <label for="e14">안내 (선택)</label><input id="e14" name="note" value="${esc(r.note)}" maxlength="100" placeholder="예: 1인 3만원 내외, 끝나고 정산">
+    <label for="e13">참석 투표 마감 (비우면 시작 3시간 전)</label><input id="e13" name="voteDL" type="datetime-local" value="${esc(r.voteDL)}">
+    <p class="row"><button type="button" class="btn" data-a="close">닫기</button><button class="btn pri">${r.id ? '저장' : '열기'}</button></p></form>`;
     return `<form data-f="${s.t}"><h3>${fl ? '번개런 열기' : r.id ? '런 수정' : '런 만들기'}</h3>
     <label for="e0">제목 (선택)</label><input id="e0" name="title" value="${esc(r.title)}" maxlength="30">
     <div class="grid2"><div><label for="e1">날짜</label><input id="e1" name="date" type="date" required value="${esc(r.date)}"></div><div><label for="e2">출발</label><input id="e2" name="start" type="time" required value="${esc(r.start)}"></div>
@@ -760,7 +776,7 @@ function markCycle(r, uid) {
 }
 
 const A = {
-  async logout() { if (window.GSC_PROTO) { await api('/api/logout', { method: 'POST', body: '{}' }); return location.reload(); } await navigator.serviceWorker?.ready.then(r => r.pushManager.getSubscription()).then(x => x?.unsubscribe()).catch(() => {}); await api('/api/logout', { method: 'POST', body: '{}' }).catch(() => {}); location.replace('/'); },
+  async logout() { if (window.GSC_PROTO) { await api('/api/logout', { method: 'POST', body: '{}' }); return location.reload(); } let ep = ''; await navigator.serviceWorker?.ready.then(r => r.pushManager.getSubscription()).then(x => { ep = x?.endpoint || ''; return x?.unsubscribe(); }).catch(() => {}); await api('/api/logout', { method: 'POST', body: JSON.stringify({ endpoint: ep }) }).catch(() => {}); location.replace('/'); },
   async role(v) { const on = S.roles[v] !== 'admin'; ask(`${nm(v)}님을 ${on ? '운영진으로 지정' : '운영진에서 해제'}할까요?`, async () => { try { await api('/api/role', { method: 'POST', body: JSON.stringify({ uid: v, role: on ? 'admin' : 'member' }) }); await db.sync(); audit(on ? '운영진 지정' : '운영진 해제', nm(v)); toast('바꿨어요'); } catch (e) { fail(e); } }); },
   async pushOn() {
     try {
@@ -807,6 +823,7 @@ const A = {
   copyText(v) { copy(v); },
   copyNotice(v) { copy(noticeText(findRun(v))); },
   copyCancel(v) { copy(cancelText(findRun(v))); },
+  meetNew() { S.sheet = { t: 'run', r: { type: 'meet', date: C.ymd(now() + 7 * 864e5), start: '19:00', place: '', cap: 0, durMin: 120, title: '', voteDL: '' } }; },
   flashNew() { const t = S.crew.tpl || {}; S.sheet = { t: 'flash', r: { date: C.ymd(now() + 864e5), start: '07:00', place: t.place || '', cap: 10, durMin: 60, pace: 360 } }; },
   flashCancel(v) { ask('번개런을 취소할까요?', why => runPatch(findRun(v), { status: 'canceled', cancelReason: why }), true); },
   flashOk(v) { runPatch(findRun(v), { status: 'open' }); },
@@ -864,7 +881,7 @@ const A = {
   inviteCopy() { copy(`[${S.crew.name}] GSC 앱 초대\n이번 주 런 투표·조 선택·출석을 여기서 해요.\n${S.crew.invite || '(운영 → 설정에 앱 링크를 넣어 주세요)'}\n처음이면 이름과 휴대폰 뒷 4자리를 넣고 첫 런을 골라 주세요.`); },
   csv(v) {
     const rows = [];
-    if (v === 'att') { rows.push(['날짜', '런', '이름', '응답', '출석']); for (const r of allRuns()) for (const [u, x] of Object.entries(rosterOf(r).by)) rows.push([r.date, r.type === 'flash' ? '번개' : '정기', nm(u), x.st, x.st === 'going' ? attOf(r, u) : '']); }
+    if (v === 'att') { rows.push(['날짜', '런', '이름', '응답', '출석']); for (const r of allRuns()) for (const [u, x] of Object.entries(rosterOf(r).by)) rows.push([r.date, kindName(r), nm(u), x.st, x.st === 'going' ? attOf(r, u) : '']); }
     if (v === 'dues') { rows.push(['기간', '이름', '상태']); for (const p of Object.keys(S.dues).sort()) for (const u of active()) rows.push([p, nm(u), duesSt(u, p)]); }
     if (v === 'settle') { rows.push(['정산', '총액', '1인', '이름', '상태']); for (const s of S.settles) for (const u of s.people) rows.push([s.title, s.total, s.each, nm(u), u === s.payer ? '결제자' : s.paid?.[u] || '미완']); }
     if (v === 'rec') { rows.push(['이름', '날짜', 'km', '초', '확인']); for (const u of active()) for (const r of S.members[u].recs || []) rows.push([nm(u), r.d, r.km, r.sec || '', C.recordOk(r) ? 'ok' : '확인 필요']); }
@@ -873,6 +890,7 @@ const A = {
 };
 // select·input 의 change 로 동작하는 것들
 const CH = {
+  notif(el) { updMe({ notif: { [el.value]: el.checked } }); toast(el.checked ? '알림을 켰어요' : '알림을 껐어요'); },
   moveG(el) { const [id, u] = el.dataset.v.split('|'), r = findRun(id); const moves = { ...(r.moves || {}), [u]: el.value || null }; runPatch(r, { moves }); audit('조 이동', `${fmtDay(r.date)} ${nm(u)} → ${r.groups.find(g => g.id === el.value)?.label || '미선택'}`); },
   setPacer(el) { const [id, i, k] = el.dataset.v.split('|'), r = findRun(id); const groups = r.groups.map((g, j) => j === Number(i) ? { ...g, [k]: el.value || null } : g); runPatch(r, { groups }); },
   setTier(el) { const u = el.dataset.v; upsert('roster/main', { [u]: { tier: el.value } }, !!S.rosterExists); audit('등급 변경', `${nm(u)} → ${TIER[el.value]}`); },
@@ -881,6 +899,9 @@ const CH = {
   pickRun(el) { S.checkRun = el.value; render(true); },
   duesP(el) { if (el.value) { S.duesP = el.value; render(true); } },
 };
+function newMeet(f) {
+  return { type: 'meet', title: f.title || '모임', date: f.date, meet: '', start: f.start, durMin: Number(f.durMin) || 120, place: f.place || '', placeDetail: f.placeDetail || '', note: f.note || '', km: 0, cap: Number(f.cap) || 0, voteDL: f.voteDL || '', groups: [], status: 'open', secret: rid(), moves: {}, createdBy: S.uid, createdAt: now() };
+}
 function newRun(f, status) {
   return { type: 'regular', title: f.title || '', date: f.date, meet: f.meet || '', start: f.start, durMin: Number(f.durMin) || 60, place: f.place || '', placeDetail: f.placeDetail || '', course: f.course || '', km: Number(f.km) || 0, cap: Number(f.cap) || 0, prep: f.prep || '', bag: f.bag || '', voteDL: f.voteDL || '', groups: (S.crew.tpl?.groups || DEF_GROUPS).map(g => ({ ...g, pacer: null, sweeper: null })), status, secret: rid(), moves: {}, createdBy: S.uid, createdAt: now() };
 }
@@ -896,7 +917,7 @@ const F = {
     const o = S.onb, votes = {};
     if (o.first) { const r = findRun(o.first); if (r && ph(r) === 'open') votes[o.first] = { s: 'going', at: now(), g: null, w: !!(r.cap && rosterOf(r).going.length >= r.cap), cAt: 0, why: '' }; }
     await write('priv/' + S.uid, ref => ref.set({ tail4: o.tail4, emergency: '' }));
-    await write('members/' + S.uid, ref => ref.set({ name: o.name, pace: o.pace, region: o.region, purpose: o.purpose, firstRun: o.first, consent: { safety: now(), privacy: now(), photo: !!form.photo.checked }, joinedAt: now(), votes, chk: {}, recs: [], duesClaim: {}, paidClaim: {} }));
+    await write('members/' + S.uid, ref => ref.set({ name: o.name, pace: o.pace, region: o.region, purpose: o.purpose, firstRun: o.first, consent: { safety: now(), privacy: now(), age14: now(), photo: !!form.photo.checked }, joinedAt: now(), votes, chk: {}, recs: [], duesClaim: {}, paidClaim: {} }));
     if (o.first && votes[o.first]) { S.sub = { run: o.first }; }
   },
   checkin(d) {
@@ -923,16 +944,17 @@ const F = {
   async run(d) {
     const r = S.sheet.r; S.sheet = null;
     if (r.id) {
-      const keys = ['title', 'date', 'start', 'meet', 'place', 'placeDetail', 'course', 'km', 'cap', 'durMin', 'prep', 'bag', 'voteDL'];
+      const keys = r.type === 'meet' ? ['title', 'date', 'start', 'place', 'placeDetail', 'cap', 'durMin', 'note', 'voteDL'] : ['title', 'date', 'start', 'meet', 'place', 'placeDetail', 'course', 'km', 'cap', 'durMin', 'prep', 'bag', 'voteDL'];
       const patch = {}; keys.forEach(k => { const v = ['km', 'cap', 'durMin'].includes(k) ? Number(d[k]) || 0 : (d[k] || ''); if (v !== (r[k] ?? (['km', 'cap', 'durMin'].includes(k) ? 0 : ''))) patch[k] = v; });
       if (!Object.keys(patch).length) return;
-      await runPatch(r, patch); audit('런 수정', fmtDay(r.date), Object.keys(patch).join(', '));
-      const L = { title: '제목', date: '날짜', start: '출발', meet: '집결', place: '집결지', placeDetail: '집결 상세', course: '코스', km: '거리', cap: '정원', durMin: '소요', prep: '준비물', bag: '짐 보관', voteDL: '투표 마감' };
-      copy(`[${S.crew.name}] ${fmtDay(r.date)} 런 변경 안내\n${Object.keys(patch).map(k => `■ ${L[k]}: ${r[k] || '-'} → ${patch[k] || '-'}`).join('\n')}`);
+      await runPatch(r, patch); audit(r.type === 'meet' ? '모임 수정' : '런 수정', fmtDay(r.date), Object.keys(patch).join(', '));
+      const mt = r.type === 'meet', L = { note: '안내', title: '제목', date: '날짜', start: mt ? '시작' : '출발', meet: '집결', place: mt ? '장소' : '집결지', placeDetail: '집결 상세', course: '코스', km: '거리', cap: '정원', durMin: '소요', prep: '준비물', bag: '짐 보관', voteDL: '투표 마감' };
+      copy(`[${S.crew.name}] ${fmtDay(r.date)} ${kindName(r)} 변경 안내\n${Object.keys(patch).map(k => `■ ${L[k]}: ${r[k] || '-'} → ${patch[k] || '-'}`).join('\n')}`);
     } else {
-      const id = 'r' + d.date.replace(/-/g, '') + rid().slice(0, 4);
-      await write('runs/' + id, ref => ref.set(newRun(d, 'open')));
-      audit('런 개설', fmtDay(d.date)); copy(noticeText({ ...newRun(d, 'open'), id }));
+      const mt = r.type === 'meet', doc = mt ? newMeet(d) : newRun(d, 'open');
+      const id = (mt ? 'm' : 'r') + d.date.replace(/-/g, '') + rid().slice(0, 4);
+      await write('runs/' + id, ref => ref.set(doc));
+      audit(mt ? '모임 개설' : '런 개설', fmtDay(d.date)); copy(noticeText({ ...doc, id }));
     }
   },
   async flash(d) {
@@ -1033,6 +1055,9 @@ async function boot() {
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.bip = e; render(); });
     let me;
     try { me = await api('/api/me'); } catch (e) { if (e.http === 401) { S.login = e.j; return render(true); } S.err = e.message; return render(true); }
+    const q = new URLSearchParams(location.search);
+    if (q.get('run')) S.sub = { run: q.get('run') }; else if (['runs', 'members'].includes(q.get('ops')) && me.role !== 'member') { S.tab = 'ops'; S.op = q.get('ops'); }
+    if (q.has('run') || q.has('ops')) history.replaceState(null, '', '/');
     S.login = null; S.uid = me.uid; S.owner = me.role === 'owner'; S.admin = me.role !== 'member'; S.vapid = me.vapid;
     if ('serviceWorker' in navigator && 'PushManager' in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(async x => { if (x && Notification.permission === 'granted') { await api('/api/push', { method: 'POST', body: JSON.stringify(x.toJSON()) }); S.pushOn = true; render(); } }).catch(() => {});
     db = httpDb();
