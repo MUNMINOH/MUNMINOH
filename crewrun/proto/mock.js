@@ -11,6 +11,7 @@
   const docs = new Map(SEED.docs.map(({ path, data }) => {
     if (path.startsWith('runs/')) data = { ...data, date: mv(data.date) };
     if (path.startsWith('flash/')) data = { ...data, runs: (data.runs || []).map(r => ({ ...r, date: mv(r.date) })) };
+    if (path.startsWith('members/') && data.recs) data = { ...data, recs: data.recs.map(r => ({ ...r, d: mv(r.d) })) };
     return [path, data];
   }));
   let user = false;

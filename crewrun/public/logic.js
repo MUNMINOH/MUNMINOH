@@ -139,7 +139,8 @@
     return n;
   }
 
-  function badges(allKm, totalAtt, maxKm, regTotal) {
+  // x: { early 아침(7시 전) 출석, hosted 연 번개, perfect 지난달 정기런 개근, cheers 받은 응원 }
+  function badges(allKm, totalAtt, maxKm, regTotal, x = {}) {
     const b = [];
     if (maxKm >= 10) b.push('첫 10K');
     if (allKm >= 100) b.push('100km');
@@ -148,6 +149,11 @@
     if (regTotal >= 30) b.push('정기 30회');
     if (maxKm >= 21.0975) b.push('하프');
     if (maxKm >= 42.195) b.push('풀');
+    if (allKm >= 1000) b.push('1000km');
+    if (x.early >= 5) b.push('얼리버드');
+    if (x.hosted >= 3) b.push('번개 호스트');
+    if (x.perfect) b.push('개근');
+    if (x.cheers >= 30) b.push('응원 부자');
     return b;
   }
 
@@ -177,6 +183,104 @@
   const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n');
 
-  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv, dayDiff, regState, raceAlerts };
+  // ---------- 재미 요소: 주간 거리, 관악 vs 송파 ----------
+  // 이번 주 월요일(YYYY-MM-DD)
+  const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d.getTime()); };
+  // 인정된 기록의 거리 합(from ≤ d ≤ to, 날짜 문자열 비교)
+  const kmIn = (recs, from, to, okIds = []) => Math.round((recs || []).filter(r => r.d >= from && r.d <= to && (recordOk(r) || okIds.includes(r.id))).reduce((a, r) => a + r.km, 0) * 10) / 10;
+  // 팀: 직접 고른 값이 먼저, 없으면 사는 곳 글자로 짐작. shortcut: 동네 이름 목록은 GSC 용, 다른 크루면 바꿀 것
+  const teamOf = m => m && (m.team === 'gwanak' || m.team === 'songpa') ? m.team : /관악|신림|봉천|서울대|낙성대|사당/.test((m && m.region) || '') ? 'gwanak' : /송파|잠실|석촌|문정|가락|방이|오금|위례|장지/.test((m && m.region) || '') ? 'songpa' : null;
+  // 대항전: 팀별 합계와 1인 평균(인원 차이를 맞추려고 평균으로 승부, 그 달 기록이 있는 사람만 셈)
+  function teamBattle(members, from, to, okMap = {}) {
+    const t = { gwanak: { km: 0, n: 0 }, songpa: { km: 0, n: 0 } };
+    for (const [u, m] of Object.entries(members)) {
+      const k = teamOf(m); if (!k || m.left) continue;
+      const km = kmIn(m.recs, from, to, okMap[u] || []);
+      if (km > 0) { t[k].n++; t[k].km += km; } // 그 달 기록이 있는 사람만: 안 뛴 사람이 상대 팀 평균을 깎지 못하게
+    }
+    for (const k in t) { t[k].km = Math.round(t[k].km * 10) / 10; t[k].avg = t[k].n ? Math.round(t[k].km / t[k].n * 10) / 10 : 0; }
+    return t;
+  }
+
+  // ---------- 러닝 앱 기록 파일 읽기 (가민 FIT·zip, 스트라바 등 GPX, TCX) ----------
+  // 가민·스트라바 API 는 승인·약관 문제로 못 쓰므로 본인이 받은 파일을 휴대폰 안에서 읽는다. 결과: { d, km, sec, start }
+  const u16 = (b, o, be) => be ? (b[o] << 8) | b[o + 1] : b[o] | (b[o + 1] << 8);
+  const u32 = (b, o, be) => (be ? ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) : (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24))) >>> 0;
+  function parseFit(b) {
+    const hs = b[0], end = hs + u32(b, 4);
+    if (b.length < end || String.fromCharCode(b[8], b[9], b[10], b[11]) !== '.FIT') throw new Error('FIT 파일이 아니에요');
+    const defs = {}, ses = [], laps = [];
+    let o = hs;
+    while (o < end) {
+      const h = b[o++];
+      if (!(h & 0x80) && (h & 0x40)) { // 정의 메시지
+        const be = b[o + 1] === 1, g = u16(b, o + 2, be), n = b[o + 4]; o += 5;
+        const fields = []; for (let i = 0; i < n; i++, o += 3) { if (!b[o + 1]) throw new Error('FIT 형식을 읽지 못했어요'); fields.push([b[o], b[o + 1]]); }
+        let dev = 0; if (h & 0x20) { const nd = b[o++]; for (let i = 0; i < nd; i++, o += 3) dev += b[o + 1]; }
+        defs[h & 0x0f] = { be, g, fields, dev };
+        continue;
+      }
+      const df = defs[h & 0x80 ? (h >> 5) & 3 : h & 0x0f];
+      if (!df) throw new Error('FIT 형식을 읽지 못했어요');
+      const v = {};
+      for (const [num, size] of df.fields) { if (size === 4) v[num] = u32(b, o, df.be); o += size; }
+      o += df.dev;
+      if (df.g === 18) ses.push(v); else if (df.g === 19) laps.push(v);
+      if (ses.length + laps.length > 5000) throw new Error('랩이 너무 많은 파일이에요');
+    }
+    const src = ses.length ? ses : laps, ok = x => x !== undefined && x !== 0xffffffff;
+    if (!src.length) throw new Error('기록 요약이 없는 파일이에요');
+    const m = src.reduce((a, x) => a + (ok(x[9]) ? x[9] : 0), 0) / 100, ms = src.reduce((a, x) => a + (ok(x[8]) ? x[8] : ok(x[7]) ? x[7] : 0), 0); // 8 움직인 시간, 없으면 7 전체 시간
+    const st = src.find(x => ok(x[2]));
+    return { m, sec: Math.round(ms / 1000), start: st ? (st[2] + 631065600) * 1000 : 0 }; // FIT 시각은 1989-12-31 UTC 부터
+  }
+  const R = Math.PI / 180;
+  const hav = (a, b) => { const x = Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+  function parseGpx(t) {
+    // 정규식 하나로 찾으면 닫는 태그 없는 파일에서 아주 느려져 조각으로 나눠 읽는다
+    const pts = t.split('<trkpt').slice(1).map(x => { const head = x.slice(0, x.indexOf('>')), body = x.slice(0, 600); return [Number((head.match(/lat="([-\d.]+)"/) || [])[1]), Number((head.match(/lon="([-\d.]+)"/) || [])[1]), Date.parse((body.match(/<time>([^<]+)<\/time>/) || [])[1])]; }).filter(p => isFinite(p[0]) && isFinite(p[1]));
+    if (pts.length < 2) throw new Error('GPS 경로가 없는 GPX 예요');
+    let m = 0; for (let i = 1; i < pts.length; i++) m += hav(pts[i - 1], pts[i]);
+    const ts = pts.map(p => p[2]).filter(isFinite);
+    // shortcut: GPX 시간은 처음~끝(쉰 시간 포함)이라 실제보다 길 수 있음, 정확히 하려면 멈춘 구간을 빼야 함
+    return { m, sec: ts.length > 1 ? Math.round((ts[ts.length - 1] - ts[0]) / 1000) : 0, start: ts[0] || 0 };
+  }
+  function parseTcx(t) {
+    const laps = [...t.matchAll(/<Lap[^>]*StartTime="([^"]+)"[^>]*>\s*<TotalTimeSeconds>([\d.]+)<\/TotalTimeSeconds>\s*<DistanceMeters>([\d.]+)<\/DistanceMeters>/g)];
+    if (!laps.length) throw new Error('TCX 에서 기록을 찾지 못했어요');
+    return { m: laps.reduce((a, x) => a + Number(x[3]), 0), sec: Math.round(laps.reduce((a, x) => a + Number(x[2]), 0)), start: Date.parse(laps[0][1]) };
+  }
+  async function unzip(b) {
+    let e = b.length - 22; while (e >= 0 && u32(b, e) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('zip 을 읽지 못했어요');
+    for (let o = u32(b, e + 16), i = 0; i < u16(b, e + 10); i++) {
+      const method = u16(b, o + 10), size = u32(b, o + 20), full = u32(b, o + 24), nl = u16(b, o + 28), name = new TextDecoder().decode(b.subarray(o + 46, o + 46 + nl)), lo = u32(b, o + 42);
+      o += 46 + nl + u16(b, o + 30) + u16(b, o + 32);
+      if (!/\.(fit|gpx|tcx)$/i.test(name)) continue;
+      const start = lo + 30 + u16(b, lo + 26) + u16(b, lo + 28), raw = b.subarray(start, start + size);
+      if (method === 0) return { name, bytes: raw };
+      if (method !== 8) throw new Error('지원하지 않는 zip 이에요');
+      if (typeof DecompressionStream === 'undefined') throw new Error('이 휴대폰은 zip 을 못 풀어요. zip 을 풀어 .fit 파일을 올려 주세요');
+      if (full > 30e6) throw new Error('30MB 보다 큰 파일은 못 읽어요');
+      // 압축 폭탄 막기: 푼 크기가 30MB 를 넘으면 멈춘다(zip 안의 크기 값은 거짓일 수 있음)
+      const rd = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [];
+      let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > 30e6) { rd.cancel(); throw new Error('30MB 보다 큰 파일은 못 읽어요'); } parts.push(value); }
+      const out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; }
+      return { name, bytes: out };
+    }
+    throw new Error('zip 안에 FIT·GPX·TCX 파일이 없어요');
+  }
+  async function parseActivity(bytes, name) {
+    if (bytes.length > 30e6) throw new Error('30MB 보다 큰 파일은 못 읽어요');
+    if (/\.zip$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b)) ({ name, bytes } = await unzip(bytes));
+    const head = new TextDecoder().decode(bytes.subarray(0, 2000));
+    const isFit = bytes.length > 12 && String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) === '.FIT';
+    const r = isFit || /\.fit$/i.test(name) ? parseFit(bytes) : /<TrainingCenterDatabase/i.test(head) ? parseTcx(new TextDecoder().decode(bytes)) : parseGpx(new TextDecoder().decode(bytes));
+    if (!(r.m > 0)) throw new Error('거리가 없는 기록이에요');
+    return { d: r.start ? ymd(r.start) : '', km: Math.round(r.m / 10) / 100, sec: r.sec, start: r.start };
+  }
+
+  const CR = { MIN, HOUR, at, ymd, month, pad, paceTxt, times, phase, roster, groupCounts, attend, present, code, codeOk, split, recordOk, estFinish, stats, streak, badges, csv, dayDiff, regState, raceAlerts, parseActivity, weekStart, kmIn, teamOf, teamBattle };
   if (typeof module !== 'undefined') module.exports = CR; else G.CR = CR;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

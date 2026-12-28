@@ -75,4 +75,51 @@ assert.deepStrictEqual(C.raceAlerts(race, 'reg', false, '2027-01-29'), []); // �
 assert.deepStrictEqual(C.raceAlerts(race, 'reg', false, '2027-03-15'), [{ k: 'race', d: 6 }]);
 assert.deepStrictEqual(C.raceAlerts(race, null, true, '2027-03-21'), [{ k: 'race', d: 0 }]); // 크루 단체 대회
 assert.deepStrictEqual(C.raceAlerts(race, 'fav', false, '2027-03-15'), []); // 관심만 하고 접수 안 했으면 대회 알림 없음
-console.log('ok');
+
+// ---------- 재미 요소 ----------
+assert.strictEqual(C.weekStart(new Date(2027, 2, 7, 9).getTime()), '2027-03-01');   // 일요일 → 그 주 월요일
+assert.strictEqual(C.weekStart(new Date(2027, 2, 1, 0, 5).getTime()), '2027-03-01'); // 월요일 그대로
+const rr = [{ id: 'a', d: '2027-03-02', km: 10, sec: 3000 }, { id: 'b', d: '2027-03-05', km: 60 }, { id: 'c', d: '2027-02-28', km: 5 }];
+assert.strictEqual(C.kmIn(rr, '2027-03-01', '2027-03-07'), 10);          // 60km 이상 기록 제외
+assert.strictEqual(C.kmIn(rr, '2027-03-01', '2027-03-07', ['b']), 70);   // 운영진 인정하면 포함
+assert.strictEqual(C.teamOf({ region: '봉천동' }), 'gwanak');
+assert.strictEqual(C.teamOf({ region: '잠실', team: 'gwanak' }), 'gwanak');  // 직접 고른 팀이 먼저
+assert.strictEqual(C.teamOf({ region: '마포' }), null);
+const tb = C.teamBattle({ x: { region: '신림', recs: rr }, y: { team: 'songpa', recs: [{ id: 'z', d: '2027-03-03', km: 4 }] }, z: { team: 'songpa', recs: [{ id: 'q', d: '2027-03-03', km: 8 }] }, w: { team: 'songpa', left: 1, recs: [{ id: 'q', d: '2027-03-03', km: 99 }] } }, '2027-03-01', '2027-03-31');
+assert.deepStrictEqual(tb, { gwanak: { km: 10, n: 1, avg: 10 }, songpa: { km: 12, n: 2, avg: 6 } });
+assert.deepStrictEqual(C.badges(1000, 0, 5, 0, { early: 5, hosted: 3, perfect: true, cheers: 30 }), ['100km', '500km', '1000km', '얼리버드', '번개 호스트', '개근', '응원 부자']);
+
+// ---------- 기록 파일 읽기 ----------
+(async () => {
+  const zlib = require('zlib');
+  // FIT: 헤더 14 + 정의(세션 18: start_time 2, timer 8, distance 9) + 데이터
+  const u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  const start = Date.UTC(2027, 2, 6, 22, 0) / 1000 - 631065600; // 한국 3/7 07:00
+  const recs = [0x40, 0, 0, 18, 0, 3, 2, 4, 134, 8, 4, 134, 9, 4, 134, 0x00, ...u32(start), ...u32(1830000), ...u32(1005000)];
+  const fit = Uint8Array.from([14, 0x20, 0, 0, ...u32(recs.length), 46, 70, 73, 84, 0, 0, ...recs, 0, 0]);
+  let r = await C.parseActivity(fit, 'run.fit');
+  assert.deepStrictEqual([r.d, r.km, r.sec], ['2027-03-07', 10.05, 1830], JSON.stringify(r));
+  // 가민 '원본 내보내기' zip(압축 + 데이터 설명자)
+  const comp = zlib.deflateRawSync(Buffer.from(fit)), nm = Buffer.from('123_ACTIVITY.fit');
+  const loc = Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4, 20, 0, 8, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, nm.length, 0, 0, 0]), nm, comp]);
+  const cd = Buffer.concat([Buffer.from([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 8, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(comp.length), ...u32(fit.length), nm.length, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), nm]);
+  const eocd = Buffer.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0, 1, 0, 1, 0, ...u32(cd.length), ...u32(loc.length), 0, 0]);
+  r = await C.parseActivity(new Uint8Array(Buffer.concat([loc, cd, eocd])), 'activity_123.zip');
+  assert.strictEqual(r.km, 10.05);
+  // GPX: 위도 0.009° ≈ 1km, 5분
+  const gpx = `<?xml version="1.0"?><gpx><trk><trkseg><trkpt lat="37.5000" lon="127.0"><time>2027-03-06T22:00:00Z</time></trkpt><trkpt lat="37.5090" lon="127.0"><time>2027-03-06T22:05:00Z</time></trkpt></trkseg></trk></gpx>`;
+  r = await C.parseActivity(new TextEncoder().encode(gpx), 'a.gpx');
+  assert.ok(Math.abs(r.km - 1.0) < 0.01 && r.sec === 300 && r.d === '2027-03-07', JSON.stringify(r));
+  const tcx = `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Lap StartTime="2027-03-06T22:00:00Z"><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>2000.0</DistanceMeters><Track/></Lap><Lap StartTime="2027-03-06T22:10:00Z"><TotalTimeSeconds>610.5</TotalTimeSeconds><DistanceMeters>2000</DistanceMeters></Lap></Activity></Activities></TrainingCenterDatabase>`;
+  r = await C.parseActivity(new TextEncoder().encode(tcx), 'a.tcx');
+  assert.deepStrictEqual([r.km, r.sec], [4, 1211]);
+  await assert.rejects(C.parseActivity(new TextEncoder().encode('hello'), 'x.fit'));
+  // 압축 폭탄: 40MB 로 풀리는 zip 은 거절
+  const big = Buffer.alloc(40e6, 65), bc = zlib.deflateRawSync(big), bn = Buffer.from('b.gpx');
+  const bl = Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4, 20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, bn.length, 0, 0, 0]), bn, bc]);
+  const bcd = Buffer.concat([Buffer.from([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(bc.length), ...u32(100), bn.length, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), bn]);
+  await assert.rejects(C.parseActivity(new Uint8Array(Buffer.concat([bl, bcd, Buffer.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0, 1, 0, 1, 0, ...u32(bcd.length), ...u32(bl.length), 0, 0])])), 'x.zip'), /30MB/);
+  // 닫는 태그 없는 GPX 도 금방 끝남
+  const t0 = Date.now(); await C.parseActivity(new TextEncoder().encode('<gpx>' + '<trkpt lat="37.5" lon="127.0">'.repeat(40000)), 'y.gpx').catch(() => {}); assert.ok(Date.now() - t0 < 1500, 'GPX slow');
+  console.log('ok');
+})().catch(e => { console.error(e); process.exit(1); });

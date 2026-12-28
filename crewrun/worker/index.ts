@@ -157,8 +157,10 @@ export function checkMemberDoc(col: string, next: Doc, old: Doc | null, canFlash
   if (bad) return bad;
   if (col === "members") {
     const recs = next.recs;
-    if (recs !== undefined && (!Array.isArray(recs) || recs.length > 300 || recs.some((r) => !isObj(r) || typeof r.d !== "string" || !DATE.test(r.d) || !num(r.km) || !num(r.sec)))) return "기록 형식이 올바르지 않아요.";
-    for (const k of ["votes", "fav", "chk", "notif"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
+    if (recs !== undefined && (!Array.isArray(recs) || recs.length > 300 || recs.some((r) => !isObj(r) || typeof r.d !== "string" || !DATE.test(r.d) || !num(r.km) || !num(r.sec) || (r.at !== undefined && !num(r.at))))) return "기록 형식이 올바르지 않아요.";
+    for (const k of ["votes", "fav", "chk", "notif", "cheer"]) if (next[k] !== undefined && !isObj(next[k])) return "형식이 올바르지 않아요.";
+    if (isObj(next.cheer) && Object.keys(next.cheer).length > 2000) return "응원이 너무 많아요.";
+    if (next.team !== undefined && !["", "gwanak", "songpa"].includes(next.team as string)) return "팀이 올바르지 않아요.";
   }
   if (col === "flash") {
     if (!canFlash) return "번개런은 정회원부터 열 수 있어요.";
@@ -343,6 +345,17 @@ export function eventPushes(path: string, old: Doc | null, next: Doc, docs: Map<
   if (col === "members" && !old && !approvedUid(path.slice(8), docs, admins)) {
     const uid = path.slice(8);
     out.push({ uids: [...admins], msg: () => ({ title: "가입 승인 요청", body: `${nameOf(docs, uid)}님이 가입을 기다려요`, url: "/?ops=members", tag: "join-" + uid }) });
+  }
+  if (col === "members" && old) {
+    // 응원(👏): 새로 누른 것만, 한 번 저장에 3건까지, 밤 23~7시는 조용히
+    const was = (old.cheer || {}) as Doc, nw = (next.cheer || {}) as Doc, h = new Date(nowKst).getUTCHours();
+    const okActor = approvedUid(actor, docs, admins) && !members[actor]?.left;
+    const fresh = Object.keys(nw).filter((x) => nw[x] && !was[x]).map((k) => { const [owner, id] = k.split(":"), om = members[owner]; return { k, owner, om, rec: ((om?.recs as Doc[]) || []).find((r) => isObj(r) && r.id === id) }; })
+      .filter((x) => x.rec && x.owner !== actor && !x.om.left).slice(0, 3);
+    // 같은 사람이 같은 사람에게 보내는 응원 알림은 하루 1건
+    if (okActor && h >= 7 && h < 23) for (const { owner, rec } of fresh) {
+      out.push({ key: `cheer:${actor}:${owner}:${CR.ymd(nowKst)}`, uids: [owner], msg: (u) => (wants(members[u], "cheer") ? { title: `👏 ${nameOf(docs, actor)}님이 응원했어요`, body: `${md(String(rec.d))} ${Number(rec.km)}km 기록`, url: "/", tag: "cheer" } : null) });
+    }
   }
   if (col === "members" || col === "runs" || col === "flash") {
     // 대기 승격: 누가 빠지거나 운영진이 정원을 늘려서 대기자가 참석으로 올라갔는지(이 문서만 이전 값으로 돌려 비교)

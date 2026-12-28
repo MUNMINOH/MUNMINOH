@@ -66,6 +66,12 @@ a{color:inherit}
 .grp.on{border-color:var(--trk);box-shadow:inset 0 0 0 1px var(--trk)}
 .grp:disabled{opacity:.45;cursor:default}
 .grp b{font:700 26px "Barlow Condensed",sans-serif}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin-bottom:10px}
+.podium div{background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:center;padding:10px 6px;font-size:13px;color:var(--mute);overflow:hidden}
+.podium .p1{border-color:var(--trk);padding-top:20px}.podium .m{font-size:22px}.podium .n{display:block;color:var(--ink);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podium b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--ink);margin-top:4px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}.vs b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--ink)}.vs .win b{color:var(--trk)}
+.feed li{gap:10px}.cheer{min-width:64px}.cheer.on{border-color:var(--trk);color:var(--trk)}
 .bar{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--trk)}
 label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
 input,select,textarea{width:100%;font:16px Pretendard,"Noto Sans KR",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#101013;color:var(--ink);min-height:44px}
@@ -155,6 +161,58 @@ const rosterOf = r => { if (!RC.has(r.id)) RC.set(r.id, C.roster(r, S.members, n
 const attOf = (r, uid) => C.attend(r, uid, S.members[uid], (S.att[r.id] || {})[uid], ph(r), R());
 const statsOf = (uid, mon = C.month(now())) => C.stats(uid, S.members[uid] || {}, allRuns(), S.att, S.members, now(), R(), mon, ros(uid).okRecs || []);
 const isNewbie = uid => statsOf(uid).total < 3;
+// ---------- 재미 요소 ----------
+const okOf = u => ros(u).okRecs || [];
+const okMap = () => Object.fromEntries(active().map(u => [u, okOf(u)]));
+const activeMembers = () => Object.fromEntries(active().map(u => [u, S.members[u]]));
+const TEAM = { gwanak: '관악', songpa: '송파' };
+const came = (r, u) => r.type !== 'meet' && rosterOf(r).by[u]?.st === 'going' && C.present(attOf(r, u));
+const cheersOf = (owner, id) => active().filter(u => S.members[u].cheer?.[owner + ':' + id]).length;
+const lastCame = u => allRuns().filter(r => came(r, u)).map(r => r.date).sort().pop() || '';
+function weekStats(u) {
+  const from = C.weekStart(now());
+  return { km: C.kmIn(S.members[u]?.recs, from, '9999', okOf(u)), att: allRuns().filter(r => r.date >= from && came(r, u)).length };
+}
+function badgeExtra(u) {
+  const runs = allRuns(), today = C.ymd(now()), last = C.month(new Date(new Date(now()).getFullYear(), new Date(now()).getMonth() - 1, 15).getTime());
+  const lastRegs = runs.filter(r => isReg(r) && r.date.startsWith(last) && ph(r) === 'done');
+  return { early: runs.filter(r => r.start < '07:00' && came(r, u)).length,
+    hosted: (S.flash[u]?.runs || []).filter(r => r.status === 'open' && r.date < today).length,
+    perfect: lastRegs.length >= 4 && lastRegs.every(r => came(r, u)),
+    cheers: (S.members[u]?.recs || []).reduce((a, r) => a + cheersOf(u, r.id), 0) };
+}
+function rankOf(u, key) { const mine = key(u); return mine > 0 ? active().filter(x => key(x) > mine).length + 1 : 0; } // 같은 기록은 같은 순위
+function battleCard(compact) {
+  const mon = C.month(now()), t = C.teamBattle(activeMembers(), mon + '-01', mon + '-31', okMap()), g = t.gwanak, so = t.songpa;
+  if (!g.n && !so.n) return compact ? '' : '<p class="small mute card">내 정보에서 팀(관악·송파)을 고르면 대항전에 들어가요.</p>';
+  const side = (k, x, win) => `<div class="${win ? 'win' : ''}"><span class="small mute">${TEAM[k]} · ${x.n}명</span><b>${x.avg}</b><span class="small mute">1인 평균 km · 합계 ${x.km}</span></div>`;
+  return `<div class="card"><h3>${Number(mon.slice(5))}월 관악 vs 송파</h3><div class="vs">${side('gwanak', g, g.avg > so.avg)}<span class="mute">VS</span>${side('songpa', so, so.avg > g.avg)}</div>
+  ${compact ? '' : `<p class="small mute">그 달 기록을 남긴 사람의 1인 평균 거리로 겨뤄요. 팀은 내 정보에서 고를 수 있어요${teamOf(S.uid) ? ` · 나는 <b>${TEAM[teamOf(S.uid)]}</b>` : ''}.</p>`}</div>`;
+}
+const teamOf = u => C.teamOf(S.members[u]);
+function feed() {
+  const from = C.ymd(now() - 14 * 864e5);
+  const xs = active().flatMap(u => (S.members[u].recs || []).filter(r => r.d >= from && (C.recordOk(r) || okOf(u).includes(r.id))).map(r => ({ u, r })))
+    .sort((a, b) => Math.min(b.r.at || C.at(b.r.d, '12:00'), now()) - Math.min(a.r.at || C.at(a.r.d, '12:00'), now())).slice(0, 6);
+  if (!xs.length) return '';
+  return `<h2>크루 기록</h2><ul class="list card feed">${xs.map(({ u, r }) => { const k = u + ':' + r.id, n = cheersOf(u, r.id), on = !!me().cheer?.[k];
+    return `<li><span class="sp"><b>${u === S.uid ? '나' : esc(nm(u))}</b> <span class="num">${+r.km}km</span>${r.sec ? ` <span class="small mute">${C.paceTxt(r.sec / r.km)}</span>` : ''}<br><span class="small mute">${fmtDay(r.d)}${r.note ? ' · ' + esc(r.note) : ''}</span></span>
+    ${u === S.uid ? `<span class="small mute nw">👏 ${n}</span>` : `<button class="btn sm cheer${on ? ' on' : ''}" data-a="cheer" data-v="${esc(k)}" aria-pressed="${on}" aria-label="${esc(nm(u))} 기록 응원">👏 ${n}</button>`}</li>`; }).join('')}</ul>`;
+}
+function monthReport() {
+  const mon = C.month(now()), mems = active(), M = Number(mon.slice(5));
+  const runs = allRuns().filter(r => r.date.startsWith(mon) && r.status !== 'canceled' && r.status !== 'draft' && C.at(r.date, r.start) < now());
+  const ppl = runs.filter(r => r.type !== 'meet').map(r => rosterOf(r).going.filter(p => C.present(attOf(r, p.uid))).length);
+  const totalKm = Math.round(mems.reduce((a, u) => a + C.kmIn(S.members[u].recs, mon + '-01', mon + '-31', okOf(u)), 0));
+  const top = (f, unit) => mems.map(u => ({ u, v: f(u) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3).map((x, i) => `${'🥇🥈🥉'.slice(i * 2, i * 2 + 2)} ${nm(x.u)} ${x.v}${unit}`).join('  ') || '-';
+  const t = C.teamBattle(activeMembers(), mon + '-01', mon + '-31', okMap());
+  const newbies = mems.filter(u => (S.members[u].joinedAt || 0) >= C.at(mon + '-01', '00:00')).length;
+  return [`[${S.crew.name}] ${M}월 리포트`, `■ 런 ${runs.filter(r => r.type !== 'meet').length}회 (정기 ${runs.filter(isReg).length} · 번개 ${runs.filter(r => r.type === 'flash').length})${runs.some(r => r.type === 'meet') ? ` · 모임 ${runs.filter(r => r.type === 'meet').length}회` : ''}`,
+    `■ 평균 참석 ${ppl.length ? Math.round(ppl.reduce((a, b) => a + b, 0) / ppl.length) : 0}명 · 크루 총 거리 ${totalKm}km${S.crew.goalKm ? ` (목표 ${S.crew.goalKm}km의 ${Math.round(totalKm / S.crew.goalKm * 100)}%)` : ''}`,
+    newbies && `■ 새 크루원 ${newbies}명, 환영해요!`, `■ 출석왕 ${top(u => statsOf(u).reg + statsOf(u).flash, '회')}`, `■ 거리왕 ${top(u => statsOf(u).km, 'km')}`,
+    (t.gwanak.n || t.songpa.n) && `■ 관악 vs 송파: ${t.gwanak.avg} vs ${t.songpa.avg}km (1인 평균) → ${t.gwanak.avg === t.songpa.avg ? '무승부' : (t.gwanak.avg > t.songpa.avg ? '관악' : '송파') + ' 승!'}`].filter(Boolean).join('\n');
+}
+const dormant = () => active().filter(u => { const lc = lastCame(u), since = lc ? C.at(lc, '00:00') : (S.members[u].joinedAt || 0); return now() - since > 28 * 864e5; });
 const myVote = rid => me()?.votes?.[rid];
 const upcoming = () => allRuns().filter(r => ['open', 'closed', 'live'].includes(ph(r)) || (r.status === 'canceled' && C.at(r.date, r.start) > now()));
 const nextRun = () => { const u = upcoming(); return u.find(r => isReg(r) && r.status !== 'canceled') || u.find(r => r.status !== 'canceled') || u[0]; };
@@ -338,7 +396,11 @@ function homeView() {
     if (rs.by[S.uid]?.st === 'going' && isNewbie(S.uid) && ph(r) !== 'done') h += `<div class="card okc"><h3>첫 참석 안내</h3><p>${esc(r.meet || r.start)}까지 ${esc(r.place || '')}${r.placeDetail ? ' ' + esc(r.placeDetail) : ''}로 오세요.</p>${r.bag ? `<p class="small">짐 보관: ${esc(r.bag)}</p>` : ''}${r.prep ? `<p class="small">준비물: ${esc(r.prep)}</p>` : ''}<button class="btn sm" data-a="etiq">에티켓 카드</button></div>`;
   } else h += '<div class="card"><p class="mute">예정된 런이 없어요. 운영진이 런을 열면 여기에 보여요.</p></div>';
   if (S.http) h += appCard();
-  h += `<h2>내 이번 달</h2><div class="stat"><div>출석<b>${st.reg + st.flash}</b></div><div>거리<b>${st.km}</b><span class="small mute">km</span></div><div>연속<b>${C.streak(S.uid, m, allRuns(), S.att, S.members, now(), R())}</b></div></div>`;
+  const kr = rankOf(S.uid, u => statsOf(u).km), ar = rankOf(S.uid, u => statsOf(u).reg + statsOf(u).flash);
+  h += `<h2>내 이번 달</h2><div class="stat"><div>출석<b>${st.reg + st.flash}</b>${ar ? `<span class="small">${ar}위</span>` : ''}</div><div>거리<b>${st.km}</b><span class="small mute">km</span>${kr ? ` <span class="small">${kr}위</span>` : ''}</div><div>연속<b>${C.streak(S.uid, m, allRuns(), S.att, S.members, now(), R())}</b></div></div>`;
+  const mon = C.month(now()), crewKm = Math.round(active().reduce((a, u) => a + C.kmIn(S.members[u].recs, mon + '-01', mon + '-31', okOf(u)), 0)), goal = +S.crew.goalKm || 0;
+  h += `<div class="card tap" data-a="my" data-v="rec" role="button" tabindex="0"><div class="row"><b class="sp">${Number(mon.slice(5))}월 크루 함께 달린 거리</b><span class="num">${crewKm}${goal ? ' / ' + goal : ''}km</span></div>${goal ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100, crewKm / goal * 100)}%"></i></div><p class="small mute">${crewKm >= goal ? '목표 달성! 🎉' : `목표까지 ${goal - crewKm}km`}</p>` : ''}</div>`;
+  h += battleCard(true) + feed();
   const ns = notices();
   h += `<h2>알림 <span class="num small mute">${ns.length}</span></h2>${ns.length ? `<ul class="list card">${ns.map(n => `<li class="${n.a ? 'tap' : ''}" ${n.a ? `data-a="${n.a}" data-v="${esc(n.v)}" role="button" tabindex="0"` : ''}><span class="dot ${n.c || ''}"></span><span class="sp">${esc(n.t)}</span></li>`).join('')}</ul>` : '<p class="mute small">새 알림이 없어요.</p>'}`;
   const more = upcoming().filter(x => x !== r).slice(0, 4);
@@ -469,24 +531,32 @@ function whoList(r, admin) {
 
 function recView() {
   const m = me(), mon = C.month(now()), okRecs = ros(S.uid).okRecs || [];
-  const people = active().map(u => { const s = statsOf(u, mon); return { u, s, k: C.streak(u, S.members[u], allRuns(), S.att, S.members, now(), R()) }; });
-  const key = { km: x => x.s.km, reg: x => x.s.reg + x.s.flash, streak: x => x.k }[S.axis];
+  const wk = S.period === 'week';
+  const people = active().map(u => { const s = statsOf(u, mon), w = weekStats(u); return { u, s, w, k: C.streak(u, S.members[u], allRuns(), S.att, S.members, now(), R()) }; });
+  const key = { km: x => wk ? x.w.km : x.s.km, reg: x => wk ? x.w.att : x.s.reg + x.s.flash, streak: x => x.k }[S.axis];
   people.sort((a, b) => key(b) - key(a) || b.s.reg - a.s.reg);
   const mine = people.findIndex(x => x.u === S.uid);
   const recs = (m.recs || []).slice().sort((a, b) => b.d.localeCompare(a.d));
   const allKm = recs.reduce((a, r) => a + ((C.recordOk(r) || okRecs.includes(r.id)) ? r.km : 0), 0);
   const maxKm = Math.max(0, ...recs.filter(r => C.recordOk(r) || okRecs.includes(r.id)).map(r => r.km));
   const regTotal = allRuns().filter(r => isReg(r) && C.present(attOf(r, S.uid)) && rosterOf(r).by[S.uid]?.st === 'going').length;
-  const bd = C.badges(allKm, statsOf(S.uid).total, maxKm, regTotal);
-  const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}</span><span style="text-align:right"><span class="num nw">${x.s.km}km</span><br><span class="small mute nw">출석 ${x.s.reg + x.s.flash} · 연속 ${x.k}</span></span></li>`;
-  return `<form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3><div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${C.ymd(now())}" required></div>
-  <div><label for="r2">거리 (km)</label><input id="r2" name="km" type="number" step="0.01" min="0.1" max="50" required inputmode="decimal"></div></div>
-  <div class="grid2"><div><label for="r3">시간 (분:초, 선택)</label><input id="r3" name="t" placeholder="48:30" pattern="\\d{1,3}:\\d{2}"></div><div><label for="r4">메모 (선택)</label><input id="r4" name="note" maxlength="40"></div></div>
+  const bd = C.badges(allKm, statsOf(S.uid).total, maxKm, regTotal, badgeExtra(S.uid));
+  const unit = { km: 'km', reg: '회', streak: '연속' }[S.axis];
+  const top3 = people.filter(x => key(x) > 0).slice(0, 3);
+  const podium = top3.length ? `<div class="podium">${[1, 0, 2].map(i => top3[i] ? `<div class="${i ? '' : 'p1'}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${top3[i].u === S.uid ? '나' : esc(nm(top3[i].u))}</span><b>${key(top3[i])}</b>${unit}</div>` : '<div></div>').join('')}</div>` : '';
+  const line = (x, i) => `<li${x.u === S.uid ? ' style="font-weight:700"' : ''}><span class="num" style="width:2em">${i + 1}</span><span class="sp">${x.u === S.uid ? '나' : esc(nm(x.u))}${teamOf(x.u) ? ` <span class="small mute">${TEAM[teamOf(x.u)]}</span>` : ''}</span><span style="text-align:right"><span class="num nw">${wk ? x.w.km : x.s.km}km</span><br><span class="small mute nw">출석 ${wk ? x.w.att : x.s.reg + x.s.flash} · 연속 ${x.k}</span></span></li>`;
+  return `<form data-f="rec" class="card"><h3>오늘 달린 거리 남기기</h3>
+  <label class="btn" for="rf" style="display:inline-block">러닝 앱 기록 파일로 채우기</label><input id="rf" type="file" data-a="recFile" accept=".fit,.gpx,.tcx,.zip" style="position:absolute;width:1px;height:1px;opacity:0">
+  <details class="small mute" style="margin:6px 0 10px"><summary>파일 받는 법</summary>가민: connect.garmin.com 에서 활동 → 톱니바퀴 → '원본 내보내기'(zip 그대로 올리면 돼요)<br>스트라바: 웹에서 활동 → ⋯ → 'GPX 내보내기'<br>코로스·순토 등: 앱의 공유·내보내기에서 GPX 또는 FIT<br>파일은 휴대폰 안에서만 읽고 서버에 올리지 않아요. 날짜·거리·시간만 저장돼요.</details>
+  <div class="grid2"><div><label for="r1">날짜</label><input id="r1" name="d" type="date" value="${esc(S.recDraft?.d || C.ymd(now()))}" required></div>
+  <div><label for="r2">거리 (km)</label><input id="r2" name="km" type="number" step="0.01" min="0.1" max="50" required inputmode="decimal" value="${esc(S.recDraft?.km ?? '')}"></div></div>
+  <div class="grid2"><div><label for="r3">시간 (분:초, 선택)</label><input id="r3" name="t" placeholder="48:30" pattern="\\d{1,3}:\\d{2}" value="${esc(S.recDraft?.t || '')}"></div><div><label for="r4">메모 (선택, 크루 피드에 보여요)</label><input id="r4" name="note" maxlength="40" value="${esc(S.recDraft?.note || '')}"></div></div>
   <p><button class="btn pri">저장</button></p></form>
-  <h2>${Number(mon.slice(5))}월 랭킹</h2><div class="seg" role="tablist">${[['reg', '출석'], ['km', '거리'], ['streak', '연속']].map(([k, l]) => `<button class="btn sm${S.axis === k ? ' on' : ''}" data-a="axis" data-v="${k}" role="tab" aria-selected="${S.axis === k}">${l}</button>`).join('')}</div>
-  <ul class="list card">${people.slice(0, 10).map(line).join('') || '<li class="mute">아직 기록이 없어요.</li>'}${mine >= 10 ? '<li class="mute">…</li>' + line(people[mine], mine) : ''}</ul>
+  <h2>랭킹</h2><div class="seg">${[['month', `${Number(mon.slice(5))}월`], ['week', '이번 주']].map(([k, l]) => `<button class="btn sm${(S.period || 'month') === k ? ' on' : ''}" data-a="period" data-v="${k}" aria-pressed="${(S.period || 'month') === k}">${l}</button>`).join('')}</div><div class="seg" role="tablist">${[['reg', '출석'], ['km', '거리'], ['streak', '연속']].map(([k, l]) => `<button class="btn sm${S.axis === k ? ' on' : ''}" data-a="axis" data-v="${k}" role="tab" aria-selected="${S.axis === k}">${l}</button>`).join('')}</div>
+  ${podium}<ul class="list card">${people.slice(0, 10).map(line).join('') || '<li class="mute">아직 기록이 없어요.</li>'}${mine >= 10 ? '<li class="mute">…</li>' + line(people[mine], mine) : ''}</ul>
   <p class="small mute">확인이 필요한 기록(1회 50km 초과, 페이스 2'00"~15'00" 밖)은 운영진 확인 전까지 랭킹에서 빠져요.</p>
-  <h2>내 배지</h2><p>${bd.length ? bd.map(b => `<span class="chip c-go" style="margin:0 4px 4px 0">${b}</span>`).join('') : '<span class="mute small">첫 배지는 첫 10K예요.</span>'}</p>
+  ${battleCard(false)}
+  <h2>내 배지</h2><p>${bd.length ? bd.map(b => `<span class="chip c-go" style="margin:0 4px 4px 0">${b}</span>`).join('') : '<span class="mute small">첫 배지는 첫 10K예요.</span>'}</p><details class="small mute"><summary>배지 종류</summary>첫 10K · 하프 · 풀 · 100/500/1000km · 정기 10/30회 · 얼리버드(아침 7시 전 출석 5회) · 번개 호스트(번개 3회 열기) · 개근(지난달 정기런 4회 이상 모두 출석) · 응원 부자(받은 응원 30개)</details>
   <h2>내 기록</h2>${recs.length ? `<ul class="list card">${recs.slice(0, 30).map(r => `<li><span class="num nw">${r.d.slice(5)}</span><span class="sp"><span class="num">${+r.km || 0}km</span>${r.sec ? ` · ${Math.floor(r.sec / 60)}:${C.pad(r.sec % 60)} · ${C.paceTxt(r.sec / r.km)}` : ''} ${C.recordOk(r) || okRecs.includes(r.id) ? '' : '<span class="chip c-wait">확인 필요</span>'}<br><span class="small mute">${esc(r.note || '')}</span></span><button class="btn sm" data-a="delRec" data-v="${esc(r.id)}" aria-label="기록 지우기">지우기</button></li>`).join('')}</ul>` : '<p class="mute">이번 달 기록이 아직 없어요. 러닝 후 거리를 남겨 보세요.</p>'}`;
 }
 
@@ -529,11 +599,12 @@ function appCard(always) {
 }
 function meView() {
   const m = me(), pv = S.priv[S.uid] || {};
-  const nf = m.notif || {}, NF = [['reg', '정기런이 열릴 때·투표 마감 3시간 전'], ['flash', '번개가 열릴 때·투표 마감 3시간 전'], ['meet', '모임이 열릴 때·투표 마감 3시간 전'], ['remind', '참석한 일정 2시간 전(밤이면 전날 21시)'], ['race', '관심·접수한 대회 접수 시작·마감']];
+  const nf = m.notif || {}, NF = [['reg', '정기런이 열릴 때·투표 마감 3시간 전'], ['flash', '번개가 열릴 때·투표 마감 3시간 전'], ['meet', '모임이 열릴 때·투표 마감 3시간 전'], ['remind', '참석한 일정 2시간 전(밤이면 전날 21시)'], ['race', '관심·접수한 대회 접수 시작·마감'], ['cheer', '내 기록에 응원(👏)이 오면']];
   return `${S.http ? appCard(true) : ''}<div class="card"><h3>알림 받기</h3>${NF.map(([k, l]) => `<label class="check"><input type="checkbox" data-a="notif" value="${k}"${nf[k] !== false ? ' checked' : ''}> ${l}</label>`).join('')}
   <p class="small mute">참석한 일정이 바뀌거나 취소되면, 대기에서 참석으로 올라가면 설정과 상관없이 알려 드려요. 밤 11시~아침 7시에는 미리 알림을 보내지 않아요.</p></div>
   ${S.http ? '<p class="row"><button class="btn sm" data-a="logout">로그아웃</button><a class="btn sm ghost" href="/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>' : ''}
   <form data-f="me" class="card"><label for="m1">이름·닉네임</label><input id="m1" name="name" required maxlength="20" value="${esc(m.name)}">
+  <label for="m9">대항전 팀</label><select id="m9" name="team"><option value="">고르지 않음${C.teamOf({ region: m.region }) ? ` (사는 곳으로 ${TEAM[C.teamOf({ region: m.region })]})` : ''}</option>${Object.entries(TEAM).map(([k, l]) => `<option value="${k}"${m.team === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
   <div class="grid2"><div><label for="m2">대표 페이스</label><select id="m2" name="pace">${PACES.map(([v, l]) => `<option value="${v}"${String(m.pace ?? '') === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="m3">사는 곳</label><input id="m3" name="region" maxlength="20" value="${esc(m.region)}"></div></div>
   <div class="grid2"><div><label for="m4">휴대폰 뒷 4자리</label><input id="m4" name="tail4" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="${esc(pv.tail4)}"></div><div><label for="m5">응급 연락처 (선택)</label><input id="m5" name="emergency" maxlength="40" value="${esc(pv.emergency)}"></div></div>
   <p class="small mute">뒷 4자리와 응급 연락처는 운영진만 볼 수 있어요.</p>
@@ -580,7 +651,10 @@ function opsDash() {
   const ns = mems.map(u => ({ u, s: statsOf(u) })).filter(x => x.s.noshow > 0).sort((a, b) => b.s.noshow - a.s.noshow);
   const unpaid = S.crew.fee?.amount > 0 ? mems.filter(u => duesSt(u, p) === 'unpaid').length : 0;
   const short = R().monthlyMin ? mems.filter(u => ros(u).st === 'active' && statsOf(u).reg < R().monthlyMin).length : 0;
-  h += `<h2>이번 달</h2><div class="stat"><div>회원<b>${mems.length}</b></div><div>미납<b>${unpaid}</b></div><div>의무 미달<b>${short}</b></div></div>`;
+  h += `<h2>이번 달</h2><div class="stat"><div>회원<b>${mems.length}</b></div><div>미납<b>${unpaid}</b></div><div>의무 미달<b>${short}</b></div></div>
+  <p class="row"><button class="btn sm" data-a="copyReport">이번 달 리포트 복사</button></p>`;
+  const dm = dormant();
+  h += `<h2>4주 넘게 안 나온 회원 <span class="num small mute">${dm.length}</span></h2>${dm.length ? `<ul class="list card">${dm.slice(0, 15).map(u => `<li><span class="sp">${esc(nm(u))}<br><span class="small mute">${lastCame(u) ? '마지막 출석 ' + fmtDay(lastCame(u)) : '아직 출석 없음'}</span></span><button class="btn sm" data-a="copyHi" data-v="${esc(u)}">안부 문구</button></li>`).join('')}</ul>` : '<p class="mute small">모두 꾸준히 나오고 있어요.</p>'}`;
   h += `<h2>노쇼</h2>${ns.length ? `<ul class="list card">${ns.map(x => `<li><span class="sp">${esc(nm(x.u))}</span><span class="num ${x.s.noshow >= R().noshowWarn ? 'c-bad' : ''}">${x.s.noshow}회</span>${x.s.noshow >= R().noshowWarn ? '<span class="chip c-bad">경고</span>' : ''}</li>`).join('')}</ul>` : '<p class="mute small">이번 달 노쇼가 없어요.</p>'}`;
   return h;
 }
@@ -677,6 +751,7 @@ function opsSet() {
   return `<form data-f="settings">
   <div class="card"><h3>크루</h3><label for="c1">이름</label><input id="c1" name="name" value="${esc(c.name)}" required maxlength="30"><label for="c2">지역</label><input id="c2" name="region" value="${esc(c.region)}" maxlength="30">
   <label for="c3">소개</label><textarea id="c3" name="intro" rows="3" maxlength="400">${esc(c.intro)}</textarea>
+  <label for="c5">이번 달 크루 목표 거리 km (0=없음)</label><input id="c5" name="goalKm" type="number" min="0" max="100000" value="${+c.goalKm || 0}">
   <label for="c4">비상 연락 (운영진 이름·전화, 가까운 병원·AED)</label><input id="c4" name="emergency" value="${esc(c.emergency)}" maxlength="120"></div>
   <div class="card"><h3>정기런 템플릿</h3><div class="grid2"><div><label for="t1">요일</label><select id="t1" name="day">${DAYS.map((d, i) => `<option value="${i}"${Number(t.day) === i ? ' selected' : ''}>${d}</option>`).join('')}</select></div><div><label for="t2">정원 (0=무제한)</label><input id="t2" name="cap" type="number" min="0" value="${t.cap ?? 40}"></div>
   <div><label for="t3">집결</label><input id="t3" name="meet" type="time" value="${esc(t.meet || '19:10')}"></div><div><label for="t4">출발</label><input id="t4" name="start" type="time" value="${esc(t.start || '19:30')}"></div>
@@ -796,6 +871,10 @@ const A = {
   close() { S.sheet = null; },
   cal(v) { const [y, m] = S.cal.split('-').map(Number); S.cal = C.month(new Date(y, m - 1 + Number(v), 1).getTime()); },
   axis(v) { S.axis = v; },
+  period(v) { S.period = v; },
+  cheer(v) { const c = me().cheer || {}, old = Object.keys(c).filter(k => k !== v && c[k] < now() - 30 * 864e5); updMe({ cheer: { ...Object.fromEntries(old.map(k => [k, null])), [v]: c[v] ? null : now() } }); }, // 30일 지난 응원은 지워 문서가 커지지 않게
+  copyReport() { copy(monthReport()); },
+  copyHi(u) { const r = upcoming().find(x => x.status !== 'canceled' && x.type !== 'meet'); copy(`${nm(u)}님, 요즘 잘 지내세요? 크루가 보고 싶어 해요 🙂${r ? `\n${fmtDay(r.date)} ${r.start} ${r.place || ''} ${kindName(r)}에서 같이 뛰어요!` : ''}`); },
   op(v) { S.op = v; S.tab = 'ops'; S.sub = null; },
   etiq() { S.sheet = { t: 'etiq' }; },
   sos() { S.sheet = { t: 'sos' }; },
@@ -890,6 +969,18 @@ const A = {
 };
 // select·input 의 change 로 동작하는 것들
 const CH = {
+  async recFile(el) {
+    const f = el.files && el.files[0]; el.value = '';
+    if (!f) return;
+    try {
+      const r = await C.parseActivity(new Uint8Array(await f.arrayBuffer()), f.name), form = document.querySelector('form[data-f=rec]');
+      // 화면이 20초마다 다시 그려져도 채운 값이 남도록 상태에 둔다(저장하면 비움)
+      S.recDraft = { d: r.d || form.d.value, km: r.km, t: r.sec ? `${Math.floor(r.sec / 60)}:${C.pad(r.sec % 60)}` : '', note: form.note.value || '파일 기록' };
+      render(true);
+      const dup = (me().recs || []).some(x => x.d === S.recDraft.d && Math.abs(x.km - r.km) < 0.05);
+      toast(dup ? '같은 날 비슷한 거리 기록이 이미 있어요. 확인 뒤 저장하세요' : `${r.km}km 를 채웠어요. 확인하고 저장을 누르세요`);
+    } catch (e) { toast(e.message || '파일을 읽지 못했어요'); }
+  },
   notif(el) { updMe({ notif: { [el.value]: el.checked } }); toast(el.checked ? '알림을 켰어요' : '알림을 껐어요'); },
   moveG(el) { const [id, u] = el.dataset.v.split('|'), r = findRun(id); const moves = { ...(r.moves || {}), [u]: el.value || null }; runPatch(r, { moves }); audit('조 이동', `${fmtDay(r.date)} ${nm(u)} → ${r.groups.find(g => g.id === el.value)?.label || '미선택'}`); },
   setPacer(el) { const [id, i, k] = el.dataset.v.split('|'), r = findRun(id); const groups = r.groups.map((g, j) => j === Number(i) ? { ...g, [k]: el.value || null } : g); runPatch(r, { groups }); },
@@ -930,13 +1021,13 @@ const F = {
     const km = Math.round(Number(d.km) * 100) / 100, recs = me().recs || [];
     const day = recs.filter(r => r.d === d.d).reduce((a, r) => a + r.km, 0);
     if (day + km > 100) return toast('하루 100km 를 넘길 수 없어요');
-    const rec = { id: rid(), d: d.d, km, sec, note: d.note || '' };
+    const rec = { id: rid(), d: d.d, km, sec, note: d.note || '', at: now() }; S.recDraft = null;
     updMe({ recs: [...recs, rec].slice(-300) });
     toast(C.recordOk(rec) ? '저장했어요' : '저장했어요. 운영진 확인 뒤 랭킹에 반영돼요');
   },
   me(d, form) {
     if (d.tail4 && !/^\d{4}$/.test(d.tail4)) return toast('뒷 4자리는 숫자 4개예요');
-    updMe({ name: d.name.trim(), pace: d.pace === '' ? '' : Number(d.pace), region: d.region.trim(), consent: { photo: !!form.photo.checked } });
+    updMe({ name: d.name.trim(), team: d.team || '', pace: d.pace === '' ? '' : Number(d.pace), region: d.region.trim(), consent: { photo: !!form.photo.checked } });
     write('priv/' + S.uid, ref => ref.set({ tail4: d.tail4, emergency: d.emergency.trim() })); toast('저장했어요');
   },
   rest(d) { if (d.to < d.from) return toast('복귀일이 시작일보다 빨라요'); updMe({ restReq: { from: d.from, to: d.to, why: d.why, at: now(), done: 0 } }); toast('휴회를 신청했어요'); },
@@ -968,7 +1059,7 @@ const F = {
   settings(d, form) {
     const groups = d.groups.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map((x, i) => ({ id: 'g' + (i + 1), label: x[0], pace: parsePace(x[1] || ''), cap: Number(x[2]) || 10 }));
     const c = S.crew;
-    write('crew/main', ref => ref.update({ name: d.name.trim(), region: d.region.trim(), intro: d.intro.trim(), emergency: d.emergency.trim(), invite: /^https:\/\//.test(d.invite) ? d.invite.trim() : '',
+    write('crew/main', ref => ref.update({ name: d.name.trim(), region: d.region.trim(), intro: d.intro.trim(), goalKm: Math.max(0, Number(d.goalKm) || 0), emergency: d.emergency.trim(), invite: /^https:\/\//.test(d.invite) ? d.invite.trim() : '',
       tpl: { ...c.tpl, day: Number(d.day), cap: Number(d.cap) || 0, meet: d.meet, start: d.start, km: Number(d.km) || 0, durMin: Number(d.durMin) || 60, place: d.place, placeDetail: d.placeDetail, course: d.course, prep: d.prep, bag: d.bag, groups },
       rules: { cancelH: Number(d.cancelH), monthlyMin: Number(d.monthlyMin), noshowWarn: Number(d.noshowWarn) || 3, promoteScore: Number(d.promoteScore) || 4, autoApprove: !!form.autoApprove.checked, flashApproval: !!form.flashApproval.checked },
       fee: { amount: Number(d.amount) || 0, bank: d.bank.trim(), acct: d.acct.trim(), holder: d.holder.trim() } }));

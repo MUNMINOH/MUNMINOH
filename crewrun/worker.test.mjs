@@ -101,6 +101,13 @@ assert.ok(ev[0].uids[0] === 'z' && ev[0].msg('z').body.startsWith('새봄'));
 ev = eventPushes('roster/main', { n: { st: 'pending' } }, { n: { st: 'active', tier: 'assoc' } }, jd, admins, 'z', N);
 assert.ok(ev[0].uids[0] === 'n' && ev[0].msg('n').title === 'GSC 가입이 승인됐어요');
 assert.strictEqual(checkMemberDoc('members', { notif: { flash: false } }, null, false, false), null);
+// 응원: 새로 누른 것만 주인에게, 꺼 두면 안 감, 밤엔 안 감, 팀 값 검사
+const cd = new Map([['crew/main', {}], ['members/o', { name: '하늘', recs: [{ id: 'r9', d: '2027-03-08', km: 5 }] }], ['members/p', { name: '준호', cheer: { 'o:r9': 1 } }]]);
+ev = eventPushes('members/p', { name: '준호' }, { name: '준호', cheer: { 'o:r9': 1 } }, cd, admins, 'p', N);
+assert.ok(ev.length === 1 && ev[0].uids[0] === 'o' && ev[0].key === 'cheer:p:o:' + new Date(N).toISOString().slice(0, 10) && ev[0].msg('o').title === '👏 준호님이 응원했어요' && ev[0].msg('o').body === '3/8(월) 5km 기록', JSON.stringify(ev.map(e => e.key)));
+assert.strictEqual(eventPushes('members/p', { cheer: { 'o:r9': 1 } }, { cheer: { 'o:r9': 1 } }, cd, admins, 'p', N).length, 0);
+assert.strictEqual(eventPushes('members/p', {}, { cheer: { 'o:r9': 1 } }, cd, admins, 'p', K(2027, 3, 9, 2)).length, 0);
+assert.ok(checkMemberDoc('members', { team: 'busan' }, null, false, false) && !checkMemberDoc('members', { team: 'songpa', cheer: { 'o:r9': 1 } }, null, false, false));
 // 한 번 저장에 번개 여러 개를 열어도 알림은 1건, 일정마다 키가 붙어 다시 열어도 안 감(push_log)
 ev = eventPushes('flash/a', null, { runs: [fl, { ...fl, id: 'f2' }, { ...fl, id: 'f3' }] }, docs, admins, 'a', N);
 assert.deepStrictEqual(ev.map(e => e.key), ['open:f1']);
