@@ -86,3 +86,11 @@
 - 다른 사람이 바꾼 내용은 최대 20초 뒤에 보인다(실시간 아님).
 - 현장 코드는 신뢰 기반이다(마음먹으면 데이터에서 읽을 수 있음). 운영진 명단 체크가 최종이다.
 - 앱이 닫혀 있으면 자동 마감은 다음에 열 때 계산된다(저장하지 않고 매번 계산).
+
+## 안드로이드 앱(APK) (2026-12-28)
+- `android/` 는 웹앱을 전체 화면으로 여는 껍데기(TWA)입니다. 화면·기능은 웹에서 바뀌므로 웹을 고칠 때 APK 를 다시 만들 필요가 없습니다.
+- 받는 곳: `https://gsc.alsdh1127.workers.dev/gsc.apk` (안드로이드 브라우저로 열면 로그인 화면·홈에 'APK 받기'가 보임)
+- 주소창 없이 열리려면 `/.well-known/assetlinks.json`(= `public/assetlinks.json`)의 지문이 APK 서명 키와 같아야 합니다.
+- 다시 만들기: 안드로이드 SDK(platform 35, build-tools 35)와 서명 키가 필요합니다. 키는 저장소에 넣지 않습니다.
+  `cd android && GSC_KEYSTORE=/경로/gsc.jks GSC_KEY_PASS=... ANDROID_HOME=/경로/sdk gradle assembleRelease` → `app/build/outputs/apk/release/app-release.apk` 를 `public/gsc.apk` 로 복사 후 배포. 다시 만들 때는 `app/build.gradle` 의 versionCode 를 올립니다.
+- 같은 키로 서명해야 기존 설치자가 지우지 않고 업데이트할 수 있습니다.

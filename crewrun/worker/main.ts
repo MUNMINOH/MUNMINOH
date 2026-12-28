@@ -6,12 +6,16 @@ import { FILES } from "./static.gen.ts";
 
 const bytes = new Map<string, Uint8Array>();
 function serve(path: string) {
+  // 안드로이드 앱(TWA)이 주소창 없이 열리려면 이 사이트가 앱을 인정하는 파일이 이 주소에 있어야 한다
+  if (path === "/.well-known/assetlinks.json") path = "/assetlinks.json";
   const f = FILES[path === "/" ? "/index.html" : path];
   if (!f) return new Response("없는 주소예요.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   if (!bytes.has(path)) bytes.set(path, Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)));
   // 화면·서비스 워커는 매번 새로 확인, 나머지는 5분 캐시(파일 이름에 버전이 없으므로 짧게)
   const fresh = f.type.startsWith("text/html") || path === "/sw.js";
-  return new Response(bytes.get(path), { headers: { "content-type": f.type, "cache-control": fresh ? "no-cache" : "public, max-age=300" } });
+  const h: Record<string, string> = { "content-type": f.type, "cache-control": fresh ? "no-cache" : "public, max-age=300" };
+  if (path.endsWith(".apk")) h["content-disposition"] = 'attachment; filename="GSC.apk"';
+  return new Response(bytes.get(path), { headers: h });
 }
 const racesJson = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(FILES["/races.json"]?.b64 || "e30="), (c) => c.charCodeAt(0)))) as { races?: Record<string, unknown>[] };
 

@@ -1,0 +1,5 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "kr.gwanaksongpa.gsc",
+    "sha256_cert_fingerprints": ["26:B2:3B:0C:72:BE:AA:04:75:2F:5C:AD:F2:D8:1B:27:47:4E:04:15:5C:DC:AD:15:6D:71:B2:AA:E4:28:D1:CA"] }
+}]

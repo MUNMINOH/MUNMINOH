@@ -1,0 +1,24 @@
+// GSC 안드로이드 앱: 웹앱(https://gsc.alsdh1127.workers.dev)을 전체 화면으로 여는 껍데기(TWA). 화면·기능은 웹에서 바뀌므로 APK 는 거의 다시 만들 일이 없다.
+// 서명 키는 저장소에 넣지 않는다: GSC_KEYSTORE, GSC_KEY_PASS 환경변수로 받는다.
+plugins { id 'com.android.application' }
+android {
+    namespace 'kr.gwanaksongpa.gsc'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kr.gwanaksongpa.gsc'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile System.getenv('GSC_KEYSTORE') ? file(System.getenv('GSC_KEYSTORE')) : null
+            storePassword System.getenv('GSC_KEY_PASS')
+            keyAlias 'gsc'
+            keyPassword System.getenv('GSC_KEY_PASS')
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

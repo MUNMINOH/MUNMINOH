@@ -3,3 +3,7 @@
 node_modules/
 worker/static.gen.ts
 proto/gsc-prototype.html
+android/.gradle/
+android/app/build/
+android/local.properties
+android/build/
