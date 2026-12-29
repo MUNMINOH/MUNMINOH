@@ -88,7 +88,7 @@ r = await ncb({ code: "c", state: nst }); assert.match(r.headers.get("Location")
 naverOk = true; r = await ncb({ code: "c", state: nst });
 assert.equal(r.headers.get("Location"), S + "/price/?login=ok"); assert.equal(sent.get("client_secret"), "nsec"); assert.equal(sent.get("state"), nst);
 assert.equal((await call("/member/data", { headers: { Cookie: `__Host-cd_m=${jar(r)["__Host-cd_m"]}`, Origin: S } })).status, 200);
-assert.equal((await call("/auth/google")).status, 404); assert.equal((await call("/auth/naver/x")).status, 404);
+assert.equal((await call("/auth/apple")).status, 404); assert.equal((await call("/auth/naver/x")).status, 404);
 
 // 돌아갈 곳은 우리 사이트 안만
 for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", ""]) {

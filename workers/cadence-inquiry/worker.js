@@ -20,10 +20,13 @@ export class Counter {
     this.sql.exec("CREATE TABLE IF NOT EXISTS visits (d TEXT, vid TEXT, PRIMARY KEY (d, vid))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily (d TEXT PRIMARY KEY, n INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS ev (d TEXT, k TEXT, n INTEGER, PRIMARY KEY (d, k))");   // 로그인·동네 조회의 하루 횟수
+    this.sql.exec("CREATE TABLE IF NOT EXISTS acct (id TEXT PRIMARY KEY, salt TEXT, hash TEXT, at TEXT, seen TEXT)");   // 아이디 회원 (가입일, 마지막 로그인 날짜)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)");   // 가입·로그인 시도 횟수
   }
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/subs/")) return this.subs(path, await request.json().catch(() => ({})));
+    if (path.startsWith("/acct/")) return this.acct(path, await request.json().catch(() => ({})));
     if (path === "/ev") {
       const { k } = await request.json(), d = kst(Date.now()).slice(0, 10);
       for (const x of k) this.sql.exec("INSERT INTO ev (d, k, n) VALUES (?, ?, 1) ON CONFLICT(d, k) DO UPDATE SET n = n + 1", d, x);
@@ -32,7 +35,7 @@ export class Counter {
     if (path === "/stats") {   // 관리자 화면
       const now = Date.now(), from = n => kst(now - n * 86400e3).slice(0, 10), q = (sql, ...a) => this.sql.exec(sql, ...a).toArray();
       return Response.json({ daily: q("SELECT d, n FROM daily WHERE d >= ?", from(30)), ev: q("SELECT k, SUM(n) AS n FROM ev WHERE d >= ? GROUP BY k ORDER BY n DESC, k", from(29)),
-        since: (q("SELECT MIN(d) AS d FROM ev")[0] || {}).d || null, online: [...this.seen.values()].filter(t => now - t <= 180e3).length, rows: (await this.ctx.storage.get("rows")) || 0 });
+        since: (q("SELECT MIN(d) AS d FROM ev")[0] || {}).d || null, online: [...this.seen.values()].filter(t => now - t <= 180e3).length, rows: (await this.ctx.storage.get("rows")) || 0, accts: q("SELECT COUNT(*) AS n FROM acct")[0].n });
     }
     if (path === "/key") {   // 로그인 쿠키 서명 키: 처음 한 번 만들어 여기에만 둔다
       let k = await this.ctx.storage.get("key");
@@ -70,6 +73,27 @@ export class Counter {
     for (const [k, t] of this.seen) if (now - t > 180e3) this.seen.delete(k);
     const row = this.sql.exec("SELECT n FROM daily WHERE d = ?", d).toArray()[0];
     return Response.json({ today: row ? row.n : 0, online: this.seen.size, date: d });
+  }
+  // 아이디 회원. 비밀번호는 Worker 가 바꾼 값(hash)만 들어온다
+  acct(path, b) {
+    const q = (sql, ...a) => this.sql.exec(sql, ...a).toArray(), now = Date.now(), d = kst(now).slice(0, 10), op = path.slice(6);
+    const hit = (k, max, ms) => {
+      const r = q("SELECT n, until FROM tries WHERE k = ?", k)[0], live = r && r.until > now;
+      if (live && r.n >= max) return false;
+      q("INSERT OR REPLACE INTO tries (k, n, until) VALUES (?, ?, ?)", k, live ? r.n + 1 : 1, live ? r.until : now + ms);
+      return true;
+    };
+    if (op === "gate") return Response.json({ ok: b.join ? hit(`j:${b.ip}`, 20, 864e5) && hit("j:all", 1000, 864e5) : hit(`p:${b.ip}`, 30, 9e5) && hit(`i:${b.id}`, 10, 9e5) });
+    if (op === "get") return Response.json(q("SELECT salt, hash FROM acct WHERE id = ?", b.id)[0] || {});
+    if (op === "add") {
+      if (q("SELECT id FROM acct WHERE id = ?", b.id).length) return Response.json({ ok: false });
+      q("INSERT INTO acct (id, salt, hash, at, seen) VALUES (?, ?, ?, ?, ?)", b.id, b.salt, b.hash, d, d);
+      return Response.json({ ok: true });
+    }
+    if (op === "seen") { q("UPDATE acct SET seen = ? WHERE id = ?", d, b.id); q("DELETE FROM tries WHERE k = ?", `i:${b.id}`); return Response.json({ ok: true }); }
+    if (op === "del") { q("DELETE FROM acct WHERE id = ?", b.id); return Response.json({ ok: true }); }
+    if (op === "clean") { q("DELETE FROM tries WHERE until < ?", now); q("DELETE FROM acct WHERE seen < ?", kst(now - 365 * 864e5).slice(0, 10)); return Response.json({ ok: true }); }
+    return Response.json({ ok: false }, { status: 404 });
   }
   // 새 실거래 알림 구독자 (이메일·관심 지역만 저장, 해지하면 바로 지움)
   subs(path, b) {
@@ -110,14 +134,16 @@ const BOT_UA = /bot|crawl|spider|slurp|yeti|daumoa|headless|lighthouse|phantom|p
 
 const ALLOWED_ORIGINS = ["https://cadence.bldgrunner.com", "https://munminoh.github.io"];
 
-// ===== 회원 (카카오·네이버 로그인) =====
-//   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. 네이버는 /auth/naver. GET /auth/logout
-//   카카오·네이버가 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
+// ===== 회원 (카카오·네이버·구글 로그인, 아이디 가입) =====
+//   GET /auth/kakao?next=/경로 → 카카오 → GET /auth/kakao/callback → 사이트로 돌아감. 네이버는 /auth/naver, 구글은 /auth/google. GET /auth/logout
+//   아이디 회원: POST /auth/join(가입) /auth/id(로그인) /auth/leave(탈퇴). 아이디와 바꾼 비밀번호만 Durable Object "member" 에 둔다.
+//   카카오·네이버·구글이 준 회원번호·토큰은 저장하지 않는다. "로그인을 마쳤다"는 만료 시각만 서명해 쿠키에 둔다.
 //   GET /member/data: 로그인 쿠키가 있거나 '매거진 배포' 워크플로(GitHub OIDC)일 때만. PUT 은 워크플로만.
-//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿), NAVER_CLIENT_ID(일반 변수), NAVER_CLIENT_SECRET(시크릿), ADMIN_KAKAO_ID(일반 변수, 관리자)
+//   환경 변수: KAKAO_REST_KEY(일반 변수), KAKAO_CLIENT_SECRET(시크릿), NAVER_CLIENT_ID(일반 변수), NAVER_CLIENT_SECRET(시크릿), GOOGLE_CLIENT_ID(일반 변수), GOOGLE_CLIENT_SECRET(시크릿), ADMIN_KAKAO_ID(일반 변수, 관리자)
 const IDP = {
-  kakao: { at: "https://kauth.kakao.com/oauth", id: "KAKAO_REST_KEY", secret: "KAKAO_CLIENT_SECRET" },
-  naver: { at: "https://nid.naver.com/oauth2.0", id: "NAVER_CLIENT_ID", secret: "NAVER_CLIENT_SECRET" },
+  kakao: { auth: "https://kauth.kakao.com/oauth/authorize", token: "https://kauth.kakao.com/oauth/token", id: "KAKAO_REST_KEY", secret: "KAKAO_CLIENT_SECRET" },
+  naver: { auth: "https://nid.naver.com/oauth2.0/authorize", token: "https://nid.naver.com/oauth2.0/token", id: "NAVER_CLIENT_ID", secret: "NAVER_CLIENT_SECRET" },
+  google: { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET", scope: "openid" },   // openid 만: 이름·이메일을 받지 않는다
 };
 const MEMBER_DAYS = 30;
 const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -159,6 +185,45 @@ async function isDeploy(request) {
     return await crypto.subtle.verify(alg, key, unb64u(sig), new TextEncoder().encode(`${h}.${p}`));
   } catch { return false; }
 }
+const COMMON_PW = new Set(["12345678", "123456789", "1234567890", "0123456789", "password", "password1", "qwertyui", "qwertyuiop", "qwer1234", "asdf1234", "abcd1234", "1q2w3e4r", "1q2w3e4r5t", "q1w2e3r4", "zxcvbnm1", "iloveyou"]);
+async function pwHash(pw, salt) {   // 반복 10만 번은 Workers 의 상한
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return b64u(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64u(salt), iterations: 100000 }, key, 256)));
+}
+const same = (a, b) => { let r = a.length ^ b.length; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+/* 아이디 회원의 가입(join)·로그인(id)·탈퇴(leave). enter·out 은 로그인 쿠키를 심고 지우는 값 */
+async function account(request, env, op, origin, enter, out) {
+  const H = new Headers({ "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Credentials": "true", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin", "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" });
+  const say = (status, error, cookies = []) => { cookies.forEach(c => H.append("Set-Cookie", c)); return new Response(JSON.stringify(error ? { ok: false, error } : { ok: true }), { status, headers: H }); };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
+  if (request.method !== "POST") return say(405, "method");
+  if (origin !== SITE || !/^application\/json\b/.test(request.headers.get("Content-Type") || "")) return say(403, "origin");   // 다른 사이트가 대신 보내지 못하게
+  const t = await request.text();
+  let b = {};
+  try { if (t.length < 2000) b = JSON.parse(t) || {}; } catch {}
+  const id = String(b.id || "").trim().toLowerCase(), pw = typeof b.pw === "string" ? b.pw : "";
+  if (!/^[a-z][a-z0-9_]{3,19}$/.test(id)) return say(400, op === "join" ? "bad_id" : "wrong");
+  if (op === "join") {
+    if (pw.length < 8 || pw.length > 72) return say(400, "short_pw");
+    if (COMMON_PW.has(pw.toLowerCase()) || new Set(pw).size < 4 || pw.toLowerCase().includes(id)) return say(400, "weak_pw");
+    if (b.agree !== true) return say(400, "agree");
+  } else if (!pw || pw.length > 72) return say(401, "wrong");
+  const db = (p, x) => store(env).fetch(`https://counter/acct/${p}`, { method: "POST", body: JSON.stringify(x) }).then(r => r.json());
+  const ip = b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await signKey(env), new TextEncoder().encode("ip:" + (request.headers.get("CF-Connecting-IP") || ""))))).slice(0, 16);   // 접속 주소는 알아볼 수 없게 바꿔 횟수만 센다
+  if (!(await db("gate", { join: op === "join", ip, id })).ok) return say(429, "many");
+  if (op === "join") {
+    const salt = b64u(crypto.getRandomValues(new Uint8Array(16)));
+    if (!(await db("add", { id, salt, hash: await pwHash(pw, salt) })).ok) return say(409, "taken");
+    await tally(env, "join");
+    return say(200, "", await enter());
+  }
+  const u = await db("get", { id }), h2 = await pwHash(pw, u.salt || "AAAAAAAAAAAAAAAAAAAAAA");   // 없는 아이디도 같은 시간이 걸리게
+  if (!u.hash || !same(h2, u.hash)) return say(401, "wrong");
+  if (op === "leave") { await db("del", { id }); await tally(env, "leave"); return say(200, "", out); }   // shortcut: 다른 기기의 로그인은 최대 30일 남는다. 회원별로 저장하는 것이 생기면 쿠키에 회원을 묶는다
+  await db("seen", { id });
+  await tally(env, "login:id");
+  return say(200, "", await enter());
+}
 async function member(request, env, url, origin) {
   const path = url.pathname;
   const go = (to, cookies = []) => {
@@ -189,17 +254,20 @@ async function member(request, env, url, origin) {
     const r = await store(env).fetch("https://counter/full");
     return new Response(r.ok ? r.body : "{}", { status: r.status, headers: h });
   }
+  const age = MEMBER_DAYS * 86400, enter = async () => [ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)], out = [ck("", 0), ak("", 0), flag(0)];
+  const own = /^\/auth\/(join|id|leave)$/.exec(path);
+  if (own) return account(request, env, own[1], origin, enter, out);
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  if (path === "/auth/logout") return go(back(url.searchParams.get("next")), [ck("", 0), ak("", 0), flag(0)]);
+  if (path === "/auth/logout") return go(back(url.searchParams.get("next")), out);
   const asAdmin = path === "/auth/admin";   // 관리자도 카카오로 들어온다(리다이렉트 주소를 함께 쓴다)
-  const [, name, step] = asAdmin ? [, "kakao"] : /^\/auth\/(kakao|naver)(\/callback)?$/.exec(path) || [];
+  const [, name, step] = asAdmin ? [, "kakao"] : /^\/auth\/(kakao|naver|google)(\/callback)?$/.exec(path) || [];
   if (!name) return new Response(null, { status: 404 });
-  const { at, id, secret } = IDP[name], cb = `${API}/auth/${name}/callback`;
+  const { auth, token, id, secret, scope } = IDP[name], cb = `${API}/auth/${name}/callback`;
   if (!env[id]) return go(back(url.searchParams.get("next"), "off"));
   if (!step) {
     const state = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    const q = new URLSearchParams({ client_id: env[id], redirect_uri: cb, response_type: "code", state });
-    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}|${asAdmin ? "a" : ""}`, 600)]);
+    const q = new URLSearchParams({ client_id: env[id], redirect_uri: cb, response_type: "code", state, ...(scope && { scope }) });
+    return go(`${auth}?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}|${asAdmin ? "a" : ""}`, 600)]);
   }
   const [state, n, who] = cookieOf(request, "__Host-cd_s").split("|");
   let next = "/";
@@ -210,7 +278,7 @@ async function member(request, env, url, origin) {
   const form = new URLSearchParams({ grant_type: "authorization_code", client_id: env[id], redirect_uri: cb, code });
   if (name === "naver") form.set("state", state);   // 네이버는 토큰 요청에도 state 가 필요하다
   if (env[secret]) form.set("client_secret", env[secret]);
-  const r = await fetch(`${at}/token`, { method: "POST", body: form });
+  const r = await fetch(token, { method: "POST", body: form });
   const t = await r.json().catch(() => ({}));
   if (!r.ok || !t.access_token) {
     const x = go(back(next, "fail"), [st("", 0)]);
@@ -226,8 +294,7 @@ async function member(request, env, url, origin) {
     return go(`${API}/admin`, [st("", 0), ak(await seal(env, `a${Date.now() + ADMIN_HOURS * 3600e3}`), ADMIN_HOURS * 3600)]);
   }
   await tally(env, `login:${name}`);
-  const age = MEMBER_DAYS * 86400;
-  return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
+  return go(back(next, "ok"), [st("", 0), ...await enter()]);
 }
 
 // ===== 관리자 (https://api.bldgrunner.com/admin) =====
@@ -286,7 +353,7 @@ async function admin(env, request) {
     soft(inquiries(env)), soft(fetch(`${SITE}/data/live.json`, { cf: { cacheTtl: 60 } }).then(r => r.ok ? r.json() : null)) ]);
   const now = Date.now(), day = i => kst(now - i * 86400e3).slice(0, 10), daily = new Map((st?.daily || []).map(x => [x.d, x.n])), ev = st?.ev || [];
   const sum = (a, b) => Array.from({ length: b - a }, (_, i) => daily.get(day(a + i)) || 0).reduce((x, y) => x + y, 0), wk = sum(1, 8), prev = sum(8, 15);
-  const cnt = k => ev.find(x => x.k === k)?.n || 0, logins = cnt("login:kakao") + cnt("login:naver");
+  const cnt = k => ev.find(x => x.k === k)?.n || 0, BY = [["카카오", "kakao"], ["네이버", "naver"], ["구글", "google"], ["아이디", "id"]].map(([n, k]) => [n, cnt(`login:${k}`)]), logins = BY.reduce((x, [, n]) => x + n, 0);
   const dongs = ev.filter(x => x.k.startsWith("dong:")).slice(0, 10), rows = inq?.rows || [], fresh = rows.filter(x => x.state === "신규").length;
   const age = v => (now - Date.parse(v)) / 3600e3;
   const checks = [["사이트 갱신", live?.updatedAt, 7, "3시간마다"], ["실거래 수집", live?.deals?.lastOk, 30, "하루 한 번 이상"], ["뉴스", live?.news?.[0]?.date, 24, "3시간마다"]]
@@ -300,7 +367,7 @@ async function admin(env, request) {
 <section><h2>확인할 것</h2>${todo.length ? `<ul>${todo.map(t => `<li>${t}</li>`).join("")}</ul>` : '<p class="ok">✓ 지금 확인할 것이 없습니다.</p>'}</section>
 <div class="tiles"><div>오늘 방문<b>${won(daily.get(day(0)))}</b><span class="sub">지금 접속 ${won(st?.online)}</span></div>
 <div>지난 7일 방문<b>${won(wk)}</b><span class="sub">그 전 7일 ${won(prev)}${prev ? ` (${wk >= prev ? "+" : "−"}${Math.round(Math.abs(wk / prev - 1) * 100)}%)` : ""}</span></div>
-<div>30일 로그인<b>${won(logins)}</b><span class="sub">카카오 ${won(cnt("login:kakao"))} · 네이버 ${won(cnt("login:naver"))}</span></div>
+<div>30일 로그인<b>${won(logins)}</b><span class="sub">${BY.map(([n, v]) => `${n} ${won(v)}`).join(" · ")}</span></div>
 <div>새 의뢰<b>${inq?.rows ? won(fresh) : "-"}</b><span class="sub">${inq?.rows ? `최근 ${won(rows.length)}건 중` : "읽지 못함"}</span></div></div>
 <section><h2>매도·매수 의뢰</h2><p class="sub">이름과 연락처는 가려져 있습니다. 누르면 보입니다. 상태와 메모는 ${notion ? `<a href="${notion}" target="_blank" rel="noopener noreferrer">노션</a>` : "노션"}에서 고칩니다.</p>
 ${rows.slice(0, 30).map(x => `<details><summary><span class="row"><span class="tag${x.state === "신규" ? " bad" : ""}">${h(x.state || "상태 없음")}</span><b>${h(x.kind)}</b><span>${h(x.place || "위치 없음")}</span><span>${h(maskName(x.name))} ${h(maskTel(x.tel))}</span><span class="sub">${when(x.at)}</span></span></summary>
@@ -309,7 +376,7 @@ ${rows.slice(0, 30).map(x => `<details><summary><span class="row"><span class="t
 <div class="ends sub"><span>${md(days[0])}</span><span>가장 많은 날 ${won(top)}명</span><span>오늘</span></div>
 <details><summary>표로 보기</summary><table><tr><th>날짜</th><th>방문자</th></tr>${days.slice().reverse().map(d => `<tr><td>${md(d)}</td><td>${won(daily.get(d))}</td></tr>`).join("")}</table></details></section>
 <div class="two"><section><h2>많이 찾는 동네 (30일)</h2><p class="sub">지번 조회 횟수. ${since}</p>${dongs.length ? `<table><tr><th>동네</th><th>조회</th></tr>${dongs.map(x => `<tr><td>${h(x.k.slice(5))}</td><td>${won(x.n)}</td></tr>`).join("")}</table>` : ""}</section>
-<section><h2>로그인 (30일)</h2><p class="sub">로그인한 횟수이며 사람 수가 아닙니다. ${since}</p><table><tr><th>구분</th><th>횟수</th></tr><tr><td>카카오</td><td>${won(cnt("login:kakao"))}</td></tr><tr><td>네이버</td><td>${won(cnt("login:naver"))}</td></tr><tr><td>관리자 화면</td><td>${won(cnt("admin"))}</td></tr></table></section></div>
+<section><h2>로그인 (30일)</h2><p class="sub">로그인한 횟수이며 사람 수가 아닙니다. ${since}</p><table><tr><th>구분</th><th>횟수</th></tr>${BY.map(([n, v]) => `<tr><td>${n}</td><td>${won(v)}</td></tr>`).join("")}<tr><td>아이디 새 가입</td><td>${won(cnt("join"))}</td></tr><tr><td>아이디 탈퇴</td><td>${won(cnt("leave"))}</td></tr><tr><td>지금 아이디 회원</td><td>${won(mem?.accts)}명</td></tr><tr><td>관리자 화면</td><td>${won(cnt("admin"))}</td></tr></table></section></div>
 <section><h2>사이트 상태</h2><table><tr><th>항목</th><th>마지막</th><th>상태</th></tr>${checks.map(c => `<tr><td>${c.n}<br><span class="sub">${c.how}</span></td><td>${h(c.v)}</td><td class="${c.bad ? "bad" : "ok"}">${c.bad ? "! 늦음" : "✓ 정상"}</td></tr>`).join("")}
 <tr><td>회원용 실거래 자료</td><td>${won(mem?.rows)}건</td><td class="${mem?.rows ? "ok" : "bad"}">${mem?.rows ? "✓ 정상" : "! 없음"}</td></tr></table></section>`);
 }
@@ -590,6 +657,7 @@ export default {
     if (env.COUNTER) {   // 확인하지 않은 신청(7일 지난 것)은 3시간마다 지운다
       const stub = env.COUNTER.get(env.COUNTER.idFromName("cadence"));
       ctx.waitUntil(stub.fetch("https://counter/subs/clean", { method: "POST", body: "{}" }).catch(() => {}));
+      ctx.waitUntil(store(env).fetch("https://counter/acct/clean", { method: "POST", body: "{}" }).catch(() => {}));   // 1년 동안 로그인하지 않은 아이디 회원
     }
     if (k.getUTCDay() === 1 && k.getUTCHours() === 9) ctx.waitUntil(sendWeekly(env));
   },

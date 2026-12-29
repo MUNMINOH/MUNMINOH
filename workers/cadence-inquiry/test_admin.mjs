@@ -1,4 +1,4 @@
-// 관리자 화면 점검: node workers/cadence-inquiry/test_admin.mjs  (카카오·노션은 가짜, 횟수 표는 진짜 SQLite)
+// 관리자 화면·아이디 회원 점검: node workers/cadence-inquiry/test_admin.mjs  (카카오·노션은 가짜, 횟수 표는 진짜 SQLite)
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -16,7 +16,7 @@ const q = t => [{ plain_text: t }];
 const page = (name, tel, state, ask) => ({ created_time: "2026-12-26T01:00:00.000Z", url: "https://www.notion.so/x", properties: { "이름": { title: q(name) }, "연락처": { phone_number: tel }, "의뢰 종류": { select: { name: "매도" } }, "상태": { status: { name: state } }, "위치·지역": { rich_text: q("역삼동") }, "금액": { rich_text: [] }, "문의 내용": { rich_text: q(ask) }, "메모": { rich_text: [] } } });
 globalThis.fetch = async u => {
   u = String(u);
-  if (u.includes("/oauth/token")) return Response.json({ access_token: "tok" });
+  if (u.includes("/oauth/token") || u === "https://oauth2.googleapis.com/token") return Response.json({ access_token: "tok" });
   if (u.includes("/v2/user/me")) return Response.json({ id: uid });
   if (u.includes("api.notion.com")) return notion === 200 ? Response.json({ results: [page("홍길동", "010-1234-5678", "신규", "<script>alert(1)</script>"), page("김철", "01099998888", "상담 중", "문의")] }) : new Response("{}", { status: notion });
   if (u.endsWith("/data/live.json")) return Response.json({ updatedAt: liveAt, deals: { lastOk: liveAt }, news: [{ date: liveAt }] });
@@ -48,7 +48,7 @@ D.cadence.db.prepare("INSERT INTO ev VALUES (?, 'dong:중구 명동2가', 50)").
 r = await call("/admin", c); let t = await r.text(); assert.equal(r.status, 200);
 assert.match(r.headers.get("Cache-Control"), /no-store/); assert.match(r.headers.get("Content-Security-Policy"), /default-src 'none'/);
 assert.match(t, /새 의뢰 <b>1건/); assert.match(t, /홍\*동 010-\*\*\*\*-5678/); assert.match(t, /김\* 010-\*\*\*\*-8888/); assert.doesNotMatch(t, /<script/);
-assert.match(t, /30일 로그인<b>4<\/b><span class="sub">카카오 4 · 네이버 0/); assert.match(t, /지난 7일 방문<b>140<\/b><span class="sub">그 전 7일 70 \(\+100%\)/);
+assert.match(t, /30일 로그인<b>4<\/b><span class="sub">카카오 4 · 네이버 0 · 구글 0 · 아이디 0/); assert.match(t, /지난 7일 방문<b>140<\/b><span class="sub">그 전 7일 70 \(\+100%\)/);
 assert.match(t, /강남구 역삼동<\/td><td>1</); assert.doesNotMatch(t, /명동2가/); assert.doesNotMatch(t, /늦음/);
 if (process.argv[2]) writeFileSync(process.argv[2], t);
 notion = 403; liveAt = "2026-12-01T00:00+09:00"; t = await (await call("/admin", c)).text(); assert.match(t, /읽지 못했습니다\(403\)/); assert.match(t, /! 늦음/);   // 한 곳이 막혀도 나머지는 나온다
@@ -56,4 +56,30 @@ liveAt = "이상한 날짜"; r = await call("/admin", c); assert.equal(r.status,
 assert.equal((await call("/admin", c, { method: "POST" })).status, 405);
 assert.equal(jar(await call("/auth/logout"))["__Host-cd_a"], "");
 const now = Date.now; Date.now = () => now() + 13 * 3600e3; assert.equal((await call("/admin", c)).status, 401); Date.now = now;   // 12시간 뒤 닫힌다
-console.log("관리자 화면 점검 통과");
+
+// 아이디 회원
+const SITE = "https://cadence.bldgrunner.com", post = (op, b, o = {}) => call(`/auth/${op}`, "", { method: "POST", body: JSON.stringify(b), headers: { Origin: SITE, "Content-Type": "application/json", "CF-Connecting-IP": o.ip || "1.1.1.1", ...o.h } });
+const err = async p => { const x = await p; return `${x.status} ${(await x.json()).error || "ok"}`; }, P = "tree-house 42";
+r = await call("/auth/join", "", { method: "OPTIONS", headers: { Origin: SITE } }); assert.equal(r.status, 204); assert.equal(r.headers.get("Access-Control-Allow-Origin"), SITE); assert.equal(r.headers.get("Access-Control-Allow-Credentials"), "true");
+assert.equal(await err(post("join", { id: "minsu", pw: P, agree: true }, { h: { Origin: "https://evil.example" } })), "403 origin");
+assert.equal(await err(post("join", { id: "minsu", pw: P, agree: true }, { h: { "Content-Type": "text/plain" } })), "403 origin");
+for (const id of ["abc", "010-1234-5678", "a@b.com", "홍길동", "1abcd", "a".repeat(21)]) assert.equal(await err(post("join", { id, pw: P, agree: true })), "400 bad_id");
+assert.equal(await err(post("join", { id: "minsu", pw: "abc12", agree: true })), "400 short_pw");
+for (const pw of ["Qwer1234", "11112222", "minsu-2026"]) assert.equal(await err(post("join", { id: "minsu", pw, agree: true })), "400 weak_pw");
+assert.equal(await err(post("join", { id: "minsu", pw: P })), "400 agree");
+r = await post("join", { id: " MinSu ", pw: P, agree: true }); assert.equal(r.status, 200); assert.equal((await call("/member/data", `__Host-cd_m=${jar(r)["__Host-cd_m"]}`)).status, 404);   // 회원으로 인정(자료는 아직 없음)
+assert.equal((await call("/admin", `__Host-cd_a=${jar(r)["__Host-cd_m"]}`)).status, 401);
+const row = D.member.db.prepare("SELECT * FROM acct").all(); assert.equal(row.length, 1); assert.equal(row[0].id, "minsu"); assert.ok(!JSON.stringify(row).includes(P)); assert.ok(!JSON.stringify(D.member.db.prepare("SELECT * FROM tries").all()).includes("1.1.1.1"));
+assert.equal(await err(post("join", { id: "minsu", pw: P, agree: true })), "409 taken");
+assert.equal(await err(post("id", { id: "minsu", pw: P })), "200 ok"); assert.equal(await err(post("id", { id: "minsu", pw: P + "x" })), "401 wrong"); assert.equal(await err(post("id", { id: "nobody", pw: P })), "401 wrong");
+for (let i = 0; i < 9; i++) await post("id", { id: "minsu", pw: "x" }, { ip: `9.9.9.${i}` });
+assert.equal(await err(post("id", { id: "minsu", pw: P }, { ip: "8.8.8.8" })), "429 many");   // 주소를 바꿔 가며 찍어도 막힌다
+Date.now = () => now() + 16 * 60e3; assert.equal(await err(post("id", { id: "minsu", pw: P })), "200 ok");
+assert.equal(await err(post("leave", { id: "minsu", pw: "x" })), "401 wrong"); r = await post("leave", { id: "minsu", pw: P }); assert.equal(r.status, 200); assert.equal(jar(r)["__Host-cd_m"], ""); assert.equal(D.member.db.prepare("SELECT * FROM acct").all().length, 0); assert.equal(await err(post("id", { id: "minsu", pw: P })), "401 wrong"); Date.now = now;
+for (let i = 0; i < 21; i++) r = await post("join", { id: `user_${i}`, pw: P, agree: true }, { ip: "7.7.7.7" }); assert.equal(r.status, 429);
+Date.now = () => now() + 366 * 864e5; await D.member.obj.fetch(new Request("https://counter/acct/clean", { method: "POST", body: "{}" })); Date.now = now; assert.equal(D.member.db.prepare("SELECT * FROM acct").all().length, 0); assert.equal(D.member.db.prepare("SELECT * FROM tries").all().length, 0);
+assert.equal((await call("/auth/id")).status, 405);
+// 구글: 이름·이메일 없이 openid 만
+assert.match((await call("/auth/google?next=/")).headers.get("Location"), /login=off/); env.GOOGLE_CLIENT_ID = "g"; env.GOOGLE_CLIENT_SECRET = "gs";
+const g = new URL((await call("/auth/google?next=/")).headers.get("Location")); assert.equal(g.origin + g.pathname, "https://accounts.google.com/o/oauth2/v2/auth"); assert.equal(g.searchParams.get("scope"), "openid"); assert.equal(g.searchParams.get("redirect_uri"), A + "/auth/google/callback");
+console.log("관리자 화면·아이디 회원 점검 통과");
