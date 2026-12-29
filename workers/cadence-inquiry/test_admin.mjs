@@ -38,7 +38,7 @@ r = await login("/auth/admin"); assert.equal(r.headers.get("Location"), A + "/ad
 await login("/auth/kakao?role=owner&next=/"); await login("/auth/kakao?role=<b>&next=/");
 r = await call("/auth/kakao?next=/"); const st = new URL(r.headers.get("Location")).searchParams.get("state");
 await call(`/auth/kakao/callback?code=c&state=${st}`, `__Host-cd_s=${st}|%2F|010-1234-5678`);   // 쿠키를 고쳐도 횟수 표에 글이 남지 않는다
-assert.deepEqual(D.cadence.db.prepare("SELECT k FROM ev ORDER BY k").all().map(x => x.k), ["admin", "login:kakao", "role:o", "role:p"]);
+assert.deepEqual(D.cadence.db.prepare("SELECT k FROM ev ORDER BY k").all().map(x => x.k), ["admin", "login:kakao"]);
 
 // 횟수와 화면
 const day = i => new Date(Date.now() + 9 * 3600e3 - i * 864e5).toISOString().slice(0, 10), add = D.cadence.db.prepare("INSERT INTO daily VALUES (?, ?)");
@@ -48,7 +48,7 @@ D.cadence.db.prepare("INSERT INTO ev VALUES (?, 'dong:중구 명동2가', 50)").
 r = await call("/admin", c); let t = await r.text(); assert.equal(r.status, 200);
 assert.match(r.headers.get("Cache-Control"), /no-store/); assert.match(r.headers.get("Content-Security-Policy"), /default-src 'none'/);
 assert.match(t, /새 의뢰 <b>1건/); assert.match(t, /홍\*동 010-\*\*\*\*-5678/); assert.match(t, /김\* 010-\*\*\*\*-8888/); assert.doesNotMatch(t, /<script/);
-assert.match(t, /30일 로그인<b>4<\/b><span class="sub">건물주용 1 · 업계용 1/); assert.match(t, /지난 7일 방문<b>140<\/b><span class="sub">그 전 7일 70 \(\+100%\)/);
+assert.match(t, /30일 로그인<b>4<\/b><span class="sub">카카오 4 · 네이버 0/); assert.match(t, /지난 7일 방문<b>140<\/b><span class="sub">그 전 7일 70 \(\+100%\)/);
 assert.match(t, /강남구 역삼동<\/td><td>1</); assert.doesNotMatch(t, /명동2가/); assert.doesNotMatch(t, /늦음/);
 if (process.argv[2]) writeFileSync(process.argv[2], t);
 notion = 403; liveAt = "2026-12-01T00:00+09:00"; t = await (await call("/admin", c)).text(); assert.match(t, /읽지 못했습니다\(403\)/); assert.match(t, /! 늦음/);   // 한 곳이 막혀도 나머지는 나온다
