@@ -15,6 +15,8 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 5. 저장소 규칙: [CLAUDE.md](../../CLAUDE.md) 를 어기지 않는가(예: 부동판 "업계 플랫폼" 문구, 브이월드 서버 호출, 운영자 매물 등록).
 6. 코드 변경이면 관련 테스트·빌드를 돌려 본다(예: `budongpan/` 의 `npm run typecheck`, `npm run test:unit`, `npm run build`).
 
+7. 마케팅 글·광고·페이지면 `.claude/marketing-playbook.md` 의 20번(발행 전 사실 확인)을 따라 항목마다 통과·수정·중지를 단다.
+
 ## 보고 형식
 - 맨 위에 "통과" 또는 "고칠 것 N개".
 - 고칠 것마다: 위치, 문제, 왜 문제인지, 고치는 방법 한 줄.
