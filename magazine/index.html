@@ -956,8 +956,13 @@ h1, h2 { word-break: keep-all; text-wrap: balance; }
 .util .tick, .util .tick span, .util .tick small { color: rgba(255, 255, 255, .72); } .util .tick b { color: #fff; }
 .util .tick .up { color: #FF9A9D; } .util .tick .down { color: #9CC0FF; }
 .role { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; padding: 0; border-radius: 0; color: rgba(255, 255, 255, .78); font: inherit; white-space: nowrap; cursor: pointer; }
-.role b { color: #fff; font-weight: 600; } .role u { text-underline-offset: 3px; }
-.util-right { flex: none; display: flex; gap: 16px; align-items: center; margin: 0; }
+.role[hidden] { display: none; }
+.pick2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.pick2 button { text-align: left; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pick2 b { display: block; font-size: 1.125rem; } .pick2 span { color: var(--ink-2, inherit); }
+@media (hover: hover) { .pick2 button:hover { border-color: var(--accent); color: var(--accent); } }
+ .role b { color: #fff; font-weight: 600; } .role u { text-underline-offset: 3px; }
+.util-right { flex: none; display: flex; gap: 16px; align-items: center; margin: 0 0 0 auto; }
 .big-btn, .big-btn[aria-pressed="true"], .login { border: 0; background: none; padding: 0; margin: 0; min-height: 44px; display: inline-flex; align-items: center; color: rgba(255, 255, 255, .86); font-size: var(--t-xs); font-weight: 500; }
 .big-btn[aria-pressed="true"] { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .login[hidden] { display: none; } .login { color: #fff; font-weight: 600; }
@@ -1228,13 +1233,13 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
 </head>
 <body>
 
-<script>try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big");if(localStorage.getItem("cadence-role")==="pro")document.documentElement.classList.add("pro")}catch(e){}</script>
+<script>try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big");if(/(^|; )cd_in=1/.test(document.cookie)&&localStorage.getItem("cadence-role")==="pro")document.documentElement.classList.add("pro")}catch(e){}</script>
 <a class="skip" href="#view">본문 바로가기</a>
 <div class="util">
   <div class="wrap">
     <div class="ticker" id="ticker-bar" aria-label="금리 지표"><span id="ticker-when">금리 지표</span>
       <div class="ticker-items" id="ticker"><span class="tick"><span>지표를 불러오는 중입니다</span></span></div></div>
-    <button type="button" class="role" id="who-btn" aria-haspopup="dialog"><b>건물주용</b> <u><span>화면 </span>바꾸기</u></button>
+    <button type="button" class="role" id="who-btn" aria-haspopup="dialog" hidden><b>건물주용</b> <u><span>화면 </span>바꾸기</u></button>
     <span class="util-right"><button type="button" class="big-btn" id="big-btn" aria-pressed="false">가 글자 크게</button><a class="login" id="login" data-login href="https://api.bldgrunner.com/auth/kakao" hidden>로그인</a></span>
   </div>
 </div>
@@ -1260,7 +1265,7 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
 
 <dialog class="pick" id="who" aria-labelledby="who-h">
   <h2 id="who-h">어떤 화면으로 볼까요?</h2>
-  <p id="who-p"><span id="who-login">고르시면 카카오 로그인으로 넘어갑니다. </span>볼 수 있는 자료는 같고 첫 화면과 메뉴가 달라집니다. 맨 위에서 언제든 바꿀 수 있어요.</p>
+  <p id="who-p"><span id="who-login">고르시면 카카오 로그인으로 넘어갑니다. </span>볼 수 있는 자료는 같고 첫 화면과 메뉴가 달라집니다. 로그인한 뒤에도 맨 위에서 바꿀 수 있어요.</p>
   <button type="button" data-role="owner"><b>건물주용</b><span>건물이 있거나 사려는 분. 내 건물 시세, 세금·대출 계산, 매도·매수 의뢰</span></button>
   <button type="button" data-role="pro"><b>업계 종사자용</b><span>중개·컨설팅·시행·자산관리 등 부동산 일을 하는 분. 새로 공개된 거래, 상권·중개소 분석, 건물 비교</span></button>
   <div id="who-by" hidden>
@@ -1308,8 +1313,8 @@ const CATS = {
   insight: { name: "인덱스",     art: "chart",   h1: "빌딩러너 인덱스", desc: "국토교통부 실거래로 CADENCE가 직접 계산하는 꼬마빌딩 평당가, 매수·매도 주체, 용도지역별 시세, 동별 순위, 금리와 거래량." }
 };
 // 보는 사람에 따라 메뉴와 첫 화면이 달라진다: 건물주(기본) / 업계 종사자(중개·컨설팅·시행·자산관리 등). 고른 값은 이 기기에만 저장한다
-let ROLE = "owner";
-try { if (localStorage.getItem("cadence-role") === "pro") ROLE = "pro"; } catch (e) {}
+const savedRole = () => { if (!/(^|; )cd_in=1/.test(document.cookie)) return ""; try { return localStorage.getItem("cadence-role") === "pro" ? "pro" : "owner"; } catch (e) { return "owner"; } };
+let ROLE = savedRole();   // "" 로그인 전 공통 화면 · owner 건물주용 · pro 업계 종사자용
 /* 메뉴: 무엇을 하러 왔는지로 다섯 갈래. 위 메뉴·같은 갈래 줄·첫 화면 목차·휴대폰 메뉴·맨 아래가 모두 이 목록을 쓴다.
    v 는 목차에 보일 실제 숫자(자료가 없으면 설명 d 가 나온다). only 가 있으면 그 사람의 메뉴에만 넣고, 맨 아래 목록에는 모두 넣는다. */
 const MENU = [
@@ -2654,7 +2659,7 @@ function guPanel(gu) {
   if (!hasDeals()) return noHist();
   const st = aggAll(gu) || aggOf([]), { chg, kk } = st, recent = recentOf(gu, 3);
   return `<div class="gu-panel">${dealsNotice()}
-    <div class="gp-head"><b>${gu ? esc(gu) : "서울 전체"}</b><span>${gu ? "최근 12개월 실거래" : ROLE === "pro" ? "지도에서 구를 눌러 보세요" : "지도에서 우리 구를 눌러 보세요"}</span></div>
+    <div class="gp-head"><b>${gu ? esc(gu) : "서울 전체"}</b><span>${gu ? "최근 12개월 실거래" : ROLE === "owner" ? "지도에서 우리 구를 눌러 보세요" : "지도에서 구를 눌러 보세요"}</span></div>
     <div class="gp-main"><small>토지 3.3㎡당 중위값</small><strong>${fmt(st.land, 0)}<em>만 원</em></strong>${gu ? chgChip(chg) : ""}</div>
     <p class="gp-range">가운데 50% 거래는 3.3㎡당 ${rangeText(st.q)}</p>
     <ul class="gp-facts">
@@ -2663,7 +2668,7 @@ function guPanel(gu) {
       <li><span>연면적 3.3㎡당</span><b>${fmt(st.gfa, 0)}만 원</b></li>
     </ul>
     ${gu ? `<ol class="gp-recent">${recent.map(r => `<li><span class="num">${esc(r.date.slice(5))}</span><b>${esc(r.dong)}</b><span>${esc(useLabel(r.use))}</span><span class="r">${eok(r.amount)}억</span></li>`).join("")}</ol>` : ""}
-    <div class="gp-actions">${gu ? `<a class="btn" href="/lookup/?gu=${encodeURIComponent(gu)}">우리 동 실거래 비교</a><a class="btn ghost" href="${guPath(gu)}">${esc(gu)} 시세 전체</a>` : `<a class="btn" href="/lookup/">${ROLE === "pro" ? "건물 시세 비교" : "내 건물 시세 비교"}</a>`}</div>
+    <div class="gp-actions">${gu ? `<a class="btn" href="/lookup/?gu=${encodeURIComponent(gu)}">우리 동 실거래 비교</a><a class="btn ghost" href="${guPath(gu)}">${esc(gu)} 시세 전체</a>` : `<a class="btn" href="/lookup/">${ROLE === "owner" ? "내 건물 시세 비교" : "건물 시세 비교"}</a>`}</div>
     <p class="foot-note">중위값: 거래를 가격 순으로 줄 세웠을 때 가운데 값이라, 큰 거래 한 건에 덜 흔들립니다. 토지 3.3㎡당 = 거래금액 ÷ 대지면적(평). 위치·연식·용도가 섞인 값이라 개별 건물 가격과는 다릅니다. ${gu ? "6개월 변화는 최근 6개월과 그 전 6개월 비교입니다." : ""}</p>
   </div>`;
 }
@@ -2698,7 +2703,7 @@ function areaPick() {
       <select id="area-sel"><option value="">상권 이름으로 찾기 (${list.length}곳)</option>${opts}</select><button type="button" class="btn" id="area-go">보기</button></div>
     <div class="area-grid">${chips}</div>
     <p class="foot-note">공실률 · 한국부동산원 상업용부동산 임대동향조사 (${esc(R.label)}) · 상가 중대형 기준(없으면 소규모), '오피스'는 오피스 공실률 · 막대 길이는 공실률(30% 이상이면 끝까지).</p>
-    ${ROLE === "pro" ? '<p><a href="/brokers/"><b>중개소 개업 분석</b>: 동네별 경쟁강도·예상 월매출·배후 세대수 →</a></p>' : ""}
+    ${ROLE !== "owner" ? '<p><a href="/brokers/"><b>중개소 개업 분석</b>: 동네별 경쟁강도·예상 월매출·배후 세대수' + (ROLE ? "" : " (일부 로그인)") + ' →</a></p>' : ""}
   </section>`;
 }
 function rentBox() {
@@ -2776,7 +2781,7 @@ document.addEventListener("click", e => {
   const el = document.getElementById("brief"); if (el) el.outerHTML = briefBlock();
 });
 function briefBlock() {
-  const rows = histRows(), since = VISIT.since, pro = ROLE === "pro";   // 업계 종사자용에는 칼럼이 없다
+  const rows = histRows(), since = VISIT.since, pro = ROLE === "pro", own = ROLE === "owner";   // 업계 종사자용에는 칼럼이 없다
   const label = VISIT.prev ? `지난 방문(${since.getMonth() + 1}.${since.getDate()} ${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")}) 이후` : "최근 24시간";
   // 실거래: 사이트가 처음 확인한 날(seen) 기준
   const nd = rows.filter(r => r.seen && r.seen >= VISIT.sinceDay);
@@ -2795,20 +2800,20 @@ function briefBlock() {
   }).join("");
   return `<section id="brief" class="brief" aria-label="새로 올라온 소식">
     <div class="sec-head"><div class="sh-t"><h2>새로 올라온 소식</h2><p class="sh-d">${esc(label)} · 실거래·금리·뉴스${pro ? "" : "·칼럼"}</p></div><span class="num foot-note" style="margin:0">${esc(updatedLabel())}</span></div>
-    ${my ? `<ul class="my-list" aria-label="${pro ? "조회한 건물" : "내 건물"}">${my}</ul>` : ""}
+    ${my ? `<ul class="my-list" aria-label="${own ? "내 건물" : "조회한 건물"}">${my}</ul>` : ""}
     <div class="brief-grid">
       ${card("/deal-sheet/", "새로 공개된 실거래", `${fmt(ndN, 0)}<em>건</em>`, big ? `가장 큰 거래 ${esc(big.gu)} ${esc(big.dong)} ${eok(big.amount)}억 원` : "국토교통부 신고 자료 기준")}
       ${card("/report/", "금리 변동", rc.length ? `${rc.length}<em>개 지표</em>` : "변동 없음", rc.length ? rc.slice(0, 2).map(x => `${esc(x.name)} ${x.value.toFixed(2)}% (${x.value > x.prev ? "+" : ""}${((x.value - x.prev) * 100).toFixed(0)}bp)`).join(" · ") : (R.loan_sme ? `은행 중소기업대출 ${R.loan_sme.value.toFixed(2)}%` : ""))}
       ${card("/news/", "새 뉴스", `${fmt(nn.length, 0)}<em>건</em>`, nn[0] ? esc(nn[0].title) : "새 기사가 없습니다")}
       ${pro ? "" : card(nc[0] ? colPath(nc[0]) : "/column/", "새 칼럼", nc.length ? `${nc.length}<em>편</em>` : "없음", nc[0] ? esc(nc[0].title) : (columnItems()[0] ? `최근: ${esc(columnItems()[0].title)}` : ""))}
     </div>
-    ${my ? "" : `<p class="foot-note">주소창에 ${pro ? "" : "내 "}건물 지번을 한 번 조회해 두면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
+    ${my ? "" : `<p class="foot-note">주소창에 ${own ? "내 " : ""}건물 지번을 한 번 조회해 두면, 다음 방문부터 여기서 그 동의 새 거래를 알려 드립니다. (이 기기에만 저장)</p>`}
   </section>`;
 }
 /* 기능 목차. all 이면 보는 사람과 상관없이 전부 (맨 아래) */
 const weekCount = () => { const to = kstToday(), from = new Date(Date.now() + 9 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10); return pub() ? pub().weekN : histRows().filter(x => x.seen && x.seen >= from && x.seen <= to).length; };
 function menuOf(all) {
-  const ok = x => all || !x.only || x.only === ROLE, first = i => { const k = PRO_FIRST.indexOf(i.h); return ROLE === "pro" && !all && k >= 0 ? k : 9; };
+  const ok = x => all || !ROLE || !x.only || x.only === ROLE, first = i => { const k = PRO_FIRST.indexOf(i.h); return ROLE === "pro" && !all && k >= 0 ? k : 9; };
   return MENU.filter(ok).map(g => ({ ...g, name: ROLE === "pro" && !all && g.pro || g.name, items: g.items.filter(ok).sort((a, b) => first(a) - first(b)) }));
 }
 const menuLine = i => { try { const [t, v] = i.v(); if (/[1-9]/.test(v) && !/NaN|undefined/.test(v)) return `${esc(t)} <em>${esc(v)}</em>`; } catch (e) {} return esc(i.d); };   // 자료가 아직 없으면 설명
@@ -2816,9 +2821,9 @@ function menuIndex(all) {
   return `<div class="idx">${menuOf(all).map(g => `<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[g.id]}"/></svg>${esc(g.name)}</h3><ul>${g.items.map(i => `<li><a href="${i.h}"><b>${esc(i.n)}</b><small>${menuLine(i)}</small></a></li>`).join("")}</ul></div>`).join("")}</div>`;
 }
 function quick4() {
-  if (ROLE === "pro") {
+  if (ROLE !== "owner") {
     const all = menuOf(true).flatMap(g => g.items);
-    return `<nav class="quick4" aria-label="자주 쓰는 기능">${["/brokers/", "/lookup/", "/deal/", "/area/"].map(h => all.find(i => i.h === h)).map(i => `<a href="${i.h}"><b>${esc(i.n)}</b><span>${menuLine(i)}</span></a>`).join("")}</nav>`;
+    return `<nav class="quick4" aria-label="자주 쓰는 기능">${(ROLE ? ["/brokers/", "/lookup/", "/deal/", "/area/"] : ["/lookup/", "/price/", "/deal/", "/guide/#calc-buy"]).map(h => all.find(i => i.h === h)).map(i => `<a href="${i.h}"><b>${esc(i.n)}</b><span>${menuLine(i)}</span></a>`).join("")}</nav>`;
   }
   return `<nav class="quick4" aria-label="자주 쓰는 기능">
         <a href="/lookup/"><b>내 건물 조회</b><span>공시지가·건축물대장·주변 시세</span></a>
@@ -2856,7 +2861,46 @@ function homePro() {
 
   <section class="idx-sec" aria-label="기능 목차">${secHead("전체 기능")}${menuIndex()}</section>`;
 }
+/* 로그인 전 공통 첫 화면. 검색엔진에 나가는 h1 도 여기서 읽는다(build_site.py HOME_H1) */
+function homeCommon() {
+  const back = !!(VISIT.prev || myBldgs().length);
+  return `
+  <section class="hero" aria-label="건물 조회와 구별 시세 지도">
+    <div class="hero-head">
+      <h1>건물 주소 하나로 보는 서울 빌딩 시세</h1>
+      ${addrBox("addr-home", true)}
+      ${quick4()}
+    </div>
+    <div class="hero-map"><div class="hm-head"><h2>구별 시세 지도</h2>${link("/price/", "시세 전체")}</div>${seoulMap(true)}</div>
+  </section>
+
+  <section id="gu-panel" aria-label="고른 구의 시세">${guPanel(HOME.gu)}</section>
+
+  ${window.MEMBER_ON ? `<section aria-label="로그인하면 열리는 화면">${secHead("로그인하면 화면이 맞춰집니다", "", `${NAVER ? "카카오·네이버" : "카카오"} 로그인 · 무료 · 이름과 연락처는 받지 않아요`)}
+    <div class="pick2"><button type="button" data-role="owner"><b>건물주용으로 로그인</b><span>건물이 있거나 사려는 분. 내 건물 시세, 세금·대출 계산</span></button>
+    <button type="button" data-role="pro"><b>업계 종사자용으로 로그인</b><span>부동산 일을 하는 분. 새로 공개된 거래, 상권·중개소 분석</span></button></div></section>` : ""}
+
+  ${back ? briefBlock() : ""}
+
+  <section class="idx-sec" aria-label="기능 목차">${secHead("무엇을 찾으세요?")}${menuIndex()}</section>
+
+  <section class="two" aria-label="월간 리포트와 주간 딜 시트">
+    <div>${secHead("월간 거래 리포트", link("/report/", "리포트 전체"), "서울 빌딩 매매 · 국토교통부 신고 자료")}${monthlySummary()}</div>
+    <div>${secHead("이번 주 딜 시트", link("/deal-sheet/", "딜 시트 전체"), "국토교통부 실거래 신고 · 금액 상위")}${weeklySheetCompact()}</div>
+  </section>
+
+  ${areaPick()}
+
+  <section class="split home-news" aria-label="뉴스">
+    ${secHead("상업용 부동산 뉴스", link("/news/", "뉴스 전체"), "언론사 원문 링크 · 3시간마다 갱신")}<div>${newsRows(news().slice(0, 7))}</div>
+  </section>
+
+  <section aria-label="빌딩러너 칼럼">${secHead("빌딩러너 칼럼", link("/column/", "칼럼 전체"))}${homeColumns()}</section>
+
+  ${ctaBlock()}`;
+}
 function renderHome() {
+  if (!ROLE) { view.innerHTML = homeCommon(); bindGuPick(); return; }
   if (ROLE === "pro") { view.innerHTML = homePro(); bindGuPick(); return; }
   const all = news();
   const back = !!(VISIT.prev || myBldgs().length);   // 다시 온 독자: 새로 올라온 것부터
@@ -3244,7 +3288,7 @@ document.addEventListener("click", e => {
 /* ===== 주소 한 줄로 바로 조회: "강남구 역삼동 737" → /lookup/?gu=&dong=&jibun= ===== */
 function addrBox(id, big) {
   return `<form class="addr-q${big ? " big" : ""}" data-addr-form novalidate>
-    <label for="${id}">${ROLE === "pro" ? "건물 지번 주소" : "내 건물 지번 주소"} <small>(도로명 말고 지번으로)</small></label>
+    <label for="${id}">${ROLE === "owner" ? "내 건물 지번 주소" : "건물 지번 주소"} <small>(도로명 말고 지번으로)</small></label>
     <div class="addr-row"><input id="${id}" type="search" inputmode="search" autocomplete="off" placeholder="예: 강남구 역삼동 737">
     <button class="btn" type="submit">조회</button></div>
     <p class="addr-msg" aria-live="polite">공시지가 10년 추이 · 건축물대장 · 주변 상권 공실률을 한 번에 봅니다. 로그인하면(무료) 비슷한 건물 실거래도 나옵니다.</p>
@@ -3318,7 +3362,10 @@ function setBig(on) {
 }
 document.addEventListener("click", e => {
   const role = e.target.closest("[data-role]");
-  if (role) { try { localStorage.setItem("cadence-role", role.dataset.role); } catch (x) {} setRole(role.dataset.role); if (who.dataset.go && NAVER) whoStep(true); else { who.close(); if (who.dataset.go) goLogin("kakao"); } }
+  if (role) { try { localStorage.setItem("cadence-role", role.dataset.role); } catch (x) {} who.dataset.pick = role.dataset.role;
+    if (ROLE) { setRole(role.dataset.role); who.close(); }   // 로그인한 뒤에는 바로 바꾸고, 로그인 전에는 로그인하고 돌아왔을 때 바뀐다
+    else if (NAVER) { if (!who.open) openWho(true); whoStep(true); }
+    else { who.close(); goLogin("kakao"); } }
   const by = e.target.closest("[data-by]");
   if (by) { who.close(); goLogin(by.dataset.by); }
   if (e.target.closest("#who-btn")) openWho();
@@ -4102,7 +4149,8 @@ if (window.MEMBER_ON) {
   }
   btn.hidden = false;
   document.querySelector("footer .fine").insertAdjacentHTML("beforeend", '<span><a href="/privacy/">개인정보 처리방침</a></span>');
-  MEMBER_P.then(M => { if (M || MEMBER_FAIL) { btn.textContent = "로그아웃"; btn.dataset.login = "out"; }
+  MEMBER_P.then(M => { setRole(savedRole());   // 로그인 기간이 끝났으면 공통 화면으로
+    if (M || MEMBER_FAIL) { btn.textContent = "로그아웃"; btn.dataset.login = "out"; }
     try { if (M && !localStorage.getItem("cadence-role")) openWho(); } catch (e) {} });   // 아직 고른 적 없는 로그인 사용자에게 한 번만 묻는다
   document.addEventListener("click", e => {   // 로그인하고 나면 보던 화면으로 돌아온다
     const a = e.target.closest("[data-login]");
@@ -4190,9 +4238,10 @@ function drawMenu() {
   const cur = menuOf(true).find(g => g.id !== "guide" && inG(g)), sib = cur && (G.find(g => g.id === cur.id && inG(g)) || cur);
   document.getElementById("subnav").innerHTML = sib && sib.items.length > 1 ? `<div class="wrap">${sib.items.map(i => `<a href="${i.h}"${on(i.h === here)}>${esc(i.n)}</a>`).join("")}</div>` : "";
   const t = document.querySelector("#subnav [aria-current]"); if (t) t.parentElement.scrollLeft = t.offsetLeft - 60;
-  document.getElementById("tabs").innerHTML = TABS[ROLE].map(([k, n, h]) => `<a href="${h}"${on(h.split("#")[0] === here)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[k]}"/></svg>${n}</a>`).join("");
+  document.getElementById("tabs").innerHTML = TABS[ROLE || "owner"].map(([k, n, h]) => `<a href="${h}"${on(h.split("#")[0] === here)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB_ICON[k]}"/></svg>${n}</a>`).join("");
   document.getElementById("sheet-idx").innerHTML = menuIndex();
   document.getElementById("footer-idx").innerHTML = menuIndex(true);
+  document.getElementById("who-btn").hidden = !ROLE;
   document.querySelector("#who-btn b").textContent = ROLE === "pro" ? "업계 종사자용" : "건물주용";
   who.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === ROLE)));
   document.documentElement.classList.toggle("pro", ROLE === "pro");
@@ -4214,13 +4263,12 @@ function whoStep(by) {   // by: 로그인 방법 고르기
   document.getElementById("who-by").hidden = !by;
   if (by) who.querySelector("[data-by]").focus();
 }
-const goLogin = by => { location.href = `${MEMBER_API}/auth/${by}?role=${ROLE}&next=${encodeURIComponent(location.pathname + location.search)}`; };
-who.addEventListener("close", () => { try { localStorage.setItem("cadence-role", ROLE); } catch (e) {} });   // 닫기만 해도 지금 화면을 고른 것으로 보고 다시 묻지 않는다
+const goLogin = by => { location.href = `${MEMBER_API}/auth/${by}?role=${who.dataset.pick || "owner"}&next=${encodeURIComponent(location.pathname + location.search)}`; };
+who.addEventListener("close", () => { if (ROLE) try { localStorage.setItem("cadence-role", ROLE); } catch (e) {} });   // 닫기만 해도 지금 화면을 고른 것으로 보고 다시 묻지 않는다
 function setRole(role) {
   if (role === ROLE) return;
   ROLE = role;
-  try { localStorage.setItem("cadence-role", role); } catch (e) {}
-  track("role", { role });
+  if (role) track("role", { role });
   drawMenu();
   if (currentSlug() === "home") {   // 다시 그려도 입력하던 주소는 남긴다
     const typed = (document.getElementById("addr-home") || {}).value;
@@ -4257,7 +4305,7 @@ function init() {
   document.addEventListener("change", e => { if (e.target && e.target.id === "area-sel" && matchMedia("(pointer: coarse)").matches) goArea(); });
   document.addEventListener("click", e => { if (e.target && e.target.id === "area-go") goArea(); });
   // 뒤로 가기로 예전 화면이 통째로 되살아나면 그 사이 바꾼 메뉴를 다시 맞춘다
-  window.addEventListener("pageshow", e => { if (!e.persisted) return; try { setRole(localStorage.getItem("cadence-role") === "pro" ? "pro" : "owner"); } catch (x) {} });
+  window.addEventListener("pageshow", e => { if (!e.persisted) return; if (!ROLE !== !savedRole()) return location.reload(); setRole(savedRole()); });   // 그 사이 로그인·로그아웃했으면 새로 연다
   window.addEventListener("pageshow", () => { const t = document.getElementById("area-sel"); if (t) t.value = ""; });
   window.addEventListener("hashchange", legacyHash);
   let t;
