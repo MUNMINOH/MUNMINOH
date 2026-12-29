@@ -199,7 +199,7 @@ async function member(request, env, url, origin) {
   if (!step) {
     const state = b64u(crypto.getRandomValues(new Uint8Array(18)));
     const q = new URLSearchParams({ client_id: env[id], redirect_uri: cb, response_type: "code", state });
-    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}|${asAdmin ? "a" : { owner: "o", pro: "p" }[url.searchParams.get("role")] || ""}`, 600)]);
+    return go(`${at}/authorize?${q}`, [st(`${state}|${encodeURIComponent(safe(url.searchParams.get("next")))}|${asAdmin ? "a" : ""}`, 600)]);
   }
   const [state, n, who] = cookieOf(request, "__Host-cd_s").split("|");
   let next = "/";
@@ -225,7 +225,7 @@ async function member(request, env, url, origin) {
     await tally(env, "admin");
     return go(`${API}/admin`, [st("", 0), ak(await seal(env, `a${Date.now() + ADMIN_HOURS * 3600e3}`), ADMIN_HOURS * 3600)]);
   }
-  await tally(env, `login:${name}`, ...(/^[op]$/.test(who) ? [`role:${who}`] : []));   // 쿠키를 고쳐 다른 글을 남기지 못하게
+  await tally(env, `login:${name}`);
   const age = MEMBER_DAYS * 86400;
   return go(back(next, "ok"), [st("", 0), ck(await seal(env, `m${Date.now() + age * 1000}`), age), flag(age)]);
 }
@@ -300,7 +300,7 @@ async function admin(env, request) {
 <section><h2>확인할 것</h2>${todo.length ? `<ul>${todo.map(t => `<li>${t}</li>`).join("")}</ul>` : '<p class="ok">✓ 지금 확인할 것이 없습니다.</p>'}</section>
 <div class="tiles"><div>오늘 방문<b>${won(daily.get(day(0)))}</b><span class="sub">지금 접속 ${won(st?.online)}</span></div>
 <div>지난 7일 방문<b>${won(wk)}</b><span class="sub">그 전 7일 ${won(prev)}${prev ? ` (${wk >= prev ? "+" : "−"}${Math.round(Math.abs(wk / prev - 1) * 100)}%)` : ""}</span></div>
-<div>30일 로그인<b>${won(logins)}</b><span class="sub">건물주용 ${won(cnt("role:o"))} · 업계용 ${won(cnt("role:p"))}</span></div>
+<div>30일 로그인<b>${won(logins)}</b><span class="sub">카카오 ${won(cnt("login:kakao"))} · 네이버 ${won(cnt("login:naver"))}</span></div>
 <div>새 의뢰<b>${inq?.rows ? won(fresh) : "-"}</b><span class="sub">${inq?.rows ? `최근 ${won(rows.length)}건 중` : "읽지 못함"}</span></div></div>
 <section><h2>매도·매수 의뢰</h2><p class="sub">이름과 연락처는 가려져 있습니다. 누르면 보입니다. 상태와 메모는 ${notion ? `<a href="${notion}" target="_blank" rel="noopener noreferrer">노션</a>` : "노션"}에서 고칩니다.</p>
 ${rows.slice(0, 30).map(x => `<details><summary><span class="row"><span class="tag${x.state === "신규" ? " bad" : ""}">${h(x.state || "상태 없음")}</span><b>${h(x.kind)}</b><span>${h(x.place || "위치 없음")}</span><span>${h(maskName(x.name))} ${h(maskTel(x.tel))}</span><span class="sub">${when(x.at)}</span></span></summary>
@@ -309,7 +309,7 @@ ${rows.slice(0, 30).map(x => `<details><summary><span class="row"><span class="t
 <div class="ends sub"><span>${md(days[0])}</span><span>가장 많은 날 ${won(top)}명</span><span>오늘</span></div>
 <details><summary>표로 보기</summary><table><tr><th>날짜</th><th>방문자</th></tr>${days.slice().reverse().map(d => `<tr><td>${md(d)}</td><td>${won(daily.get(d))}</td></tr>`).join("")}</table></details></section>
 <div class="two"><section><h2>많이 찾는 동네 (30일)</h2><p class="sub">지번 조회 횟수. ${since}</p>${dongs.length ? `<table><tr><th>동네</th><th>조회</th></tr>${dongs.map(x => `<tr><td>${h(x.k.slice(5))}</td><td>${won(x.n)}</td></tr>`).join("")}</table>` : ""}</section>
-<section><h2>로그인 (30일)</h2><p class="sub">로그인한 횟수이며 사람 수가 아닙니다. ${since}</p><table><tr><th>구분</th><th>횟수</th></tr><tr><td>카카오</td><td>${won(cnt("login:kakao"))}</td></tr><tr><td>네이버</td><td>${won(cnt("login:naver"))}</td></tr><tr><td>건물주용 화면</td><td>${won(cnt("role:o"))}</td></tr><tr><td>업계 종사자용 화면</td><td>${won(cnt("role:p"))}</td></tr><tr><td>관리자 화면</td><td>${won(cnt("admin"))}</td></tr></table></section></div>
+<section><h2>로그인 (30일)</h2><p class="sub">로그인한 횟수이며 사람 수가 아닙니다. ${since}</p><table><tr><th>구분</th><th>횟수</th></tr><tr><td>카카오</td><td>${won(cnt("login:kakao"))}</td></tr><tr><td>네이버</td><td>${won(cnt("login:naver"))}</td></tr><tr><td>관리자 화면</td><td>${won(cnt("admin"))}</td></tr></table></section></div>
 <section><h2>사이트 상태</h2><table><tr><th>항목</th><th>마지막</th><th>상태</th></tr>${checks.map(c => `<tr><td>${c.n}<br><span class="sub">${c.how}</span></td><td>${h(c.v)}</td><td class="${c.bad ? "bad" : "ok"}">${c.bad ? "! 늦음" : "✓ 정상"}</td></tr>`).join("")}
 <tr><td>회원용 실거래 자료</td><td>${won(mem?.rows)}건</td><td class="${mem?.rows ? "ok" : "bad"}">${mem?.rows ? "✓ 정상" : "! 없음"}</td></tr></table></section>`);
 }
