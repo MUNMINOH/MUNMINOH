@@ -33,6 +33,7 @@ permissions:
 env:
   MEMBER_ON: "1"
   NAVER_FROM: ""   # 네이버 검수를 통과하면 여는 날짜를 적는다(예: "2027년 1월 5일"). 비어 있으면 네이버 단추를 숨긴다
+  GOOGLE_FROM: ""   # 구글 키를 넣고 로그인을 확인하면 여는 날짜를 적는다. 비어 있으면 구글 단추를 숨긴다
 
 concurrency:
   group: magazine-pages

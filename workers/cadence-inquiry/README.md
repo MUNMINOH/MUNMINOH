@@ -67,7 +67,7 @@ GitHub API로 '매거진 배포' 워크플로를 실행시킵니다 (`workflow_d
 - 횟수는 Durable Object `cadence`의 `ev` 표에 날짜별로만 쌓고 400일 뒤 지웁니다. 누구인지와 지번은 남기지 않습니다.
 - 의뢰를 읽으려면 노션 통합에 '콘텐츠 읽기' 권한이 있어야 합니다.
 
-## 회원 (카카오·네이버 로그인)
+## 회원 (카카오·네이버·구글 로그인, 아이디 가입)
 
 - 켜고 끄는 곳: `.github/workflows/magazine-pages.yml`의 `MEMBER_ON`. `"0"`이면 사이트가 전부 공개됩니다.
 - 켜는 순서
@@ -80,6 +80,11 @@ GitHub API로 '매거진 배포' 워크플로를 실행시킵니다 (`workflow_d
   2. Callback URL에 `https://api.bldgrunner.com/auth/naver/callback`을 등록합니다.
   3. `https://cadence.bldgrunner.com/?naver=1`에서만 네이버 단추가 보입니다. 앱을 만든 네이버 아이디로 로그인하며 화면을 캡처해 사전 검수를 신청합니다.
   4. 통과하면 `magazine-pages.yml`의 `NAVER_FROM`에 여는 날짜를 적습니다. 단추, 개인정보 처리방침, 자주 묻는 질문이 함께 바뀝니다.
-- 저장하는 개인정보는 없습니다. 카카오·네이버 회원번호·토큰은 버리고, 만료 시각(30일)만 서명한 쿠키를 줍니다. 서명 키는 Durable Object `member`가 처음 한 번 만듭니다.
+- 구글을 여는 순서
+  1. Google Cloud 콘솔에서 OAuth 클라이언트(웹 애플리케이션)를 만들고, 승인된 리디렉션 URI에 `https://api.bldgrunner.com/auth/google/callback`을 넣습니다. 범위는 `openid`만 씁니다.
+  2. 클라이언트 ID를 일반 변수 `GOOGLE_CLIENT_ID`로, 보안 비밀번호를 Secret `GOOGLE_CLIENT_SECRET`으로 저장합니다.
+  3. `https://cadence.bldgrunner.com/?google=1`에서만 단추가 보입니다. 확인한 뒤 `magazine-pages.yml`의 `GOOGLE_FROM`에 여는 날짜를 적습니다. 카카오톡 같은 앱 안에서 연 화면에는 구글이 로그인을 막아 단추를 숨깁니다.
+- 아이디 가입: 아이디, 바꾼 비밀번호(PBKDF2), 가입일, 마지막 로그인 날짜를 Durable Object `member`의 `acct` 표에 둡니다. 비밀번호 찾기는 없습니다. 탈퇴는 개인정보 처리방침 2번의 단추로 하고, 1년 동안 로그인하지 않으면 지웁니다. 시험은 `test_admin.mjs`에 있습니다.
+- 카카오·네이버·구글 로그인은 저장하는 개인정보가 없습니다. 회원번호·토큰은 버리고, 만료 시각(30일)만 서명한 쿠키를 줍니다. 서명 키는 Durable Object `member`가 처음 한 번 만듭니다.
 - `/member/data`: 쌓아 온 전체 거래와 중개소 상세가 들어 있습니다. 회원은 읽기만, '매거진 배포' 워크플로는 GitHub OIDC 토큰으로 읽고 씁니다. **회원제를 켠 뒤에는 이 자료가 전체 거래의 원본**이라 Durable Object를 지우면 안 됩니다.
-- 다시 끌 때는 `MEMBER_ON`만 `"0"`으로 바꿉니다. 다음 배포가 전체 자료를 여기서 받아 다시 공개합니다.
+- 다시 끌 때는 `MEMBER_ON`만 `"0"`으로 바꿉니다. 다음 배포가 전체 자료를 여기서 받아 다시 공개합니다. 이때 처리방침과 탈퇴 단추도 사라지므로, 아이디 회원에게 알리고 `acct` 표를 비운 뒤에 끕니다.
