@@ -83,15 +83,20 @@ export class Counter {
       q("INSERT OR REPLACE INTO tries (k, n, until) VALUES (?, ?, ?)", k, live ? r.n + 1 : 1, live ? r.until : now + ms);
       return true;
     };
-    if (op === "gate") return Response.json({ ok: b.join ? hit(`j:${b.ip}`, 20, 864e5) && hit("j:all", 1000, 864e5) : hit(`p:${b.ip}`, 30, 9e5) && hit(`i:${b.id}`, 10, 9e5) });
+    if (op === "gate") {   // 아이디 하나의 한도는 접속한 곳별로 세어, 남이 일부러 틀려 주인을 잠그지 못하게 한다
+      const all = q("SELECT n FROM tries WHERE k = 'j:all' AND until > ?", now)[0];
+      return Response.json({ ok: b.join ? !(all && all.n >= 1000) && hit(`j:${b.ip}`, 20, 864e5) : hit(`p:${b.ip}`, 30, 9e5) && hit(`i:${b.id}:${b.ip}`, 10, 9e5) && hit(`a:${b.id}`, 100, 9e5) });
+    }
+    const forget = () => q("DELETE FROM tries WHERE k = ? OR k GLOB ?", `a:${b.id}`, `i:${b.id}:*`);
     if (op === "get") return Response.json(q("SELECT salt, hash FROM acct WHERE id = ?", b.id)[0] || {});
     if (op === "add") {
       if (q("SELECT id FROM acct WHERE id = ?", b.id).length) return Response.json({ ok: false });
       q("INSERT INTO acct (id, salt, hash, at, seen) VALUES (?, ?, ?, ?, ?)", b.id, b.salt, b.hash, d, d);
+      hit("j:all", 1e9, 864e5);   // 하루 전체 가입 한도는 성공한 가입만 센다
       return Response.json({ ok: true });
     }
-    if (op === "seen") { q("UPDATE acct SET seen = ? WHERE id = ?", d, b.id); q("DELETE FROM tries WHERE k = ?", `i:${b.id}`); return Response.json({ ok: true }); }
-    if (op === "del") { q("DELETE FROM acct WHERE id = ?", b.id); return Response.json({ ok: true }); }
+    if (op === "seen") { q("UPDATE acct SET seen = ? WHERE id = ?", d, b.id); forget(); q("UPDATE tries SET n = n - 1 WHERE k = ?", `p:${b.ip}`); return Response.json({ ok: true }); }
+    if (op === "del") { q("DELETE FROM acct WHERE id = ?", b.id); forget(); return Response.json({ ok: true }); }
     if (op === "clean") { q("DELETE FROM tries WHERE until < ?", now); q("DELETE FROM acct WHERE seen < ?", kst(now - 365 * 864e5).slice(0, 10)); return Response.json({ ok: true }); }
     return Response.json({ ok: false }, { status: 404 });
   }
@@ -191,6 +196,12 @@ async function pwHash(pw, salt) {   // 반복 10만 번은 Workers 의 상한
   return b64u(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64u(salt), iterations: 100000 }, key, 256)));
 }
 const same = (a, b) => { let r = a.length ^ b.length; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+// IPv6 는 한 회선이 끝자리를 마음대로 바꿀 수 있어 앞 네 칸(/64)만 본다
+const net = ip => {
+  if (!ip.includes(":")) return ip;
+  const [a, b] = ip.split("::").map(x => x ? x.split(":") : []);
+  return (b ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a).slice(0, 4).join(":");
+};
 /* 아이디 회원의 가입(join)·로그인(id)·탈퇴(leave). enter·out 은 로그인 쿠키를 심고 지우는 값 */
 async function account(request, env, op, origin, enter, out) {
   const H = new Headers({ "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Credentials": "true", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin", "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" });
@@ -209,7 +220,7 @@ async function account(request, env, op, origin, enter, out) {
     if (b.agree !== true) return say(400, "agree");
   } else if (!pw || pw.length > 72) return say(401, "wrong");
   const db = (p, x) => store(env).fetch(`https://counter/acct/${p}`, { method: "POST", body: JSON.stringify(x) }).then(r => r.json());
-  const ip = b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await signKey(env), new TextEncoder().encode("ip:" + (request.headers.get("CF-Connecting-IP") || ""))))).slice(0, 16);   // 접속 주소는 알아볼 수 없게 바꿔 횟수만 센다
+  const ip = b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await signKey(env), new TextEncoder().encode("ip:" + net(request.headers.get("CF-Connecting-IP") || ""))))).slice(0, 16);   // 접속 주소는 알아볼 수 없게 바꿔 횟수만 센다
   if (!(await db("gate", { join: op === "join", ip, id })).ok) return say(429, "many");
   if (op === "join") {
     const salt = b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -220,7 +231,7 @@ async function account(request, env, op, origin, enter, out) {
   const u = await db("get", { id }), h2 = await pwHash(pw, u.salt || "AAAAAAAAAAAAAAAAAAAAAA");   // 없는 아이디도 같은 시간이 걸리게
   if (!u.hash || !same(h2, u.hash)) return say(401, "wrong");
   if (op === "leave") { await db("del", { id }); await tally(env, "leave"); return say(200, "", out); }   // shortcut: 다른 기기의 로그인은 최대 30일 남는다. 회원별로 저장하는 것이 생기면 쿠키에 회원을 묶는다
-  await db("seen", { id });
+  await db("seen", { id, ip });
   await tally(env, "login:id");
   return say(200, "", await enter());
 }

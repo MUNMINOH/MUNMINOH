@@ -72,11 +72,14 @@ assert.equal((await call("/admin", `__Host-cd_a=${jar(r)["__Host-cd_m"]}`)).stat
 const row = D.member.db.prepare("SELECT * FROM acct").all(); assert.equal(row.length, 1); assert.equal(row[0].id, "minsu"); assert.ok(!JSON.stringify(row).includes(P)); assert.ok(!JSON.stringify(D.member.db.prepare("SELECT * FROM tries").all()).includes("1.1.1.1"));
 assert.equal(await err(post("join", { id: "minsu", pw: P, agree: true })), "409 taken");
 assert.equal(await err(post("id", { id: "minsu", pw: P })), "200 ok"); assert.equal(await err(post("id", { id: "minsu", pw: P + "x" })), "401 wrong"); assert.equal(await err(post("id", { id: "nobody", pw: P })), "401 wrong");
-for (let i = 0; i < 9; i++) await post("id", { id: "minsu", pw: "x" }, { ip: `9.9.9.${i}` });
-assert.equal(await err(post("id", { id: "minsu", pw: P }, { ip: "8.8.8.8" })), "429 many");   // 주소를 바꿔 가며 찍어도 막힌다
+for (let i = 0; i < 11; i++) r = await post("id", { id: "minsu", pw: "x" }, { ip: "9.9.9.9" }); assert.equal(r.status, 429);
+assert.equal(await err(post("id", { id: "minsu", pw: P }, { ip: "8.8.8.8" })), "200 ok");   // 남이 일부러 틀려도 주인은 들어온다
+for (let i = 0; i < 101; i++) r = await post("id", { id: "minsu", pw: "x" }, { ip: `9.9.8.${i}` }); assert.equal(r.status, 429);   // 주소를 바꿔 가며 찍는 것은 100번에서 막는다
 Date.now = () => now() + 16 * 60e3; assert.equal(await err(post("id", { id: "minsu", pw: P })), "200 ok");
-assert.equal(await err(post("leave", { id: "minsu", pw: "x" })), "401 wrong"); r = await post("leave", { id: "minsu", pw: P }); assert.equal(r.status, 200); assert.equal(jar(r)["__Host-cd_m"], ""); assert.equal(D.member.db.prepare("SELECT * FROM acct").all().length, 0); assert.equal(await err(post("id", { id: "minsu", pw: P })), "401 wrong"); Date.now = now;
+assert.equal(await err(post("leave", { id: "minsu", pw: "x" })), "401 wrong"); r = await post("leave", { id: "minsu", pw: P }); assert.equal(r.status, 200); assert.equal(jar(r)["__Host-cd_m"], ""); assert.equal(D.member.db.prepare("SELECT * FROM acct").all().length, 0); assert.ok(!JSON.stringify(D.member.db.prepare("SELECT k FROM tries").all()).includes("minsu")); assert.equal(await err(post("id", { id: "minsu", pw: P })), "401 wrong"); Date.now = now;
 for (let i = 0; i < 21; i++) r = await post("join", { id: `user_${i}`, pw: P, agree: true }, { ip: "7.7.7.7" }); assert.equal(r.status, 429);
+for (let i = 0; i < 21; i++) r = await post("join", { id: "user_1", pw: P, agree: true }, { ip: `2001:db8::${i}:1` }); assert.equal(r.status, 429);   // IPv6 끝자리를 바꿔도 한 회선으로 센다
+assert.equal(D.member.db.prepare("SELECT n FROM tries WHERE k = 'j:all'").all()[0].n, 21);   // 실패한 가입은 전체 한도에 넣지 않는다
 Date.now = () => now() + 366 * 864e5; await D.member.obj.fetch(new Request("https://counter/acct/clean", { method: "POST", body: "{}" })); Date.now = now; assert.equal(D.member.db.prepare("SELECT * FROM acct").all().length, 0); assert.equal(D.member.db.prepare("SELECT * FROM tries").all().length, 0);
 assert.equal((await call("/auth/id")).status, 405);
 // 구글: 이름·이메일 없이 openid 만

@@ -1265,10 +1265,10 @@ html.big .gu-names text { font-size: 24px; } html.big .gs-v { font-size: 20px; }
     <button type="button" class="btn ghost" data-own="join">아이디로 회원가입</button>
   </div>
   <form id="who-own" hidden>
-    <label for="own-id">아이디</label><input id="own-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required aria-describedby="own-id-tip">
+    <label for="own-id">아이디</label><input id="own-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required>
     <small id="own-id-tip" data-join>영어로 시작하고, 영어와 숫자로 4~20자. 이름·전화번호·이메일은 쓰지 마세요.</small>
-    <label for="own-pw">비밀번호</label><input id="own-pw" name="password" type="password" maxlength="72" required aria-describedby="own-pw-tip">
-    <small id="own-pw-tip" data-join>8자 이상. 다른 사이트에서 쓰지 않는 것으로 정해 주세요. 잊으면 찾아 드릴 수 없어 새로 가입하셔야 합니다.</small>
+    <label for="own-pw">비밀번호</label><input id="own-pw" name="password" type="password" maxlength="72" required>
+    <small id="own-pw-tip" data-join>8자 이상. 다른 사이트에서 쓰지 않는 것으로 정해 주세요. 잊으면 찾아 드릴 수 없어 새로 가입하셔야 합니다. 1년 동안 로그인하지 않으면 아이디를 지웁니다.</small>
     <label class="own-ck"><input type="checkbox" id="own-see"> 비밀번호 보기</label>
     <label class="own-ck" data-join><input type="checkbox" id="own-ok"> <span>만 14세 이상이며 <a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침</a>을 확인했습니다.</span></label>
     <p id="own-msg" role="alert"></p>
@@ -4163,15 +4163,16 @@ function drawMenu() {
 const who = document.getElementById("who");
 who.querySelector("[data-by=naver]").hidden = !NAVER; who.querySelector("[data-by=google]").hidden = !GOOGLE;
 const OWN = { id: ["아이디로 로그인", "로그인"], join: ["아이디로 회원가입", "가입하고 시작하기"], leave: ["아이디 회원 탈퇴", "탈퇴하기"] };
-const OWN_ERR = { wrong: "아이디나 비밀번호가 맞지 않아요.", bad_id: "아이디는 영어로 시작하고, 영어와 숫자로 4~20자여야 해요.", short_pw: "비밀번호를 8자 이상으로 정해 주세요.", weak_pw: "쉽게 짐작할 수 있는 비밀번호예요. 다른 것으로 정해 주세요.", agree: "만 14세 이상과 개인정보 처리방침 확인에 체크해 주세요.", taken: "이미 있는 아이디예요. 다른 아이디로 정해 주세요.", many: "시도가 너무 많았어요. 잠시 뒤 다시 해 주세요." };
+const OWN_ERR = { wrong: "아이디나 비밀번호가 맞지 않아요.", bad_id: "아이디는 영어로 시작하고, 영어와 숫자로 4~20자여야 해요.", short_pw: "비밀번호를 8자 이상으로 정해 주세요.", weak_pw: "쉽게 짐작할 수 있는 비밀번호예요. 아이디가 들어가지 않는 다른 것으로 정해 주세요.", agree: "만 14세 이상과 개인정보 처리방침 확인에 체크해 주세요.", taken: "이미 있는 아이디예요. 다른 아이디로 정해 주세요.", many: "시도가 너무 많았어요. 잠시 뒤 다시 해 주세요." };
 const $own = id => document.getElementById("own-" + id);
 function ownStep(m) {
   const o = OWN[m], form = document.getElementById("who-own");
   form.dataset.m = m; form.hidden = !o; document.getElementById("who-by").hidden = !!o;
   document.getElementById("who-h").textContent = o ? o[0] : "로그인";
-  document.getElementById("who-p").textContent = m === "leave" ? "탈퇴하면 아이디와 비밀번호를 바로 지웁니다." : "무료입니다. 이름과 연락처는 받지 않아요.";
+  document.getElementById("who-p").textContent = m === "leave" ? "탈퇴하면 아이디와 비밀번호를 바로 지웁니다. 다른 기기에서 로그인해 두셨다면 그 기기에서 로그아웃해 주세요." : "무료입니다. 이름과 연락처는 받지 않아요.";
   form.querySelectorAll("[data-join]").forEach(x => { x.hidden = m !== "join"; });
   form.querySelector(".pick-x").hidden = m === "leave";
+  for (const k of ["id", "pw"]) m === "join" ? $own(k).setAttribute("aria-describedby", `own-${k}-tip`) : $own(k).removeAttribute("aria-describedby");
   $own("msg").textContent = ""; $own("pw").value = ""; $own("see").checked = false; $own("pw").type = "password";
   if (o) { $own("go").textContent = o[1]; $own("pw").autocomplete = m === "join" ? "new-password" : "current-password"; setTimeout(() => $own("id").focus()); }
 }
