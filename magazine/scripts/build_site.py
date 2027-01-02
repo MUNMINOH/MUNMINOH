@@ -234,7 +234,7 @@ def privacy_page():
             ("매도·매수 의뢰", "이름, 연락처, 의뢰 내용", "의뢰 상담과 회신", "상담 종료 후 1년. 요청하시면 바로 삭제"),
             (LOGIN_BY + " 로그인", "저장하는 개인정보 없음", "회원용 자료 열기", "로그인 유지 쿠키만 30일"),
             ("아이디 회원가입", "아이디, 되돌릴 수 없게 바꾼 비밀번호, 가입일, 마지막 로그인 날짜", "로그인과 회원용 자료 열기", "탈퇴하실 때까지. 1년 동안 로그인하지 않으면 삭제. 잘못된 시도를 막으려고 시도한 아이디, IP 주소를 알아볼 수 없게 바꾼 값, 시도 횟수를 최대 이틀 보관"),
-            ("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계", "무작위 번호는 서버 기록 약 30일, 브라우저에는 지울 때까지(쿠키는 최대 1년). Google Analytics 쿠키는 마지막 방문부터 최대 2년")))
+            ("사이트 방문", "브라우저마다 만든 무작위 번호, Google Analytics 쿠키", "방문자 수와 이용 통계, 소개 페이지의 두 가지 화면을 나눠 보여 주고 비교하기", "무작위 번호는 서버 기록 약 30일, 브라우저에는 지울 때까지(쿠키는 최대 1년). Google Analytics 쿠키는 마지막 방문부터 최대 2년")))
         + (f'</section><section><h2>2. 로그인과 탈퇴</h2><p>{LOGIN_BY} 계정으로 로그인하시면 그 회사에서 로그인을 마쳤다는 확인만 받습니다. 이름, 이메일, 전화번호, 프로필은 요청하지 않으며, 확인 과정에서 받는 값도 저장하지 않습니다. '
            '연결을 끊으려면 ' + LOGIN_BY + ' 계정의 연결된 서비스 관리 화면을 이용해 주세요.'
            + (' 네이버는 로그인한 분들의 성별·연령대를 묶은 통계를 운영자에게 보여 줍니다.' if NAVER_FROM else '') + '</p>'
@@ -255,7 +255,7 @@ def privacy_page():
         f'<section><h2>6. 요청하실 수 있는 것</h2><p>내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 {mail} 로 요청하실 수 있습니다.</p></section>'
         f'<section><h2>7. 개인정보 보호책임자</h2><p>{e(P["officer"])} · {mail}</p>'
         '<p>다른 곳에 상담하시려면 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972)를 이용하실 수 있습니다.</p></section>'
-        f'<section><p class="foot-note">시행일: {e(P["from"])}. 2026년 12월 26일 변경: 3번 표의 Google 항목에 이용 기록의 내용을, 4번에 횟수만 세는 항목을 자세히 적었습니다. 2026년 12월 29일 변경: 고른 화면(건물주용·업계 종사자용)을 더 이상 저장하거나 세지 않아 3번과 4번에서 뺐습니다. 이미 센 횟수는 400일 안에 지웁니다. 2026년 12월 30일 변경: 아이디 회원가입과 탈퇴 방법을 추가했습니다. {f'{NAVER_FROM} 변경: 네이버 로그인을 추가했습니다. ' if NAVER_FROM else ''}{f'{GOOGLE_FROM} 변경: 구글 로그인을 추가했습니다. ' if GOOGLE_FROM else ''}내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
+        f'<section><p class="foot-note">시행일: {e(P["from"])}. 2026년 12월 26일 변경: 3번 표의 Google 항목에 이용 기록의 내용을, 4번에 횟수만 세는 항목을 자세히 적었습니다. 2026년 12월 29일 변경: 고른 화면(건물주용·업계 종사자용)을 더 이상 저장하거나 세지 않아 3번과 4번에서 뺐습니다. 이미 센 횟수는 400일 안에 지웁니다. 2026년 12월 30일 변경: 아이디 회원가입과 탈퇴 방법을 추가했습니다. 2027년 1월 2일 변경: 1번 표의 사이트 방문에 소개 페이지 화면 비교를 적었습니다. {f'{NAVER_FROM} 변경: 네이버 로그인을 추가했습니다. ' if NAVER_FROM else ''}{f'{GOOGLE_FROM} 변경: 구글 로그인을 추가했습니다. ' if GOOGLE_FROM else ''}내용이 바뀌면 이 페이지에 바뀐 날짜와 함께 알립니다.</p></section>')
 
 
 def gu_table(rows, limit=None):
@@ -1531,7 +1531,7 @@ def build_og_images(data, rows, months, cols_unused=None):
         "/guide/": ("guide", "건물주 가이드", "세금·대출·임대차 기준과 계산기", "취득세 · 중개보수 · 상가임대차법 · RTI"),
         "/news/": ("news", "상업용 부동산 뉴스", "빌딩 매매 · 상가 · 오피스 · 정책", "언론사 원문 링크 · 3시간마다"),
         "/column/": ("column", "빌딩러너 칼럼", "상권과 빌딩 가치를 숫자로", "빌딩러너 네이버 블로그"),
-        "/intro/": ("intro", "내 건물 주변은 얼마에 거래됐을까요", f"서울 빌딩 거래 {n:,}건" if n else "", "지번만 넣으면 바로 조회"),
+        "/intro/": ("intro", "내 건물 주변은 얼마에 거래됐을까요", f"서울 빌딩 거래 {n:,}건" if n else "", "공시지가·건축물대장 바로 조회 · 비슷한 건물 실거래는 무료 로그인"),
         "/about/": ("about", "CADENCE 소개", "건물주를 위한 서울 빌딩 데이터", "출처·계산 방식·한계를 함께 적습니다"),
     }
     if ins:
@@ -1686,11 +1686,11 @@ def intro_page(template, data, rows, months):
         return [min(xs), min(ys), max(xs), max(ys)]
     top = sorted(n, key=n.get, reverse=True)[:3]
     asof = ((data.get("deals") or {}).get("lastOk") or data.get("updatedAt") or "")[:10]
-    title, desc = "내 건물 주변은 얼마에 거래됐을까요 | CADENCE", f"최근 12개월 서울 빌딩 거래 {len(rows):,}건을 모아 지번 하나로 내 건물 주변까지 보여 드립니다."
+    title, desc = "내 건물 주변은 얼마에 거래됐을까요 | CADENCE", f"최근 12개월 서울 빌딩 거래 {len(rows):,}건을 한눈에. 지번을 넣으면 공시지가와 건축물대장이 바로 나오고, 비슷한 건물 실거래는 무료 로그인 뒤에 보입니다."
     out = (ROOT / "intro.html").read_text(encoding="utf-8")
     for k, v in {"<!--SEO-->": seo_head("intro", "/intro/", title, desc, data, noindex=True), "<!--N-->": f"{len(rows):,}",
                  "<!--TOP-->": ", ".join(f"{g} {n[g]:,}건" for g in top), "<!--PERIOD-->": f"{month_label(months[0])}~{month_label(months[-1])}",
-                 "<!--SHARE-->": ", 지분 거래 제외" if SHARE_OUT else "", "<!--ASOF-->": f"{int(asof[:4])}년 {int(asof[5:7])}월 {int(asof[8:])}일",
+                 "<!--SHARE-->": "·지분" if SHARE_OUT else "", "<!--ASOF-->": f"{int(asof[:4])}년 {int(asof[5:7])}월 {int(asof[8:])}일",
                  "<!--PRIVACY-->": '<a href="/privacy/">개인정보 처리방침</a>' if MEMBER_ON else "",
                  "/*MAP*/": json.dumps({g: [shape[g], box(shape[g]), n[g]] for g in n}, ensure_ascii=False, separators=(",", ":"))}.items():
         assert out.count(k) == 1, k

@@ -6,7 +6,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Noto+Serif+KR:wght@500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="stylesheet" href="/assets/pretendard/pretendard.css" media="(min-width: 761px)">
-<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
+<script>document.documentElement.classList.add("js");addEventListener("error",e=>{if(e.lineno)document.documentElement.classList.remove("js")});   // 그림이 멈추면 글과 단추를 모두 펼친 화면으로 돌린다
+try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
 <style>
 /* 소개 페이지: 블로그·SNS 링크로만 들어온다. 그림이 안 그려져도 글과 단추는 그대로 보인다 */
 :root{--ink:#111518;--ink2:#333c42;--mute:#5b666c;--line:#dde2e5;--navy:#2a3f9d;color-scheme:light}
@@ -24,8 +25,8 @@ h1,h2{margin:0;font:500 clamp(1.875rem,4vw,2.75rem)/1.3 "Noto Serif KR","AppleMy
 .js .run{height:460vh;height:460svh}
 .js .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .js .stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-.js .scene{position:absolute;left:max(20px,calc(50vw - 540px));top:50%;transform:translateY(-50%);width:min(430px,46vw);margin:0;padding:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
-.js .scene.on{opacity:1;visibility:visible}
+.js .scene{position:absolute;left:max(20px,calc(50vw - 540px));top:50%;transform:translateY(-50%);width:min(430px,46vw);margin:0;padding:0;opacity:0;pointer-events:none;transition:opacity .35s}
+.js .scene.on{opacity:1;pointer-events:auto}
 .js #stop:not([hidden]){display:block;position:absolute;right:16px;bottom:16px;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:.9375rem;font-weight:600;cursor:pointer}
 @media(max-width:760px) and (min-height:521px){.js .scene{top:72px;transform:none;width:calc(100% - 40px)}}
 @media(max-height:420px){h1,h2{font-size:1.5rem}.scene p{margin-top:8px;font-size:.9375rem;line-height:1.5}.btn{min-height:48px;padding:9px 20px;margin-top:12px;font-size:1rem}}
@@ -41,7 +42,7 @@ footer{border-top:1px solid var(--line);padding:32px max(20px,calc(50vw - 540px)
 <section class="scene"><h2>지번만<br>넣어 보세요</h2><p>공시지가, 건축물대장, 주변 상권은 바로 나옵니다. 비슷한 건물 실거래는 무료 로그인 뒤에 보입니다.</p><a class="btn" href="/lookup/">내 건물 조회하기</a></section>
 <button id="stop" type="button">움직임 멈추기</button>
 </div></main>
-<footer><p>거래 수: 국토교통부 상업업무용 부동산 매매 신고 자료를 CADENCE가 집계했습니다. <!--PERIOD--> 계약분<!--SHARE-->, <!--ASOF--> 기준. 구별 점의 수는 거래 수와 같고, 구 안에서의 위치는 임의입니다. 건물 그림은 특정 건물이 아닙니다.</p>
+<footer><p>거래 수: 국토교통부 상업업무용 부동산 매매 신고 자료를 CADENCE가 집계했습니다. <!--PERIOD--> 계약분, 상가 호실·해제<!--SHARE--> 거래 제외, <!--ASOF--> 기준. 최근 달은 신고 기한(계약 뒤 30일)이 남아 있어 늘어날 수 있습니다. 구별 점의 수는 거래 수와 같고, 구 안에서의 위치는 임의입니다. 건물 그림은 특정 건물이 아닙니다.</p>
 <p>방문 통계를 위해 Google Analytics(쿠키)를 사용합니다.</p><a href="/">CADENCE 첫 화면</a><!--PRIVACY--></footer>
 <script>{
 const MAP = /*MAP*/, VB = [1000, 818];   // 구: [모양, 바깥 상자, 거래 수]
@@ -85,11 +86,14 @@ const stack=matchMedia('(max-width:760px) and (min-height:521px)'),low=q=>q.offs
 const place=(w,h,p)=>{if(!stack.matches){const l=sc[0].offsetLeft+sc[0].offsetWidth+24;return[l,h*.02,w-l,h*.96]}
   const a=Math.max(...sc.slice(0,3).map(low)),y=a+(Math.max(a,low(sc[3]))-a)*sm((p-2)/.45);return[0,y,w,h-y-(h-y>300?64:8)]};   // 마지막 장면은 단추만큼 내려가고, 좁지 않으면 멈추기 단추 자리를 비운다
 // 실험 IF001: 움직이는 안(b)과 멈춘 안(a). 방문자 번호로 반씩 나눠 다시 와도 같은 안을 본다. 주소에 ?m=a, ?m=b 를 붙이면 골라 보고 세지 않는다
-let vid='';try{vid=localStorage.getItem('cadence-vid')||''}catch(e){}
-if(!/^[a-z0-9]{8,40}$/.test(vid)){vid=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cadence-vid',vid)}catch(e){}}
+// 번호를 찾고 저장하는 순서는 index.html visitorId() 와 같다 (앱 안 브라우저는 localStorage 가 막혀 있기도 하다)
+const ok=v=>/^[a-z0-9]{8,40}$/.test(v||''),got=f=>{try{return f()||''}catch(e){return''}};
+const vid=[()=>localStorage.getItem('cadence-vid'),()=>(document.cookie.match(/(?:^|; )cadence_vid=([a-z0-9]+)/)||[])[1],()=>sessionStorage.getItem('cadence-vid')].map(got).find(ok)||Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+got(()=>localStorage.setItem('cadence-vid',vid));got(()=>{document.cookie=`cadence_vid=${vid}; max-age=31536000; path=/; SameSite=Lax; Secure`});got(()=>sessionStorage.setItem('cadence-vid',vid));
 const ask4=(/[?&]m=([ab])(&|$)/.exec(location.search)||[])[1],ver=ask4||([...vid].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%2?'b':'a');
 const count=n=>{if(!ask4&&typeof gtag==='function')gtag('event',`intro_${n}_${calm.matches?'calm':ver}`)};
-document.querySelector('.scene .btn').addEventListener('click',()=>count('go'));
+const go=document.querySelector('.scene .btn');go.addEventListener('click',()=>count('go'));
+go.addEventListener('focus',()=>{if(cur!==3)scrollTo(0,run.offsetTop+run.offsetHeight-innerHeight)});   // 키보드로 단추에 오면 그 장면을 보여 준다
 let V,held=calm.matches||ver==='a',raf=0,seen=true,cur=0;
 function tick(t){raf=0;const R=run.getBoundingClientRect();let p=cl(-R.top/(R.height-innerHeight))*3.3-.15;p=Math.max(0,Math.min(3,p));
   const n=Math.max(0,Math.min(3,Math.round(p)));if(n!==cur){sc[cur].classList.remove('on');sc[n].classList.add('on');cur=n;stop.style.visibility=n===3?'hidden':''}
@@ -101,6 +105,7 @@ const size=()=>{V=fit(c);ask()};
 addEventListener('scroll',ask,{passive:true});addEventListener('resize',size);
 const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)ask()});io.observe(run);label();size();count('view');if(document.fonts)document.fonts.ready.then(size);
 // 방문자 수에도 한 번 센다 (로봇과 운영자 기기는 빼고)
-let mine=false;try{mine=localStorage.getItem('cadence-nocount')==='1'}catch(e){}
+if(/[?&]nocount=1/.test(location.search))got(()=>localStorage.setItem('cadence-nocount','1'));
+const mine=/[?&]nocount=1/.test(location.search)||got(()=>localStorage.getItem('cadence-nocount'))==='1';
 if(!mine&&!navigator.webdriver)fetch('https://api.bldgrunner.com/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid})}).catch(()=>{});
 }</script></body></html>
