@@ -1531,6 +1531,7 @@ def build_og_images(data, rows, months, cols_unused=None):
         "/guide/": ("guide", "건물주 가이드", "세금·대출·임대차 기준과 계산기", "취득세 · 중개보수 · 상가임대차법 · RTI"),
         "/news/": ("news", "상업용 부동산 뉴스", "빌딩 매매 · 상가 · 오피스 · 정책", "언론사 원문 링크 · 3시간마다"),
         "/column/": ("column", "빌딩러너 칼럼", "상권과 빌딩 가치를 숫자로", "빌딩러너 네이버 블로그"),
+        "/intro/": ("intro", "내 건물 주변은 얼마에 거래됐을까요", f"서울 빌딩 거래 {n:,}건" if n else "", "지번만 넣으면 바로 조회"),
         "/about/": ("about", "CADENCE 소개", "건물주를 위한 서울 빌딩 데이터", "출처·계산 방식·한계를 함께 적습니다"),
     }
     if ins:
@@ -1661,6 +1662,41 @@ def archive_old_pages():
     if kept:
         print(f"지난 페이지 보관 {len(kept)}개: " + ", ".join(kept[:10]))
     return kept
+
+
+def intro_page(template, data, rows, months):
+    """/intro/ 소개 페이지(magazine/intro.html). 점 하나가 거래 한 건이라 구별 거래 수를 그대로 넣는다."""
+    n = {gu: sum(r["gu"] == gu for r in rows) for gu in GU_SLUG}
+    shape = dict(re.findall(r'^  "(\S+구)": \["(M[^"]+)"', template, re.M))   # index.html 의 GU_SHAPE
+    assert set(shape) == set(n) and sum(n.values()) == len(rows), "소개 페이지: 구 지도와 거래 수가 맞지 않음"
+
+    def box(d):   # 경로(M·l·z)의 바깥 상자
+        xs, ys, x, y, start = [], [], 0, 0, (0, 0)
+        for c, a in re.findall(r"([a-zA-Z])([^a-zA-Z]*)", d):
+            v = [float(k) for k in re.findall(r"-?[\d.]+", a)]
+            assert c in "Mlz", f"소개 페이지: 모르는 경로 명령 {c}"
+            if c == "z":
+                x, y = start
+            for i in range(0, len(v), 2):
+                x, y = (v[i], v[i + 1]) if c == "M" else (x + v[i], y + v[i + 1])
+                xs.append(x)
+                ys.append(y)
+                if c == "M" and i == 0:
+                    start = (x, y)
+        return [min(xs), min(ys), max(xs), max(ys)]
+    top = sorted(n, key=n.get, reverse=True)[:3]
+    asof = ((data.get("deals") or {}).get("lastOk") or data.get("updatedAt") or "")[:10]
+    title, desc = "내 건물 주변은 얼마에 거래됐을까요 | CADENCE", f"최근 12개월 서울 빌딩 거래 {len(rows):,}건을 모아 지번 하나로 내 건물 주변까지 보여 드립니다."
+    out = (ROOT / "intro.html").read_text(encoding="utf-8")
+    for k, v in {"<!--SEO-->": seo_head("intro", "/intro/", title, desc, data, noindex=True), "<!--N-->": f"{len(rows):,}",
+                 "<!--TOP-->": ", ".join(f"{g} {n[g]:,}건" for g in top), "<!--PERIOD-->": f"{month_label(months[0])}~{month_label(months[-1])}",
+                 "<!--SHARE-->": ", 지분 거래 제외" if SHARE_OUT else "", "<!--ASOF-->": f"{int(asof[:4])}년 {int(asof[5:7])}월 {int(asof[8:])}일",
+                 "<!--PRIVACY-->": '<a href="/privacy/">개인정보 처리방침</a>' if MEMBER_ON else "",
+                 "/*MAP*/": json.dumps({g: [shape[g], box(shape[g]), n[g]] for g in n}, ensure_ascii=False, separators=(",", ":"))}.items():
+        assert out.count(k) == 1, k
+        out = out.replace(k, v)
+    return out
+
 
 def build() -> None:
     global SHARE_OUT
@@ -1822,6 +1858,14 @@ def build() -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page(slug, path, name, title, desc), encoding="utf-8")
     (OUT / "404.html").write_text(page("404", "/404.html", "없는 페이지", "찾는 페이지가 없습니다 | CADENCE", "주소가 바뀌었거나 없어진 페이지입니다.", noindex=True), encoding="utf-8")
+
+    if rows:   # 메뉴와 사이트맵에는 넣지 않는다 (블로그·SNS 링크 전용)
+        try:
+            out = intro_page(template, data, rows, months)
+            (OUT / "intro").mkdir(exist_ok=True)
+            (OUT / "intro" / "index.html").write_text(out, encoding="utf-8")
+        except Exception as ex:   # 소개 페이지가 실패해도 사이트 배포는 계속한다
+            print("소개 페이지 실패:", ex)
 
     for d in ("data", "assets"):
         if (ROOT / d).exists():

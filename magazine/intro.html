@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--SEO-->
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Noto+Serif+KR:wght@500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="/assets/pretendard/pretendard.css" media="(min-width: 761px)">
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("cadence-big")==="1")document.documentElement.classList.add("big")}catch(e){}</script>
+<style>
+/* 소개 페이지: 블로그·SNS 링크로만 들어온다. 그림이 안 그려져도 글과 단추는 그대로 보인다 */
+:root{--ink:#111518;--ink2:#333c42;--mute:#5b666c;--line:#dde2e5;--navy:#2a3f9d;color-scheme:light}
+html.big{font-size:118%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:1.0625rem/1.7 "Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+a{color:var(--navy);text-underline-offset:3px}a:focus-visible,button:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.top{position:absolute;z-index:1;inset:0 0 auto;padding:10px max(20px,calc(50vw - 540px))}
+.top a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-size:.8125rem}.top b{font:800 1.25rem/1 Archivo,sans-serif;font-stretch:125%}
+.scene{max-width:470px;margin:0 max(20px,calc(50vw - 540px));padding:72px 0}
+h1,h2{margin:0;font:500 clamp(1.875rem,4vw,2.75rem)/1.3 "Noto Serif KR","AppleMyungjo",serif;text-wrap:balance}
+.scene p{margin:16px 0 0;color:var(--ink2)}
+.btn{display:inline-block;min-height:54px;padding:12px 26px;margin-top:22px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;font-size:1.125rem}
+#stop,.stage canvas{display:none}
+.js .run{height:460vh;height:460svh}
+.js .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.js .stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.js .scene{position:absolute;left:max(20px,calc(50vw - 540px));top:50%;transform:translateY(-50%);width:min(430px,46vw);margin:0;padding:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.js .scene.on{opacity:1;visibility:visible}
+.js #stop:not([hidden]){display:block;position:absolute;right:16px;bottom:16px;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:.9375rem;font-weight:600;cursor:pointer}
+@media(max-width:760px) and (min-height:521px){.js .scene{top:72px;transform:none;width:calc(100% - 40px)}}
+@media(max-height:420px){h1,h2{font-size:1.5rem}.scene p{margin-top:8px;font-size:.9375rem;line-height:1.5}.btn{min-height:48px;padding:9px 20px;margin-top:12px;font-size:1rem}}
+footer{border-top:1px solid var(--line);padding:32px max(20px,calc(50vw - 540px)) 48px;font-size:.9375rem;line-height:1.65;color:var(--mute)}footer p{margin:0 0 10px;max-width:52em}footer a{display:inline-block;min-height:44px;margin-right:20px;line-height:44px;color:var(--ink);font-weight:600}
+@media(prefers-reduced-motion:reduce){.js .scene{transition:none}}
+</style></head><body>
+<header class="top"><a href="/"><b>CADENCE</b> by 빌딩러너</a></header>
+<main class="run" id="run"><div class="stage">
+<canvas id="c" aria-hidden="true"></canvas>
+<section class="scene on"><h1>흩어져 있던<br>거래 <!--N-->건</h1><p>점 하나가 실제 거래 한 건입니다. 최근 12개월 서울 상업업무용 건물 매매 신고 자료입니다.</p></section>
+<section class="scene"><h2>모으면<br>서울이 보입니다</h2><p><!--TOP-->. 점이 많은 구가 실제로 거래가 많은 구입니다.</p></section>
+<section class="scene"><h2>내 건물 주변은<br>얼마에 거래됐을까요</h2><p>서울 전체에서 건물 한 채로 좁혀 봅니다.</p></section>
+<section class="scene"><h2>지번만<br>넣어 보세요</h2><p>공시지가, 건축물대장, 주변 상권은 바로 나옵니다. 비슷한 건물 실거래는 무료 로그인 뒤에 보입니다.</p><a class="btn" href="/lookup/">내 건물 조회하기</a></section>
+<button id="stop" type="button">움직임 멈추기</button>
+</div></main>
+<footer><p>거래 수: 국토교통부 상업업무용 부동산 매매 신고 자료를 CADENCE가 집계했습니다. <!--PERIOD--> 계약분<!--SHARE-->, <!--ASOF--> 기준. 구별 점의 수는 거래 수와 같고, 구 안에서의 위치는 임의입니다. 건물 그림은 특정 건물이 아닙니다.</p>
+<p>방문 통계를 위해 Google Analytics(쿠키)를 사용합니다.</p><a href="/">CADENCE 첫 화면</a><!--PRIVACY--></footer>
+<script>{
+const MAP = /*MAP*/, VB = [1000, 818];   // 구: [모양, 바깥 상자, 거래 수]
+// 같은 점이 늘 같은 자리에 오도록 고정된 난수
+let seed=7; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const P={}, pts=[], test=document.createElement('canvas').getContext('2d');
+for(const g in MAP){const path=P[g]=new Path2D(MAP[g][0]),[x0,y0,x1,y1]=MAP[g][1];
+  for(let i=0;i<MAP[g][2];i++){let x,y,t=0;do{x=x0+rnd()*(x1-x0);y=y0+rnd()*(y1-y0)}while(!test.isPointInPath(path,x,y)&&++t<500);
+    pts.push({a:[rnd(),rnd()],m:[(x-VB[0]/2)/VB[0],(y-VB[1]/2)/VB[0]],d:rnd(),f:rnd()*6.28})}}
+// 건물: 바닥 W×D, 높이 H. 보이는 면의 선
+const W=.3,D=.24,H=.66,F=8,L=[],iso=(x,y,z)=>[(x-z)*.866,(x+z)*.5-y+.2];
+const ln=(a,b)=>L.push([iso(...a),iso(...b)]);
+for(let i=0;i<=F;i++){const y=H*i/F;ln([0,y,D],[W,y,D]);ln([W,y,0],[W,y,D])}
+for(let i=0;i<=5;i++)ln([W*i/5,0,D],[W*i/5,H,D]);for(let i=1;i<=4;i++)ln([W,0,D-D*i/4],[W,H,D-D*i/4]);
+ln([0,H,0],[W,H,0]);ln([0,H,0],[0,H,D]);
+const len=L.map(([a,b])=>Math.hypot(a[0]-b[0],a[1]-b[1])),sum=len.reduce((a,b)=>a+b);
+for(const q of pts){let r=rnd()*sum,i=0;while(r>len[i]&&i<len.length-1)r-=len[i++];const[a,b]=L[i],t=r/len[i];
+  q.up=rnd()<.72;q.b=q.up?[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]:[q.m[0],q.m[1]*.42+.3]}
+const cl=x=>Math.max(0,Math.min(1,x)),sm=x=>(x=cl(x),x*x*(3-2*x));
+// 그림 자리 [왼쪽, 위, 너비, 높이]: 휴대폰은 글 아래, 넓은 화면과 눕힌 휴대폰은 글 오른쪽. 글자를 키워도 겹치지 않게 글 크기를 재서 정한다
+function draw(x,w,h,p,t){
+  x.clearRect(0,0,w,h);
+  const[bx,by,bw,bh]=place(w,h,p),s=Math.min(bw*.94,bh*.95),cx=bx+bw/2,cy=by+bh/2;
+  const A=cl((p-.2)/.65),B=cl((p-1.2)/.65),k=1-.58*sm(B),up=.3*sm(B);
+  x.save();x.translate(cx,cy+up*s);x.scale(s/VB[0],s/VB[0]*k);x.translate(-VB[0]/2,-VB[1]/2);
+  x.globalAlpha=sm(A*2-1)*(1-.45*sm(B));x.fillStyle='#edf0f2';x.strokeStyle='#9aa6ab';x.lineWidth=1.2*VB[0]/s;for(const g in P){x.fill(P[g]);x.stroke(P[g])}x.restore();
+  const r=w<760?2.4:3,C=sm((p-2.15)/.6),dot=q=>{const a=sm(A*1.4-q.d*.4),b=sm(B*1.4-q.d*.4),dr=(1-a)*.012*w;
+    let X=bx+q.a[0]*bw+Math.sin(t*.35+q.f)*dr,Y=by+q.a[1]*(h-by)+Math.cos(t*.28+q.f*2)*dr;
+    X+=(cx+q.m[0]*s-X)*a;Y+=(cy+q.m[1]*s-Y)*a;X+=(cx+q.b[0]*s-X)*b;Y+=(cy+q.b[1]*s-Y)*b;
+    x.globalAlpha=.45+.45*a-(q.up?0:.45*b);x.fillStyle=q.up&&b>.5?(C>.5?'#fff':'#2a3f9d'):'#111518';x.fillRect(X-r/2,Y-r/2,r,r)};
+  for(const q of pts)if(!q.up)dot(q);
+  // 건물 면: 뒤의 지도를 가리고, 마지막 장면에서 남색으로 채워진다
+  const face=(v,c0,c1)=>{for(const[c,o]of[[c0,sm(B*2.2-1.2)*.92],[c1,C]]){x.globalAlpha=o;x.fillStyle=c;x.beginPath();for(const q of v){const[a,b]=iso(...q);x.lineTo(cx+a*s,cy+b*s)}x.fill()}};
+  face([[0,0,D],[W,0,D],[W,H,D],[0,H,D]],'#fff','#2a3f9d');face([[W,0,D],[W,0,0],[W,H,0],[W,H,D]],'#f4f6f7','#1d2c70');face([[0,H,0],[W,H,0],[W,H,D],[0,H,D]],'#edf0f2','#7584e0');
+  if(B>.4){x.globalAlpha=sm(B*1.7-.7)*.35;x.strokeStyle=C>.5?'#fff':'#2a3f9d';x.lineWidth=1;x.beginPath();for(const[a,b]of L){x.moveTo(cx+a[0]*s,cy+a[1]*s);x.lineTo(cx+b[0]*s,cy+b[1]*s)}x.stroke()}
+  for(const q of pts)if(q.up)dot(q);
+  x.globalAlpha=1}
+const fit=c=>{const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,w,h]};
+const run=document.getElementById('run'),c=document.getElementById('c'),stop=document.getElementById('stop'),sc=[...document.querySelectorAll('.scene')],calm=matchMedia('(prefers-reduced-motion: reduce)');
+const stack=matchMedia('(max-width:760px) and (min-height:521px)'),low=q=>q.offsetTop+q.offsetHeight+14;
+const place=(w,h,p)=>{if(!stack.matches){const l=sc[0].offsetLeft+sc[0].offsetWidth+24;return[l,h*.02,w-l,h*.96]}
+  const a=Math.max(...sc.slice(0,3).map(low)),y=a+(Math.max(a,low(sc[3]))-a)*sm((p-2)/.45);return[0,y,w,h-y-(h-y>300?64:8)]};   // 마지막 장면은 단추만큼 내려가고, 좁지 않으면 멈추기 단추 자리를 비운다
+// 실험 IF001: 움직이는 안(b)과 멈춘 안(a). 방문자 번호로 반씩 나눠 다시 와도 같은 안을 본다. 주소에 ?m=a, ?m=b 를 붙이면 골라 보고 세지 않는다
+let vid='';try{vid=localStorage.getItem('cadence-vid')||''}catch(e){}
+if(!/^[a-z0-9]{8,40}$/.test(vid)){vid=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cadence-vid',vid)}catch(e){}}
+const ask4=(/[?&]m=([ab])(&|$)/.exec(location.search)||[])[1],ver=ask4||([...vid].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%2?'b':'a');
+const count=n=>{if(!ask4&&typeof gtag==='function')gtag('event',`intro_${n}_${calm.matches?'calm':ver}`)};
+document.querySelector('.scene .btn').addEventListener('click',()=>count('go'));
+let V,held=calm.matches||ver==='a',raf=0,seen=true,cur=0;
+function tick(t){raf=0;const R=run.getBoundingClientRect();let p=cl(-R.top/(R.height-innerHeight))*3.3-.15;p=Math.max(0,Math.min(3,p));
+  const n=Math.max(0,Math.min(3,Math.round(p)));if(n!==cur){sc[cur].classList.remove('on');sc[n].classList.add('on');cur=n;stop.style.visibility=n===3?'hidden':''}
+  draw(...V,held?n:p,held?0:t/1000);if(seen&&!held&&p<.9)ask()}
+const ask=()=>{raf=raf||requestAnimationFrame(tick)};
+const label=()=>{stop.textContent=held?'움직임 켜기':'움직임 멈추기'};
+stop.addEventListener('click',()=>{held=!held;label();ask()});calm.addEventListener('change',()=>{held=calm.matches||ver==='a';label();ask()});stop.hidden=ver==='a';
+const size=()=>{V=fit(c);ask()};
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',size);
+const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)ask()});io.observe(run);label();size();count('view');if(document.fonts)document.fonts.ready.then(size);
+// 방문자 수에도 한 번 센다 (로봇과 운영자 기기는 빼고)
+let mine=false;try{mine=localStorage.getItem('cadence-nocount')==='1'}catch(e){}
+if(!mine&&!navigator.webdriver)fetch('https://api.bldgrunner.com/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid})}).catch(()=>{});
+}</script></body></html>
